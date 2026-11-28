@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderCombatAttackReference } from '../../src/ui/combat-attack-reference.js';
+
+const state = {
+  phase: 'shooting', turn: 1, activePlayer: 'p1', battle: { round: 2 }, history: [],
+  players: [{ id: 'p1' }, { id: 'p2' }], armyRosters: {},
+  units: [
+    { id: 'attacker', ownerId: 'p1', name: 'Shooter', status: 'deployed' },
+    { id: 'defender', ownerId: 'p2', name: 'Defender', status: 'deployed',
+      startingStrength: 5, currentStrength: 3, wounds: 4,
+      profile: { characteristics: { toughness: 4, save: 3, wounds: 2 } } }
+  ]
+};
+
+test('Shooting reference shows range and live defender values without inventing FNP', () => {
+  const html = renderCombatAttackReference(state, {
+    phase: 'shooting', attackerId: 'attacker', targetId: 'defender',
+    weapons: [{ id: 'rifle', name: 'Rifle', characteristics: {
+      range: 24, attacks: 3, skill: 3, strength: 4, ap: -1, damage: 1
+    } }], selectedWeaponId: 'rifle'
+  });
+  assert.match(html, /<dt>Range<\/dt><dd>24″<\/dd>/);
+  assert.match(html, /<dt>BS<\/dt><dd>3\+<\/dd>/);
+  assert.match(html, /<dt>Save<\/dt><dd>3\+<\/dd>/);
+  assert.match(html, /<dt>Remaining<\/dt><dd>4<\/dd>/);
+  assert.match(html, /<dt>Models<\/dt><dd>3<\/dd>/);
+  assert.match(html, /<dt>FNP<\/dt><dd>—<\/dd>/);
+  assert.match(html, /combat-attack-reference__weapon is-selected/);
+  assert.equal(renderCombatAttackReference(state, { phase: 'shooting', attackerId: 'attacker' }), '');
+});
+
+test('Fight reference uses WS and does not show a ranged distance', () => {
+  const html = renderCombatAttackReference(state, {
+    phase: 'fight', attackerId: 'attacker', targetId: 'defender',
+    weapons: [{ id: 'blade', name: 'Blade', characteristics: {
+      attacks: 4, skill: 2, strength: 5, ap: -2, damage: 2
+    } }], selectedWeaponId: 'blade'
+  });
+  assert.match(html, /<dt>WS<\/dt><dd>2\+<\/dd>/);
+  assert.doesNotMatch(html, /<dt>Range<\/dt>/);
+});
