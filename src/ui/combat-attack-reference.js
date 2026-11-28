@@ -36,7 +36,7 @@ function targetMember(state, unit) {
     ${stat('Save', characteristic(profile, ['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
     ${stat('Invulnerable', characteristic(profile, ['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
     ${stat('W', characteristic(profile, ['wounds', 'W']))}
-    ${stat('FNP', Number.isInteger(fnp) ? fnp : null, { save:true })}
+    ${stat('FNP', Number.isInteger(fnp) && fnp >= 2 && fnp <= 6 ? fnp : null, { save:true })}
     ${stat('Remaining', vitals.wounds)}
     ${stat('Models', vitals.models)}</dl></div>`;
 }
@@ -45,9 +45,12 @@ function weaponCard(weapon, selectedId, phase) {
   const c = weapon.characteristics ?? {};
   const skill = characteristic(c, ['skill', phase === 'fight' ? 'weaponSkill' : 'ballisticSkill', phase === 'fight' ? 'WS' : 'BS']);
   const selected = weapon.id === selectedId;
+  const rawRange = characteristic(c, ['range', 'R']);
+  const range = rawRange != null && /^\d+(?:\.\d+)?$/.test(String(rawRange).trim())
+    ? `${String(rawRange).trim()}″` : rawRange;
   return `<div class="combat-attack-reference__weapon${selected ? ' is-selected' : ''}">
     <strong>${esc(weapon.name ?? weapon.id)}${selected ? ' · Selected' : ''}</strong>
-    <dl>${stat('A', characteristic(c, ['attacks', 'A']))}
+    <dl>${phase === 'shooting' ? stat('Range', range) : ''}${stat('A', characteristic(c, ['attacks', 'A']))}
     ${stat(phase === 'fight' ? 'WS' : 'BS', skill, { save:true })}
     ${stat('S', characteristic(c, ['strength', 'S']))}
     ${stat('AP', characteristic(c, ['ap', 'armourPenetration']))}
