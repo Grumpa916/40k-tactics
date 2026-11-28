@@ -37,10 +37,10 @@ test('Deathwatch heavy weapon limit, firing modes, and upgrade pricing', () => {
   const standard = unit([['Storm Bolter and Power Fist',5]]);
   assert.equal(validateWargearLoadout(standard).status, 'rules-reviewed-valid');
   assert.equal(resolveBuilderUnitCost(standard,{units:[standard]}).points,190);
-  const cyclones = unit([['Storm Bolter and Power Fist',2],['Cyclone Missile Launcher and Power Fist',3]]);
+  const cyclones = unit([['Storm Bolter and Power Fist',2],['Cyclone Missile Launcher and Storm Bolter and Power Fist',3]]);
   assert.equal(validateWargearLoadout(cyclones).status, 'rules-reviewed-valid');
   assert.equal(resolveBuilderUnitCost(cyclones,{units:[cyclones]}).points,220);
-  const invalid = unit([['Storm Bolter and Power Fist',1],['Cyclone Missile Launcher and Power Fist',4]]);
+  const invalid = unit([['Storm Bolter and Power Fist',1],['Cyclone Missile Launcher and Storm Bolter and Power Fist',4]]);
   assert.equal(validateWargearLoadout(invalid).status,'rules-invalid');
   assert.equal(resolveBuilderUnitCost(invalid,{units:[invalid]}).points,null);
   const shields = unit([['Storm Bolter and Power Fist',3],['Thunder Hammer and Storm Shield',2]]);
