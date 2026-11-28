@@ -26,7 +26,7 @@ const heavyChoices=Object.entries(heavy).flatMap(([gun,profiles])=>
     choice(gun+' and '+blade,[...profiles,...meleeProfiles])));
 const heavyNames=heavyChoices.map(item=>item.name);
 export const DEATHWATCH_TERMINATOR_WARGEAR_RULES=Object.freeze({
-  'deathwatch:deathwatch-terminator-squad':Object.freeze({
+  'space-marines:deathwatch-terminator-squad':Object.freeze({
     reviewedAt:'2026-11-25',
     sourceName:'Warmind current 11e Deathwatch Codex card, user screenshots',
     sourceUrl,
