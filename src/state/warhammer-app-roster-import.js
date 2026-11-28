@@ -230,7 +230,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  if (!selectedFaction) throw new TypeError('Choose the roster faction before importing.');
  const available = ARMY_UNIT_CATALOG.filter(unit => unit.faction.toLowerCase() === selectedFaction.toLowerCase());
  const deathwatchAllies = selectedFaction.toLowerCase() === 'space marines'
-  ? ARMY_UNIT_CATALOG.filter(unit => unit.faction === 'Deathwatch') : [];
+  ? ARMY_UNIT_CATALOG.filter(unit => unit.faction === 'Deathwatch' || unit.id === 'space-marines:deathwatch-terminator-squad') : [];
  const matchable = [...available, ...deathwatchAllies];
  const lines = text.split(/\r?\n/);
  const firstLine = lines.find(line => line.trim())?.trim() ?? '';
