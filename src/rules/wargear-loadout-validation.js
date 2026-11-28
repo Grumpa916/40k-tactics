@@ -33,7 +33,7 @@ export function matchWargearSelection({ datasheetId, datasheet, sourceName } = {
 
   // The Deathwatch card has paired weapons and alternate firing modes.
   // Imported text names the equipment, not each mode shown on the card.
-  if (datasheetId === 'deathwatch:deathwatch-terminator-squad') {
+  if (datasheetId === 'space-marines:deathwatch-terminator-squad') {
     const modes = {
       'cyclone missile launcher': ['Cyclone Missile Launcher - Frag','Cyclone Missile Launcher - Krak'],
       'cyclone missile launcher and storm bolter': ['Cyclone Missile Launcher - Frag','Cyclone Missile Launcher - Krak','Storm Bolter'],
@@ -130,7 +130,7 @@ export function validateWargearLoadout(unit) {
   // Flat opponent exports do not retain which model carries each weapon pair.
   // Permit a combat profile only if all expected weapons are accounted for,
   // while keeping per-model legal pairing explicitly uncertified.
-  if (unit?.datasheetId === 'deathwatch:deathwatch-terminator-squad' &&
+  if (unit?.datasheetId === 'space-marines:deathwatch-terminator-squad' &&
       unit?.dataSource?.rosterImport &&
       (unit.equippedWargear ?? []).some(item => item.match !== 'reviewed-rule')) {
     const counts = selectionCounts(unit);
