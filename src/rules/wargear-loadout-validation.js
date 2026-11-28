@@ -40,6 +40,9 @@ export function matchWargearSelection({ datasheetId, datasheet, sourceName } = {
       'plasma cannon': ['Plasma Cannon - Standard','Plasma Cannon - Supercharge'],
       'chainfist': ['Chainfist - Standard','Chainfist - Hunter'],
       'thunder hammer and storm shield': ['Thunder Hammer'],
+      'storm bolter': ['Storm Bolter'],
+      'power fist': ['Power Fist'],
+      'storm bolter and power fist': ['Storm Bolter','Power Fist'],
       'storm shield': []
     };
     if (Object.hasOwn(modes, sourceKey)) return {
