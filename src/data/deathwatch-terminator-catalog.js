@@ -9,11 +9,11 @@ const ability = (name, description) => Object.freeze({ name, description });
 
 export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
   Object.freeze({
-    id: 'deathwatch:deathwatch-terminator-squad',
+    id: 'space-marines:deathwatch-terminator-squad',
     name: 'Deathwatch Terminator Squad',
     officialDatasheetName: 'Deathwatch Terminator Squad',
     importAliases: Object.freeze(['Deathwatch Terminators']),
-    faction: 'Deathwatch',
+    faction: 'Space Marines',
     defaultModelCount: 5,
     defaultPoints: 190,
     pointsOptions: Object.freeze([{models:5,points:190},{models:10,points:380}]),
