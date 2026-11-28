@@ -15,6 +15,7 @@ import {
   getSecondaryTerritoryPlanningSignal
 } from "./secondary-mission-intelligence.js";
 import { clamp01, unitById } from "./tactical-context-utils.js";
+import { uniqueMovementDestinations } from "./tactical-movement-reachability.js";
 
 const MAP_UNCERTAINTY = 3;
 const MAX_CHARGE_ROLL = 12;
@@ -346,13 +347,13 @@ export function getMovementStrategicRecommendations(state, { playerId, perspecti
     const secondaryPositions=getSecondaryPositionalPlanningOptions(state,{playerId,unit,movement});
     const unitTerritorySignal=getSecondaryTerritoryPlanningSignal(state,{playerId,unit});
     const territory = territoryOptions(state, { playerId, unit, movement, strategy, territorySignal:unitTerritorySignal });
-    const candidates = [
+    const candidates = uniqueMovementDestinations([
       ...objectiveOptions(state, { playerId, perspectivePlayerId, unit, movement, oc, spatial, strategy, missionSignal, primaryStrategy }),
       ...territory,
       ...secondaryPositions,
       ...targetOptions(state, { playerId, unit, movement, spatial, weapons }),
       fallbackOption(unit, movement, strategy)
-    ].sort((a, b) => b.score - a.score || a.kind.localeCompare(b.kind));
+    ].sort((a, b) => b.score - a.score || a.kind.localeCompare(b.kind)));
     const best = candidates[0];
     return Object.freeze({
       type: "movement",

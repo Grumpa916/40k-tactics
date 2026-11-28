@@ -8,7 +8,7 @@ import { recordCustodesKatahReadied } from './custodes-katah-transitions.js';
 export function recordGuardiansStratagemUse(state, {playerId,unitId,stratagemId,enemyUnitId=null,
   timingConfirmed=false,unitLimitConfirmed=false,rangeConfirmed=false}={}) {
   const entry=getGuardiansStratagemOpportunities(state,{playerId,unitId,stratagemId}).find(item=>item.unitId===unitId);
-  if (!entry || !entry.available) throw new Error(entry?.blockedReason??'This Guardians stratagem is unavailable for this unit and timing.');
+  if (!entry || !entry.available) throw new Error(entry?.blockedReason??'This stratagem is unavailable for this unit and timing.');
   if (timingConfirmed!==true || unitLimitConfirmed!==true) throw new Error('Confirm the timing and that no other stratagem targeted this unit this phase.');
   if (['in-auramite-clad','swift-as-the-eagle'].includes(stratagemId)) {
     if (!entry.enemies.some(enemy=>enemy.id===enemyUnitId)) throw new Error('Select the enemy unit for the current trigger.');

@@ -57,6 +57,6 @@ test('Movement reserves are a compact popover on the map and retain their transf
   assert.match(dockRule,/right:6px;/);
   assert.match(dockRule,/z-index:40;/);
   assert.doesNotMatch(dockRule,/left:6px;/);
-  assert.match(movementSource,/movement-reserves-visible-1/);
+  assert.match(movementSource,/movement-reserves-buttons-2/);
   assert.match(movementCSS,/min-height:44px/);
 });

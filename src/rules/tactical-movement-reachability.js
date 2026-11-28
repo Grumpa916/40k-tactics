@@ -37,13 +37,30 @@ function decorateOption(option, movement, unitName) {
   });
 }
 
+// Keep the highest-ranked purpose for a destination, while preserving the
+// ranking order and leaving unrelated fallback purposes available.
+export function uniqueMovementDestinations(options) {
+  const seen = new Set();
+  return options.filter((option) => {
+    const key = option?.objectiveId ? `objective:${option.objectiveId}`
+      : option?.targetUnitId ? `unit:${option.targetUnitId}`
+      : option?.territoryTarget ? `territory:${option.territoryTarget}`
+      : option?.locationLabel ? `position:${option.locationLabel}`
+      : null;
+    if (key === null) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function classifyMovementRecommendations(result) {
   if (!result?.recommendations?.length) return result;
   const recommendations = result.recommendations.map(item => {
     const unitName = item.unitName ?? item.unitId;
-    const options = [decorateOption(item, item.movement, unitName),
+    const options = uniqueMovementDestinations([decorateOption(item, item.movement, unitName),
       ...(item.alternatives ?? []).map(option => decorateOption(option, item.movement, unitName))]
-      .sort((a,b) => (b.score ?? 0) - (a.score ?? 0));
+      .sort((a,b) => (b.score ?? 0) - (a.score ?? 0)));
     const best = options[0];
     const priority = best.score >= 0.8 ? 5 : best.score >= 0.65 ? 4 : best.score >= 0.48 ? 3 : best.score >= 0.3 ? 2 : 1;
     return Object.freeze({

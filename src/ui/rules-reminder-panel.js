@@ -215,7 +215,7 @@ export function createRulesReminderController(container,{session,perspectivePlay
   function submit(event){
     if(event.target?.hasAttribute?.('data-guardians-stratagem-form')) {
       event.preventDefault?.();
-      try {session.dispatch({type:COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE,payload:readGuardiansStratagemForm(event.target)});message='Guardians stratagem recorded; CP updated.';}
+      try {session.dispatch({type:COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE,payload:readGuardiansStratagemForm(event.target)});message=event.target.getAttribute('data-guardians-id')==='superhuman-focus'?'Superhuman Focus recorded; CP updated.':'Guardians stratagem recorded; CP updated.';}
       catch(error){message=error.message;open=true;}
       refresh();return;
     }
