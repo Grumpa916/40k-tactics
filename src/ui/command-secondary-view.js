@@ -180,10 +180,14 @@ export function renderCommandSecondaries(state, {
     '<h3>Speak drawn cards</h3><p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
     '<button type="button" data-voice-secondary-start style="min-height:48px">' + (voiceCapture?.listening ? 'Stop listening' : '🎙 Tap to speak') + '</button>' +
     '<p data-voice-secondary-status role="status">' + escapeHtml(({
+      preparing: 'Playing Safari microphone cue… Speak after “Ready”.',
       starting: 'Starting Safari speech recognition…',
       started: 'Speech recognition started; waiting for microphone…',
       audio: 'Microphone open; waiting for speech…',
-      speech: 'Speech detected; waiting for transcript…'
+      speech: 'Speech detected; waiting for transcript…',
+      'speech-ended': 'Speech ended; waiting for transcript…',
+      'audio-ended': 'Microphone closed; waiting for result…',
+      'no-match': 'Speech heard but no transcript matched…'
     })[voiceStage] ?? '') + '</p>' +
     '<div class="command-voice-dictation"><label>Cards heard <input data-voice-secondary-text value="' + escapeHtml(voiceTranscript) + '" placeholder="Cleanse and Plunder" style="min-height:44px"></label>' +
     '<p>Tap the field, then the iPad keyboard microphone. If it mishears you, clear and dictate again.</p>' +
