@@ -1,0 +1,17 @@
+.combat-attack-reference { padding:8px; margin:8px 0; border:1px solid #799b8c; border-radius:10px; background:#1b2926; }
+.combat-attack-reference h2 { font-size:16px; margin:0 0 7px; }
+.combat-attack-reference h3 { font-size:13px; margin:0 0 5px; }
+.combat-attack-reference__columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.combat-attack-reference__member, .combat-attack-reference__weapon { border:1px solid #485c57; border-radius:7px; padding:6px; margin-bottom:5px; }
+.combat-attack-reference__weapon.is-selected { border-color:#c4e99b; background:#263b32; }
+.combat-attack-reference__member > strong, .combat-attack-reference__weapon > strong { display:block; font-size:12px; line-height:1.25; margin-bottom:5px; }
+.combat-attack-reference dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin:0; }
+.combat-attack-reference dl > div { min-width:0; }
+.combat-attack-reference dt { font-size:10px; opacity:.8; }
+.combat-attack-reference dd { margin:0; font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+.combat-attack-reference small { font-size:11px; }
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.has-army-roster.has-attack-reference,
+  .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail.has-attack-reference { grid-template-columns:152px minmax(0,1fr) minmax(370px,420px)!important; }
+}
+@media (max-width:380px) { .combat-attack-reference__columns { grid-template-columns:minmax(0,1fr); } }
