@@ -22,7 +22,7 @@ const battle = roster => ({
 test('Deathwatch ally imports a distinct current profile and only equipped weapons',()=>{
   const roster=importList('  • 5x Storm Bolter\n  • 5x Power Fist\n');
   const unit=roster.units[0],state=battle(roster);
-  assert.equal(unit.datasheetId,'deathwatch:deathwatch-terminator-squad');
+  assert.equal(unit.datasheetId,'space-marines:deathwatch-terminator-squad');
   assert.equal(unit.factionTag,'Deathwatch');
   assert.equal(getBattleUnitDatasheet(state,state.units[0]).characteristics.Toughness,'6');
   assert.deepEqual(getDatasheetWeaponOptions(state,state.units[0],{type:'ranged'}).map(w=>w.name),['Storm Bolter']);
@@ -70,7 +70,7 @@ test('Guilliman has Feel No Pain 5+, his own doctrines, and an exact 6-inch atta
 });
 
 test('Deathwatch builder offers legal model loadouts and limits heavy weapons',()=>{
-  const candidate=findArmyUnitCandidates({faction:'Deathwatch',query:'Deathwatch Terminator Squad'})[0];
+  const candidate=findArmyUnitCandidates({faction:'Space Marines',query:'Deathwatch Terminator Squad'})[0];
   assert.ok(candidate?.datasheet);
   const unit={...candidate,datasheetId:candidate.id,modelCount:5};
   const legal=buildManualWargearLoadout(unit,[
