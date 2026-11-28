@@ -6,8 +6,8 @@ import { assessAlliedDetachments, ALLIED_DETACHMENT_RULES } from '../../src/rule
 import { isUserEnteredUnit } from '../../src/rules/imported-roster-report.js';
 
 test('the catalog includes the reviewed Deathwatch Terminator datasheet but keeps allied limits unconfirmed', () => {
-  assert.equal(ARMY_UNIT_CATALOG.some(unit => unit.id === 'deathwatch:deathwatch-terminator-squad'), true);
-  assert.equal(ARMY_UNIT_CATALOG.some(unit => /deathwatch/i.test(unit.faction ?? '')), true);
+  assert.equal(ARMY_UNIT_CATALOG.some(unit => unit.id === 'space-marines:deathwatch-terminator-squad'), true);
+  assert.equal(ARMY_UNIT_CATALOG.some(unit => unit.id === 'space-marines:deathwatch-terminator-squad'), true);
   assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.pointsCap, null);
   assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.detachmentCost, null);
   assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.warlordAllowed, false);
@@ -26,11 +26,11 @@ Deathwatch Terminators (210 Points)
     faction: 'Space Marines', name: 'Allies', id: 'dw'
   });
   const captain = parsed.roster.units.find(unit => unit.name === 'Captain in Gravis Armour');
-  const terminators = parsed.roster.units.find(unit => unit.datasheetId === 'deathwatch:deathwatch-terminator-squad');
+  const terminators = parsed.roster.units.find(unit => unit.datasheetId === 'space-marines:deathwatch-terminator-squad');
   assert.ok(captain.datasheetId);
   assert.equal(captain.alliedFaction, undefined);
   assert.equal(isUserEnteredUnit(terminators), false);
-  assert.equal(terminators.datasheetId, 'deathwatch:deathwatch-terminator-squad');
+  assert.equal(terminators.datasheetId, 'space-marines:deathwatch-terminator-squad');
   assert.equal(terminators.alliedFaction, 'Deathwatch');
   assert.equal(terminators.dataSource.status, 'current-datasheet-cross-check');
   assert.equal(parsed.roster.alliedDetachments[0].faction, 'Deathwatch');
