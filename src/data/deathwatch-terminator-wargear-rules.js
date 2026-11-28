@@ -15,6 +15,8 @@ const heavy={
   'Cyclone Missile Launcher and Storm Bolter':['Cyclone Missile Launcher - Frag','Cyclone Missile Launcher - Krak','Storm Bolter']
 };
 const regular=[
+  choice('Storm Bolter',['Storm Bolter']),
+  choice('Power Fist',['Power Fist']),
   choice('Storm Bolter and Power Fist',['Storm Bolter','Power Fist']),
   choice('Storm Bolter and Power Weapon',['Storm Bolter','Power Weapon']),
   choice('Storm Bolter and Chainfist',['Storm Bolter',...melee.Chainfist]),
