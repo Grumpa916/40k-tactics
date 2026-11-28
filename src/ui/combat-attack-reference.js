@@ -38,7 +38,7 @@ function targetMember(state, unit) {
     ${stat('W', characteristic(profile, ['wounds', 'W']))}
     ${stat('FNP', Number.isInteger(fnp) ? fnp : null, { save:true })}
     ${stat('Remaining', vitals.wounds)}
-    ${stat('Models', vitals.models })}</dl></div>`;
+    ${stat('Models', vitals.models)}</dl></div>`;
 }
 
 function weaponCard(weapon, selectedId, phase) {
@@ -71,3 +71,4 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
     </div></section>`;
 }
+
