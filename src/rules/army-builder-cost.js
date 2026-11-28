@@ -55,10 +55,10 @@ export function resolveBuilderUnitCost(unit, roster, selections = unit?.equipped
  // Deathwatch Terminators have their own size prices and two per-model upgrades.
  // A cyclone includes its storm bolter; its Frag/Krak profiles are one gun.
  if (unit.datasheetId === 'space-marines:deathwatch-terminator-squad') {
-  const quantity = name => selections.filter(item => item.name === name)
+  const quantity = predicate => selections.filter(item => predicate(item.name))
     .reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
-  const launchers = quantity('Cyclone Missile Launcher and Storm Bolter');
-  const shields = quantity('Thunder Hammer and Storm Shield');
+  const launchers = quantity(name => String(name).startsWith('Cyclone Missile Launcher'));
+  const shields = quantity(name => String(name) === 'Thunder Hammer and Storm Shield');
   if (!Number.isInteger(launchers) || launchers < 0 || launchers > 3 * Math.floor(unit.modelCount / 5))
    return { points: null, reason: 'Deathwatch Cyclone limit: up to three per five models.' };
   if (!Number.isInteger(shields) || shields < 0 || shields > unit.modelCount)

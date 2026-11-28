@@ -34,16 +34,16 @@ test('Deathwatch Terminators are distinct from ordinary Terminators and import b
 test('Deathwatch heavy weapon limit, firing modes, and upgrade pricing', () => {
   const rules = getTyranidWargearRuleSet(deathwatchId);
   assert.ok(rules);
-  const standard = unit([['Storm Bolter',5],['Power Fist',5]]);
+  const standard = unit([['Storm Bolter and Power Fist',5]]);
   assert.equal(validateWargearLoadout(standard).status, 'rules-reviewed-valid');
   assert.equal(resolveBuilderUnitCost(standard,{units:[standard]}).points,190);
-  const cyclones = unit([['Storm Bolter',2],['Cyclone Missile Launcher and Storm Bolter',3],['Power Fist',5]]);
+  const cyclones = unit([['Storm Bolter and Power Fist',2],['Cyclone Missile Launcher and Storm Bolter and Power Fist',3]]);
   assert.equal(validateWargearLoadout(cyclones).status, 'rules-reviewed-valid');
   assert.equal(resolveBuilderUnitCost(cyclones,{units:[cyclones]}).points,220);
-  const invalid = unit([['Storm Bolter',1],['Cyclone Missile Launcher and Storm Bolter',4],['Power Fist',5]]);
+  const invalid = unit([['Storm Bolter and Power Fist',1],['Cyclone Missile Launcher and Storm Bolter and Power Fist',4]]);
   assert.equal(validateWargearLoadout(invalid).status,'rules-invalid');
   assert.equal(resolveBuilderUnitCost(invalid,{units:[invalid]}).points,null);
-  const shields = unit([['Storm Bolter',3],['No ranged weapon',2],['Power Fist',3],['Thunder Hammer and Storm Shield',2]]);
+  const shields = unit([['Storm Bolter and Power Fist',3],['Thunder Hammer and Storm Shield',2]]);
   assert.equal(validateWargearLoadout(shields).status,'rules-reviewed-valid');
   assert.equal(resolveBuilderUnitCost(shields,{units:[shields]}).points,200);
   const built = buildManualWargearLoadout(standard,[{name:'Plasma Cannon',quantity:1}]);
