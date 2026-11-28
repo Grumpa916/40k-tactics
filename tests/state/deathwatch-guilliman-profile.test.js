@@ -28,7 +28,7 @@ test('Deathwatch ally imports a distinct current profile and only equipped weapo
   assert.deepEqual(getDatasheetWeaponOptions(state,state.units[0],{type:'ranged'}).map(w=>w.name),['Storm Bolter']);
   assert.deepEqual(getDatasheetWeaponOptions(state,state.units[0],{type:'melee'}).map(w=>w.name),['Power Fist']);
   assert.equal(getDatasheetWeaponOptions(state,state.units[0],{type:'ranged'})[0].characteristics.attacks,10);
-  assert.equal(findArmyUnitCandidates({faction:'Space Marines',query:'Deathwatch Terminator'}).length,0);
+  assert.equal(findArmyUnitCandidates({faction:'Space Marines',query:'Deathwatch Terminator'}).length,1);
 });
 
 test('unseen Deathwatch equipment stays unknown and alternate modes map only from their equipment',()=>{
