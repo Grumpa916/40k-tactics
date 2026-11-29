@@ -49,7 +49,23 @@ function renderMovementWhatIf(whatIf) {
     '<div class="early-turn-plan__what-if-list">'+rows+'</div></details>';
 }
 
-export function renderEarlyTurnPlanPanel(state,{selectedUnitId,playerId}={}){
+function renderPlanningCaveats(plan,movementPreview) {
+  return '<div class="early-turn-plan__limitations-body">'+
+    '<p>'+esc(plan.assumptions)+'</p>'+
+    (movementPreview?.available && movementPreview.options?.length>1
+      ?'<p>'+esc(movementPreview.assumptions)+'</p>':'')+
+    (plan.limitedWeapons?'<p>Only up to three saved ranged profiles were sampled.</p>':'')+
+    '<p>Advisory only; viewing an estimate never records a move, action or VP.</p>'+
+    '</div>';
+}
+
+export function renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId}={}) {
+  if (!selectedUnitId || !['command','movement'].includes(state?.phase)) return '';
+  const plan = cachedPlan(state,{unitId:selectedUnitId,playerId});
+  return plan.available ? renderPlanningCaveats(plan,previousMovement) : '';
+}
+
+export function renderEarlyTurnPlanPanel(state,{selectedUnitId,playerId,includeLimitations=true}={}){
   if(!selectedUnitId || !['command','movement'].includes(state?.phase)) return '';
   const plan=cachedPlan(state,{unitId:selectedUnitId,playerId});
   const movementPreview=previousMovement;
@@ -93,14 +109,7 @@ export function renderEarlyTurnPlanPanel(state,{selectedUnitId,playerId}={}){
       (plan.alternative?'<p class="early-turn-plan__alternative">Other target to compare: '+esc(plan.alternative.targetName)+'. Confirm weapon and range before committing.</p>':'')+
       renderMovementWhatIf(movementPreview)+
       (plan.loadoutUncertain?'<small class="early-turn-plan__loadout-warning">Saved loadout needs review; speculative damage was withheld.</small>':'')+
-      '<details class="early-turn-plan__limitations" data-view-key="early-turn-advisor-limitations">'+
-        '<summary>Estimate limitations</summary>'+
-        '<div class="early-turn-plan__limitations-body">'+
-          '<p>'+esc(plan.assumptions)+'</p>'+
-          (movementPreview?.available && movementPreview.options?.length>1
-            ?'<p>'+esc(movementPreview.assumptions)+'</p>':'')+
-          (plan.limitedWeapons?'<p>Only up to three saved ranged profiles were sampled.</p>':'')+
-          '<p>Advisory only; viewing an estimate never records a move, action or VP.</p>'+
-        '</div></details>'+
+      (includeLimitations?'<details class="early-turn-plan__limitations" data-view-key="early-turn-advisor-limitations">'+
+        '<summary>Estimate limitations</summary>'+renderPlanningCaveats(plan,movementPreview)+'</details>':'')+
     '</div></details>';
 }

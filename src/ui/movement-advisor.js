@@ -135,7 +135,13 @@ function scheduleHighlightRestore(unitId) {
   });
 }
 
-function renderOpponentMovementDefence(state, playerId) {
+export function renderMovementEstimateLimitations(state,playerId,planningCaveats='') {
+  const opponent = isOpponentTurnFor(state,playerId);
+  const text = opponent ? `<small>Incoming damage estimates appear in Shooting and Fight once an attacker, weapon and target are selected. Map proximity alone does not establish legal attacks or charges.</small>` : `<small>Map distances are approximate; territory classifications are advisory, and positions within ±3\" of the dotted line remain uncertain. Relative fit is not a movement-success probability. Destination options describe strategic purposes, not exact legal endpoints. They distinguish current-turn candidates, staging, and future goals. Normal Move plus ±3" map tolerance is advisory, not permission to move farther. The tabletop, mission rules and actual OC determine movement and scoring.</small>`;
+  return `<details class="movement-advisor__limitations" data-view-key="${opponent?'opponent-movement-estimate-limitations':'movement-estimate-limitations'}"><summary>Estimate limitations</summary><div class="early-turn-plan__limitations-body">${text}</div>${planningCaveats}</details>`;
+}
+
+function renderOpponentMovementDefence(state, playerId, includeLimitations=true) {
   const context = getOpponentTurnDefensiveContext(state, { playerId });
   const secondaryDue=getSecondaryMissionIntelligence(state,{playerId})
     .filter(card=>card.eligibleNow && card.scoringWindows.some(window=>window.timing==='end-of-opponent-turn'));
@@ -157,15 +163,13 @@ function renderOpponentMovementDefence(state, playerId) {
     ${secondaryDue.length?`<details data-secondary-opponent-turn-intelligence open><summary>Secondary opponent-turn checkpoints · ${secondaryDue.length}</summary>
       <ul>${secondaryDue.map(card=>`<li><strong>${escapeHtml(card.name)}</strong><small>${escapeHtml(card.advice)} Confirm the printed conditions and VP at the actual checkpoint.</small></li>`).join('')}</ul>
     </details>`:''}
-    <details class="movement-advisor__limitations" data-view-key="opponent-movement-estimate-limitations"><summary>Estimate limitations</summary>
-      <small>Incoming damage estimates appear in Shooting and Fight once an attacker, weapon and target are selected. Map proximity alone does not establish legal attacks or charges.</small>
-    </details>
+    ${includeLimitations ? renderMovementEstimateLimitations(state,playerId) : ''}
   </aside>`;
 }
 
-export function renderMovementAdvisor(state, { playerId, selectedUnitId = null, perspectivePlayerId = playerId } = {}) {
+export function renderMovementAdvisor(state, { playerId, selectedUnitId = null, perspectivePlayerId = playerId, includeLimitations = true } = {}) {
   if (!playerId || state?.phase !== "movement") return "";
-  if (isOpponentTurnFor(state, perspectivePlayerId)) return renderOpponentMovementDefence(state, perspectivePlayerId);
+  if (isOpponentTurnFor(state, perspectivePlayerId)) return renderOpponentMovementDefence(state, perspectivePlayerId, includeLimitations);
 
   let context;
   try {
@@ -281,10 +285,7 @@ export function renderMovementAdvisor(state, { playerId, selectedUnitId = null, 
       ${territoryReviewText ? `<br><small>${escapeHtml(territoryReviewText)}</small>` : ""}
       <br><small>Only verified mission text changes movement ranking. Review-only cards remain visible but are not silently scored.</small>
     </details>
-    <details class="movement-advisor__limitations" data-view-key="movement-estimate-limitations">
-      <summary>Estimate limitations</summary>
-      <small>Map distances are approximate; territory classifications are advisory, and positions within ±3\" of the dotted line remain uncertain. Relative fit is not a movement-success probability. Destination options describe strategic purposes, not exact legal endpoints. They distinguish current-turn candidates, staging, and future goals. Normal Move plus ±3" map tolerance is advisory, not permission to move farther. The tabletop, mission rules and actual OC determine movement and scoring.</small>
-    </details>
+    ${includeLimitations ? renderMovementEstimateLimitations(state,perspectivePlayerId) : ''}
   </aside>`;
 }
 

@@ -3,7 +3,8 @@ import { renderPhaseArmyRoster, bindPhaseArmySelection } from './phase-army-rost
 import { renderLiveTacticalPanel, bindLiveTacticalPanel } from './live-tactical-panel.js';
 import { selectUnitForSecondary } from '../rules/secondary-selection.js';
 import { createLiveMapView } from './live-map-view.js';
-import { renderEarlyTurnPlanPanel } from './early-turn-plan-panel.js';
+import { renderEarlyTurnPlanPanel, renderEarlyTurnPlanLimitations } from './early-turn-plan-panel.js';
+import { renderMovementEstimateLimitations } from './movement-advisor.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 import { getCombatFormationRoot, getCombatFormationRootId, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
@@ -85,7 +86,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${renderSelectedUnitIdentity(state, selectedUnitId)}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
-      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}</div>${footer ? `<footer>${footer}</footer>` : ''}
+      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
     </section></main>`;
 }
 
