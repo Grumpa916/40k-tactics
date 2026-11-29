@@ -118,6 +118,7 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   }
   apply(enemy.has('living-fortress'), 'Living Fortress: worsen incoming AP by 1', worsenAp);
   apply(target?.combatRules?.auramiteAttackers?.includes(attacker?.combatRules?.formationRootId??attacker?.id), 'In Auramite Clad: worsen AP by 1 against the recorded attacker', worsenAp);
+  apply(target?.combatRules?.vigilAttackers?.includes(attacker?.combatRules?.formationRootId??attacker?.id), 'Vigil Unending: reduce Damage by 1 against the recorded attacker', () => {result.damageReduction+=1;});
   apply(melee && target?.combatRules?.kaptaris, 'Kaptaris: -1 to incoming melee Hit rolls', () => {result.hitModifier=(result.hitModifier??0)+1;});
   apply(target?.combatRules?.goldenLightOfMoirades && !profile.torrent, 'Golden Light of the Moiraides: -1 to incoming Hit rolls', () => {result.hitModifier=(result.hitModifier??0)+1;});
   apply(target?.combatRules?.temporaryInvulnerableSave===3, 'Moment Shackle: allocated model has a 3+ invulnerable save', () => {result.invulnerableSave=Math.min(result.invulnerableSave??7,3);});
