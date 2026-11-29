@@ -21,8 +21,7 @@ export function renderOverwatchInterrupt(state) {
     '<label><input type="checkbox" data-overwatch-eligible> Firing unit is unengaged; target is visible, eligible and within 24″ on the table</label>'+
     '<button type="button" data-overwatch-use '+(offer.cpAvailable?'':'disabled')+'>Spend 1 CP · record Overwatch</button>'+
     '<button type="button" data-overwatch-decline>Decline Overwatch</button>'+ 
-    '</div></details>'+
-    '<small>Record the tabletop result. Any entered damage updates the target’s wounds; no damage estimate is applied.</small></section>';
+    '<small>Record the tabletop result. Any entered damage updates the target’s wounds; no damage estimate is applied.</small></div></details></section>';
 }
 export function overwatchInterruptCommand(event) {
   const use=event.target?.closest?.('[data-overwatch-use]');
