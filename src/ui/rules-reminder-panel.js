@@ -51,7 +51,10 @@ function renderEntry(entry, state) {
 const isActiveEffect = entry => Boolean(entry.used && entry.duration === 'phase' && entry.activeThisPhase);
 
 function renderDetachmentStratagemReminders(state,playerId,{livePanel=false,selectedUnitId=null}={}) {
-  const all=getCustodesDetachmentStratagemReminders(state,{playerId,unitId:selectedUnitId,livePanel});
+  // These have actionable controls in the Emperor's Chosen opportunity section.
+  const all=getCustodesDetachmentStratagemReminders(state,{playerId,unitId:selectedUnitId,livePanel})
+    .filter(entry=>!(entry.detachmentName==="Emperor's Chosen" &&
+      ['Superhuman Focus','In Auramite Clad'].includes(entry.title)));
   const controlled = {
     'Preternatural Rapidity':getPreternaturalRapidityOpportunities,
     'Lightning Wrath':getLightningWrathOpportunities,
