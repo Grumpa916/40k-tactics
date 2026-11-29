@@ -75,9 +75,13 @@ export function renderCommandSecondaries(state, {
     '<option value="' + escapeHtml(item.instanceId) + '">' +
     escapeHtml(item.definition?.name ?? item.definitionId) + '</option>'
   ).join("");
+  const redrawStatus = tacticalRedrawPending && tacticalRedrawPending.round === currentRound && tacticalRedrawPending.turn === currentTurn
+    ? "Replacement pending" : redrawUsed ? "Used" : secondaryRuleReplacementPending
+      ? "Resolve card first" : activePlayerCp < 1 ? "Needs 1 CP" : activeTacticalCards.length ? "1 CP" : "No active cards";
   const secondaryRedrawMarkup = state.phase === "command" &&
     getSecondaryMissionMode(state, activePlayerId) === "tactical" && activePlayerId
-    ? '<section class="command-secondary-redraw"><h3>New Orders (once per battle)</h3>' +
+    ? '<details class="command-secondary-redraw" data-view-key="command-new-orders-' + escapeHtml(activePlayerId) + '-' + currentRound + '-' + currentTurn + '">' +
+      '<summary style="min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">New Orders · ' + escapeHtml(redrawStatus) + '</summary>' +
       (secondaryRuleReplacementPending
         ? '<p>Resolve the When Drawn replacement before using New Orders.</p>'
         : redrawUsed
@@ -89,7 +93,7 @@ export function renderCommandSecondaries(state, {
               '<form data-secondary-redraw-form class="command-vp-form">' +
               '<label>Card to discard<select name="secondary-redraw-card" required>' + secondaryRedrawOptions + '</select></label>' +
               '<button type="submit">Use New Orders (−1 CP)</button></form>'
-            : '<p>No active Tactical cards are available to replace.</p>') + '</section>'
+            : '<p>No active Tactical cards are available to replace.</p>') + '</details>'
     : "";
   const secondaryDefinitionOptions = '<option value="">Select a mission…</option>' +
     selectableSecondaryDefinitions.map((definition) =>
@@ -176,8 +180,9 @@ export function renderCommandSecondaries(state, {
         '<button type="button" data-secondary-mission-add>' + secondaryAddLabel + '</button>' +
         secondaryModeStatusMarkup + '</div></form>';
   const voiceMarkup = secondaryMissionMode === 'tactical' ?
-    '<section class="command-voice-secondary" aria-label="Speak Tactical secondary cards">' +
-    '<h3>Speak drawn cards</h3><p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
+    '<details class="command-voice-secondary" aria-label="Speak Tactical secondary cards" data-view-key="command-speak-cards-' + escapeHtml(selectedSecondaryPlayerId) + '-' + currentRound + '-' + currentTurn + '">' +
+    '<summary style="min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Speak drawn cards<span data-voice-secondary-summary>' + (voiceCapture?.listening ? ' · Listening' : voiceDraft ? ' · Review ready' : voiceMessage ? ' · Check status' : '') + '</span></summary>' +
+    '<p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
     '<button type="button" data-voice-secondary-start style="min-height:48px">' + (voiceCapture?.listening ? 'Stop listening' : '🎙 Tap to speak') + '</button>' +
     '<p data-voice-secondary-status role="status">' + escapeHtml(({
       preparing: 'Playing Safari microphone cue… Speak after “Ready”.',
@@ -197,7 +202,7 @@ export function renderCommandSecondaries(state, {
       voiceDraft.definitions.map(card => escapeHtml(card.name)).join(' and ') + '?</p>' +
       '<button type="button" data-voice-secondary-confirm style="min-height:48px">Confirm both cards</button>' +
       '<button type="button" data-voice-secondary-cancel>Cancel</button></div>' : '') +
-    (voiceMessage ? '<p role="status">' + escapeHtml(voiceMessage) + '</p>' : '') + '</section>' : '';
+    (voiceMessage ? '<p role="status">' + escapeHtml(voiceMessage) + '</p>' : '') + '</details>' : '';
   const secondaryMissionManager = state.phase === "command"
     ? '<section class="command-secondary-missions">' + voiceMarkup + '<details><summary>Enter card manually</summary>' + secondaryEntryMarkup + '</details>' +
       secondaryHistoryMarkup +

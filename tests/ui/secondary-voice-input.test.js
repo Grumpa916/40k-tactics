@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { renderCommandSecondaries } from '../../src/ui/command-secondary-view.js';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
 import { drawSecondaryMission, getSecondaryMissionHistory, setSecondaryMissionMode } from '../../src/rules/secondary-mission-lifecycle.js';
@@ -196,4 +197,24 @@ test('recognition failure includes the last capture event and releases all liste
   assert.equal(capture.listening, false);
   stale();
   assert.equal(stages.at(-1), 'audio-ended');
+});
+
+
+test('Speak drawn cards starts collapsed, keeps all controls and signals an ongoing capture or review', () => {
+  const state = battle();
+  const render = overrides => renderCommandSecondaries(state, {
+    missionDefinitions: catalog, secondaryMissionCatalog: [], perspectivePlayerId:'p1',
+    voiceTranscript:'Cleanse and Plunder', escapeHtml: value => String(value ?? ''),
+    playerName: (_,id) => id, ...overrides
+  }).secondaryMissionManager;
+  const html = render({});
+  assert.match(html, /<details class="command-voice-secondary" aria-label="Speak Tactical secondary cards" data-view-key="command-speak-cards-p2-1-1">/);
+  assert.match(html, /<summary[^>]*>Speak drawn cards/);
+  for (const control of ['start','text','clear','review']) assert.ok(html.includes('data-voice-secondary-'+control));
+  assert.match(render({voiceCapture:{listening:true}}), /data-voice-secondary-summary> · Listening<\/span>/);
+  const draft = previewSpokenSecondaryPair(state,'Cleanse and Plunder',catalog,'p1');
+  const review = render({voiceDraft:draft});
+  assert.match(review, /data-voice-secondary-summary> · Review ready<\/span>/);
+  assert.match(review, /data-voice-secondary-confirm/);
+  assert.match(review, /data-voice-secondary-cancel/);
 });

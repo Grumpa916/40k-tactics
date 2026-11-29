@@ -206,6 +206,8 @@ export function createCommandScreen(container, {
     if (voiceCapture.start() && voiceCapture.listening) {
       target.textContent = 'Stop listening';
       target.setAttribute?.('aria-pressed', 'true');
+      const summary = container.querySelector?.('[data-voice-secondary-summary]');
+      if (summary) summary.textContent = ' · Listening';
     }
   }
 
