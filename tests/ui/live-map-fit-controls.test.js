@@ -22,10 +22,13 @@ test('live battlefield keeps zoom at hand and groups display tools and selected 
   assert.doesNotMatch(nav, /data-live-map-base-apply/);
   const unit = { id:'guard', name:'Guard', ownerId:'p1', status:'deployed', currentStrength:2, position:{ x:22, y:16 } };
   const selected = createLiveMapView().render({ ...state, units:[unit] }, { selectedUnitId:unit.id });
-  const modelMenu = selected.match(/<details class="live-map__more-tools live-map__model-tools"[\s\S]*?<\/details>/)?.[0];
-  assert.match(modelMenu, /Models for Guard/);
-  assert.match(modelMenu, /data-live-map-squad-toggle/);
-  assert.match(modelMenu, /data-live-map-base-apply/);
+  const selectedNav = selected.match(/<nav class="live-map__tools"[\s\S]*?<\/nav>/)?.[0];
+  const mapMenu = selectedNav?.match(/<details[^>]*data-view-key="live-map-display-tools"[^>]*>[\s\S]*?<\/details>/)?.[0];
+  assert.ok(mapMenu);
+  assert.doesNotMatch(selectedNav, /live-map__model-tools|<summary[^>]*>Models<\/summary>/);
+  assert.equal((selectedNav.match(/<details\b/g) ?? []).length, 1);
+  assert.match(mapMenu, /data-live-map-squad-toggle/);
+  assert.match(mapMenu, /data-live-map-base-apply/);
   assert.match(markup, /--live-marker-size:32px/);
   assert.doesNotMatch(markup, /data-live-map-threat-overlay|data-map-threat-note/);
   assert.match(markup, /is-top-down is-planner-view/);
