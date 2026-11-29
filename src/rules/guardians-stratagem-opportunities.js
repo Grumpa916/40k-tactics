@@ -42,7 +42,7 @@ export function getGuardiansStratagemOpportunities(state, {playerId,unitId=null,
   const selected=unitId && getCombatFormationRoot(state,state.units?.find(unit=>unit.id===unitId));
   const focus=selected?.ownerId===playerId ? selected : null;
   const units=(state.units??[]).filter(unit=>unit.ownerId===playerId && unit.status==='deployed' && getCombatFormationRoot(state,unit)?.id===unit.id &&
-    (!focus || unit.id===focus.id) && keywords(state,unit).includes('adeptus custodes'));
+    keywords(state,unit).includes('adeptus custodes'));
   const engaged=new Set(getFightEngagementState(state).engagedUnitIds);
   const guardiansCatalog=ADEPTUS_CUSTODES_DETACHMENTS.find(item=>item.name==='Guardians of the Throne');
   const chosenCatalog=ADEPTUS_CUSTODES_DETACHMENTS.find(item=>item.name==="Emperor's Chosen");
@@ -52,6 +52,8 @@ export function getGuardiansStratagemOpportunities(state, {playerId,unitId=null,
     if (window==='own'&&!own || window==='opponent'&&own || id==='in-auramite-clad'&&state.phase==='shooting'&&own) continue;
     const rule=(id==='superhuman-focus' && chosen ? chosenCatalog : guardiansCatalog).stratagems.find(item=>item.name===name);
     for (const unit of units) {
+      // Focus is a phase-end army choice even while another unit is highlighted.
+      if (focus && unit.id!==focus.id && id!=='superhuman-focus') continue;
       const keys=keywords(state,unit);
       let reason=null;
       if (id==='superhuman-focus') {
