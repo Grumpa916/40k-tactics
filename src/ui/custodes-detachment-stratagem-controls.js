@@ -1,4 +1,4 @@
-import { getPreternaturalRapidityOpportunities, getLightningWrathOpportunities, getGoldenLightOpportunities, getUnleashTheLionsOpportunities, getImpenetrableBastionOpportunities } from '../rules/custodes-detachment-stratagem-opportunities.js';
+import { getPreternaturalRapidityOpportunities, getLightningWrathOpportunities, getGoldenLightOpportunities, getUnleashTheLionsOpportunities, getImpenetrableBastionOpportunities, getIncomingCustodesStratagemOpportunities } from '../rules/custodes-detachment-stratagem-opportunities.js';
 import { getBattleUnitDatasheet, getCombatFormationMembers, getBattleRosterUnit } from '../rules/battle-unit-reference.js';
 import { getRecordedStratagemUses, isGoldenLightActive } from '../rules/stratagem-use-state.js';
 
@@ -83,9 +83,32 @@ export function readCustodesDetachmentStratagemForm(form) {
   const checked=name=>form.querySelector(`[name="${name}"]`)?.checked===true;
   return {playerId:form.getAttribute('data-detachment-stratagem-player'),stratagemId:form.getAttribute('data-detachment-stratagem-id'),
     unitId:form.querySelector('[name="unitId"]')?.value,timingConfirmed:checked('timingConfirmed'),unitLimitConfirmed:checked('unitLimitConfirmed'),
+    ...(['vigil-unending','honoured-interred'].includes(form.getAttribute('data-detachment-stratagem-id'))?{
+      enemyUnitId:form.getAttribute('data-detachment-enemy-unit'),targetConfirmed:checked('targetConfirmed')}:{}),
     ...(form.getAttribute('data-detachment-stratagem-id')==='impenetrable-bastion'?{
       objectiveId:form.querySelector('[name="objectiveId"]')?.value,objectiveRangeConfirmed:checked('objectiveRangeConfirmed')}:{}),
     ...(form.getAttribute('data-detachment-stratagem-id')==='unleash-the-lions'?{
       woundsByModel:String(form.querySelector('[name="woundsByModel"]')?.value??'').split(',').map(value=>Number(value.trim())),
       vexillaModelIndex:form.querySelector('[name="vexillaModelIndex"]') ? Number(form.querySelector('[name="vexillaModelIndex"]').value) : null}: {})};
+}
+
+export function renderIncomingCustodesStratagemControls(state,{playerId,unitId,enemyUnitId}={}) {
+  const entries=getIncomingCustodesStratagemOpportunities(state,{playerId,unitId});
+  if(!entries.length||!state.units?.some(unit=>unit.id===enemyUnitId && unit.ownerId!==(playerId))) return '';
+  return '<section class="incoming-custodes-stratagems" aria-label="Stratagems for targeted unit"><strong>Stratagems for '+esc(entries[0].unitName)+'</strong>'+entries.map(entry=>{
+    const used=getRecordedStratagemUses(state).find(use=>use.stratagemId===entry.stratagemId&&
+      use.unitId===entry.unitId&&use.round===state.battle?.round&&use.turn===state.turn&&use.phase==='shooting');
+    const description=entry.stratagemId==='vigil-unending'
+      ? 'Incoming attacks have -1 Damage until this attacker finishes shooting.'
+      : 'Nearby friendly Custodes can re-roll Hit rolls of 1 until the end of the phase. This does not reduce incoming damage.';
+    return '<article class="rules-reminder-card"><strong>'+esc(entry.title)+' · '+esc(entry.cpCost)+' CP</strong><p>'+esc(description)+'</p>'+
+      (used?'<p role="status">Recorded · '+esc(used.cpSpent)+' CP spent</p>':
+        '<form data-custodes-detachment-stratagem-form data-detachment-stratagem-id="'+esc(entry.stratagemId)+'" data-detachment-stratagem-player="'+esc(playerId)+'" data-detachment-enemy-unit="'+esc(enemyUnitId)+'">'+
+        '<input type="hidden" name="unitId" value="'+esc(entry.unitId)+'">'+
+        check('targetConfirmed','This enemy attacker selected '+esc(entry.unitName)+' as a target')+
+        check('timingConfirmed','I am using this during the opponent’s Shooting phase, before resolving the attack')+
+        check('unitLimitConfirmed','No other Stratagem targeted this unit this phase, including one resolved at the table')+
+        '<button type="submit"'+(entry.available?'':' disabled')+'>Spend '+esc(entry.cpCost)+' CP · '+esc(entry.title)+'</button></form>')+
+      (entry.blockedReason&&!used?'<small>'+esc(entry.blockedReason)+'</small>':'')+'</article>';
+  }).join('')+'</section>';
 }
