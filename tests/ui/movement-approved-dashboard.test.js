@@ -116,3 +116,19 @@ test('Map picking accepts only candidates in the chosen Overwatch field', async 
   assert.equal(target.value,'enemy');
   assert.equal(firing.value,'friendly');
 });
+
+test('Right-hand guidance disclosures share Tactical Advisor formatting', () => {
+  const css = fs.readFileSync(new URL('../../src/ui/styles/combat-workspace.css', import.meta.url),'utf8');
+  const source = fs.readFileSync(new URL('../../src/ui/combat-workspace.js', import.meta.url),'utf8');
+  const html = fs.readFileSync(new URL('../../battle.html', import.meta.url),'utf8');
+  const shared = css.slice(css.indexOf('/* Match Tactical Advisor'));
+  for (const key of ['detachment-stratagem-windows','early-turn-plan','unit-rules-reminders','movement-advisor-drawer']) assert.ok(shared.includes(key), key);
+  assert.match(shared,/border-top: 1px solid #40545c/);
+  assert.match(shared,/background: transparent/);
+  assert.match(shared,/display: list-item !important/);
+  assert.match(shared,/font-weight: 850/);
+  assert.match(shared,/min-height: 44px !important/);
+  assert.ok(shared.includes('.shoot-tabletop__control-scroll'));
+  assert.ok(source.includes('combat-workspace.css?v=guidance-rows-1'));
+  assert.ok(html.includes('combat-workspace.css?v=guidance-rows-1'));
+});
