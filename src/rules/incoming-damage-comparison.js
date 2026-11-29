@@ -16,6 +16,11 @@ const isTemporaryDefence = (event, state, target, attacker) => {
   }
   const currentTurn = payload.round === state.battle?.round && payload.turn === state.turn;
   if (!currentTurn) return false;
+  if (event.type === 'custodes.detachment_stratagem_used' && payload.stratagemId === 'vigil-unending') {
+    return payload.contextKey === rulesContextKey(state) &&
+      (getCombatFormationRoot(state,state.units?.find(unit=>unit.id===payload.unitId))?.id??payload.unitId)===targetRoot.id &&
+      payload.enemyUnitId===attackerRoot.id;
+  }
   if (event.type === 'custodes.guardians_stratagem_used') {
     return payload.contextKey === rulesContextKey(state) && payload.stratagemId === 'in-auramite-clad' &&
       (getCombatFormationRoot(state, state.units?.find(unit => unit.id === payload.unitId))?.id ?? payload.unitId) === targetRoot.id &&
