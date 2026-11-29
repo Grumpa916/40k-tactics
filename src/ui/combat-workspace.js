@@ -50,7 +50,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
 // guidance belongs in the context panel instead of consuming map height.
 export function renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId = null, mapView = createLiveMapView(), mapExtra = '' }) {
   const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-1', import.meta.url).href;
-  const mapKeyStyles = new URL('./styles/live-map-key.css?v=units-first-1', import.meta.url).href;
+  const mapKeyStyles = new URL('./styles/live-map-key.css?v=overlay-legend-1', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
   const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? []).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
   const selectedUnitBanner = selectedUnit
@@ -78,6 +78,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
   leftRail = rosterRail + (useTacticalPanel && !leftRail
     ? renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId })
     : '');
+  const adaptiveExecution = state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
   const hasLeftRail = Boolean(String(leftRail ?? '').trim());
   return `<main class="combat-workspace${hasLeftRail ? ' has-left-rail' : ''}" data-combat-phase="${phase}">
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
@@ -85,7 +86,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${renderSelectedUnitIdentity(state, selectedUnitId)}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
-      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : ''}${controls}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
+      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
     </section></main>`;
 }
 
