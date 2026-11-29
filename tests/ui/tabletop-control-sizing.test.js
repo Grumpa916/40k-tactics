@@ -16,3 +16,21 @@ test('tabletop toolbar keeps compact tools and shooting damage controls are larg
   assert.match(combat, /\.combat-workspace__damage \{[^}]*touch-action:manipulation/);
   assert.match(combat, /\.combat-workspace__damage \* \{[^}]*touch-action:manipulation/);
 });
+
+test('Active landscape Shooting dedicates a right action rail without shrinking touch controls or covering reference content', () => {
+  const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
+  const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
+  const rail = css.slice(css.indexOf('/* Landscape recording:'));
+  assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
+  assert.ok(source.includes('shooting-panel.css?v=right-action-rail-1'));
+  assert.match(rail,/grid-template-columns:minmax\(0,1fr\) clamp\(460px,56%,720px\) !important/);
+  assert.match(rail,/grid-template-columns:minmax\(0,1fr\) 196px/);
+  assert.match(rail,/\.shoot-tabletop__footer \{[\s\S]*?flex-direction:column/);
+  assert.match(rail,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
+  assert.match(rail,/\.shoot-tabletop__record \{ order:1; \}/);
+  assert.match(rail,/\.shoot-tabletop__finish \{ order:2; \}/);
+  assert.match(rail,/--live-phase-action-width:184px !important/);
+  assert.match(rail,/\.shoot-tabletop__control-scroll \{\s*padding-bottom:12px;/);
+  assert.match(rail,/data-controls-collapsed=true\][^{]+\{\s*grid-template-columns:minmax\(0,1fr\) !important/);
+  assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
+});
