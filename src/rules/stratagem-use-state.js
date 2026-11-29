@@ -51,7 +51,7 @@ export function getActiveGuardiansEffects(state, unitId) {
         event.payload?.unitId === use.unitId && event.payload?.round === use.round && event.payload?.turn === use.turn);
     }
     if (use.contextKey !== rulesContextKey(state)) return false;
-    if (use.stratagemId === 'in-auramite-clad') {
+    if (['in-auramite-clad','vigil-unending'].includes(use.stratagemId)) {
       return !(state.history ?? []).some(event => event.type === 'combat.activation_finished' &&
         event.payload?.unitId === use.enemyUnitId && event.payload.round === use.round &&
         event.payload.turn === use.turn && event.payload.phase === use.phase);
