@@ -4,7 +4,7 @@ import { getSpaceMarineEnhancementDefinitions } from './space-marines-enhancemen
 import { getActiveSpaceMarineUnitDoctrines } from './space-marine-doctrines.js';
 import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { getBattleRosterUnit, getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot } from './battle-unit-reference.js';
-import { getActiveGuardiansEffects } from './stratagem-use-state.js';
+import { getActiveGuardiansEffects, getRecordedStratagemUses } from './stratagem-use-state.js';
 import { rulesContextKey } from './rules-phase-window.js';
 import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js';
 import { distanceBetween } from './tactical-context-utils.js';
@@ -141,6 +141,12 @@ export function getRecordedCombatRules(state, unit) {
     event.payload.turn === state.turn && (event.payload.round == null || event.payload.round === state.battle?.round));
   const rootToughness = root?.characteristics?.toughness ?? root?.profile?.characteristics?.toughness ?? getBattleUnitDatasheet(state, root)?.characteristics?.Toughness;
   const auramiteAttackers=getActiveGuardiansEffects(state,unit.id).filter(use=>use.stratagemId==='in-auramite-clad').map(use=>use.enemyUnitId);
+  const vigilAttackers=getRecordedStratagemUses(state).filter(use=>use.stratagemId==='vigil-unending' &&
+    use.playerId===unit.ownerId && use.contextKey===rulesContextKey(state) &&
+    (getCombatFormationRoot(state,state.units?.find(candidate=>candidate.id===use.unitId))?.id??use.unitId)===root?.id &&
+    !(state.history??[]).some(event=>event.type==='combat.activation_finished' &&
+      event.payload?.unitId===use.enemyUnitId && event.payload?.round===use.round &&
+      event.payload?.turn===use.turn && event.payload?.phase===use.phase)).map(use=>use.enemyUnitId);
   const kaptaris=state.phase==='fight' && (state.history??[]).some(event=>event.type==='custodes.katah_expended' && event.payload?.unitId===root?.id && event.payload.katahName==='Kaptaris' && event.payload.round===state.battle?.round && event.payload.turn===state.turn);
   const shackleSave=(state.history??[]).some(event=>event.type==='rules.reminder_used' && event.payload?.unitId===unit.id && event.payload.ruleId==='moment-shackle' && event.payload.choice==='save' && event.payload.contextKey===rulesContextKey(state));
   if (['shooting', 'fight'].includes(state?.phase) && isAdeptusCustodesKeywordUnit(state, unit)) {
@@ -152,6 +158,6 @@ export function getRecordedCombatRules(state, unit) {
     }
   }
   return { effects, chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
-    unitToughness: Number.isFinite(Number(rootToughness)) && Number(rootToughness) > 0 ? Number(rootToughness) : null,
+    vigilAttackers,unitToughness: Number.isFinite(Number(rootToughness)) && Number(rootToughness) > 0 ? Number(rootToughness) : null,
     feelNoPain: fnp.length ? Math.min(...fnp) : 0 };
 }
