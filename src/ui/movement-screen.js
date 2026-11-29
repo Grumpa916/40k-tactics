@@ -13,7 +13,7 @@ import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/cust
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderBattlefieldMap } from "./battlefield-map.js";
-import { renderOverwatchInterrupt, overwatchInterruptCommand } from './overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick } from './overwatch-interrupt-controls.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -215,7 +215,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         refinementForUnit: unitId => movementRefinement(state, unitId)
       })}`;
       const selectedCard = renderMovementSelectedUnitCard(state, selectedAny, {action:selectedAction, refinement:selectedRefinement, perspectivePlayerId:perspectivePlayerId ?? state?.players?.[0]?.id ?? playerId});
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId})}</div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true})}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -320,6 +320,45 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     drag.marker.style.left = drag.left;
     drag.marker.style.top = drag.top;
     render();
+  }
+
+  function stopOverwatchMapDrag(event) {
+    const picking = container.querySelector('[data-overwatch-pick]');
+    if (picking && event.target?.closest?.('[data-map-mode="live"]')) event.stopPropagation();
+  }
+
+  function handleOverwatchMapClick(event) {
+    const root = container.querySelector('[data-overwatch-interrupt]');
+    if (!root) return;
+    const pick = event.target?.closest?.('[data-overwatch-pick-role]');
+    const close = event.target?.closest?.('[data-overwatch-close]');
+    const summary = root.querySelector('summary');
+    if (pick && root.contains(pick)) {
+      const role = pick.getAttribute('data-overwatch-pick-role');
+      root.setAttribute('data-overwatch-pick', role);
+      summary?.setAttribute('data-overwatch-pick-hint', role === 'unit' ? 'Tap firing unit on map · tap here to cancel' : 'Tap target on map · tap here to cancel');
+      event.stopPropagation();
+      return;
+    }
+    if (close && root.contains(close)) {
+      root.querySelector('[data-overwatch-menu]').open = false;
+      event.stopPropagation();
+      return;
+    }
+    if (!root.hasAttribute('data-overwatch-pick')) return;
+    if (summary?.contains(event.target)) {
+      event.preventDefault();
+      root.removeAttribute('data-overwatch-pick');
+      summary.removeAttribute('data-overwatch-pick-hint');
+      event.stopPropagation();
+      return;
+    }
+    if (event.target?.closest?.('[data-map-mode="live"]')) {
+      event.preventDefault();
+      event.stopPropagation();
+      const marker = event.target.closest('[data-map-unit-id]');
+      if (marker) applyOverwatchMapPick(root,[marker.getAttribute('data-map-member-id'),marker.getAttribute('data-map-unit-id')]);
+    }
   }
 
   function handleClick(event) {
@@ -462,6 +501,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     }
   }
 
+  container.addEventListener("click", handleOverwatchMapClick, true);
+  container.addEventListener("pointerdown", stopOverwatchMapDrag, true);
   container.addEventListener("click", handleClick);
   container.addEventListener("pointerdown", handleLivePointerDown);
   container.addEventListener("pointermove", handleLivePointerMove);
@@ -473,6 +514,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     render,
     destroy() {
       unsubscribe();
+      container.removeEventListener("click", handleOverwatchMapClick, true);
+      container.removeEventListener("pointerdown", stopOverwatchMapDrag, true);
       container.removeEventListener("click", handleClick);
       container.removeEventListener("pointerdown", handleLivePointerDown);
       container.removeEventListener("pointermove", handleLivePointerMove);
