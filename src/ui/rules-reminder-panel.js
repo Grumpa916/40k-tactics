@@ -54,7 +54,7 @@ function renderDetachmentStratagemReminders(state,playerId,{livePanel=false,sele
   // These have actionable controls in the Emperor's Chosen opportunity section.
   const all=getCustodesDetachmentStratagemReminders(state,{playerId,unitId:selectedUnitId,livePanel})
     .filter(entry=>!(entry.detachmentName==="Emperor's Chosen" &&
-      ['Superhuman Focus','In Auramite Clad'].includes(entry.title)));
+      ['Superhuman Focus','In Auramite Clad'].includes(entry.title)) && entry.title!=='Vigil Unending');
   const controlled = {
     'Preternatural Rapidity':getPreternaturalRapidityOpportunities,
     'Lightning Wrath':getLightningWrathOpportunities,
@@ -130,7 +130,7 @@ export function renderTargetDefenseReminders(state,options={}) {
   // operate a defensive Stratagem in the live sidebar.
   const ownDefense=options.viewingPlayerId==null || (target?.ownerId===options.viewingPlayerId &&
     (state.activePlayer??state.battle?.activePlayerId)!==options.viewingPlayerId);
-  const guardians=target&&ownDefense?renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId:'in-auramite-clad',enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null}):'';
+  const guardians=target&&ownDefense?['in-auramite-clad','vigil-unending'].map(stratagemId=>renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId,enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null})).join(''):'';
   if(!entries.length&&!detachmentEntries.length&&!note)return guardians?style()+guardians:'';
   return style()+'<section class="rules-target-defense" aria-label="Target defensive rules" data-target-defense-reminders><h2>Target defenses · '+esc(target?.name??'Selected unit')+'</h2><ul>'+
     entries.map(entry=>'<li'+(entry.conditional?' class="is-conditional"':'')+'><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+
@@ -218,7 +218,7 @@ export function createRulesReminderController(container,{session,perspectivePlay
   function submit(event){
     if(event.target?.hasAttribute?.('data-guardians-stratagem-form')) {
       event.preventDefault?.();
-      try {session.dispatch({type:COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE,payload:readGuardiansStratagemForm(event.target)});message=event.target.getAttribute('data-guardians-id')==='superhuman-focus'?'Superhuman Focus recorded; CP updated.':'Guardians stratagem recorded; CP updated.';}
+      try {session.dispatch({type:COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE,payload:readGuardiansStratagemForm(event.target)});message=event.target.getAttribute('data-guardians-id')==='superhuman-focus'?'Superhuman Focus recorded; CP updated.':'Stratagem recorded; CP updated.';}
       catch(error){message=error.message;open=true;}
       refresh();return;
     }
