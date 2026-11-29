@@ -11,7 +11,7 @@ export function renderOverwatchInterrupt(state) {
   const labels=unitDisplayLabels(state.units??[],state);
   const label=unit=>esc(labels.get(unit.id)??unit.name??unit.id);
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
-    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css',import.meta.url).href)+'">'+
+    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=movement-panel-1',import.meta.url).href)+'">'+
     '<details class="overwatch-interrupt-menu" data-overwatch-menu><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Hits require unmodified 6s; hit re-rolls are not allowed.</p>'+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
