@@ -12,9 +12,9 @@ export function renderGuardiansStratagemOpportunities(state,{playerId,unitId=nul
     const current=(event) => event.payload?.round===state.battle?.round && event.payload?.turn===state.turn;
     if (entry.stratagemId==='prime-target') return (state.history??[]).some(event=>current(event) &&
       event.type==='shooting.unit_activated' && event.payload?.unitId===entry.unitId && event.payload?.actionType==='shoot');
-    if (entry.stratagemId==='in-auramite-clad') return (state.history??[]).some(event=>current(event) &&
+    if (['in-auramite-clad','vigil-unending'].includes(entry.stratagemId)) return (state.history??[]).some(event=>current(event) &&
       event.type===(state.phase==='shooting'?'shooting.unit_activated':'fight.unit_activated') &&
-      entry.enemies.some(enemy=>enemy.id===event.payload?.unitId));
+      entry.enemies.some(enemy=>enemy.id===event.payload?.unitId && (!enemyUnitId || enemy.id===enemyUnitId)));
     return true;
   }) : raw;
   const ongoing=!stratagemId && ['shooting','charge'].includes(state.phase)?(state.units??[]).filter(unit=>unit.ownerId===playerId && unit.status==='deployed' && (!unitId||unit.id===unitId)).flatMap(unit=>
@@ -23,7 +23,7 @@ export function renderGuardiansStratagemOpportunities(state,{playerId,unitId=nul
   const groups=new Map();
   for (const entry of entries) {if(!groups.has(entry.stratagemId))groups.set(entry.stratagemId,[]);groups.get(entry.stratagemId).push(entry);}
   const open=stratagemId||entries.some(entry=>entry.window==='start'&&entry.available);
-  const heading=hasCustodesDetachment(state,playerId,'Guardians of the Throne')?'Guardians stratagem opportunities':"Emperor's Chosen stratagem opportunities";
+  const heading=stratagemId==='vigil-unending'?'Lions of the Emperor stratagem opportunities':hasCustodesDetachment(state,playerId,'Guardians of the Throne')?'Guardians stratagem opportunities':hasCustodesDetachment(state,playerId,"Emperor's Chosen")?"Emperor's Chosen stratagem opportunities":'Lions of the Emperor stratagem opportunities';
   return ongoing+'<details class="unit-rules-reminders guardians-opportunities"'+(open?' open':'')+'><summary>'+esc(heading)+'</summary>'+[...groups.values()].map(options=>{
     const e=options[0], available=options.filter(option=>option.available), active=options.find(option=>option.active);
     const selected=available.find(option=>option.unitId===unitId)??available[0]??e;
@@ -32,6 +32,7 @@ export function renderGuardiansStratagemOpportunities(state,{playerId,unitId=nul
       'superhuman-focus':'This phase has ended',
       'shield-of-honour':'Start of Fight, before phase actions',
       'in-auramite-clad':'This enemy just selected this target; no attacks have been resolved',
+      'vigil-unending':'This enemy just selected this Terminator unit; no attacks have been resolved',
       'unlimited-endurance':'This unit just finished its Advance move',
       'prime-target':'This unit was just selected to shoot; no attacks have been resolved',
       'swift-as-the-eagle':'This enemy just ended its move'
@@ -41,7 +42,7 @@ export function renderGuardiansStratagemOpportunities(state,{playerId,unitId=nul
       (active?`<p>Recorded for ${esc(active.unitName)}${active.active.enemyUnitId?' against '+esc(state.units.find(u=>u.id===active.active.enemyUnitId)?.name??active.active.enemyUnitId):''}. Resolve conditional effects at the table.</p>`:'')+
       `<details class="venatari-ability-controls"><summary>${available.length?'Review & record use':'Review eligibility'}</summary>`+
       `<form data-guardians-stratagem-form data-guardians-id="${esc(e.stratagemId)}" data-guardians-player="${esc(playerId)}"><label>Friendly unit<select name="unitId" required>${options.map(option=>`<option value="${esc(option.unitId)}" ${option===selected?'selected ':''}${option.available?'':'disabled'}>${esc(option.unitName)}${option.blockedReason?' · '+esc(option.blockedReason):''}</option>`).join('')}</select></label>`+
-      (['in-auramite-clad','swift-as-the-eagle'].includes(e.stratagemId)?`<label>Enemy trigger<select name="enemyUnitId" required><option value="">Choose enemy…</option>${enemyOptions.map(enemy=>`<option value="${esc(enemy.id)}" ${enemy.id===enemyUnitId?'selected':''}>${esc(enemy.name)}</option>`).join('')}</select></label>`:'')+
+      (['in-auramite-clad','vigil-unending','swift-as-the-eagle'].includes(e.stratagemId)?`<label>Enemy trigger<select name="enemyUnitId" required><option value="">Choose enemy…</option>${enemyOptions.map(enemy=>`<option value="${esc(enemy.id)}" ${enemy.id===enemyUnitId?'selected':''}>${esc(enemy.name)}</option>`).join('')}</select></label>`:'')+
       check('timingConfirmed',timing)+check('unitLimitConfirmed','No other stratagem targeted this unit this phase, including uses resolved only at the table')+
       (e.stratagemId==='swift-as-the-eagle'?check('rangeConfirmed','Enemy ended within 8″; this unit is unengaged, checked at the table')+'<small>Resolve the D3+3″ Normal move at the table. The app records the use and CP; it does not choose the destination.</small>':'')+
       `<button type="submit" ${available.length?'':'disabled'}>Spend ${e.cpCost} CP · ${esc(e.title)}</button></form></details>`+
