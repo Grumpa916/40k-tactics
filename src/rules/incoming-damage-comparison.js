@@ -17,7 +17,7 @@ const isTemporaryDefence = (event, state, target, attacker) => {
   const currentTurn = payload.round === state.battle?.round && payload.turn === state.turn;
   if (!currentTurn) return false;
   if (event.type === 'custodes.guardians_stratagem_used') {
-    return payload.contextKey === rulesContextKey(state) && payload.stratagemId === 'in-auramite-clad' &&
+    return payload.contextKey === rulesContextKey(state) && ['in-auramite-clad','vigil-unending'].includes(payload.stratagemId) &&
       (getCombatFormationRoot(state, state.units?.find(unit => unit.id === payload.unitId))?.id ?? payload.unitId) === targetRoot.id &&
       payload.enemyUnitId === attackerRoot.id;
   }
@@ -28,14 +28,14 @@ const isTemporaryDefence = (event, state, target, attacker) => {
     payload.contextKey === rulesContextKey(state) && payload.choice === 'save' && payload.unitId === target.id;
 };
 
-function withPreviewAuramite(state, target, attacker) {
+function withPreviewDefensiveStratagem(state, target, attacker, stratagemId) {
   if (!target || !attacker || !['shooting', 'fight'].includes(state.phase)) return null;
   const targetRoot = getCombatFormationRoot(state, target) ?? target;
   const attackerRoot = getCombatFormationRoot(state, attacker) ?? attacker;
   const opportunity = getGuardiansStratagemOpportunities(state, {
     playerId: target.ownerId,
     unitId: targetRoot.id,
-    stratagemId: 'in-auramite-clad'
+    stratagemId
   }).find(item => item.available && item.enemies.some(enemy => enemy.id === attackerRoot.id));
   if (!opportunity) return null;
   return {
@@ -101,7 +101,8 @@ export function getIncomingDamageComparison(state, { attackerId, targetId, weapo
 
   const previews = [];
   for (const [id,label,nextState,cost] of [
-    ['in-auramite-clad','In Auramite Clad',withPreviewAuramite(state,target,attacker),'1 CP · confirm attack trigger'],
+    ['in-auramite-clad','In Auramite Clad',withPreviewDefensiveStratagem(state,target,attacker,'in-auramite-clad'),'1 CP · confirm attack trigger'],
+    ['vigil-unending','Vigil Unending',withPreviewDefensiveStratagem(state,target,attacker,'vigil-unending'),'2 CP · confirm attack trigger'],
     ['kaptaris','Kaptaris',withPreviewKaptaris(state,target),'Spend Ka’tah readiness · start of Fight']
   ]) {
     if (!nextState) continue;
