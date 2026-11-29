@@ -99,3 +99,14 @@ test('theme stylesheet is loaded last, scoped to selection, and does not change 
   assert.match(css,/button:disabled/);
   assert.match(css,/:focus-visible/);
 });
+
+test('Custodes active scoreboard matches selected map tools and overrides late live workspace styling',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const html=read('battle.html');
+  assert.match(css,/--custodes-selected-bg:#f2d99c;/);
+  assert.match(css,/--custodes-selected-border:#eec374;/);
+  assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
+  assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
+  assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
+  assert.ok(html.includes('custodes-theme.css?v=gold-scoreboard-2'));
+});

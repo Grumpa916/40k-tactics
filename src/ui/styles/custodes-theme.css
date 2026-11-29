@@ -11,6 +11,9 @@
   --custodes-line:#927147;
   --custodes-gold:#dfb970;
   --custodes-gold-light:#f5dda3;
+  --custodes-selected-bg:#f2d99c;
+  --custodes-selected-border:#eec374;
+  --custodes-selected-ink:#2d2017;
   --custodes-ivory:#f4e9d3;
   --custodes-ink:#261d1a;
   --custodes-red:#671d28;
@@ -50,14 +53,15 @@
   border-color:#94744e;
   color:var(--custodes-text);
 }
-.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active {
-  background:linear-gradient(#f4dfad,#d9ad60);
-  border-color:#ffe5a4;
-  color:#281a12;
+.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active,
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .battle-shell__player-summary.is-active {
+  background:var(--custodes-selected-bg);
+  border-color:var(--custodes-selected-border);
+  color:var(--custodes-selected-ink);
   box-shadow:inset 0 1px 0 #fff2c7,0 0 0 1px #9e7134;
 }
-.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active :is(strong,span,small) {
-  color:#281a12;
+.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active :is(strong,span,small,time) {
+  color:var(--custodes-selected-ink);
 }
 .battle-shell[data-app-theme="custodes"] .battle-shell__summary-value,
 .battle-shell[data-app-theme="custodes"] .battle-shell__summary-time {
@@ -65,10 +69,11 @@
   background:#161616;
   color:var(--custodes-gold-light);
 }
-.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active :is(.battle-shell__summary-value,.battle-shell__summary-time) {
+.battle-shell[data-app-theme="custodes"] .battle-shell__player-summary.is-active :is(.battle-shell__summary-value,.battle-shell__summary-time),
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .battle-shell__player-summary.is-active :is(.battle-shell__summary-value,.battle-shell__summary-time) {
   background:#f5e9cb;
   border-color:#b98b48;
-  color:var(--custodes-ink);
+  color:var(--custodes-selected-ink);
 }
 
 /* Command / Movement / Shooting / Charge / Fight navigation. */
@@ -170,9 +175,9 @@
   border-color:#977952;
 }
 .battle-shell[data-app-theme="custodes"] .live-map__tools :is(button,summary)[aria-pressed="true"] {
-  background:#f2d99c;
-  border-color:#eec374;
-  color:#2d2017;
+  background:var(--custodes-selected-bg);
+  border-color:var(--custodes-selected-border);
+  color:var(--custodes-selected-ink);
 }
 .battle-shell[data-app-theme="custodes"] .live-map__tools button:focus-visible {
   outline:3px solid #ffe5a4;outline-offset:2px;
