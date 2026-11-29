@@ -29,7 +29,7 @@ export function removeRedundantLiveHelperCopy(container) {
 
 export function renderPrototypeWorkspaceTools({ missionReviewOpen = false, appTheme = 'custodes', secondaryPlannerOpen = false } = {}) {
   const stylesheet = new URL('./styles/prototype-workspace.css', import.meta.url);
-  stylesheet.searchParams.set('v', 'all-phase-unit-drawer-1');
+  stylesheet.searchParams.set('v', 'units-left-header-1');
   const href = stylesheet.href;
   const navigationHref = new URL('./styles/army-builder-navigation.css', import.meta.url).href;
   const planningMapHref = new URL('./styles/planning-map-fit.css', import.meta.url).href;
@@ -37,12 +37,11 @@ export function renderPrototypeWorkspaceTools({ missionReviewOpen = false, appTh
     .battle-shell.is-tabletop-experiment .battle-shell__tabletop-header > .battle-shell__phases{display:none!important}
     .prototype-unit-weapon-count,.prototype-unit-weapon-keywords{font-size:.82em!important}
   </style><nav class="prototype-workspace-tools" data-prototype-tools aria-label="Tabletop controls">
-    <div class="prototype-score-host" data-workspace-score-host></div>
+    <div class="prototype-score-host" data-workspace-score-host><button type="button" data-movement-roster-toggle aria-controls="movement-units" aria-expanded="false" hidden>Units</button></div>
     <div class="prototype-phase-row">
       <button type="button" class="prototype-missions-button" data-toggle-mission-review aria-expanded="${String(missionReviewOpen)}">Missions</button>
       <button type="button" class="prototype-cards-button" data-toggle-secondary-planner aria-expanded="${String(secondaryPlannerOpen)}">Cards</button>
       <button type="button" data-toggle-rules-reminders aria-expanded="false">Rules</button>
-      <button type="button" data-movement-roster-toggle aria-controls="movement-units" aria-expanded="false" hidden>Units</button>
       <details class="prototype-phase-menu"><summary aria-label="More tools">⋯</summary><div><button type="button" data-battle-phase-button="review">Game review</button>${renderAppThemeToggle(appTheme)}</div></details>
     </div>
     <button type="button" data-workspace-panel aria-expanded="false" aria-label="Show phase panel">Panel</button>
@@ -69,14 +68,12 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       const fallback = container.querySelector('[data-movement-roster-toggle]');
       if (fallback) buttons.push(fallback);
     }
-    const mapButton = buttons.find(button => button.closest?.('.live-map__tools'));
     if (!roster) unitsRosterOpen = false;
     const shell = container.querySelector('.battle-shell');
     shell?.setAttribute('data-movement-roster-open', String(unitsRosterOpen));
     shell?.setAttribute('data-live-roster-open', String(unitsRosterOpen));
     for (const button of buttons) {
-      // Keep the old header button as a fallback when a phase has no map toolbar.
-      button.hidden = !roster || Boolean(mapButton && button !== mapButton);
+      button.hidden = !roster;
       button.setAttribute('aria-controls', movement ? 'movement-units' : 'live-units');
       button.setAttribute('aria-expanded', String(unitsRosterOpen));
     }
@@ -218,7 +215,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       } else if (unitsRosterOpen) {
         unitsRosterOpen = false;
         refreshUnitsRoster();
-        (container.querySelector('.live-map__tools [data-movement-roster-toggle]:not([hidden])') ?? container.querySelector('[data-movement-roster-toggle]:not([hidden])'))?.focus?.();
+        container.querySelector('[data-movement-roster-toggle]:not([hidden])')?.focus?.();
       }
     }
   }

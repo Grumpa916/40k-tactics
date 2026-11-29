@@ -12,6 +12,6 @@ test("Missions is a visible, labeled control in the tabletop phase toolbar", () 
   assert.match(shell, /renderPrototypeWorkspaceTools\(\{ missionReviewOpen, appTheme, secondaryPlannerOpen: Boolean\(secondaryPlanner\?\.open\) \}\)/);
   assert.match(workspace, /prototype-missions-button[^>]*data-toggle-mission-review/);
   assert.match(workspace, /Missions<\/button>/);
-  assert.match(workspace, /all-phase-unit-drawer-1/);
+  assert.match(workspace, /units-left-header-1/);
   assert.match(styles, /prototype-missions-button/);
 });

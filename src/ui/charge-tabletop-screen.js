@@ -94,8 +94,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
         <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
         <button type="button" data-charge-decline>Do not charge</button>
       </div>` : '';
-    const controls = `${candidate && state.phase === 'charge' ? renderPhaseSelectedVitals(state,selectedUnitId) : ''}
-      ${candidate ? `${defending ? `<aside class="combat-workspace__card combat-workspace__advisor" data-incoming-charge-advisor aria-label="Incoming charge threats">
+    const advisor = candidate ? `${defending ? `<aside class="combat-workspace__card combat-workspace__advisor" data-incoming-charge-advisor aria-label="Incoming charge threats">
         <h2>Incoming charge · Defensive review</h2>
         <p>Review the enemy charger and your threatened units. Confirm the declared targets and measured distance on the tabletop; map positions do not establish charge legality.</p>
         ${targets.slice(0, 4).map(target => {
@@ -124,9 +123,11 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
             <p><strong>${esc(summary.strategic)}</strong></p>
             <p>${esc(advice.recommendation)}</p>
           </section>`;
-        }).join('') : '<p>No nearby map targets. Select an enemy below only after confirming the charge on the tabletop.</p>'}
-      </aside>`}
-      <h2>Record Charge</h2>
+        }).join('') : '<p>No nearby map targets. Select an enemy above only after confirming the charge on the tabletop.</p>'}
+      </aside>`}` : '';
+    const leadControls = `${candidate && state.phase === 'charge' ? renderPhaseSelectedVitals(state,selectedUnitId) : ''}
+      ${candidate ? `      <h2>Record Charge</h2>
+      ${resultControls}
       <p><small>Select the target(s), enter the measured tabletop distance, and record the outcome. These targets remain history and Tactical Advisor context only; Fight confirms its legal targets fresh from the tabletop.</small></p>
         ${targets.map(item => {
           const measured = distances.get(item.targetUnitId);
@@ -148,13 +149,15 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
           ${targetIds.has(item.targetUnitId) ? `<div class="combat-workspace__presets">${Array.from({ length:11 }, (_, i) => i + 2).map(n => `<button type="button" data-charge-distance="${esc(item.targetUnitId)}" data-charge-distance-value="${n}" aria-label="${esc(item.target.name)} measured distance ${n} inches" aria-pressed="${distances.get(item.targetUnitId) === n}">${n}″</button>`).join('')}</div><small>Measured: ${Number.isFinite(measured) ? measured + '″ · ' + percent(exactChance) + ' success' : 'choose distance for exact 2D6 chance'}</small>` : ''}
         </section>`;
         }).join('')}` : ''}
+`;
+    const controls = `${advisor}
       <details><summary>Charge history · ${model.outcomes.length}</summary><ol>${model.outcomes.map(item => `<li>${esc(item.unit.name)} · ${esc(item.outcome)} · ${item.targets.map(t => esc(t.name) + ' (' + esc(item.measuredDistances?.[t.unitId]) + '″)').join(', ')}</li>`).join('')}</ol></details>`;
     container.innerHTML = renderCombatWorkspace({
       state, mapView, phase:'charge', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       interactivePlayerId:state.phase === 'charge' ? activePlayerId : null,
-      selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls,
+      selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls, leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderHeroicIntervention(state)}${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}${resultControls}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`
+      footer:`${renderHeroicIntervention(state)}${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`
     });
 
     restoreView();
