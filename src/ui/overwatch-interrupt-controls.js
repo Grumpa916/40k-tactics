@@ -5,17 +5,19 @@ import { unitDisplayLabels } from './map-unit-labels.js';
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 
-export function renderOverwatchInterrupt(state) {
+export function renderOverwatchInterrupt(state, { mapPick = false } = {}) {
   const offer=getOverwatchOffer(state);
   if(!offer) return '';
   const labels=unitDisplayLabels(state.units??[],state);
   const label=unit=>esc(labels.get(unit.id)??unit.name??unit.id);
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
-    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css',import.meta.url).href)+'">'+
+    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=movement-map-pick-2',import.meta.url).href)+'">'+
     '<details class="overwatch-interrupt-menu" data-overwatch-menu><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Hits require unmodified 6s; hit re-rolls are not allowed.</p>'+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
+    (mapPick ? '<button type="button" data-overwatch-pick-role="unit">Pick firing unit on map</button>' : '')+
     '<label>Target<select data-overwatch-target>'+offer.targets.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
+    (mapPick ? '<button type="button" data-overwatch-pick-role="target">Pick target on map</button><button type="button" data-overwatch-close>Close without recording</button>' : '')+
     '<label>Actual wounds lost by target<input type="number" min="0" step="1" value="0" inputmode="numeric" data-overwatch-damage></label>'+
     '<label><input type="checkbox" data-overwatch-timing> Opponent has finished Movement</label>'+
     '<label><input type="checkbox" data-overwatch-eligible> Firing unit is unengaged; target is visible, eligible and within 24″ on the table</label>'+
@@ -38,4 +40,21 @@ export function overwatchInterruptCommand(event) {
     timingConfirmed:root.querySelector('[data-overwatch-timing]')?.checked===true,
     inRangeConfirmed:eligible,visibilityConfirmed:eligible,unengagedConfirmed:eligible
   }};
+}
+
+/* Map picking changes only the corresponding form field, not movement or CP. */
+export function applyOverwatchMapPick(root, unitIds) {
+  const role = root?.getAttribute('data-overwatch-pick');
+  if (role !== 'unit' && role !== 'target') return false;
+  const field = root.querySelector(role === 'unit' ? '[data-overwatch-unit]' : '[data-overwatch-target]');
+  const id = unitIds.find(id => id && Array.from(field?.options ?? []).some(option => option.value === id));
+  const summary = root.querySelector('summary');
+  if (!id) {
+    summary?.setAttribute('data-overwatch-pick-hint', 'Not eligible · choose another or tap to cancel');
+    return false;
+  }
+  field.value = id;
+  root.removeAttribute('data-overwatch-pick');
+  summary?.removeAttribute('data-overwatch-pick-hint');
+  return true;
 }
