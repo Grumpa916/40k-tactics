@@ -111,6 +111,8 @@ test("live detachment reminders honor selected-unit eligibility", () => {
   assert.deepEqual(sisters,[]);
   const dreadnought=getCustodesDetachmentStratagemReminders(state,{playerId:"p1",unitId:"galatus",livePanel:true});
   const honoured=dreadnought.find(entry=>entry.title==="Honoured Interred");
-  assert.ok(honoured);
-  assert.match(honoured.effect,/friendly Adeptus Custodes units/);
+  assert.equal(honoured,undefined);
+  assert.ok(!advisorNames(battleState({phase:"shooting",activePlayer:"opponent",detachments:["Might of the Moritoi"]})).includes("Honoured Interred"));
+  assert.ok(advisorNames(battleState({phase:"shooting",detachments:["Might of the Moritoi"]})).includes("Honoured Interred"));
+  assert.ok(advisorNames(battleState({phase:"fight",activePlayer:"opponent",detachments:["Might of the Moritoi"]})).includes("Honoured Interred"));
 });

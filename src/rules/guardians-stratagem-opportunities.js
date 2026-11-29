@@ -15,6 +15,7 @@ const definitions = [
   ['shield-of-honour','Shield of Honour',['fight'],'start'],
   ['prime-target','Prime Target',['shooting'],'own'],
   ['in-auramite-clad','In Auramite Clad',['shooting','fight'],'enemy-attack'],
+  ['vigil-unending','Vigil Unending',['shooting','fight'],'enemy-attack'],
   ['swift-as-the-eagle','Swift as the Eagle',['movement'],'opponent']
 ];
 const current = (state, event) => event.payload?.round === state.battle?.round && event.payload.turn === state.turn;
@@ -23,7 +24,7 @@ const attacked = (state, id) => (state.history ?? []).some(event => event.type =
 
 export function getGuardiansEnemyOptions(state, playerId, stratagemId) {
   const units=(state.units??[]).filter(unit=>unit.ownerId!==playerId && unit.status==='deployed' && getCombatFormationRoot(state,unit)?.id===unit.id);
-  if (stratagemId === 'in-auramite-clad') return units.filter(unit=>{
+  if (['in-auramite-clad','vigil-unending'].includes(stratagemId)) return units.filter(unit=>{
     const activation=(state.history??[]).findLast(event=>current(state,event) && event.type===(state.phase==='shooting'?'shooting.unit_activated':'fight.unit_activated') && event.payload.unitId===unit.id);
     return (!activation?.payload.actionType || activation.payload.actionType===(state.phase==='shooting'?'shoot':'fight')) && !attacked(state,unit.id) && !isCombatActivationFinished(state,unit.id);
   });
@@ -37,7 +38,8 @@ export function getGuardiansEnemyOptions(state, playerId, stratagemId) {
 export function getGuardiansStratagemOpportunities(state, {playerId,unitId=null,stratagemId=null}={}) {
   const guardians=hasCustodesDetachment(state,playerId,'Guardians of the Throne');
   const chosen=hasCustodesDetachment(state,playerId,"Emperor's Chosen");
-  if (state.battle?.status!=='active' || (!guardians && !chosen)) return [];
+  const lions=hasCustodesDetachment(state,playerId,'Lions of the Emperor');
+  if (state.battle?.status!=='active' || (!guardians && !chosen && !lions)) return [];
   const own=(state.activePlayer??state.battle.activePlayerId)===playerId;
   const selected=unitId && getCombatFormationRoot(state,state.units?.find(unit=>unit.id===unitId));
   const focus=selected?.ownerId===playerId ? selected : null;
@@ -46,15 +48,17 @@ export function getGuardiansStratagemOpportunities(state, {playerId,unitId=null,
   const engaged=new Set(getFightEngagementState(state).engagedUnitIds);
   const guardiansCatalog=ADEPTUS_CUSTODES_DETACHMENTS.find(item=>item.name==='Guardians of the Throne');
   const chosenCatalog=ADEPTUS_CUSTODES_DETACHMENTS.find(item=>item.name==="Emperor's Chosen");
+  const lionsCatalog=ADEPTUS_CUSTODES_DETACHMENTS.find(item=>item.name==='Lions of the Emperor');
   const entries=[];
   for (const [id,name,phases,window] of definitions) {
-    if ((stratagemId && id!==stratagemId) || !phases.includes(state.phase) || (!guardians && id!=='superhuman-focus')) continue;
-    if (window==='own'&&!own || window==='opponent'&&own || id==='in-auramite-clad'&&state.phase==='shooting'&&own) continue;
-    const rule=(id==='superhuman-focus' && chosen ? chosenCatalog : guardiansCatalog).stratagems.find(item=>item.name===name);
+    if ((stratagemId && id!==stratagemId) || !phases.includes(state.phase) || (id==='vigil-unending' ? !lions : !guardians && !(chosen && ['superhuman-focus','in-auramite-clad'].includes(id)))) continue;
+    if (window==='own'&&!own || window==='opponent'&&own || ['in-auramite-clad','vigil-unending'].includes(id)&&state.phase==='shooting'&&own) continue;
+    const rule=(id==='vigil-unending' ? lionsCatalog : chosen && ['superhuman-focus','in-auramite-clad'].includes(id) ? chosenCatalog : guardiansCatalog).stratagems.find(item=>item.name===name);
     for (const unit of units) {
       // Focus is a phase-end army choice even while another unit is highlighted.
       if (focus && unit.id!==focus.id && id!=='superhuman-focus') continue;
       const keys=keywords(state,unit);
+      if (id==='vigil-unending' && !keys.some(key=>key.includes('terminator'))) continue;
       let reason=null;
       if (id==='superhuman-focus') {
         const readiness=getCustodesKatahState(state,{playerId,unitId:unit.id});
@@ -83,7 +87,7 @@ export function getGuardiansStratagemOpportunities(state, {playerId,unitId=null,
         if (engaged.has(unit.id)) reason='This unit has a recorded engagement.';
       }
       const enemies=getGuardiansEnemyOptions(state,playerId,id);
-      if (['in-auramite-clad','swift-as-the-eagle'].includes(id) && !enemies.length) reason=id==='swift-as-the-eagle'?'Record the triggering enemy move first.':'No enemy attack remains in its target-selection window.';
+      if (['in-auramite-clad','vigil-unending','swift-as-the-eagle'].includes(id) && !enemies.length) reason=id==='swift-as-the-eagle'?'Record the triggering enemy move first.':'No enemy attack remains in its target-selection window.';
       reason ??= getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:id});
       if (isRulesPhaseEndConfirmed(state) && id!=='superhuman-focus') reason='The end-of-phase window has been confirmed.';
       if (isUnitBattleShocked(unit) || getCombatFormationMembers(state,unit).some(isUnitBattleShocked)) reason='Battle-shocked units cannot receive stratagems.';

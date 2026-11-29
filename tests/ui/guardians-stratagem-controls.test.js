@@ -137,3 +137,23 @@ test("Emperor's Chosen Superhuman Focus has a spend control while opponent Comma
   assert.match(html,/This phase has ended/);
   assert.match(html,/Spend 1 CP · Superhuman Focus/);
 });
+
+test('Chosen and Lions defensive controls follow incoming target and record the correct CP cost',()=>{
+  const state=custodesReminderState();
+  state.armyRosters.p1.detachments=["Emperor's Chosen","Lions of the Emperor","Might of the Moritoi"];
+  delete state.armyRosters.p1.detachment;
+  const html=renderTargetDefenseReminders(state,{targetUnitId:'allarus',attackerId:'marine'});
+  assert.match(html,/data-guardians-id="in-auramite-clad"/);
+  assert.match(html,/data-guardians-id="vigil-unending"/);
+  assert.doesNotMatch(renderTargetDefenseReminders(state,{targetUnitId:'galatus',attackerId:'marine'}),/data-guardians-id="vigil-unending"/);
+  const payload={...base,unitId:'allarus',stratagemId:'vigil-unending'};
+  const next=recordGuardiansStratagemUse(state,payload);
+  assert.equal(next.commandPoints.p1,1);
+  assert.match(renderTargetDefenseReminders(next,{targetUnitId:'allarus',attackerId:'marine',weapon:{characteristics:{damage:3}}}),/Vigil Unending active/);
+  assert.throws(()=>recordGuardiansStratagemUse(next,payload));
+  assert.throws(()=>recordGuardiansStratagemUse(next,{...base,unitId:'allarus'}));
+  assert.throws(()=>recordGuardiansStratagemUse(state,{...payload,unitId:'galatus'}));
+  assert.equal(recordGuardiansStratagemUse(state,{...base,unitId:'galatus'}).commandPoints.p1,2);
+  const finished={...next,history:[...next.history,{type:'combat.activation_finished',payload:{unitId:'marine',round:1,turn:1,phase:'shooting'}}]};
+  assert.doesNotMatch(renderTargetDefenseReminders(finished,{targetUnitId:'allarus',attackerId:'marine'}),/Vigil Unending active/);
+});

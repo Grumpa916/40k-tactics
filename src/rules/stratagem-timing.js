@@ -29,6 +29,8 @@ function turnMatchesTiming(timing, phase, isYourTurn) {
 }
 
 export function isStratagemTimingRelevant(stratagem, phase, { isYourTurn } = {}) {
+  // Honoured Interred modifies friendly attacks, not incoming shooting.
+  if (normalize(stratagem?.name) === "honoured interred" && normalize(phase) === "shooting" && isYourTurn === false) return false;
   const timing = normalize(stratagem?.timing);
   const phaseName = normalize(phase);
   // start_turn/end_turn are app workflow steps, not rules phases. A stratagem

@@ -10,7 +10,7 @@ export function recordGuardiansStratagemUse(state, {playerId,unitId,stratagemId,
   const entry=getGuardiansStratagemOpportunities(state,{playerId,unitId,stratagemId}).find(item=>item.unitId===unitId);
   if (!entry || !entry.available) throw new Error(entry?.blockedReason??'This stratagem is unavailable for this unit and timing.');
   if (timingConfirmed!==true || unitLimitConfirmed!==true) throw new Error('Confirm the timing and that no other stratagem targeted this unit this phase.');
-  if (['in-auramite-clad','swift-as-the-eagle'].includes(stratagemId)) {
+  if (['in-auramite-clad','vigil-unending','swift-as-the-eagle'].includes(stratagemId)) {
     if (!entry.enemies.some(enemy=>enemy.id===enemyUnitId)) throw new Error('Select the enemy unit for the current trigger.');
   } else if (enemyUnitId!==null) throw new Error('This stratagem does not select an enemy unit.');
   if (stratagemId==='swift-as-the-eagle' && rangeConfirmed!==true) throw new Error('Confirm the enemy ended its move within 8″ and this unit is unengaged.');

@@ -75,8 +75,7 @@ test("Custodes live reminders match selected unit eligibility",()=>{
   const sisters=renderUnitRulesReminders(state,{perspectivePlayerId:"p1",selectedUnitId:"prosecutors",livePanel:true});
   assert.doesNotMatch(sisters,/Magna Imperator|Honoured Interred|Vigil Unending/);
   const dreadnought=renderUnitRulesReminders(state,{perspectivePlayerId:"p1",selectedUnitId:"galatus",livePanel:true});
-  assert.match(dreadnought,/Honoured Interred/);
-  assert.match(dreadnought,/nearby friendly Adeptus Custodes units/);
+  assert.doesNotMatch(dreadnought,/Honoured Interred/);
 });
 
 
