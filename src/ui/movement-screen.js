@@ -215,8 +215,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         refinementForUnit: unitId => movementRefinement(state, unitId)
       })}`;
       const selectedCard = renderMovementSelectedUnitCard(state, selectedAny, {action:selectedAction, refinement:selectedRefinement, perspectivePlayerId:perspectivePlayerId ?? state?.players?.[0]?.id ?? playerId});
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}</div>`;
-      const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${renderOverwatchInterrupt(state,{selectedUnitId})}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId})}</div>`;
+      const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
       mapView.bind(container, undefined, undefined, session);
