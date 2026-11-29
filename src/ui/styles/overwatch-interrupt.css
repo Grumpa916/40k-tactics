@@ -65,8 +65,7 @@
   .overwatch-interrupt-panel { max-height: 55vh; }
 }
 
-/* Tablet Movement: keep both the reaction toggle and the expanded form
-   in the existing right-hand scroll panel, never over the battlefield. */
+/* Tablet Movement: compact toggle in the panel, temporary fixed overlay for details. */
 .combat-workspace[data-combat-phase=movement] .combat-workspace__panel .overwatch-interrupt {
   position: static;
   z-index: auto;
@@ -86,18 +85,29 @@
   box-shadow: none;
 }
 .combat-workspace[data-combat-phase=movement] .combat-workspace__panel .overwatch-interrupt-panel {
-  position: static;
-  inset: auto;
-  width: 100%;
-  max-height: none;
-  margin-top: 4px;
-  padding: 8px;
-  overflow: visible;
+  position: fixed;
+  z-index: 1201;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(68dvh, 560px);
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
   overflow-wrap: anywhere;
-  box-shadow: none;
+  box-shadow: 0 8px 28px #0009;
 }
 .combat-workspace[data-combat-phase=movement] .combat-workspace__panel .overwatch-interrupt-panel select,
 .combat-workspace[data-combat-phase=movement] .combat-workspace__panel .overwatch-interrupt-panel input[type=number] {
   min-width: 0;
   max-width: 100%;
 }
+
+.overwatch-interrupt[data-overwatch-pick] .overwatch-interrupt-panel { display: none; }
+.overwatch-interrupt[data-overwatch-pick] summary { border-color: #c4e99b; }
+.overwatch-interrupt[data-overwatch-pick] summary::after {
+  content: attr(data-overwatch-pick-hint);
+  margin-left: 6px;
+  font-size: 11px;
+}
+.overwatch-interrupt-panel [data-overwatch-pick-role] { width: 100%; }
