@@ -164,3 +164,15 @@ test('Open Overwatch automatically fills the correct field from eligible map can
   assert.equal(applyOverwatchMapPick(root,['reacting-a']),false);
   assert.equal(firing.value,'reacting-b');
 });
+
+test('Movement puts consolidated estimate caveats after the existing right panel controls', () => {
+  const workspace = fs.readFileSync(new URL('../../src/ui/combat-workspace.js', import.meta.url),'utf8');
+  const movement = fs.readFileSync(new URL('../../src/ui/movement-screen.js', import.meta.url),'utf8');
+  const plan = fs.readFileSync(new URL('../../src/ui/early-turn-plan-panel.js', import.meta.url),'utf8');
+  assert.ok(workspace.includes("includeLimitations:phase !== 'movement'"));
+  assert.ok(workspace.includes('${afterRuleReminders}${phase ==='));
+  assert.ok(workspace.includes('renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations'));
+  assert.ok(movement.includes("includeLimitations:layoutMode !== 'tabletop'"));
+  assert.ok(plan.includes('includeLimitations=true'));
+  assert.ok(plan.includes('renderPlanningCaveats(plan,movementPreview)'));
+});
