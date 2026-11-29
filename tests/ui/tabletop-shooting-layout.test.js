@@ -123,6 +123,10 @@ test('tabletop Shooting mode renders the preferred map-plus-controls workspace w
     assert.doesNotMatch(root.innerHTML, /Battlefield · Shooting|Tabletop measurements and eligibility take priority/);
 
     root.click('[data-map-unit-id]', 'exo');
+    const panel = root.innerHTML.split('<section class="shoot-tabletop__control-panel">')[1];
+    assert.ok(panel.indexOf('class="combat-workspace__unit-identity"') < panel.indexOf('class="shoot-tabletop__control-scroll"'),
+      'selected unit stays above the Shooting scroll area');
+    assert.match(panel, /<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
     assert.match(root.innerHTML, /data-choice-shoot/);
     root.click('[data-choice-shoot]');
     assert.match(root.innerHTML, /Bio-plasmic cannon/);

@@ -209,8 +209,11 @@
   .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
     display:grid;
     grid-template-columns:minmax(0,1fr) 196px;
-    grid-template-rows:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
     overflow:hidden;
+  }
+  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .combat-workspace__unit-identity {
+    grid-column:1/-1;
   }
   .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
     display:none;
