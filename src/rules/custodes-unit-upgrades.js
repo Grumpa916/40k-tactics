@@ -72,8 +72,12 @@ export function validateRosterUnitUpgrades(roster) {
       if(unit.points!==expected)errors.push((unit.name??unit.id)+': total cost should be '+expected+' points including selected upgrades.');
     }
   }
-  for(const [name,count] of byUpgrade)if(count>1){
-    errors.push(name+' can only be taken once per army (currently assigned '+count+' times).');
+  for (const [name, count] of byUpgrade) {
+    const definition = getUnitUpgradeDefinition(name);
+    const maxPerArmy = Number.isFinite(definition?.maxPerArmy) ? definition.maxPerArmy : Infinity;
+    if (count > maxPerArmy) {
+      errors.push(name+' can only be taken once per army (currently assigned '+count+' times).');
+    }
   }
   return errors;
 }
@@ -92,6 +96,14 @@ export function setMoritoiUpgrade(roster,unitId,nameOrId) {
   const nextName=clean(nameOrId);
   const def=nextName?getUnitUpgradeDefinition(nextName):null;
   if(nextName&&!def)throw new Error('Unknown Custodes unit upgrade.');
+  if (def?.maxPerArmy === 1) {
+    const assignedElsewhere = (roster.units ?? []).filter(unit => unit.id !== unitId)
+      .flatMap(unit => getUnitUpgradeNames(unit))
+      .filter(name => name === def.name).length;
+    if (assignedElsewhere >= 1) {
+      throw new Error(def.name + ' can only be taken once per army.');
+    }
+  }
   const currentCost=getUnitUpgradeCost(existing);
   // basePoints always represents the pre-upgrade MFM/copy-order cost.
   // Reconcile older imports with already-inclusive 250/310-point totals.

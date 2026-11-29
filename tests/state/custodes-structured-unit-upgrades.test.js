@@ -80,6 +80,10 @@ test('one named Upgrade per army, one enhancement per unit and detachment+Dreadn
  make('b','contemptor-galatus-dreadnought')]);
  const assigned=setMoritoiUpgrade(base,'a','Augury Uplink');
  assert.throws(()=>setMoritoiUpgrade(assigned,'b','Augury Uplink'),/once per army/);
+ const directDuplicate={...assigned,units:assigned.units.map(unit=>unit.id==='a'
+   ? unit
+   : {...unit,basePoints:220,points:250,unitUpgrades:[{id:'augury-uplink',name:'Augury Uplink',points:30}]})};
+ assert.ok(validateRosterUnitUpgrades(directDuplicate).some(x=>/Augury Uplink can only be taken once per army/.test(x)));
  assert.throws(()=>setMoritoiUpgrade(roster(), 'galatus','unknown'),/Unknown/);
  const missingDetachment=roster([make('a','contemptor-galatus-dreadnought')],['Emperor’s Chosen']);
  assert.throws(()=>setMoritoiUpgrade(missingDetachment,'a','Memento Moritoi'),/requires the Might of the Moritoi/);
