@@ -1,3 +1,4 @@
+import { unitDisplayLabels } from './map-unit-labels.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { consolidateOffer, heroicInterventionOffer, pileInOffer } from '../rules/fight-maneuvers.js';
 
@@ -21,9 +22,10 @@ export function renderFightManeuvers(state, unitId) {
 export function renderHeroicIntervention(state) {
   const offer = heroicInterventionOffer(state);
   if (!offer) return '';
+  const labels = unitDisplayLabels(state.units ?? [], state);
   const units = (state.units ?? []).filter(unit => unit.ownerId === offer.playerId && unit.status === 'deployed');
   return '<section data-heroic-intervention data-heroic-key="' + esc(offer.triggerKey) + '"><strong>Heroic Intervention</strong><p>A charge just succeeded. Confirm eligibility on the table. Command points are not changed here.</p><label>Your unit<select data-heroic-unit>' +
-    units.map(unit => '<option value="' + esc(unit.id) + '">' + esc(unit.name ?? unit.id) + '</option>').join('') +
+    units.map(unit => '<option value="' + esc(unit.id) + '">' + esc(labels.get(unit.id) ?? unit.name ?? unit.id) + '</option>').join('') +
     '</select></label><label><input type="checkbox" data-heroic-eligible> Eligibility and distance checked on the table</label><button type="button" data-heroic-record>Record Heroic Intervention</button></section>';
 }
 
