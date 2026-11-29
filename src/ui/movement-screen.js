@@ -200,7 +200,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     const embarked=selectable.find(unit=>unit.id===selectedUnitId && unit.status==='embarked');
     if(embarked)editor=`<div class="move-editor"><p class="move-editor__status"><strong>Embarked</strong></p><p>Tap an empty map position within 3″ of its transport to place this passenger. Confirm the tabletop move is legal.</p></div>`;
     const reserveTray=renderMovementReserveDock(state,{selectedUnitId,playerId});
-    const advisor=renderMovementAdvisor(state,{playerId,selectedUnitId,perspectivePlayerId:perspectivePlayerId ?? playerId});
+    const advisor=renderMovementAdvisor(state,{playerId,selectedUnitId,perspectivePlayerId:perspectivePlayerId ?? playerId,includeLimitations:layoutMode !== 'tabletop'});
     if (layoutMode === 'tabletop') {
       const selectedAction = selectedAny ? movementAction(state, selectedAny.id) : null;
       const selectedRefinement = selectedAny ? movementRefinement(state, selectedAny.id) : null;
