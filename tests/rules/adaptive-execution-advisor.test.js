@@ -212,6 +212,9 @@ test('shared Phase workspace renders adaptive panel only for active Charge/Fight
       mapView:{render:()=>'<div class="map">map</div>'}});
     assert.match(html,/data-adaptive-execution/);
     assert.match(html,/Manual phase actions/);
+    const summaryIndex=html.indexOf('data-adaptive-execution');
+    const actionIndex=html.indexOf('Manual phase actions');
+    assert.ok(phase==='fight' ? actionIndex<summaryIndex : summaryIndex<actionIndex, 'Fight controls precede the summary; Charge order is unchanged');
     assert.match(html,/7″ measured|7″|Measured Charge/);
   }
   const s=fixture('movement');
