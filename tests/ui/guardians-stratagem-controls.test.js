@@ -76,6 +76,10 @@ test('Superhuman Focus picker lists every spent Ka’tah while preferring the hi
   assert.match(html,/value="allarus"/);
   assert.match(html,/value="galatus" selected/);
   assert.match(html,/Spend 1 CP · Superhuman Focus/);
+  const workspace=renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:'p1',selectedUnitId:'galatus',
+    controls:'<h1>Movement controls</h1>',mapView:{render:()=>'<div>map</div>'}});
+  assert.match(workspace,/data-guardians-id="superhuman-focus"/);
+  assert.doesNotMatch(workspace,/Emperor&#039;s Chosen · Superhuman Focus/);
 });
 
 test('a submitted stratagem form spends once, displays attacker-specific protection and supports immediate undo',()=>{
