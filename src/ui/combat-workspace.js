@@ -48,7 +48,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
 // Tabletop mode keeps the battlefield as the dominant surface. Phase-specific
 // guidance belongs in the context panel instead of consuming map height.
 export function renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId = null, mapView = createLiveMapView(), mapExtra = '' }) {
-  const styles = new URL('./styles/combat-workspace.css', import.meta.url).href;
+  const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-1', import.meta.url).href;
   const mapKeyStyles = new URL('./styles/live-map-key.css?v=units-first-1', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
   const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? []).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
