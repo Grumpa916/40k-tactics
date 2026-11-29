@@ -180,8 +180,9 @@ export function renderCommandSecondaries(state, {
         '<button type="button" data-secondary-mission-add>' + secondaryAddLabel + '</button>' +
         secondaryModeStatusMarkup + '</div></form>';
   const voiceMarkup = secondaryMissionMode === 'tactical' ?
-    '<section class="command-voice-secondary" aria-label="Speak Tactical secondary cards">' +
-    '<h3>Speak drawn cards</h3><p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
+    '<details class="command-voice-secondary" aria-label="Speak Tactical secondary cards" data-view-key="command-speak-cards-' + escapeHtml(selectedSecondaryPlayerId) + '-' + currentRound + '-' + currentTurn + '">' +
+    '<summary style="min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Speak drawn cards<span data-voice-secondary-summary>' + (voiceCapture?.listening ? ' · Listening' : voiceDraft ? ' · Review ready' : voiceMessage ? ' · Check status' : '') + '</span></summary>' +
+    '<p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
     '<button type="button" data-voice-secondary-start style="min-height:48px">' + (voiceCapture?.listening ? 'Stop listening' : '🎙 Tap to speak') + '</button>' +
     '<p data-voice-secondary-status role="status">' + escapeHtml(({
       preparing: 'Playing Safari microphone cue… Speak after “Ready”.',
@@ -201,7 +202,7 @@ export function renderCommandSecondaries(state, {
       voiceDraft.definitions.map(card => escapeHtml(card.name)).join(' and ') + '?</p>' +
       '<button type="button" data-voice-secondary-confirm style="min-height:48px">Confirm both cards</button>' +
       '<button type="button" data-voice-secondary-cancel>Cancel</button></div>' : '') +
-    (voiceMessage ? '<p role="status">' + escapeHtml(voiceMessage) + '</p>' : '') + '</section>' : '';
+    (voiceMessage ? '<p role="status">' + escapeHtml(voiceMessage) + '</p>' : '') + '</details>' : '';
   const secondaryMissionManager = state.phase === "command"
     ? '<section class="command-secondary-missions">' + voiceMarkup + '<details><summary>Enter card manually</summary>' + secondaryEntryMarkup + '</details>' +
       secondaryHistoryMarkup +
