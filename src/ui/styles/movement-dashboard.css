@@ -133,3 +133,13 @@
     margin-top:4px;
   }
 }
+
+
+/* In live play, keep the reserves disclosure inside the scrollable controls panel, never over map units. */
+.battle-shell.is-tabletop-experiment .combat-workspace__panel .movement-map-reserves__popover {
+  position:static;
+  width:auto;
+  max-height:min(320px,45dvh);
+  margin-top:6px;
+  box-shadow:none;
+}
