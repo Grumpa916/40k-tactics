@@ -156,6 +156,9 @@ export function getTargetDefenseReminders(state, { targetUnitId, allocationTarge
   if (getActiveGuardiansEffects(state,unit.id).some(use=>use.stratagemId==='in-auramite-clad' && use.enemyUnitId===attackerId)) {
     add('auramite-active','In Auramite Clad active','Worsen incoming AP by 1 against the recorded attacking unit only:'+apExample);
   }
+  if (getActiveGuardiansEffects(state,unit.id).some(use=>use.stratagemId==='vigil-unending' && use.enemyUnitId===attackerId)) {
+    add('vigil-active','Vigil Unending active','Reduce incoming Damage by 1 against the recorded attacking unit only.'+(Number.isFinite(damage)?' Damage '+damage+' → '+(damage>0?Math.max(1,damage-1):0)+'.':''));
+  }
   if (Number.isFinite(ap) && ap===0 && hasCustodesDetachment(state,unit.ownerId,'Guardians of the Throne') && isAdeptusCustodesKeywordUnit(state, unit)) add('ap-zero','AP 0 weapon','Worsening AP does not change this weapon’s AP. Review the attacker’s other weapons before spending CP.',true);
   if (phase==='fight') {
     for (const use of getRecordedStratagemUses(state).filter(use=>use.stratagemId==='shield-of-honour' && use.playerId===unit.ownerId && use.contextKey===rulesContextKey(state))) {
