@@ -6,6 +6,7 @@ import { isUnitBattleShocked } from './unit-status-summary.js';
 import { getStratagemUseBlock } from './stratagem-use-state.js';
 import { getFightCandidates } from './fight-candidates.js';
 import { ADEPTUS_CUSTODES_RULE_SOURCES } from '../data/adeptus-custodes-faction-rules.js';
+import { getCustodesDetachmentStratagemReminders } from './custodes-detachment-rule-reminders.js';
 
 const MOVE_EVENTS = new Set(['unit.normal_move_resolved','unit.advanced','unit.fell_back','unit.stationary_recorded']);
 const rootOf = (state, unit) => getCombatFormationRoot(state, unit)?.id ?? unit?.id;
@@ -156,5 +157,25 @@ export function getImpenetrableBastionOpportunities(state,{playerId,unitId=null}
       effect:'Secure the selected objective. It remains under your control without a unit in range until the opponent has greater control at the end of a phase.',
       available:!blockedReason,blockedReason,sourceUrl:ADEPTUS_CUSTODES_RULE_SOURCES.currentReference
     }));
+  });
+}
+
+/** Opponent Shooting: the player confirms the selected target at the table. */
+export function getIncomingCustodesStratagemOpportunities(state,{playerId,unitId}={}) {
+  if(state?.battle?.status!=='active'||state.phase!=='shooting'||!playerId||!unitId||
+    (state.activePlayer??state.battle?.activePlayerId)===playerId) return [];
+  const selected=state.units?.find(unit=>unit.id===unitId);
+  if(!selected||selected.ownerId!==playerId) return [];
+  const root=getCombatFormationRoot(state,selected)??selected;
+  const names=new Map([['Vigil Unending','vigil-unending'],['Honoured Interred','honoured-interred']]);
+  const reminders=getCustodesDetachmentStratagemReminders(state,{playerId,unitId:root.id,livePanel:true});
+  return reminders.filter(entry=>names.has(entry.title)).map(entry=>{
+    const stratagemId=names.get(entry.title);
+    let blockedReason=getCombatFormationMembers(state,root).some(isUnitBattleShocked)
+      ? 'Battle-shocked units cannot receive Stratagems.' : null;
+    blockedReason??=getStratagemUseBlock(state,{playerId,unitId:root.id,stratagemId});
+    if(!blockedReason&&!entry.affordable) blockedReason='Needs '+entry.cpCost+' CP.';
+    return {...entry,stratagemId,playerId,unitId:root.id,unitName:root.name,
+      available:!blockedReason,blockedReason};
   });
 }
