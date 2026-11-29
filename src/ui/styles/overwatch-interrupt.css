@@ -1,0 +1,59 @@
+/* Keep the occasional reaction available without covering the battlefield. */
+.overwatch-interrupt {
+  position: fixed;
+  z-index: 40;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+.overwatch-interrupt-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px 16px;
+  border: 1px solid #d7af61;
+  border-radius: 999px;
+  background: #263a43;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 5px 16px #0007;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.overwatch-interrupt-menu > summary::marker { content: ''; }
+.overwatch-interrupt-menu > summary::-webkit-details-marker { display: none; }
+.overwatch-interrupt-panel {
+  box-sizing: border-box;
+  max-height: min(68vh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid #d7af61;
+  border-radius: 12px;
+  background: #192b34;
+  color: #fff;
+  box-shadow: 0 8px 28px #0009;
+}
+.overwatch-interrupt-panel label {
+  display: block;
+  margin: 10px 0;
+}
+.overwatch-interrupt-panel select,
+.overwatch-interrupt-panel input[type=number] {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.overwatch-interrupt-panel button {
+  min-height: 44px;
+  margin: 4px 6px 4px 0;
+}
+@media (max-height: 550px) {
+  .overwatch-interrupt { bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .overwatch-interrupt-panel { max-height: 55vh; }
+}
