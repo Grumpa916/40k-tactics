@@ -72,8 +72,12 @@ export function validateRosterUnitUpgrades(roster) {
       if(unit.points!==expected)errors.push((unit.name??unit.id)+': total cost should be '+expected+' points including selected upgrades.');
     }
   }
-  for(const [name,count] of byUpgrade)if(count>1){
-    errors.push(name+' can only be taken once per army (currently assigned '+count+' times).');
+  for (const [name, count] of byUpgrade) {
+    const definition = getUnitUpgradeDefinition(name);
+    const maxPerArmy = Number.isFinite(definition?.maxPerArmy) ? definition.maxPerArmy : Infinity;
+    if (count > maxPerArmy) {
+      errors.push(name+' can only be taken once per army (currently assigned '+count+' times).');
+    }
   }
   return errors;
 }
