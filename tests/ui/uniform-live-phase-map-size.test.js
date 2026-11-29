@@ -50,7 +50,8 @@ test('Movement reserves are a compact popover on the map and retain their transf
   assert.match(html,/data-map-reserve-select="reserve"/);
   assert.doesNotMatch(html,/data-map-reserve-select="opponent-reserve"/);
   assert.match(movementSource,/const reserveTray=renderMovementReserveDock\(state,\{selectedUnitId,playerId\}\)/);
-  assert.match(movementSource,/leftRail,mapExtra:reserveTray,controls,footer:''/);
+  assert.match(movementSource,/leftRail,controls,footer:''/);
+  assert.match(movementSource,/<div class="movement-screen movement-screen--dashboard">\$\{reserveTray\}\$\{selectedCard\}/);
   assert.match(movementCSS,/\.movement-map-reserves\s*\{\s*position:absolute;/);
   assert.match(movementCSS,/\.movement-map-reserves__popover\s*\{\s*position:absolute;/);
   const dockRule = movementCSS.match(/\.movement-map-reserves\s*\{([^}]+)\}/)?.[1] ?? '';
