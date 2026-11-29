@@ -9,7 +9,9 @@ test('tabletop tools leave room for both scores and retain review access', () =>
   assert.match(html, /<details class="prototype-phase-menu"><summary aria-label="More tools">/);
   assert.equal((html.match(/data-battle-phase-button=/g) ?? []).length, 1);
   assert.match(html, /data-battle-phase-button="review">Game review/);
-  assert.match(html, /data-movement-roster-toggle aria-controls="movement-units" aria-expanded="false" hidden>Units/);
+  assert.match(html, /data-workspace-score-host><button type="button" data-movement-roster-toggle aria-controls="movement-units" aria-expanded="false" hidden>Units<\/button><\/div>/);
+  assert.equal((html.match(/data-movement-roster-toggle/g) ?? []).length,1);
+  assert.ok(html.indexOf('data-movement-roster-toggle') < html.indexOf('prototype-phase-row'));
 });
 
 test('Movement selection keeps the phase panel closed and the roster drawer survives a refresh', () => {

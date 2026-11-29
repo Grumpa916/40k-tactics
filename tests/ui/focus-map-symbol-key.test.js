@@ -29,7 +29,7 @@ test('Map key is in the shared live toolbar and not duplicated over the board', 
   const nav = source.slice(source.indexOf('const controls = `<nav class="live-map__tools"'),
     source.indexOf('</nav>`;', source.indexOf('const controls = `<nav class="live-map__tools"')));
   assert.match(nav, /showMapKey \? .*renderLiveMapKey\(\)/);
-  assert.ok(nav.indexOf('data-movement-roster-toggle') < nav.indexOf('renderLiveMapKey()'));
+  assert.doesNotMatch(nav, /data-movement-roster-toggle/);
   assert.ok(nav.indexOf('renderLiveMapKey()') < nav.indexOf('data-live-map-zoom'));
   const mapView = { render: (_state, options) => {
     assert.equal(options.showMapKey,true);
@@ -54,13 +54,13 @@ test('The landscape key expands inside the toolbar and scrolls there', () => {
   assert.match(shell,/setAttribute\('data-battle-focus', String\(combat\)\)/);
 });
 
-test('Units has visual priority over Map key and the expanded key stays below the controls', () => {
-  assert.match(style, /\.live-map__tools > \[data-movement-roster-toggle\] \{\s*order:-2;/);
+test('Units lives in the header and Map key stays in the map toolbar', () => {
+  assert.doesNotMatch(style, /data-movement-roster-toggle/);
   assert.match(style, /\.live-map__tools > \.live-map-key \{[^}]*order:-1;/);
   assert.match(style, /\.live-map__tools > \.live-map-key\[open\] \{\s*order:1;\s*flex-basis:100%/);
-  assert.match(style, /\.live-map__tools:has\(> \.live-map-key\[open\]\) > \[data-movement-roster-toggle\] \{\s*margin-right:auto;/);
+  assert.match(shell, /data-workspace-score-host><button type="button" data-movement-roster-toggle/);
   const source = readFileSync(new URL('../../src/ui/combat-workspace.js', import.meta.url), 'utf8');
-  assert.ok(source.includes('live-map-key.css?v=units-first-1'));
+  assert.ok(source.includes('live-map-key.css?v=units-header-1'));
 });
 
 test('map key does not store state, change unit maps, or bind actions', () => {
