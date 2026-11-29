@@ -26,7 +26,7 @@ export function renderGuardiansStratagemOpportunities(state,{playerId,unitId=nul
   const heading=hasCustodesDetachment(state,playerId,'Guardians of the Throne')?'Guardians stratagem opportunities':"Emperor's Chosen stratagem opportunities";
   return ongoing+'<details class="unit-rules-reminders guardians-opportunities"'+(open?' open':'')+'><summary>'+esc(heading)+'</summary>'+[...groups.values()].map(options=>{
     const e=options[0], available=options.filter(option=>option.available), active=options.find(option=>option.active);
-    const selected=available[0]??e;
+    const selected=available.find(option=>option.unitId===unitId)??available[0]??e;
     const enemyOptions=selected.enemies;
     const timing={
       'superhuman-focus':'This phase has ended',
