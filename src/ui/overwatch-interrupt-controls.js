@@ -14,6 +14,7 @@ export function renderOverwatchInterrupt(state, { mapPick = false } = {}) {
     '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=movement-map-pick-2',import.meta.url).href)+'">'+
     '<details class="overwatch-interrupt-menu" data-overwatch-menu><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Hits require unmodified 6s; hit re-rolls are not allowed.</p>'+
+    (mapPick ? '<p data-overwatch-map-help>Tap an eligible reacting unit on the map to fill Firing unit, or a moving army unit to fill Target. Use the dropdowns or map-pick buttons if a marker is covered.</p>' : '')+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
     (mapPick ? '<button type="button" data-overwatch-pick-role="unit">Pick firing unit on map</button>' : '')+
     '<label>Target<select data-overwatch-target>'+offer.targets.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
@@ -42,16 +43,32 @@ export function overwatchInterruptCommand(event) {
   }};
 }
 
-/* Map picking changes only the corresponding form field, not movement or CP. */
+/* The offer's dropdown candidates, not map color or army perspective, decide
+   which field a tapped unit belongs to. Explicit map-pick mode takes priority. */
+export function isOverwatchMapPicking(root) {
+  return Boolean(root && (root.hasAttribute('data-overwatch-pick') ||
+    (root.querySelector('[data-overwatch-menu]')?.open && root.querySelector('[data-overwatch-pick-role]'))));
+}
+
 export function applyOverwatchMapPick(root, unitIds) {
-  const role = root?.getAttribute('data-overwatch-pick');
-  if (role !== 'unit' && role !== 'target') return false;
-  const field = root.querySelector(role === 'unit' ? '[data-overwatch-unit]' : '[data-overwatch-target]');
-  const id = unitIds.find(id => id && Array.from(field?.options ?? []).some(option => option.value === id));
+  if (!root) return false;
+  const explicitRole = root.getAttribute('data-overwatch-pick');
+  const roles = explicitRole === 'unit' || explicitRole === 'target' ? [explicitRole] :
+    isOverwatchMapPicking(root) ? ['unit','target'] : [];
+  let field, id;
+  for (const role of roles) {
+    const candidate = root.querySelector(role === 'unit' ? '[data-overwatch-unit]' : '[data-overwatch-target]');
+    const match = unitIds.find(id => id && Array.from(candidate?.options ?? []).some(option => option.value === id));
+    if (match) { field = candidate; id = match; break; }
+  }
   const summary = root.querySelector('summary');
   if (!id) {
-    summary?.setAttribute('data-overwatch-pick-hint', 'Not eligible · choose another or tap to cancel');
+    if (explicitRole) summary?.setAttribute('data-overwatch-pick-hint', 'Not eligible · choose another or tap to cancel');
     return false;
+  }
+  if (field.value !== id) {
+    const eligibility = root.querySelector('[data-overwatch-eligible]');
+    if (eligibility) eligibility.checked = false;
   }
   field.value = id;
   root.removeAttribute('data-overwatch-pick');
