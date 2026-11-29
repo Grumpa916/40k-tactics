@@ -49,3 +49,10 @@
 /* Martial Ka'tah choices: each named effect starts on its own readable line. */
 .rules-reminder-katah-effects p{margin:6px 0;line-height:1.45}
 .rules-reminder-katah-effects p strong{font-weight:750}
+
+.incoming-custodes-stratagems{margin:10px 0;padding:10px;border:1px solid #9e845e;border-radius:10px;background:#25312b}
+.incoming-custodes-stratagems>strong{display:block;color:#f1daa8}
+.incoming-custodes-stratagems form{display:grid;gap:7px}
+.incoming-custodes-stratagems .venatari-confirm{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.incoming-custodes-stratagems button{min-height:48px;padding:8px;border:1px solid #b8a06a;border-radius:8px;background:#36402c;color:#fff2d6;font:inherit;font-weight:700;cursor:pointer}
+.incoming-custodes-stratagems button:disabled{opacity:.5;cursor:default}
