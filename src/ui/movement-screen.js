@@ -1,6 +1,7 @@
 import { renderMovementReserveDock, tappedMapPosition } from './map-reserve-tray.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
 import { attachmentParent } from '../rules/event-preparation.js';
+import { getCombatFormationRootId } from '../rules/battle-unit-reference.js';
 import { createLiveMapView } from './live-map-view.js';
 import { MAP_PLANNING_BUTTON, openMapPlanning } from './map-planning.js';
 import { renderCombatWorkspace } from './combat-workspace.js';
@@ -13,7 +14,7 @@ import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/cust
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderBattlefieldMap } from "./battlefield-map.js";
-import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick } from './overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking } from './overwatch-interrupt-controls.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -323,8 +324,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   }
 
   function stopOverwatchMapDrag(event) {
-    const picking = container.querySelector('[data-overwatch-pick]');
-    if (picking && event.target?.closest?.('[data-map-mode="live"]')) event.stopPropagation();
+    const root = container.querySelector('[data-overwatch-interrupt]');
+    if (isOverwatchMapPicking(root) && event.target?.closest?.('[data-battlefield-map-board]')) event.stopPropagation();
   }
 
   function handleOverwatchMapClick(event) {
@@ -345,19 +346,23 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       event.stopPropagation();
       return;
     }
-    if (!root.hasAttribute('data-overwatch-pick')) return;
-    if (summary?.contains(event.target)) {
+    if (!isOverwatchMapPicking(root)) return;
+    if (root.hasAttribute('data-overwatch-pick') && summary?.contains(event.target)) {
       event.preventDefault();
       root.removeAttribute('data-overwatch-pick');
       summary.removeAttribute('data-overwatch-pick-hint');
       event.stopPropagation();
       return;
     }
-    if (event.target?.closest?.('[data-map-mode="live"]')) {
+    if (event.target?.closest?.('[data-battlefield-map-board]')) {
       event.preventDefault();
       event.stopPropagation();
-      const marker = event.target.closest('[data-map-unit-id]');
-      if (marker) applyOverwatchMapPick(root,[marker.getAttribute('data-map-member-id'),marker.getAttribute('data-map-unit-id')]);
+      const marker = event.target.closest('[data-map-unit-id], [data-live-model-unit-id]');
+      if (marker) {
+        const ids = ['data-map-member-id','data-map-unit-id','data-live-model-unit-id'].map(key => marker.getAttribute(key)).filter(Boolean);
+        const formationIds = ids.map(id => getCombatFormationRootId(session.getState(), id));
+        applyOverwatchMapPick(root,[...ids,...formationIds]);
+      }
     }
   }
 
