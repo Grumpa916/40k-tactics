@@ -9,7 +9,7 @@ import { getGuardiansStratagemOpportunities } from '../rules/guardians-stratagem
 import { getCustodesDetachmentRuleReminders, getCustodesDetachmentStratagemReminders } from '../rules/custodes-detachment-rule-reminders.js';
 import { renderSpaceMarineStratagemOpportunities } from './space-marine-stratagem-controls.js';
 import { getSpaceMarineStratagemOpportunities } from '../engine/space-marine-stratagem-transitions.js';
-import { renderCustodesDetachmentStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
+import { renderCustodesDetachmentStratagemControls, renderIncomingCustodesStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 const stylesheet=new URL('./styles/rules-reminders.css',import.meta.url).href;
@@ -131,11 +131,13 @@ export function renderTargetDefenseReminders(state,options={}) {
   const ownDefense=options.viewingPlayerId==null || (target?.ownerId===options.viewingPlayerId &&
     (state.activePlayer??state.battle?.activePlayerId)!==options.viewingPlayerId);
   const guardians=target&&ownDefense?renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId:'in-auramite-clad',enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null}):'';
-  if(!entries.length&&!detachmentEntries.length&&!note)return guardians?style()+guardians:'';
+  const incoming=target&&ownDefense&&options.attackerId
+    ? renderIncomingCustodesStratagemControls(state,{playerId:target.ownerId,unitId:target.id,enemyUnitId:options.attackerId}) : '';
+  if(!entries.length&&!detachmentEntries.length&&!note)return guardians||incoming?style()+guardians+incoming:'';
   return style()+'<section class="rules-target-defense" aria-label="Target defensive rules" data-target-defense-reminders><h2>Target defenses · '+esc(target?.name??'Selected unit')+'</h2><ul>'+
     entries.map(entry=>'<li'+(entry.conditional?' class="is-conditional"':'')+'><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+
     detachmentEntries.map(entry=>'<li class="is-conditional"><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+'</ul>'+
-    (note?'<div class="rules-personal-note"><strong>Unit notes</strong><p>'+esc(note)+'</p></div>':'')+'</section>'+guardians;
+    (note?'<div class="rules-personal-note"><strong>Unit notes</strong><p>'+esc(note)+'</p></div>':'')+'</section>'+guardians+incoming;
 }
 
 export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message='',canUndo=false}={}) {
