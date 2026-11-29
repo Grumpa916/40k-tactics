@@ -56,7 +56,7 @@ test('Charge map selects multiple declared targets and records fresh preset dist
   } finally { x.screen.destroy(); }
 });
 
-test('Charge outcomes stay in the fixed footer and a recorded result can be undone', () => {
+test('Charge recording precedes tactical guidance and a recorded result can be undone', () => {
   const x=setup();
   try {
     click(x,'data-select-phase-unit','fighter');
@@ -65,9 +65,12 @@ test('Charge outcomes stay in the fixed footer and a recorded result can be undo
     const scrollStart=html.indexOf('class="combat-workspace__scroll"');
     const footerStart=html.indexOf('<footer>',scrollStart);
     assert.ok(fixedStart>=0&&scrollStart>fixedStart&&footerStart>scrollStart);
-    assert.doesNotMatch(html.slice(fixedStart,footerStart),/data-charge-success|data-charge-failed|data-charge-decline/);
+    const scroll=html.slice(scrollStart,footerStart);
     const footer=html.slice(footerStart,html.indexOf('</footer>',footerStart));
-    assert.match(footer,/data-charge-success[\s\S]*data-charge-failed[\s\S]*data-charge-decline/);
+    assert.match(scroll,/Record Charge[\s\S]*data-charge-success[\s\S]*data-charge-failed[\s\S]*data-charge-decline[\s\S]*data-charge-target-toggle/);
+    assert.ok(scroll.indexOf('Record Charge') < scroll.indexOf('Charge Priorities'));
+    assert.doesNotMatch(footer,/data-charge-success|data-charge-failed|data-charge-decline/);
+    assert.match(footer,/data-charge-complete/);
     assert.equal(x.root.node('[data-charge-success]').disabled,true);
     click(x,'data-map-unit-id','enemy');
     measured(x,'enemy',6);
