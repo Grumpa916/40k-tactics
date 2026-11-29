@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { renderCommandSecondaries } from '../../src/ui/command-secondary-view.js';
 import { setManualScoringEnabledForTests } from '../../src/config/feature-flags.js';
 setManualScoringEnabledForTests(true);
 import assert from 'node:assert/strict';
@@ -110,4 +111,29 @@ test('known Secondary still opens manual scoring with all configured VP choices 
   assert.match(html, /5 VP/);
   assert.match(html, /physical tabletop/i);
   assert.doesNotMatch(html, /Verify recorded actions/i);
+});
+
+
+test('New Orders is a closed one-line disclosure with the existing redraw form intact', () => {
+  const state = baseState({ phase: 'command' });
+  state.commandPoints = { p1: 2, p2: 0 };
+  const render = () => renderCommandSecondaries(state, {
+    missionDefinitions: [cleanseDefinition()], secondaryMissionCatalog: [],
+    perspectivePlayerId: 'p1', escapeHtml: value => String(value ?? ''),
+    playerName: (_, id) => id
+  }).secondaryRedrawMarkup;
+  const available = render();
+  assert.match(available, /<details class="command-secondary-redraw" data-view-key="command-new-orders-p1-2-3">/);
+  assert.match(available, /<summary[^>]*>New Orders · 1 CP<\/summary>/);
+  assert.match(available, /data-secondary-redraw-form/);
+  assert.match(available, /value="cleanse-1"/);
+  state.commandPoints.p1 = 0;
+  assert.match(render(), /New Orders · Needs 1 CP/);
+  assert.doesNotMatch(render(), /data-secondary-redraw-form/);
+  state.scoring.secondaryMissionRedrawUsedByPlayer = { p1: true };
+  assert.match(render(), /New Orders · Used/);
+  state.scoring.secondaryMissionRedrawPendingByPlayer = { p1: { round: 2, turn: 3 } };
+  assert.match(render(), /New Orders · Replacement pending/);
+  state.phase = 'movement';
+  assert.equal(render(), '');
 });
