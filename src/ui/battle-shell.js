@@ -392,7 +392,6 @@ export function createBattleShell(container, {
     if (open && container.contains(open)) {
       event.preventDefault?.(); event.stopPropagation?.();
       const kind = open.getAttribute("data-open-score-adjust-kind") || "both";
-      if (!isManualScoringEnabled() && kind === "vp") return;
       scoreAdjustPlayerId = open.getAttribute("data-open-score-adjust"); scoreAdjustKind = kind; scoreAdjustCollapsed = false; scoreAdjustMessage = ""; render(); return;
     }
     const collapse = event.target?.closest?.("[data-toggle-score-adjust-collapse]");
