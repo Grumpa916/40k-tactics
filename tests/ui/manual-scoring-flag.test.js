@@ -4,7 +4,7 @@ import { isManualScoringEnabled, setManualScoringEnabledForTests } from '../../s
 import { renderScoringCheckpointDialog } from '../../src/ui/scoring-checkpoint-dialog.js';
 import { renderCheckpointScore } from '../../src/ui/checkpoint-score-controls.js';
 import { renderEndTurnContent } from '../../src/ui/end-turn-screen.js';
-import { renderStatusSummaryContent } from '../../src/ui/battle-shell-scoreboard.js';
+import { renderScoreAdjustOverlay, renderStatusSummaryContent } from '../../src/ui/battle-shell-scoreboard.js';
 import { createGameState } from '../../src/state/game-state.js';
 
 const state = createGameState({
@@ -29,8 +29,14 @@ test('manual scoring controls are hidden while the flag is off and present when 
   assert.equal(renderCheckpointScore(state, { playerId: 'p1', checkpoint: 'end-of-turn' }, mission), '');
   assert.doesNotMatch(renderEndTurnContent(state, { perspectivePlayerId: 'p1' }), /<button[^>]*data-open-scoring-checkpoint|Review mission scoring/);
   const hidden = renderStatusSummaryContent(state, 'end_turn');
-  assert.doesNotMatch(hidden, /data-open-score-adjust-kind="vp"/);
+  assert.match(hidden, /data-open-score-adjust-kind="vp"/);
+  assert.doesNotMatch(hidden, /Correct secondary<\/button>/);
   assert.match(hidden, /data-open-score-adjust-kind="cp"/);
+  const vpPanel = renderScoreAdjustOverlay(state, state.players, 'p1', false, '', 'vp');
+  assert.match(vpPanel, /data-score-adjust-kind="vp"/);
+  assert.match(vpPanel, /Score correction/);
+  assert.match(vpPanel, /Recent changes/);
+  assert.doesNotMatch(vpPanel, /data-score-adjust-kind="cp"/);
 
   setManualScoringEnabledForTests(true);
   assert.match(renderScoringCheckpointDialog(state, reminder), /role="dialog"/);
