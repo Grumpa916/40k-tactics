@@ -54,7 +54,7 @@ test('visible Profile + Weapons displays model OC and formation OC for both play
   assert.match(knownOpponent, /Objective Control<\/dt><dd>2<\/dd>/);
 });
 
-test('selected formation OC is visible across tabletop phases, including Command', () => {
+test('selected unit stays identified without repeating map OC in the phase panel', () => {
   const state = oldDemoState();
   for (const phase of ['command', 'movement', 'shooting', 'charge', 'fight']) {
     state.phase = phase;
@@ -63,13 +63,9 @@ test('selected formation OC is visible across tabletop phases, including Command
       controls: '<button>Phase action</button>', leftRail: '<div>units</div>',
       mapView: { render: () => '<div>map</div>' }
     });
-    assert.match(html, /data-selected-formation-oc/);
-    assert.match(html, /Formation OC 10/);
+    assert.match(html, /combat-workspace__unit-identity/);
+    assert.ok(html.indexOf('Intercessor Squad') < html.indexOf('Phase action'));
+    assert.doesNotMatch(html, /data-selected-formation-oc/);
+    assert.doesNotMatch(html, /Formation OC 10/);
   }
-  state.phase = 'command';
-  const opponent = renderCombatWorkspace({
-    state, phase: 'command', perspectivePlayerId: 'p1', selectedUnitId: 'enemy',
-    controls: '', leftRail: '<div>units</div>', mapView: { render: () => '<div>map</div>' }
-  });
-  assert.match(opponent, /Formation OC \?/);
 });
