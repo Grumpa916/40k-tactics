@@ -132,3 +132,31 @@
   display: block;
   margin-top: 3px;
 }
+
+/* Landscape live play: the opened roster is a grid column, not an overlay.
+   This keeps the map toolbar (including the Units close toggle) reachable.
+   The board's existing container-based fit recalculates from the smaller map. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-movement-roster-open=true] .combat-workspace.has-left-rail[data-combat-phase=movement] {
+    grid-template-columns:clamp(160px,20vw,248px) minmax(0,1fr) minmax(255px,285px) !important;
+  }
+  .battle-shell.is-tabletop-experiment[data-live-roster-open=true] :is(.shoot-screen--tabletop.has-army-roster,.combat-workspace.has-left-rail[data-combat-phase=charge],.combat-workspace.has-left-rail[data-combat-phase=fight]) {
+    grid-template-columns:clamp(160px,20vw,248px) minmax(0,2.55fr) minmax(290px,1fr) !important;
+  }
+  .battle-shell.is-tabletop-experiment[data-controls-collapsed=true][data-movement-roster-open=true] .combat-workspace.has-left-rail[data-combat-phase=movement],
+  .battle-shell.is-tabletop-experiment[data-controls-collapsed=true][data-live-roster-open=true] :is(.shoot-screen--tabletop.has-army-roster,.combat-workspace.has-left-rail[data-combat-phase=charge],.combat-workspace.has-left-rail[data-combat-phase=fight]) {
+    grid-template-columns:clamp(160px,20vw,248px) minmax(0,1fr) !important;
+  }
+  .battle-shell.is-tabletop-experiment[data-movement-roster-open=true] .combat-workspace.has-left-rail[data-combat-phase=movement] > #movement-units,
+  .battle-shell.is-tabletop-experiment[data-live-roster-open=true] :is(.shoot-screen--tabletop.has-army-roster,.combat-workspace.has-left-rail[data-combat-phase=charge],.combat-workspace.has-left-rail[data-combat-phase=fight]) > #live-units {
+    position:static !important;
+    inset:auto;
+    z-index:auto;
+    width:auto;
+    height:auto;
+    min-width:0;
+    min-height:0;
+    max-height:100%;
+    box-shadow:none;
+  }
+}
