@@ -11,7 +11,8 @@ export function renderOverwatchInterrupt(state) {
   const labels=unitDisplayLabels(state.units??[],state);
   const label=unit=>esc(labels.get(unit.id)??unit.name??unit.id);
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
-    '<strong>Fire Overwatch · end of opponent Movement</strong>'+
+    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css',import.meta.url).href)+'">'+
+    '<details class="overwatch-interrupt-menu" data-overwatch-menu><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Hits require unmodified 6s; hit re-rolls are not allowed.</p>'+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
     '<label>Target<select data-overwatch-target>'+offer.targets.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
@@ -19,7 +20,8 @@ export function renderOverwatchInterrupt(state) {
     '<label><input type="checkbox" data-overwatch-timing> Opponent has finished Movement</label>'+
     '<label><input type="checkbox" data-overwatch-eligible> Firing unit is unengaged; target is visible, eligible and within 24″ on the table</label>'+
     '<button type="button" data-overwatch-use '+(offer.cpAvailable?'':'disabled')+'>Spend 1 CP · record Overwatch</button>'+
-    '<button type="button" data-overwatch-decline>Decline Overwatch</button>'+
+    '<button type="button" data-overwatch-decline>Decline Overwatch</button>'+ 
+    '</div></details>'+
     '<small>Record the tabletop result. Any entered damage updates the target’s wounds; no damage estimate is applied.</small></section>';
 }
 export function overwatchInterruptCommand(event) {
