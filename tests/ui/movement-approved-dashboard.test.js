@@ -69,7 +69,8 @@ test('Movement screen makes selected-unit controls primary and advisor expandabl
   const source = fs.readFileSync(new URL('../../src/ui/movement-screen.js', import.meta.url),'utf8');
   assert.match(source,/renderMovementRosterRail/);
   assert.match(source,/renderMovementSelectedUnitCard/);
-  assert.match(source,/leftRail,mapExtra:reserveTray,controls/);
+  assert.match(source,/leftRail,controls,footer:''/);
+  assert.match(source,/<div class="movement-screen movement-screen--dashboard">\$\{reserveTray\}\$\{selectedCard\}/);
   assert.match(source,/class="movement-advisor-drawer"><summary>Tactical Advisor<\/summary>/);
   assert.doesNotMatch(source,/controls:`[^`]*\$\{advisor\}\$\{editor\}<details><summary>Units/);
 });
