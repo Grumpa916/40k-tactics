@@ -8,7 +8,6 @@ import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 import { getCombatFormationRoot, getCombatFormationRootId } from '../rules/battle-unit-reference.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
-import { getMapFormationOcPresentation } from './map-formation-oc.js';
 export { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 
 export const escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -21,13 +20,6 @@ export function renderSelectedUnitActiveStatus(state, selectedUnitId) {
     <strong>Active Status</strong>
     <ul>${statuses.map(status => `<li><span class="combat-workspace__status-icon" aria-hidden="true">${escapeHtml(status.icon)}</span><span>${escapeHtml(status.label)}</span></li>`).join('')}</ul>
   </section>`;
-}
-
-export function renderSelectedFormationOc(state, selectedUnitId) {
-  const unit = (state?.units ?? []).find(item => item.id === selectedUnitId);
-  if (!unit) return '';
-  const oc = getMapFormationOcPresentation(state, unit);
-  return `<section class="combat-workspace__formation-oc" data-selected-formation-oc aria-label="Selected formation objective control"><strong>Formation ${escapeHtml(oc.label)}</strong><small>${escapeHtml(oc.description)}</small></section>`;
 }
 
 function formationAwareMapHtml(state, phase, mapHtml) {
@@ -44,6 +36,13 @@ function formationAwareMapHtml(state, phase, mapHtml) {
     );
   }
   return html;
+}
+
+export function renderSelectedUnitIdentity(state, selectedUnitId) {
+  const unit = (state?.units ?? []).find(item => item.id === selectedUnitId);
+  const label = unit ? unitDisplayLabels(state.units ?? [], state).get(unit.id) ?? unit.name ?? unit.id : 'Choose a unit';
+  const attached = unit ? getCombatFormationMembers(state, unit).filter(member => member.id !== unit.id) : [];
+  return `<div class="combat-workspace__unit-identity" aria-live="polite"><small>Selected unit</small><strong>${escapeHtml(label)}</strong>${attached.length ? `<span>With ${attached.map(member => escapeHtml(member.name ?? member.id)).join(', ')}</span>` : ''}</div>`;
 }
 
 // Tabletop mode keeps the battlefield as the dominant surface. Phase-specific
@@ -69,7 +68,7 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
 
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
-export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView() }) {
+export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView() }) {
   const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
   const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
     selectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
@@ -83,8 +82,9 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
     ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
+      ${renderSelectedUnitIdentity(state, selectedUnitId)}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
-      <div class="combat-workspace__scroll">${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId}) : ''}${state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : ''}${controls}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${renderSelectedFormationOc(state, selectedUnitId)}</div>${footer ? `<footer>${footer}</footer>` : ''}
+      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId}) : ''}${state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : ''}${controls}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}</div>${footer ? `<footer>${footer}</footer>` : ''}
     </section></main>`;
 }
 
