@@ -64,13 +64,19 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
   function refreshUnitsRoster() {
     const movement = container.querySelector?.('#movement-units');
     const roster = movement ?? container.querySelector?.('#live-units');
-    const button = container.querySelector('[data-movement-roster-toggle]');
+    const buttons = [...(container.querySelectorAll?.('[data-movement-roster-toggle]') ?? [])];
+    if (!buttons.length) {
+      const fallback = container.querySelector('[data-movement-roster-toggle]');
+      if (fallback) buttons.push(fallback);
+    }
+    const mapButton = buttons.find(button => button.closest?.('.live-map__tools'));
     if (!roster) unitsRosterOpen = false;
     const shell = container.querySelector('.battle-shell');
     shell?.setAttribute('data-movement-roster-open', String(unitsRosterOpen));
     shell?.setAttribute('data-live-roster-open', String(unitsRosterOpen));
-    if (button) {
-      button.hidden = !roster;
+    for (const button of buttons) {
+      // Keep the old header button as a fallback when a phase has no map toolbar.
+      button.hidden = !roster || Boolean(mapButton && button !== mapButton);
       button.setAttribute('aria-controls', movement ? 'movement-units' : 'live-units');
       button.setAttribute('aria-expanded', String(unitsRosterOpen));
     }
@@ -212,7 +218,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       } else if (unitsRosterOpen) {
         unitsRosterOpen = false;
         refreshUnitsRoster();
-        container.querySelector('[data-movement-roster-toggle]')?.focus?.();
+        (container.querySelector('.live-map__tools [data-movement-roster-toggle]:not([hidden])') ?? container.querySelector('[data-movement-roster-toggle]:not([hidden])'))?.focus?.();
       }
     }
   }

@@ -22,6 +22,8 @@ test('combat workspace supports the approved left roster rail without changing o
   assert.match(html, /combat-workspace__rail/);
   assert.ok(html.indexOf('combat-workspace__rail') < html.indexOf('combat-workspace__map'));
   assert.ok(html.indexOf('combat-workspace__map') < html.indexOf('combat-workspace__panel'));
+  assert.ok(html.indexOf('Selected unit') < html.indexOf('controls'));
+  assert.doesNotMatch(html,/data-selected-formation-oc/);
 });
 
 test('Movement custom rail shows Secondary Missions once above the army list', () => {
@@ -69,8 +71,8 @@ test('Movement screen makes selected-unit controls primary and advisor expandabl
   const source = fs.readFileSync(new URL('../../src/ui/movement-screen.js', import.meta.url),'utf8');
   assert.match(source,/renderMovementRosterRail/);
   assert.match(source,/renderMovementSelectedUnitCard/);
-  assert.match(source,/leftRail,controls,footer:''/);
-  assert.match(source,/<div class="movement-screen movement-screen--dashboard">\$\{reserveTray\}\$\{selectedCard\}/);
+  assert.match(source,/leftRail,leadControls,controls,footer:''/);
+  assert.match(source,/const leadControls = `<div class="movement-screen movement-screen--dashboard">\$\{selectedCard\}\$\{editor\}/);
   assert.match(source,/class="movement-advisor-drawer"><summary>Tactical Advisor<\/summary>/);
   assert.doesNotMatch(source,/controls:`[^`]*\$\{advisor\}\$\{editor\}<details><summary>Units/);
 });

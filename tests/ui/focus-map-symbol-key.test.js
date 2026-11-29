@@ -28,7 +28,8 @@ test('Map key is in the shared live toolbar and not duplicated over the board', 
   const source = readFileSync(new URL('../../src/ui/live-map-view.js', import.meta.url), 'utf8');
   const nav = source.slice(source.indexOf('const controls = `<nav class="live-map__tools"'),
     source.indexOf('</nav>`;', source.indexOf('const controls = `<nav class="live-map__tools"')));
-  assert.match(nav, /showMapKey \? renderLiveMapKey\(\)/);
+  assert.match(nav, /showMapKey \? .*renderLiveMapKey\(\)/);
+  assert.ok(nav.indexOf('data-movement-roster-toggle') < nav.indexOf('renderLiveMapKey()'));
   assert.ok(nav.indexOf('renderLiveMapKey()') < nav.indexOf('data-live-map-zoom'));
   const mapView = { render: (_state, options) => {
     assert.equal(options.showMapKey,true);
