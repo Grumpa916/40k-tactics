@@ -585,3 +585,35 @@
 .battle-shell.is-tabletop-experiment .battle-shell__live-menu > div { position:absolute; right:0; top:100%; min-width:160px; display:grid; gap:5px; padding:8px; background:#19262d; border:1px solid #53676a; border-radius:9px; box-shadow:0 8px 24px #000a; }
 .battle-shell.is-tabletop-experiment .battle-shell__live-menu button { min-height:44px; white-space:nowrap; }
 .battle-shell.is-tabletop-experiment .battle-shell__tabletop-topline .battle-shell__status-summary { padding-right:54px; }
+
+/* iPad landscape: use the complete viewport for the live battle workspace.
+   Keep the map in the center, the unit rail on the left, and phase controls
+   on the right even when the shooting attack reference is open. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .battle-shell__workspace,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .battle-shell__content,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] [data-battle-screen] {
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+  }
+
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .shoot-screen--tabletop.has-army-roster,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .combat-workspace.has-left-rail {
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    grid-template-columns:minmax(180px,14vw) minmax(0,1fr) minmax(320px,24vw) !important;
+  }
+
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .shoot-screen--tabletop.has-army-roster.has-attack-reference,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .combat-workspace.has-left-rail.has-attack-reference {
+    grid-template-columns:minmax(180px,14vw) minmax(0,1fr) minmax(320px,24vw) !important;
+  }
+
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .combat-workspace__rail,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .combat-workspace__map,
+  .battle-shell.is-tabletop-experiment[data-battle-focus="true"] .combat-workspace__panel {
+    min-width:0;
+  }
+}
