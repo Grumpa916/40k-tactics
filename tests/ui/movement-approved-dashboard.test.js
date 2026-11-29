@@ -132,3 +132,35 @@ test('Right-hand guidance disclosures share Tactical Advisor formatting', () => 
   assert.ok(source.includes('combat-workspace.css?v=guidance-rows-1'));
   assert.ok(html.includes('combat-workspace.css?v=guidance-rows-1'));
 });
+
+test('Open Overwatch automatically fills the correct field from eligible map candidates', async () => {
+  const { applyOverwatchMapPick, isOverwatchMapPicking } = await import('../../src/ui/overwatch-interrupt-controls.js');
+  let explicit = null;
+  const menu = {open:true}, picker = {}, confirmation = {checked:true};
+  const firing = {options:[{value:'reacting-a'},{value:'reacting-b'}],value:'reacting-a'};
+  const target = {options:[{value:'moving-a'},{value:'moving-b'}],value:'moving-a'};
+  const selectors = {'[data-overwatch-menu]':menu,'[data-overwatch-pick-role]':picker,'[data-overwatch-unit]':firing,'[data-overwatch-target]':target,'[data-overwatch-eligible]':confirmation};
+  const root = {
+    getAttribute: () => explicit,
+    hasAttribute: () => explicit !== null,
+    removeAttribute: () => { explicit = null; },
+    querySelector: selector => selectors[selector] ?? null
+  };
+  assert.equal(isOverwatchMapPicking(root),true);
+  assert.equal(applyOverwatchMapPick(root,['reacting-b']),true);
+  assert.equal(firing.value,'reacting-b');
+  assert.equal(target.value,'moving-a');
+  assert.equal(confirmation.checked,false);
+  assert.equal(applyOverwatchMapPick(root,['moving-b']),true);
+  assert.equal(target.value,'moving-b');
+  assert.equal(firing.value,'reacting-b');
+  assert.equal(applyOverwatchMapPick(root,['ineligible']),false);
+  explicit='target';
+  assert.equal(applyOverwatchMapPick(root,['reacting-a']),false);
+  assert.equal(explicit,'target');
+  assert.equal(applyOverwatchMapPick(root,['moving-a']),true);
+  menu.open=false;
+  assert.equal(isOverwatchMapPicking(root),false);
+  assert.equal(applyOverwatchMapPick(root,['reacting-a']),false);
+  assert.equal(firing.value,'reacting-b');
+});
