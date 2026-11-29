@@ -6,7 +6,7 @@ import { createLiveMapView } from './live-map-view.js';
 import { renderEarlyTurnPlanPanel } from './early-turn-plan-panel.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
-import { getCombatFormationRoot, getCombatFormationRootId } from '../rules/battle-unit-reference.js';
+import { getCombatFormationRoot, getCombatFormationRootId, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
 export { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 
