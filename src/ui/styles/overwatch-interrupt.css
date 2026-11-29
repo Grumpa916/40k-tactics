@@ -2,10 +2,11 @@
 .overwatch-interrupt {
   position: fixed;
   z-index: 40;
-  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
   bottom: calc(76px + env(safe-area-inset-bottom));
   width: min(360px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  text-align: right;
 }
 .overwatch-interrupt-menu > summary {
   display: inline-flex;
@@ -21,11 +22,13 @@
   box-shadow: 0 5px 16px #0007;
   cursor: pointer;
   touch-action: manipulation;
+  text-align: center;
 }
 .overwatch-interrupt-menu > summary::marker { content: ''; }
 .overwatch-interrupt-menu > summary::-webkit-details-marker { display: none; }
 .overwatch-interrupt-panel {
   box-sizing: border-box;
+  text-align: left;
   max-height: min(68vh, 560px);
   overflow: auto;
   overscroll-behavior: contain;
