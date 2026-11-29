@@ -5,6 +5,14 @@
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools {
     flex-wrap:wrap !important;
   }
+  /* Keep Units first even though the key uses a negative flex order. */
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > [data-movement-roster-toggle] {
+    order:-2;
+    flex:0 0 auto;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools:has(> .live-map-key[open]) > [data-movement-roster-toggle] {
+    margin-right:auto;
+  }
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key {
     display:block;
     box-sizing:border-box;
@@ -18,6 +26,7 @@
     color:#f7eedc;
   }
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] {
+    order:1;
     flex-basis:100%;
     margin-right:0;
   }
