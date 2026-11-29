@@ -61,6 +61,27 @@ test('live phase panels put stratagem opportunities ahead of phase controls with
   assert.equal((html.match(/Guardians stratagem opportunities/g)??[]).length,1);
 });
 
+test('Superhuman Focus picker lists every spent Ka’tah while preferring the highlighted unit',()=>{
+  const state=custodesReminderState({phase:'movement',activePlayer:'p1'});
+  state.battle.firstPlayerId='p1';
+  for(const unitId of ['sentinel','allarus','galatus']) {
+    state.history.push({type:'custodes.katah_expended',payload:{
+      playerId:'p1',unitId,cycleRound:1,katahName:'Calistus',round:1,turn:1,phase:'movement'
+    }});
+  }
+  const html=renderGuardiansStratagemOpportunities(state,{
+    playerId:'p1',unitId:'galatus',stratagemId:'superhuman-focus',onlyActionable:true
+  });
+  assert.match(html,/value="sentinel"/);
+  assert.match(html,/value="allarus"/);
+  assert.match(html,/value="galatus" selected/);
+  assert.match(html,/Spend 1 CP · Superhuman Focus/);
+  const workspace=renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:'p1',selectedUnitId:'galatus',
+    controls:'<h1>Movement controls</h1>',mapView:{render:()=>'<div>map</div>'}});
+  assert.match(workspace,/data-guardians-id="superhuman-focus"/);
+  assert.doesNotMatch(workspace,/Emperor&#039;s Chosen · Superhuman Focus/);
+});
+
 test('a submitted stratagem form spends once, displays attacker-specific protection and supports immediate undo',()=>{
   const session=game(custodesReminderState()),events=new Map();
   const root={querySelector(){return null;},querySelectorAll(){return [];},addEventListener:(n,f)=>events.set(n,f),removeEventListener:n=>events.delete(n)};
