@@ -133,12 +133,7 @@ function liveTools(state, options, preferences, zoomed = false) {
           <input type="range" min="28" max="40" step="2" value="${preferences.markerSize}" data-live-map-marker-size aria-label="Uniform size of all map unit tokens">
           <output data-live-map-marker-value>${preferences.markerSize}px</output>
         </label>
-      </div>
-    </details>
-    ${unit ? `<details class="live-map__more-tools live-map__model-tools" name="live-map-tools" data-view-key="live-map-model-tools-${esc(unit.id)}">
-      <summary aria-label="Models for ${esc(unit.name ?? unit.id)}">Models</summary>
-      <div class="live-map__more-tools-content">
-        ${canExpand ? `<button type="button" data-live-map-squad-toggle data-unit-id="${esc(unit.id)}" aria-pressed="${Boolean(preferences.expandedUnits[unit.id])}">${preferences.expandedUnits[unit.id] ? 'Hide models' : 'Expand squad'} · ${count}</button>` : ''}
+        ${unit ? `${canExpand ? `<button type="button" data-live-map-squad-toggle data-unit-id="${esc(unit.id)}" aria-pressed="${Boolean(preferences.expandedUnits[unit.id])}">${preferences.expandedUnits[unit.id] ? 'Hide models' : 'Expand squad'} · ${count}</button>` : ''}
         ${base?.shape === 'oval' ? `<button type="button" data-live-map-oval-rotate data-unit-id="${esc(unit.id)}" title="Rotate selected oval base 45 degrees; display only" aria-label="Rotate ${esc(unit.name)} oval base 45 degrees">Rotate oval · ${ovalRotation}°</button>` : ''}
         <fieldset class="live-map__base-fields">
           <legend>Model base size</legend>
@@ -148,9 +143,9 @@ function liveTools(state, options, preferences, zoomed = false) {
           <small data-live-map-base-source>${esc(baseSource)}${base ? ' · ' + esc(modelBaseSizeLabel(base)) : ''}</small>
           <small data-live-map-base-explanation>Dashed outline shows one model’s base.</small>
         </fieldset>
-        <small data-live-map-base-status aria-live="polite"></small>
+        <small data-live-map-base-status aria-live="polite"></small>` : ''}
       </div>
-    </details>` : ''}
+    </details>
   </nav>`;
   return { controls, key, unit, models, selectedModelIndex };
 }
