@@ -275,3 +275,33 @@
     padding-bottom:12px;
   }
 }
+
+/* One bottom row for Shooting only: no duplicate clearance above Close Panel.
+   Keep fixed buttons within the minimum 290px right-hand panel. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop) {
+    --live-phase-action-width:184px !important;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop) .prototype-workspace-tools > [data-workspace-panel] {
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    height:56px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-tabletop__footer
+    :is([data-complete],[data-review-end-shooting],[data-confirm-end-shooting],[data-phase-end-disabled]),
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop) > [data-phase-progression-host] {
+    right:calc(20px + var(--live-panel-toggle-width,96px) + env(safe-area-inset-right,0px));
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop .shoot-tabletop__footer {
+    padding-bottom:76px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop .shoot-tabletop__control-scroll {
+    padding-bottom:12px;
+  }
+}
+@media (orientation:landscape) and (min-width:900px) {
+  /* The bottom row spans the rail and the adjacent reference column. Let
+     the reference scroll fully above it, instead of hiding its last items. */
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
+    padding-bottom:76px;
+  }
+}
