@@ -434,3 +434,40 @@ test('selected-unit name is a noninteractive overlay that preserves the full 60:
   assert.match(css,/\.shoot-tabletop__map-identity\s*\{[\s\S]*?pointer-events:none;/);
   assert.match(css,/\.shoot-tabletop__map-identity-item strong\s*\{[\s\S]*?text-overflow:ellipsis;/);
 });
+
+test('both tabletop Shooting turns pin identity, round and vitals and keep reference below weapon choices', () => {
+  for (const activePlayer of ['p1', 'p2']) {
+    clearCommandHandlers(); registerCoreCommandHandlers();
+    const initial = testState();
+    initial.activePlayer = activePlayer;
+    initial.battle.activePlayerId = activePlayer;
+    initial.units[1].profile.weaponIds = ['bio'];
+    const shooter = activePlayer === 'p1' ? 'exo' : 'marine';
+    const target = activePlayer === 'p1' ? 'marine' : 'exo';
+    const session = createGameSession(initial), root = fakeDom();
+    const screen = createShootingScreen(root, {session, perspectivePlayerId:'p1', gameData});
+    try {
+      root.click('[data-select-phase-unit]', shooter);
+      root.click('[data-choice-shoot]');
+      root.click('[data-shoot-target-choice]', target);
+      const html = root.innerHTML;
+      const panel = html.split('<section class="shoot-tabletop__control-panel">')[1];
+      const scroll = panel.indexOf('class="shoot-tabletop__control-scroll"');
+      const header = panel.slice(0,scroll);
+      assert.ok(scroll>0);
+      assert.match(header, /class="shoot-tabletop__unit-header"/);
+      assert.match(header, /Shooting · Round 2/);
+      assert.match(header, /Battle-shock: Off/);
+      assert.match(header, new RegExp('data-view-key="phase-selected-vitals-'+shooter+'"'));
+      assert.ok(header.indexOf('combat-workspace__unit-identity') < header.indexOf('shoot-tabletop__phase-heading'));
+      assert.ok(header.indexOf('shoot-tabletop__phase-heading') < header.indexOf('shoot-tabletop__unit-status'));
+      const positions = ['class="shoot-target-picker','class="shoot-weapon-picker','class="shoot-tabletop__attack-reference','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__advisor"'].map(marker=>panel.indexOf(marker));
+      assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, weapons, reference, defenses, forecast order');
+      assert.match(html,/data-live-map-viewport>\s*<div class="shoot-tabletop__map-identity"/);
+      assert.ok(html.indexOf('class="live-map__tools"') < html.indexOf('data-shoot-map-identity'));
+      assert.match(panel, /data-shoot-damage-plus/);
+      assert.match(panel, /data-finish-unit/);
+      assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,0);
+    } finally {screen.destroy();}
+  }
+});
