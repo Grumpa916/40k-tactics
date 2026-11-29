@@ -76,6 +76,7 @@ export const COMMAND_TYPES = Object.freeze({
   RECORD_PILE_IN: "fight.record_pile_in",
   RECORD_CONSOLIDATE: "fight.record_consolidate",
   RECORD_HEROIC_INTERVENTION: "fight.record_heroic_intervention",
+  DECLINE_HEROIC_INTERVENTION: "fight.decline_heroic_intervention",
   RECORD_OVERWATCH: "overwatch.record_use",
   DECLINE_OVERWATCH: "overwatch.decline"
 });
