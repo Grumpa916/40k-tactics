@@ -127,6 +127,9 @@ test('tabletop Shooting mode renders the preferred map-plus-controls workspace w
     assert.ok(panel.indexOf('class="combat-workspace__unit-identity"') < panel.indexOf('class="shoot-tabletop__control-scroll"'),
       'selected unit stays above the Shooting scroll area');
     assert.match(panel, /<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
+    const header = panel.split('<div class="shoot-tabletop__control-scroll">')[0];
+    assert.match(header, /<strong>Exocrine<\/strong>[\s\S]*?class="phase-selected-vitals"[\s\S]*?W 14[\s\S]*?models[\s\S]*?Battle-shock: Off/);
+    assert.equal((panel.match(/class="phase-selected-vitals"/g) ?? []).length, 1);
     assert.match(root.innerHTML, /data-choice-shoot/);
     root.click('[data-choice-shoot]');
     assert.match(root.innerHTML, /Bio-plasmic cannon/);
@@ -373,7 +376,12 @@ test('opponent shooter can be chosen by name and resolve damage without Advisor 
   const session=createGameSession(initial), root=fakeDom();
   const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
   try {
-    root.click('[data-select-phase-unit]','marine'); root.click('[data-choice-shoot]');
+    root.click('[data-select-phase-unit]','marine');
+    const panel = root.innerHTML.split('<section class="shoot-tabletop__control-panel">')[1];
+    const header = panel.split('<div class="shoot-tabletop__control-scroll">')[0];
+    assert.match(header, /<strong>Intercessor Squad<\/strong>[\s\S]*?class="phase-selected-vitals"[\s\S]*?W 10[\s\S]*?models[\s\S]*?Battle-shock: Off/);
+    assert.equal((panel.match(/class="phase-selected-vitals"/g) ?? []).length, 1);
+    root.click('[data-choice-shoot]');
     assert.match(root.innerHTML,/data-attack/);
     root.click('[data-shoot-target-choice]','exo'); root.click('[data-shoot-damage-plus]'); root.click('[data-attack]');
     assert.equal(session.getState().units.find(u=>u.id==='exo').wounds,13);
