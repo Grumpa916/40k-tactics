@@ -1,4 +1,3 @@
-import { isManualScoringEnabled } from '../config/feature-flags.js';
 import { getSecondaryMissionHistory, SECONDARY_MISSION_STATUS } from '../rules/secondary-mission-lifecycle.js';
 import { getCorrectableSecondaryAwards } from '../engine/secondary-score-correction.js';
 import { renderScoreReason, renderScoreTransactions } from './scoreboard-transactions.js';
@@ -54,7 +53,7 @@ export function renderScoreAdjustOverlay(
 ) {
   const scorePlayer = players.find((player) => player.id === scoreAdjustPlayerId);
   if (!scorePlayer) return "";
-  const showVp = isManualScoringEnabled() && (scoreAdjustKind === "both" || scoreAdjustKind === "vp");
+  const showVp = scoreAdjustKind === "both" || scoreAdjustKind === "vp";
   const showSecondary = scoreAdjustKind === "secondary" || showVp;
   const showCp = scoreAdjustKind === "both" || scoreAdjustKind === "cp";
   const current = (showSecondary ? '<strong>' + getVictoryPointScore(state, scorePlayer.id) + ' VP</strong>' : '') +
@@ -81,10 +80,8 @@ export function renderStatusSummaryContent(state, viewedPhase) {
     const cp = getCommandPointBalance(state, player.id);
     const elapsed = formatElapsedTime(getTurnClockElapsedMs(state, player.id));
     const active = player.id === activePlayerId ? " is-active" : "";
-    const vpControl = isManualScoringEnabled()
-      ? '<button type="button" class="battle-shell__summary-value" data-open-score-adjust="' + escapeHtml(player.id) +
-        '" data-open-score-adjust-kind="vp" aria-label="Adjust Victory Points for ' + escapeHtml(player.name ?? player.id) + '">' + vp + ' VP</button>'
-      : '<span class="battle-shell__summary-value">' + vp + ' VP</span><button type="button" class="battle-shell__summary-value" data-open-score-adjust="' + escapeHtml(player.id) + '" data-open-score-adjust-kind="secondary">Correct secondary</button>';
+    const vpControl = '<button type="button" class="battle-shell__summary-value" data-open-score-adjust="' + escapeHtml(player.id) +
+      '" data-open-score-adjust-kind="vp" aria-label="Adjust Victory Points for ' + escapeHtml(player.name ?? player.id) + '">' + vp + ' VP</button>';
     return '<div class="battle-shell__player-summary' + active + '">' +
       '<strong>' + escapeHtml(player.name ?? player.id) + '</strong>' +
       vpControl +
