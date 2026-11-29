@@ -85,3 +85,34 @@ test('Movement dashboard CSS keeps reserves compact and puts the roster outside 
   assert.match(css,/movement-selected-unit__stats/);
   assert.match(css,/movement-selected-unit__token\.is-opponent\{background:#602e34;border-color:#ff8585\}/);
 });
+
+test('Movement Fire Overwatch is below Calistus with an out-of-flow map-pick overlay', () => {
+  const source = fs.readFileSync(new URL('../../src/ui/movement-screen.js', import.meta.url),'utf8');
+  const css = fs.readFileSync(new URL('../../src/ui/styles/overwatch-interrupt.css', import.meta.url),'utf8');
+  assert.ok(source.includes('${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true})}'));
+  assert.match(css,/\.combat-workspace__panel \.overwatch-interrupt \{\s*position: static/);
+  assert.match(css,/\.combat-workspace__panel \.overwatch-interrupt-panel \{\s*position: fixed/);
+  assert.match(css,/\[data-overwatch-pick\] \.overwatch-interrupt-panel \{ display: none; \}/);
+  assert.ok(source.includes('addEventListener("pointerdown", stopOverwatchMapDrag, true)'));
+  assert.ok(source.includes('addEventListener("click", handleOverwatchMapClick, true)'));
+});
+test('Map picking accepts only candidates in the chosen Overwatch field', async () => {
+  const { applyOverwatchMapPick } = await import('../../src/ui/overwatch-interrupt-controls.js');
+  let role = 'unit';
+  const firing = { options: [{value:'friendly'}], value:'' };
+  const target = { options: [{value:'enemy'}], value:'' };
+  const root = {
+    getAttribute: () => role,
+    removeAttribute: () => { role = null; },
+    querySelector: selector => selector === '[data-overwatch-unit]' ? firing : selector === '[data-overwatch-target]' ? target : null
+  };
+  assert.equal(applyOverwatchMapPick(root,['enemy']),false);
+  assert.equal(role,'unit');
+  assert.equal(applyOverwatchMapPick(root,['friendly']),true);
+  assert.equal(firing.value,'friendly');
+  assert.equal(target.value,'');
+  role='target';
+  assert.equal(applyOverwatchMapPick(root,['member','enemy']),true);
+  assert.equal(target.value,'enemy');
+  assert.equal(firing.value,'friendly');
+});
