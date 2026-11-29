@@ -4,7 +4,8 @@
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__phase-heading h1 { font-size:17px; margin:0; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__phase-heading .kicker,
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__phase-heading p { display:none; }
-.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-status { margin:4px 0 8px; }
+.shoot-tabletop__selected-header { flex:none; min-width:0; max-height:40vh; overflow-y:auto; overscroll-behavior:contain; background:#223139; }
+.shoot-tabletop__selected-header .shoot-tabletop__unit-status { margin:4px 10px 6px; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll { padding:10px; scroll-padding-bottom:12px; display:flex; flex-direction:column; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > * { order:10; }
 /* Live attack decisions come first; general army reminders stay below them. */
@@ -13,7 +14,6 @@
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__action-picker { order:0; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__advisor { order:1; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__phase-heading { order:2; }
-.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-status { order:3; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-picker { order:4; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls { margin:4px 0 8px; padding:8px; border:1px solid #506454; border-radius:10px; background:#111a16; display:flex; flex-direction:column; gap:6px; }
 /* Target selector is first, followed by the selected weapon and optional Precision allocation. */
@@ -212,7 +212,7 @@
     grid-template-rows:auto minmax(0,1fr);
     overflow:hidden;
   }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .combat-workspace__unit-identity {
+  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__selected-header {
     grid-column:1/-1;
   }
   .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
