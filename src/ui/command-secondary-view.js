@@ -75,9 +75,13 @@ export function renderCommandSecondaries(state, {
     '<option value="' + escapeHtml(item.instanceId) + '">' +
     escapeHtml(item.definition?.name ?? item.definitionId) + '</option>'
   ).join("");
+  const redrawStatus = tacticalRedrawPending && tacticalRedrawPending.round === currentRound && tacticalRedrawPending.turn === currentTurn
+    ? "Replacement pending" : redrawUsed ? "Used" : secondaryRuleReplacementPending
+      ? "Resolve card first" : activePlayerCp < 1 ? "Needs 1 CP" : activeTacticalCards.length ? "1 CP" : "No active cards";
   const secondaryRedrawMarkup = state.phase === "command" &&
     getSecondaryMissionMode(state, activePlayerId) === "tactical" && activePlayerId
-    ? '<section class="command-secondary-redraw"><h3>New Orders (once per battle)</h3>' +
+    ? '<details class="command-secondary-redraw" data-view-key="command-new-orders-' + escapeHtml(activePlayerId) + '-' + currentRound + '-' + currentTurn + '">' +
+      '<summary style="min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">New Orders · ' + escapeHtml(redrawStatus) + '</summary>' +
       (secondaryRuleReplacementPending
         ? '<p>Resolve the When Drawn replacement before using New Orders.</p>'
         : redrawUsed
@@ -89,7 +93,7 @@ export function renderCommandSecondaries(state, {
               '<form data-secondary-redraw-form class="command-vp-form">' +
               '<label>Card to discard<select name="secondary-redraw-card" required>' + secondaryRedrawOptions + '</select></label>' +
               '<button type="submit">Use New Orders (−1 CP)</button></form>'
-            : '<p>No active Tactical cards are available to replace.</p>') + '</section>'
+            : '<p>No active Tactical cards are available to replace.</p>') + '</details>'
     : "";
   const secondaryDefinitionOptions = '<option value="">Select a mission…</option>' +
     selectableSecondaryDefinitions.map((definition) =>
