@@ -28,7 +28,9 @@ test('unit-row tap toggles its own controls, leaving selection and details attri
   assert.match(html,/data-open-unit-details="leader"/);
   assert.match(html,/data-roster-adjust-toggle="enemy"/);
   assert.match(html,/data-open-unit-details="enemy"/);
-  assert.doesNotMatch(html,/data-roster-adjust-toggle="lost"/);
+  assert.match(html,/data-roster-adjust-toggle="lost"/);
+  assert.match(html,/data-adjust-unit-wounds="1" data-unit-id="lost"/);
+  assert.doesNotMatch(html,/data-select-phase-unit="lost"/);
   assert.match(html,/data-open-unit-details="lost"/);
   assert.equal((html.match(/Adjust W \/ BS/g) ?? []).length,0);
 });
