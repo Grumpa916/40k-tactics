@@ -1,3 +1,5 @@
+import { createEvent } from "../events/event.js";
+import { appendHistoryEntry } from "../state/history.js";
 import { getCombatFormationRootId } from "./battle-unit-reference.js";
 
 const CHARGE_EVENT = "charge.outcome_recorded";
@@ -72,7 +74,23 @@ export function getFightEngagementState(state, { throughHistoryIndex = null } = 
     const event = history[index];
     if (!event?.type) continue;
 
-    if (event.type === 'unit.entered_reserves') {
+    if (event.type === 'unit.engagement_cleared') {
+      for (const id of event.payload?.memberIds ?? [event.payload?.unitId]) {
+        if (id) deleteFormationRelationships(state, relationships, id);
+      }
+      continue;
+    }
+    // A destroyed model cannot retain a combat relationship after restoration.
+    // Do not clear a surviving bodyguard formation merely because its Leader died.
+    const destroyedId = (event.type === 'unit.wounds_adjusted' || event.type === 'unit.casualty_recorded') &&
+      event.payload?.statusAfter === 'destroyed' ? event.payload.unitId :
+      ['combat.attack_resolved','unit.mortal_wounds_recorded'].includes(event.type) &&
+      event.payload?.stateDelta?.target?.statusAfter === 'destroyed'
+        ? event.payload.stateDelta.target.unitId ?? event.payload.targetId : null;
+    if (destroyedId && getCombatFormationRootId(state,destroyedId) === destroyedId) {
+      deleteFormationRelationships(state, relationships, destroyedId);
+    }
+    if (event.type === 'unit.entered_reserves' || event.type === 'unit.embarked') {
       if (event.payload?.unitId) deleteFormationRelationships(state, relationships, event.payload.unitId);
       continue;
     }
@@ -103,9 +121,7 @@ export function getFightEngagementState(state, { throughHistoryIndex = null } = 
       event.payload?.attackerId &&
       event.payload?.targetId
     ) {
-      if (event.payload?.stateDelta?.target?.statusAfter === "destroyed") {
-        deleteFormationRelationships(state, relationships, event.payload.targetId);
-      } else {
+      if (event.payload?.stateDelta?.target?.statusAfter !== "destroyed") {
         addPair(
           relationships,
           event.payload.attackerId,
@@ -117,6 +133,16 @@ export function getFightEngagementState(state, { throughHistoryIndex = null } = 
     }
   }
 
+  // At the live boundary, ignore relationships involving a unit that is no
+  // longer deployed (including old saves with no destruction event).
+  if (throughHistoryIndex == null) {
+    for (const [key, relationship] of relationships) {
+      if (relationship.unitIds.some(id => {
+        const unit = state.units?.find(item => item.id === getCombatFormationRootId(state,id));
+        return unit && ['destroyed','reserves','embarked'].includes(unit.status);
+      })) relationships.delete(key);
+    }
+  }
   const engagedUnitIds = new Set();
   for (const relationship of relationships.values()) {
     for (const unitId of relationship.unitIds) engagedUnitIds.add(unitId);
@@ -169,9 +195,26 @@ export function getFightStepStartEngagementState(state) {
   };
 }
 
+/** Tabletop correction, not a Fall Back or a movement action. */
+export function clearUnitEngagement(state, {unitId} = {}) {
+  const unit = state.units?.find(item => item.id === unitId);
+  if (state.battle?.status !== 'active' || unit?.status !== 'deployed') {
+    throw new Error('Choose a deployed unit in an active battle.');
+  }
+  const rootId = getCombatFormationRootId(state,unit);
+  const memberIds = state.units.filter(item => getCombatFormationRootId(state,item) === rootId).map(item => item.id);
+  const removed = getFightEngagementState(state).relationships.filter(pair => relationshipIncludesFormation(state,pair,unitId));
+  if (!removed.length) return state;
+  return appendHistoryEntry(state,createEvent('unit.engagement_cleared',{
+    unitId:rootId, memberIds, removedRelationships:removed, playerId:unit.ownerId,
+    round:state.battle.round,turn:state.turn,phase:state.phase,
+    reason:'Manual correction: formation not engaged on tabletop'
+  }));
+}
+
 export function hasFightEngagementHistory(state) {
   return eventSequence(state).some((event) =>
-    event?.type === FALL_BACK_EVENT ||
+    event?.type === FALL_BACK_EVENT || event?.type === "unit.engagement_cleared" ||
     (event?.type === FIGHT_ATTACK_EVENT && event?.payload?.phase === "fight") ||
     (event?.type === CHARGE_EVENT && Array.isArray(event?.payload?.targetIds))
   );
