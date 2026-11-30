@@ -19,8 +19,9 @@ function currentTurnEvents(state, type) {
   );
 }
 
-function isActionOnlyCandidate(state, unit) {
-  if (hasConfirmedNoRangedWeaponsForFormation(state, unit)) return true;
+export function getShootingUnavailableReason(state, unit) {
+  if (!unit) return null;
+  if (hasConfirmedNoRangedWeaponsForFormation(state, unit)) return "No ranged weapons equipped. This unit does not shoot.";
 
   const members = getCombatFormationMembers(state, unit);
   const hasInvalidSavedLoadout = members.some((member) => hasInvalidWargear(state, member));
@@ -30,7 +31,12 @@ function isActionOnlyCandidate(state, unit) {
   // do not offer Shoot and strand the player in an empty weapon selector. Keep
   // generic missing/mixed legacy weapon data unresolved as before.
   return hasInvalidSavedLoadout &&
-    getCombatFormationWeaponOptions(state, unit, { type: "ranged" }).length === 0;
+    getCombatFormationWeaponOptions(state, unit, { type: "ranged" }).length === 0
+      ? "No usable ranged weapon profile: saved wargear is invalid or unverified. Review the unit loadout." : null;
+}
+
+function isActionOnlyCandidate(state, unit) {
+  return Boolean(getShootingUnavailableReason(state, unit));
 }
 
 export function getShootingCandidates(state) {
