@@ -86,6 +86,14 @@ export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,r
     previousAmount:previous?.amount??0,previousRound:previous?.round??null
   }));
 }
+// Dedicated command: no caller-supplied flag can switch this into an award.
+export function clearAlreadyRecordedSecondary(state, payload = {}) {
+  const result = correctSecondaryMissionScore(state, {...payload, alreadyRecorded:true});
+  if (getVictoryPointScore(result,payload.playerId) !== getVictoryPointScore(state,payload.playerId)) {
+    throw new Error('Card clearance must not change the VP total.');
+  }
+  return result;
+}
 export function getCorrectableSecondaryAwards(state,playerId) {
   return (state.history??[]).flatMap((event,index)=>{
     const active=effectiveAward(state,index),instanceId=active?.payload.secondaryMissionBefore?.instanceId;
