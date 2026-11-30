@@ -106,6 +106,13 @@ export function bindLiveCasualtyControls(container, { session } = {}) {
   };
 
   const onClick = (event) => {
+    const engagement = event.target?.closest?.('[data-clear-unit-engagement]');
+    if (engagement && container.contains(engagement)) {
+      try {
+        session.dispatch({type:COMMAND_TYPES.CLEAR_UNIT_ENGAGEMENT,payload:{unitId:engagement.getAttribute('data-unit-id')}});
+      } catch(error) { showGlobalMessage(engagement,error?.message ?? String(error)); }
+      return;
+    }
     const wound = event.target?.closest?.('[data-adjust-unit-wounds]');
     if (wound && container.contains(wound)) {
       try {
