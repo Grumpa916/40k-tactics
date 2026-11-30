@@ -1,7 +1,7 @@
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { recordVictoryPointsAward, getVictoryPointScore } from './victory-points-ledger.js';
-import { getSecondaryMissionHistory, getSecondaryMissionMode, SECONDARY_MISSION_STATUS } from '../rules/secondary-mission-lifecycle.js';
+import { getSecondaryMissionHistory, getSecondaryMissionMode, SECONDARY_MISSION_STATUS, recordSecondaryMissionScored } from '../rules/secondary-mission-lifecycle.js';
 
 function effectiveAward(state, index) {
   const event=state.history?.[index];
@@ -14,12 +14,29 @@ function effectiveAward(state, index) {
 /** Correct a recorded card, or score a card that was accidentally discarded/returned.
  * Keep the original history and append an explicit reversal for a changed award.
  */
-export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,round,awardEventIndex=null}={}) {
+export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,round,awardEventIndex=null,alreadyRecorded=false}={}) {
   const entry=getSecondaryMissionHistory(state,playerId).find(card=>card.instanceId===instanceId);
   if(!entry) throw new Error('Choose a secondary card from this player’s battle.');
   if(!Number.isInteger(round)||round<1||round>(state.battle?.round??0)) throw new Error('Choose a played battle round.');
   if(round<(entry.drawnRound??1)) throw new Error('The card had not been drawn in that round.');
   if(!Number.isInteger(amount)||amount<0||amount>15) throw new Error('Enter 0–15 VP for the card.');
+  if (alreadyRecorded) {
+    if (awardEventIndex != null || entry.status !== SECONDARY_MISSION_STATUS.ACTIVE ||
+        (getSecondaryMissionMode(state, playerId) ?? entry.definition?.missionMode) !== 'tactical') {
+      throw new Error('Choose an active Tactical card without an existing card award to clear already-recorded VP.');
+    }
+    if (amount <= 0) throw new Error('Enter the positive VP already included in the scoreboard.');
+    if (amount > getVictoryPointScore(state, playerId)) throw new Error('Already-recorded VP cannot exceed the current total.');
+    const cleared = recordSecondaryMissionScored(state, {
+      instanceId, playerId, round, turn: state.turn,
+      notes: amount + ' VP previously recorded in scoreboard; no additional award'
+    });
+    return appendHistoryEntry(cleared, createEvent('secondary_mission.score_corrected', {
+      playerId, instanceId, round, amount: 0, alreadyRecorded: true, previouslyRecordedAmount: amount,
+      previousAmount: 0, scoreBefore: getVictoryPointScore(state, playerId),
+      scoreAfter: getVictoryPointScore(state, playerId)
+    }));
+  }
   const old=awardEventIndex==null?null:effectiveAward(state,awardEventIndex);
   if(awardEventIndex!=null && (!old || old.payload.playerId!==playerId ||
     old.payload.secondaryMissionBefore?.instanceId!==instanceId)) throw new Error('That card award is no longer available to correct.');
