@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { correctSecondaryMissionScore, getCorrectableSecondaryAwards } from '../../src/engine/secondary-score-correction.js';
+import { correctSecondaryMissionScore, getCorrectableSecondaryAwards, clearAlreadyRecordedSecondary } from '../../src/engine/secondary-score-correction.js';
 import { getVictoryPointScore } from '../../src/engine/victory-points-ledger.js';
+import { clearCommandHandlers, executeCommand } from '../../src/engine/command-engine.js';
+import { registerCoreCommandHandlers } from '../../src/engine/register-core-commands.js';
+import { secondaryCorrectionCommand } from '../../src/ui/secondary-score-correction-control.js';
 import { renderScoreAdjustOverlay } from '../../src/ui/battle-shell-scoreboard.js';
 
 const card=(status='discarded')=>({instanceId:'p1:cleanse:1',playerId:'p1',definitionId:'secondary-cleanse',
@@ -52,4 +55,23 @@ test('already-recorded Tactical VP clears the card without changing the scoreboa
   const fixed=state(); fixed.scoring.secondaryMissions=[card('active')]; fixed.scoring.secondaryMissionModeByPlayer.p1='fixed';
   assert.throws(()=>correctSecondaryMissionScore(fixed,options),/active Tactical/);
   assert.match(renderScoreAdjustOverlay(before,before.players,'p1',false,'','vp'),/Clear · VP already recorded/);
+});
+
+test('separate Clear button and registered command cannot award VP even if a stale helper omits the flag',()=>{
+  const before=state(); before.victoryPoints.p1=53; before.scoring.secondaryMissions=[card('active')];
+  const html=renderScoreAdjustOverlay(before,before.players,'p1',false,'','vp');
+  const clear=html.match(/<button[^>]*data-clear-already-recorded-secondary[^>]*>/)?.[0];
+  assert.ok(clear); assert.doesNotMatch(clear,/data-correct-secondary-score/);
+  const fields={'[data-score-secondary-card]':'p1:cleanse:1|new','[data-score-secondary-amount]':'5','[data-score-secondary-round]':'1'};
+  const legacy=secondaryCorrectionCommand({querySelector:selector=>({value:fields[selector]})},'p1');
+  delete legacy.payload.alreadyRecorded;
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  try {
+    const next=executeCommand(before,{...legacy,type:'secondary_mission.clear_already_recorded'});
+    assert.equal(getVictoryPointScore(next,'p1'),53);
+    assert.equal(next.scoring.secondaryMissions[0].status,'scored');
+    assert.equal(next.history.filter(event=>event.type==='victory_points.awarded').length,0);
+    assert.throws(()=>executeCommand(next,{...legacy,type:'secondary_mission.clear_already_recorded'}),/active Tactical/);
+    assert.equal(getVictoryPointScore(clearAlreadyRecordedSecondary(before,{...legacy.payload,alreadyRecorded:false}),'p1'),53);
+  } finally { clearCommandHandlers(); }
 });

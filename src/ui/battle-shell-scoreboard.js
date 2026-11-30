@@ -27,7 +27,7 @@ function renderSecondaryCorrection(state,playerId) {
     '<div style="display:grid;gap:10px"><label style="display:grid;gap:4px">Card<select style="width:100%;min-height:44px;font-size:16px" data-score-secondary-card>'+choices+'</select></label>'+
     '<label style="display:grid;gap:4px">Correct VP<input style="width:100%;min-height:44px;font-size:16px" data-score-secondary-amount type="number" min="0" max="15" step="1" value="5"></label>'+
     '<label style="display:grid;gap:4px">Scored in<select style="width:100%;min-height:44px;font-size:16px" data-score-secondary-round>'+rounds+'</select></label>'+
-    '<button style="min-height:48px;font-size:16px" type="button" data-correct-secondary-score>Save secondary correction</button>'+ '<button style="min-height:48px;font-size:16px" type="button" data-correct-secondary-score data-secondary-vp-already-recorded>Clear · VP already recorded</button></div></details>';
+    '<button style="min-height:48px;font-size:16px" type="button" data-correct-secondary-score>Save secondary correction</button>'+ '<button style="min-height:48px;font-size:16px" type="button" data-clear-already-recorded-secondary>Clear · VP already recorded</button></div></details>';
 }
 
 export function phaseLabel(phase) {
