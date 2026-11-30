@@ -18,6 +18,7 @@ import {
   getShootingViewModel,
   getShootingWeaponOptions,
   getShootingTargetOptions,
+  getShootingTargetReview,
   activateShootingUnit,
   resolveShootingAttack,
   finishShootingPhase,
@@ -251,8 +252,9 @@ export function createShootingScreen(container, {
     }
     const selectedWeapon = weapons.find((weapon) => weapon.id === selectedWeaponId) ?? null;
     const targets = getShootingTargetOptions(state, { attackerId, perspectivePlayerId, preview, weapon: selectedWeapon });
+    const unavailableTargets = getShootingTargetReview(state,{attackerId,perspectivePlayerId,preview,weapon:selectedWeapon}).filter(target=>!target.eligible);
     const selectableIds = new Set(state.phase === 'shooting'
-      ? [...readyUnits, ...targets, ...openUnits].map(item => item.unitId)
+      ? [...readyUnits, ...targets, ...unavailableTargets, ...openUnits].map(item => item.unitId)
       : []);
     if (!targets.some((target) => target.unitId === selectedTargetId)) selectedTargetId = null;
     const precisionOptions = selectedWeapon?.characteristics?.precision === true && selectedTargetId
@@ -317,6 +319,7 @@ export function createShootingScreen(container, {
             ${phaseNotice}
             ${!incomingAttackMode && state.phase === 'shooting' ? renderSecondaryShootingIntelligence(state,model.activePlayerId) : ''}
             ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
+            ${attackerId ? `<button type="button" data-change-shooter style="min-height:44px">Change shooter</button>` : ''}
             ${pendingUnit ? `<div class="shoot-tabletop__action-choice">
               <button type="button" data-choice-shoot ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
               ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
@@ -327,7 +330,7 @@ export function createShootingScreen(container, {
             ${attackerId && (activeActivation || weapons.length || targets.length) ? `<div class="shoot-tabletop__attack-controls">
               ${preview ? '<small>Preview · choose Shoot to start recording.</small>' : ''}
               ${renderShootingWeaponChoices(weapons, selectedWeaponId)}
-              ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon) })}
+              ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets })}
                ${activeActivation ? renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId }) : ''}
               ${beforeAttackPrompt}
               ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
@@ -347,6 +350,7 @@ export function createShootingScreen(container, {
             </details>
           </div>
           <footer class="shoot-tabletop__footer">${renderActionReceipt(session, { compact:true })}${state.phase !== 'shooting' ? '' : activeActivation ? `<div class="damage-control shoot-tabletop__damage"><span class="damage-control__label">Actual damage</span><div class="damage-control__buttons"><button type="button" data-shoot-damage-minus aria-label="Decrease actual damage">−</button><strong data-shoot-damage-value>${escapeHtml(actualDamage)}</strong><button type="button" data-shoot-damage-plus aria-label="Increase actual damage">+</button></div></div>
+              ${!selectedWeaponId || !selectedTargetId ? `<small role="status">${!selectedWeaponId ? "Choose a ranged weapon." : "Choose an eligible target."}</small>` : ""}
               <button class="shoot-tabletop__record" type="button" data-attack ${selectedWeaponId && selectedTargetId ? "" : "disabled"}>Record shooting attack →</button>
               <button class="shoot-tabletop__finish" type="button" data-finish-unit>Finish unit</button><button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Shooting · Charge →</button>` : remaining === 0 ? '<button class="complete phase-end__primary" type="button" data-complete>End Shooting · Charge →</button>' : endReview ? `
               <section class="combat-end-review phase-end__review shoot-tabletop__end-review" role="region" aria-label="End Shooting review">
@@ -461,6 +465,13 @@ export function createShootingScreen(container, {
           render();
           return;
         }
+        const rejected=unavailableTargets.find(target=>target.unitId===unitId);
+        if (rejected) {
+          selectedTargetId=null; precisionAllocationId=null; actualDamage="0";
+          attackError=rejected.name+": "+rejected.reason+" Review the recorded engagement in Units if it is incorrect.";
+          render();
+          return;
+        }
         if (unitId === pendingUnitId || unitId === selectedAttackerId) return;
         if (readyUnits.some((unit) => unit.unitId === unitId)) {
           unitSelection?.select(state, unitId);
@@ -492,6 +503,13 @@ export function createShootingScreen(container, {
       mapView.bind(container, undefined, undefined, session);
       bindPhaseArmySelection(container, selectMapUnit);
       bindCustodesKatahActions(container, session, message => { attackError = message; }, render);
+      container.querySelector('[data-change-shooter]')?.addEventListener('click',()=>{
+        pendingUnitId=null; selectedAttackerId=null; selectedWeaponId=null; selectedTargetId=null;
+        precisionAllocationId=null; actualDamage="0"; actionPickerOpen=false;
+        attackError="Choose another shooter on the map or in Units. Any previous open activation remains available.";
+        render();
+      });
+      container.querySelectorAll('[data-shoot-unavailable-choice]').forEach(button=>button.addEventListener('click',()=>selectMapUnit(button.getAttribute('data-shoot-unavailable-choice'))));
       container.querySelectorAll("[data-shoot-target-choice]").forEach(button => button.addEventListener("click", () => {
         selectMapUnit(button.getAttribute("data-shoot-target-choice"));
       }));

@@ -4,7 +4,10 @@ import { weaponAbilityCharacteristics } from '../../src/rules/weapon-ability-cha
 import { getShootingEngagementContext } from '../../src/rules/shooting-engagement-rules.js';
 import { getAttackDamageForecast } from '../../src/rules/attack-damage-forecast.js';
 import { getShootingTargetPriorities } from '../../src/rules/tactical-shooting-targets.js';
-import { getShootingTargetOptions } from '../../src/application/shooting-workflow.js';
+import { clearUnitEngagement, getFightEngagementState } from '../../src/rules/fight-engagement-state.js';
+import { renderRosterUnitQuickAdjust } from '../../src/ui/selected-unit-quick-adjust.js';
+import { renderShootingTargetChoices } from '../../src/ui/shooting-target-picker.js';
+import { getShootingTargetOptions, getShootingTargetReview } from '../../src/application/shooting-workflow.js';
 
 const gun = (abilities = {}) => ({
   id: 'lascannon', name: 'Ballistus Lascannon', type: 'ranged',
@@ -174,4 +177,32 @@ test('reviewed weapon keywords recognize Close-Quarters and legacy Pistol withou
   assert.equal(weaponAbilityCharacteristics('Pistol, Rapid Fire 1').closeQuarters, true);
   assert.equal(weaponAbilityCharacteristics('Blast 2').blast, 2);
   assert.equal(weaponAbilityCharacteristics('Blast 2').closeQuarters, undefined);
+});
+
+test('recorded engagement excludes outside infantry until explicitly corrected, without recording Fall Back',()=>{
+  const state=battle(); engage(state);
+  state.units.push(unit('prosecutors','p1',['Infantry'],15));
+  state.history.push({type:'shooting.unit_activated',payload:{unitId:'terminators',playerId:'p2',actionType:'shoot',round:2,turn:2}});
+  const options={attackerId:'terminators',weapon:gun({closeQuarters:true})};
+  const rejected=getShootingTargetReview(state,options).find(target=>target.unitId==='prosecutors');
+  assert.equal(rejected.eligible,false);
+  assert.match(rejected.reason,/only shoot enemies/);
+  assert.ok(!getShootingTargetOptions(state,options).some(target=>target.unitId==='prosecutors'));
+  assert.match(renderShootingTargetChoices([],null,{hasWeapon:true,unavailable:[rejected]}),/data-shoot-unavailable-choice="prosecutors"/);
+  assert.match(renderRosterUnitQuickAdjust(state,state.units.find(u=>u.id==='terminators')),/Clear engagement/);
+  const corrected=clearUnitEngagement(state,{unitId:'terminators'});
+  assert.equal(corrected.history.at(-1).type,'unit.engagement_cleared');
+  assert.deepEqual(getFightEngagementState(corrected).relationships,[]);
+  assert.ok(getShootingTargetOptions(corrected,options).some(target=>target.unitId==='prosecutors'));
+  assert.equal(state.history.length+1,corrected.history.length);
+  const charged={...corrected,history:[...corrected.history,{type:'charge.outcome_recorded',payload:{unitId:'terminators',targetIds:['galatus'],outcome:'successful'}}]};
+  assert.equal(getShootingEngagementContext(charged,{...options,targetId:'prosecutors'}).eligible,false);
+});
+test('destroyed unit no longer blocks shooting, and manual destruction does not revive old engagement',()=>{
+  const state=battle(); engage(state);
+  state.units=state.units.map(u=>u.id==='galatus'?{...u,status:'destroyed',wounds:0}:u);
+  assert.equal(getFightEngagementState(state).engagedUnitIds.includes('terminators'),false);
+  state.history.push({type:'unit.wounds_adjusted',payload:{unitId:'galatus',statusAfter:'destroyed'}});
+  state.units=state.units.map(u=>u.id==='galatus'?{...u,status:'deployed',wounds:1}:u);
+  assert.equal(getFightEngagementState(state).engagedUnitIds.includes('terminators'),false);
 });
