@@ -37,3 +37,19 @@ test('historical award can be corrected without double-counting and retains an a
 test('cannot backdate before the card was drawn or beyond the played rounds',()=>{
   assert.throws(()=>correctSecondaryMissionScore(state(),{playerId:'p1',instanceId:'p1:cleanse:1',amount:5,round:4}),/played battle round/);
 });
+
+test('already-recorded Tactical VP clears the card without changing the scoreboard or awarding VP twice',()=>{
+  const before=state(); before.scoring.secondaryMissions=[card('active')];
+  const options={playerId:'p1',instanceId:'p1:cleanse:1',amount:5,round:1,alreadyRecorded:true};
+  const after=correctSecondaryMissionScore(before,options);
+  assert.equal(getVictoryPointScore(after,'p1'),10);
+  assert.equal(after.scoring.secondaryMissions[0].status,'scored');
+  assert.equal(after.scoring.secondaryMissions[0].scoredRound,1);
+  assert.equal(after.history.at(-1).payload.previouslyRecordedAmount,5);
+  assert.equal(after.history.filter(event=>event.type==='victory_points.awarded').length,0);
+  assert.throws(()=>correctSecondaryMissionScore(after,options),/active Tactical/);
+  assert.throws(()=>correctSecondaryMissionScore(before,{...options,amount:0}),/positive VP/);
+  const fixed=state(); fixed.scoring.secondaryMissions=[card('active')]; fixed.scoring.secondaryMissionModeByPlayer.p1='fixed';
+  assert.throws(()=>correctSecondaryMissionScore(fixed,options),/active Tactical/);
+  assert.match(renderScoreAdjustOverlay(before,before.players,'p1',false,'','vp'),/Clear · VP already recorded/);
+});

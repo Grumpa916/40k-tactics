@@ -2,7 +2,7 @@
  * Live manual mission scoring: checkpoint forms, score dialogs, and VP entry.
  * Set this to true to show those controls again. Scoring rules and saved history stay either way.
  */
-export const MANUAL_SCORING_ENABLED = false;
+export const MANUAL_SCORING_ENABLED = true;
 
 let manualScoringOverride;
 export function isManualScoringEnabled() {

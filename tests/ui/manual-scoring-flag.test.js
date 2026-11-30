@@ -24,6 +24,8 @@ const mission = {
 
 test('manual scoring controls are hidden while the flag is off and present when it is on', () => {
   setManualScoringEnabledForTests(undefined);
+  assert.equal(isManualScoringEnabled(), true);
+  setManualScoringEnabledForTests(false);
   assert.equal(isManualScoringEnabled(), false);
   assert.equal(renderScoringCheckpointDialog(state, reminder), '');
   assert.equal(renderCheckpointScore(state, { playerId: 'p1', checkpoint: 'end-of-turn' }, mission), '');

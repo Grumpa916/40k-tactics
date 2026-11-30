@@ -410,8 +410,9 @@ export function createBattleShell(container, {
       event.preventDefault?.(); event.stopPropagation?.();
       try {
         const round=Number(container.querySelector('[data-score-secondary-round]')?.value);
-        session.dispatch(secondaryCorrectionCommand(container,scoreAdjustPlayerId));
-        scoreAdjustMessage='Secondary score corrected for round '+round+'.';
+        const alreadyRecorded=secondaryCorrection.hasAttribute('data-secondary-vp-already-recorded');
+        session.dispatch(secondaryCorrectionCommand(container,scoreAdjustPlayerId,{alreadyRecorded}));
+        scoreAdjustMessage=alreadyRecorded?'Card cleared; VP total unchanged.':'Secondary score corrected for round '+round+'.';
       } catch(error) { scoreAdjustMessage=error?.message??String(error); }
       render(); return;
     }
