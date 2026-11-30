@@ -1,6 +1,7 @@
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { UNIT_STATUS } from '../state/unit.js';
+import { undoUnitCasualty } from './unit-casualty-transitions.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 
 function restoredStatus(state, unit) {
@@ -30,7 +31,41 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
 
   const statusBefore = unit.status;
   const statusAfter = woundsAfter === 0 ? UNIT_STATUS.DESTROYED : restoredStatus(state, unit);
-  const unitAfter = { ...unit, wounds: woundsAfter, status: statusAfter };
+  // Restoring an incorrectly destroyed unit is a correction, not a healing
+  // ability. For equal-wound models the aggregate total defines the minimum
+  // surviving count. Never guess the identity of explicitly tracked casualties.
+  const perModel = vitals.startingModels && maximum != null ? maximum / vitals.startingModels : null;
+  const modelsBefore = vitals.models;
+  let modelsAfter = modelsBefore;
+  let correctedState = state, correctedUnit = unit;
+  if (statusAfter === UNIT_STATUS.DESTROYED) {
+    modelsAfter = 0;
+  } else if (amount > 0 && Number.isInteger(perModel) && perModel > 0 &&
+      (statusBefore === UNIT_STATUS.DESTROYED || (Number.isInteger(modelsBefore) && woundsAfter > modelsBefore * perModel))) {
+    const required = Math.min(vitals.startingModels, Math.ceil(woundsAfter / perModel));
+    modelsAfter = statusBefore === UNIT_STATUS.DESTROYED ? required : Math.max(modelsBefore, required);
+    const trackedCount = unit.liveWargear?.modelsRemaining;
+    if (unit.liveWargear?.activeSelections && trackedCount !== modelsAfter) {
+      if (unit.liveWargear.undoSnapshot && trackedCount === modelsAfter - 1) {
+        correctedState = undoUnitCasualty(state, {unitId});
+        correctedUnit = correctedState.units.find(item => item.id === unitId);
+        const restored = getLiveUnitVitals(correctedState, correctedUnit);
+        if (restored.models !== modelsAfter) throw new Error('Undo the recorded casualty before adjusting its wounds.');
+      } else {
+        throw new Error('Restore the recorded model equipment with Undo last casualty first; the app cannot guess the surviving loadout.');
+      }
+    }
+  } else if (statusBefore === UNIT_STATUS.DESTROYED) {
+    if (unit.liveWargear?.activeSelections) throw new Error('Undo the recorded casualty before restoring wounds; the surviving loadout is unknown.');
+    // Older saves may track wounds but not model totals. Preserve the existing
+    // wound/status correction without inventing a model count.
+    modelsAfter = null;
+  }
+  const unitAfter = { ...correctedUnit, wounds: woundsAfter, status: statusAfter,
+    ...(statusAfter !== UNIT_STATUS.DESTROYED && Number.isInteger(modelsAfter) && modelsAfter !== modelsBefore
+      ? { currentStrength: modelsAfter } : {}),
+    ...(statusBefore === UNIT_STATUS.DESTROYED && statusAfter !== UNIT_STATUS.DESTROYED && modelsAfter == null
+      ? { currentStrength: null } : {}) };
 
   const event = createEvent('unit.wounds_adjusted', {
     unitId,
@@ -40,6 +75,8 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
     woundsAfter,
     statusBefore,
     statusAfter,
+    modelsBefore,
+    modelsAfter,
     round: state.battle?.round ?? 0,
     turn: state.turn ?? 0,
     phase: state.phase ?? null,
@@ -47,7 +84,7 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
   });
 
   return appendHistoryEntry({
-    ...state,
-    units: state.units.map((item) => item.id === unitId ? unitAfter : item)
+    ...correctedState,
+    units: correctedState.units.map((item) => item.id === unitId ? unitAfter : item)
   }, event);
 }

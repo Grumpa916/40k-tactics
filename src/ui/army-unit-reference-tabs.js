@@ -4,6 +4,7 @@ import { getEquippedWeaponReferences } from '../rules/saved-roster-combat-profil
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { getArmyUnitDisplayGroup, armyUnitMemberRole } from './army-unit-display-groups.js';
 import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
+import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
 import { getMapFormationOcPresentation } from './map-formation-oc.js';
 
 function escapeHtml(value) {
@@ -282,10 +283,12 @@ export function renderArmyUnitDialog(state, unitId, gameData = {}, selectedTab =
     : '<p>' + escapeHtml(pointLabel + (group.root.status ?? 'Status unavailable')) + ' · ' +
       escapeHtml(vitals.wounds ?? '—') + ' Wounds remaining</p>';
   const formationOc = getMapFormationOcPresentation(state, group.root);
+  const corrections = group.members.map(member => renderRosterUnitQuickAdjust(state, member)).filter(Boolean);
+  const correctionMarkup = corrections.length ? '<link rel="stylesheet" href="' + new URL('./styles/selected-unit-quick-adjust.css', import.meta.url).href + '"><div class="unit-quick-adjust" aria-label="Correct wounds and casualties">' + corrections.join('') + '</div>' : '';
   return '<section class="battle-shell__army-dialog prototype-unit-dialog" role="dialog" aria-modal="true" aria-labelledby="prototype-unit-title">' +
     '<header class="battle-shell__army-dialog-header"><button type="button" data-army-back>← Army list</button>' +
     '<h2 id="prototype-unit-title">' + escapeHtml(group.name) + '</h2><button type="button" data-close-army-roster>Close</button></header>' +
-    summary + '<p class="prototype-formation-oc" data-formation-oc><strong>Formation ' + escapeHtml(formationOc.label) + '</strong><small> ' + escapeHtml(formationOc.description) + '</small></p>' +
+    summary + correctionMarkup + '<p class="prototype-formation-oc" data-formation-oc><strong>Formation ' + escapeHtml(formationOc.label) + '</strong><small> ' + escapeHtml(formationOc.description) + '</small></p>' +
     '<div class="prototype-unit-tabs" role="tablist" aria-label="' + escapeHtml(group.name) + ' army reference">' +
     tabButtons + '</div>' + panels + '</section>';
 }

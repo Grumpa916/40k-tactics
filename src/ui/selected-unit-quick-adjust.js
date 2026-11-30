@@ -35,13 +35,13 @@ function renderUnitControls(state, unit, { member = false } = {}) {
   const casualty=getCasualtyLoadoutState(state,unit);
   const wounds=Number.isFinite(vitals.wounds)?vitals.wounds:null;
   const max=Number.isFinite(vitals.startingWounds)?vitals.startingWounds:null;
-  const models=Number.isInteger(casualty?.currentModels)?casualty.currentModels:
+  const models=unit.status==='destroyed'?0:Number.isInteger(casualty?.currentModels)?casualty.currentModels:
     Number.isInteger(vitals.models)?vitals.models:null;
   const initialModels=Number.isInteger(casualty?.startingModels)?casualty.startingModels:
     Number.isInteger(vitals.startingModels)?vitals.startingModels:null;
   const active=state.battle?.status==='active';
   const valid=['deployed','reserves'].includes(unit.status);
-  const woundButtons=active && valid && wounds!=null
+  const woundButtons=active && (valid || unit.status==='destroyed') && wounds!=null
     ? '<div class="unit-quick-adjust__buttons">'+
       '<button type="button" data-adjust-unit-wounds="-1" data-unit-id="'+esc(unit.id)+'" aria-label="Decrease wounds for '+esc(unit.name ?? unit.id)+'"'+(wounds<=0?' disabled':'')+'>−</button>'+
       '<button type="button" data-adjust-unit-wounds="1" data-unit-id="'+esc(unit.id)+'" aria-label="Increase wounds for '+esc(unit.name ?? unit.id)+'"'+(max!=null&&wounds>=max?' disabled':'')+'>+</button></div>'
@@ -59,6 +59,7 @@ function renderUnitControls(state, unit, { member = false } = {}) {
     ? '<small>Model count unknown · check at table</small>' : '';
   return '<section class="unit-quick-adjust__unit'+(member?' is-member':'')+'" data-global-state-controls data-casualty-controls data-quick-unit-id="'+esc(unit.id)+'">'+
     (member?'<h4>'+esc(unit.name??unit.id)+'</h4>':'')+
+    (unit.status==='destroyed' ? '<small>Correct casualties: add wounds to restore an incorrectly destroyed unit. Use Undo last casualty when model equipment was recorded.</small>' : '')+
     '<div class="unit-quick-adjust__metric"><span>Wounds</span><strong>'+esc(wounds??'—')+
       (max!=null?' / '+esc(max):'')+'</strong>'+woundButtons+'</div>'+
     '<div class="unit-quick-adjust__metric"><span>Models</span><strong>'+esc(models??'—')+
@@ -96,6 +97,6 @@ export function renderSelectedUnitQuickAdjust(state, selectedUnitId) {
 // global casualty-state binder handles wounds, model losses and Battle-shock.
 export function renderRosterUnitQuickAdjust(state, unit) {
   if (!unit || state?.battle?.status !== 'active' ||
-      !['deployed','reserves'].includes(unit.status)) return '';
+      !['deployed','reserves','destroyed'].includes(unit.status)) return '';
   return renderUnitControls(state, unit);
 }
