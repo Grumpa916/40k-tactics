@@ -56,10 +56,16 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
   const selectedUnitBanner = selectedUnit
     ? `<p class="combat-workspace__selected-unit" aria-live="polite"><strong>Selected unit</strong><span>${escapeHtml(selectedName)}</span></p>`
     : '';
-  const mapHtml = formationAwareMapHtml(state, phase, mapView.render(state, {
+  let mapHtml = formationAwareMapHtml(state, phase, mapView.render(state, {
     mode: 'live', perspectivePlayerId, interactivePlayerId, selectedUnitId, showZoomControls: false,
     showMapPlanner: phase === 'movement', showMapKey: true
   }));
+  // Anchor the Shooting identity inside the map viewport, below the toolbar.
+  // Keep the generic mapExtra fallback for other phases and custom map views.
+  if (phase === 'shooting' && mapExtra && mapHtml.includes('data-live-map-viewport>')) {
+    mapHtml = mapHtml.replace('data-live-map-viewport>', () => 'data-live-map-viewport>' + mapExtra);
+    mapExtra = '';
+  }
   return `<link rel="stylesheet" href="${escapeHtml(styles)}"><link rel="stylesheet" href="${escapeHtml(mapKeyStyles)}"><section class="combat-workspace__map" data-tabletop-map-phase="${escapeHtml(phase)}">
       ${selectedUnitBanner}
       ${mapHtml}
