@@ -40,3 +40,17 @@ test('Fight reference uses WS and does not show a ranged distance', () => {
   assert.match(html, /<dt>WS<\/dt><dd>2\+<\/dd>/);
   assert.doesNotMatch(html, /<dt>Range<\/dt>/);
 });
+
+
+test('Shooting reference aligns selected weapon with target and retains all other profiles', () => {
+  const weapons = ['First', 'Second', 'Third'].map(name => ({id:name, name, characteristics:{range:24,attacks:1}}));
+  for (const selectedWeaponId of ['Second','Third']) {
+    const html = renderCombatAttackReference(state, {phase:'shooting', attackerId:'attacker', targetId:'defender', weapons, selectedWeaponId});
+    const cards = [...html.matchAll(/combat-attack-reference__weapon(?: is-selected)?">\s*<strong>([^<]+)<\/strong>/g)].map(match=>match[1]);
+    assert.deepEqual(cards, [selectedWeaponId+' · Selected', ...weapons.filter(w=>w.id!==selectedWeaponId).map(w=>w.name)]);
+    assert.match(html, /Target · Defender/);
+  }
+  assert.deepEqual(weapons.map(w=>w.id), ['First','Second','Third']);
+  const fight = renderCombatAttackReference(state, {phase:'fight',attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId:'Third'});
+  assert.ok(fight.indexOf('>First</strong>') < fight.indexOf('>Third · Selected</strong>'));
+});

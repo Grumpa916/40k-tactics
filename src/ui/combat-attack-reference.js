@@ -64,11 +64,16 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
   if (!target) return '';
   const members = getArmyUnitDisplayGroup(state, targetId)?.members ?? [target];
+  // In Shooting only, keep the selected profile beside the target at the top.
+  // Preserve the weapon chooser order and the relative order of other cards.
+  const selected = weapons.find(weapon => weapon.id === selectedWeaponId);
+  const referenceWeapons = phase === 'shooting' && selected
+    ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const stylesheet = new URL('./styles/combat-attack-reference.css', import.meta.url).href;
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>Available ${phase === 'fight' ? 'melee' : 'ranged'} weapons</h3>
-        ${weapons.length ? weapons.map(weapon => weaponCard(weapon, selectedWeaponId, phase)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
+        ${referenceWeapons.length ? referenceWeapons.map(weapon => weaponCard(weapon, selectedWeaponId, phase)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
       <div><h3>Target · ${esc(target.name ?? target.id)}</h3>
         ${members.map(member => targetMember(state, member)).join('')}
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>

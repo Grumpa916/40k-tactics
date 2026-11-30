@@ -22,7 +22,7 @@ test('Active landscape Shooting dedicates a right action rail without shrinking 
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=right-action-rail-2'));
+  assert.ok(source.includes('shooting-panel.css?v=selected-unit-layout-3'));
   assert.match(rail,/grid-template-columns:minmax\(0,1fr\) clamp\(460px,56%,720px\) !important/);
   assert.match(rail,/grid-template-columns:minmax\(0,1fr\) 196px/);
   assert.match(rail,/\.shoot-tabletop__footer \{[\s\S]*?flex-direction:column/);
