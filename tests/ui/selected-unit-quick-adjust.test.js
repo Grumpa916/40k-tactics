@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { renderSelectedUnitQuickAdjust } from '../../src/ui/selected-unit-quick-adjust.js';
+import { renderArmyUnitDialog } from '../../src/ui/army-unit-reference-tabs.js';
+import { renderSelectedUnitQuickAdjust, renderRosterUnitQuickAdjust } from '../../src/ui/selected-unit-quick-adjust.js';
 import { renderCombatWorkspace } from '../../src/ui/combat-workspace.js';
 import { getLiveUnitVitals } from '../../src/rules/live-unit-vitals.js';
 import { recordUnitCasualty, undoUnitCasualty } from '../../src/engine/unit-casualty-transitions.js';
@@ -156,4 +157,23 @@ test('Shooting uses the shared roster adjustment commands rather than the right 
   const shell=fs.readFileSync(new URL('../../src/ui/battle-demo.js',import.meta.url),'utf8');
   assert.match(shell,/bindLiveCasualtyControls\(root, \{ session \}\)/,
     'roster buttons must use existing global correction controller');
+});
+
+test('destroyed squad can restore wounds and models through the roster and unit reference',()=>{
+  const initial=state(); initial.units[0]={...initial.units[0],status:'destroyed',wounds:0,currentStrength:0,position:{x:12,y:8}};
+  const unitId=initial.units[0].id;
+  const controls=renderRosterUnitQuickAdjust(initial,initial.units[0]);
+  assert.match(controls,/data-adjust-unit-wounds="1"/);
+  assert.match(controls,/Correct casualties/);
+  assert.match(renderArmyUnitDialog(initial,unitId),/data-adjust-unit-wounds="1"/);
+  let restored=adjustUnitWounds(initial,{unitId,amount:1});
+  assert.equal(restored.units[0].status,'deployed');
+  assert.equal(getLiveUnitVitals(restored,restored.units[0]).wounds,1);
+  assert.equal(getLiveUnitVitals(restored,restored.units[0]).models,1);
+  assert.deepEqual(restored.units[0].position,{x:12,y:8});
+  restored=adjustUnitWounds(restored,{unitId,amount:2});
+  assert.equal(getLiveUnitVitals(restored,restored.units[0]).wounds,3);
+  assert.equal(getLiveUnitVitals(restored,restored.units[0]).models,3);
+  assert.equal(getDatasheetWeaponOptions(restored,restored.units[0],{type:'ranged'}).find(w=>w.name==='Fleshborer').activeQuantity,3);
+  assert.equal(restored.history.at(-1).payload.modelsAfter,3);
 });
