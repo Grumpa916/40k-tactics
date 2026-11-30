@@ -71,6 +71,7 @@ export const COMMAND_TYPES = Object.freeze({
   SET_SECONDARY_MISSION_MODE: "secondary_mission.set_mode",
   RECORD_SECONDARY_MISSION_SCORE: "secondary_mission.record_score",
   CORRECT_SECONDARY_MISSION_SCORE: "secondary_mission.correct_score",
+  CLEAR_ALREADY_RECORDED_SECONDARY: "secondary_mission.clear_already_recorded",
   USE_SECONDARY_MISSION_REDRAW: "secondary_mission.use_redraw",
   DISCARD_TACTICAL_SECONDARIES_FOR_CP: "secondary_mission.discard_for_cp",
   RECORD_PILE_IN: "fight.record_pile_in",
