@@ -405,13 +405,16 @@ export function createBattleShell(container, {
       event.preventDefault?.(); event.stopPropagation?.();
       scoreAdjustPlayerId = null; scoreAdjustKind = "both"; scoreAdjustCollapsed = false; scoreAdjustMessage = ""; render(); return;
     }
-    const secondaryCorrection = event.target?.closest?.("[data-correct-secondary-score]");
+    const secondaryCorrection = event.target?.closest?.("[data-correct-secondary-score], [data-clear-already-recorded-secondary]");
     if (secondaryCorrection && container.contains(secondaryCorrection) && scoreAdjustPlayerId) {
       event.preventDefault?.(); event.stopPropagation?.();
       try {
         const round=Number(container.querySelector('[data-score-secondary-round]')?.value);
-        const alreadyRecorded=secondaryCorrection.hasAttribute('data-secondary-vp-already-recorded');
-        session.dispatch(secondaryCorrectionCommand(container,scoreAdjustPlayerId,{alreadyRecorded}));
+        const alreadyRecorded=secondaryCorrection.hasAttribute('data-clear-already-recorded-secondary');
+        const command=secondaryCorrectionCommand(container,scoreAdjustPlayerId);
+        // Explicitly replace the command type at dispatch, even if an older
+        // cached helper is loaded. An older engine rejects the unknown type.
+        session.dispatch(alreadyRecorded ? {...command,type:'secondary_mission.clear_already_recorded'} : command);
         scoreAdjustMessage=alreadyRecorded?'Card cleared; VP total unchanged.':'Secondary score corrected for round '+round+'.';
       } catch(error) { scoreAdjustMessage=error?.message??String(error); }
       render(); return;
