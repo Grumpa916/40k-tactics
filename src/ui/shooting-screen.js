@@ -1,3 +1,4 @@
+import { getShootingUnavailableReason } from '../rules/shooting-candidates.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { renderTargetDefenseReminders, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderContextualUnitPrompts } from './rules-reminder-panel.js';
@@ -244,6 +245,9 @@ export function createShootingScreen(container, {
     }
 
     const pendingUnit = readyUnits.find((unit) => unit.unitId === pendingUnitId);
+    const unavailableReason = pendingUnit && actionOnly.some(unit=>unit.unitId===pendingUnitId)
+      ? getShootingUnavailableReason(state,state.units.find(unit=>unit.id===pendingUnitId)) : null;
+    const unavailableNotice = unavailableReason ? '<p class="shoot-error" role="status" style="grid-column:1/-1;margin:4px 0">Shoot unavailable · '+escapeHtml(unavailableReason)+' You may choose an eligible Primary Action or move on to another unit.</p>' : '';
     const preview = layoutMode === "tabletop" && Boolean(pendingUnit);
     const attackerId = selectedAttackerId ?? (preview ? pendingUnit.unitId : null);
     const weapons = getShootingWeaponOptions(state, { attackerId, gameData, preview });
@@ -324,6 +328,7 @@ export function createShootingScreen(container, {
               <button type="button" data-choice-shoot ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
               ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
               <button type="button" data-choice-not-shoot>Do not shoot</button>
+              ${unavailableNotice}
             </div>
             ${actionPickerOpen ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : ""}` : ""}
 
@@ -380,6 +385,7 @@ export function createShootingScreen(container, {
             <button type="button" data-choice-shoot ${actionOnly.some(unit => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
             ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
             <button type="button" data-choice-not-shoot>Do not shoot</button>
+              ${unavailableNotice}
             <button type="button" data-choice-cancel>Cancel</button>
           </div>
           ${actionPickerOpen ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : ""}

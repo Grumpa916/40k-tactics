@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
-import { getShootingCandidates } from '../../src/rules/shooting-candidates.js';
+import { getShootingCandidates, getShootingUnavailableReason } from '../../src/rules/shooting-candidates.js';
 import { recordShootingActivation } from '../../src/engine/shooting-transitions.js';
 
 function carnifexState({ validationStatus = 'source-invalid', equippedWeapons = [] } = {}) {
@@ -60,4 +60,13 @@ test('validated saved ranged loadout remains a Shoot candidate', () => {
   const candidates = getShootingCandidates(state);
   assert.deepEqual(candidates.available, ['carnifexes-live']);
   assert.deepEqual(candidates.actionOnly, []);
+});
+
+test('disabled Shoot distinguishes confirmed melee-only loadout from invalid weapon data',()=>{
+  const melee=carnifexState({validationStatus:null,equippedWeapons:[{name:'Carnifex scything talons',quantity:2}]});
+  assert.match(getShootingUnavailableReason(melee,melee.units[0]),/No ranged weapons equipped/);
+  const invalid=carnifexState({validationStatus:'source-invalid',equippedWeapons:[{name:'Carnifex scything talons',quantity:2}]});
+  assert.match(getShootingUnavailableReason(invalid,invalid.units[0]),/invalid or unverified/);
+  const ranged=carnifexState({validationStatus:null,equippedWeapons:[{name:'Heavy venom cannon',quantity:1}]});
+  assert.equal(getShootingUnavailableReason(ranged,ranged.units[0]),null);
 });
