@@ -56,11 +56,16 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
       }
     }
   } else if (statusBefore === UNIT_STATUS.DESTROYED) {
-    throw new Error('Starting model and wound totals are needed to restore this unit accurately.');
+    if (unit.liveWargear?.activeSelections) throw new Error('Undo the recorded casualty before restoring wounds; the surviving loadout is unknown.');
+    // Older saves may track wounds but not model totals. Preserve the existing
+    // wound/status correction without inventing a model count.
+    modelsAfter = null;
   }
   const unitAfter = { ...correctedUnit, wounds: woundsAfter, status: statusAfter,
     ...(statusAfter !== UNIT_STATUS.DESTROYED && Number.isInteger(modelsAfter) && modelsAfter !== modelsBefore
-      ? { currentStrength: modelsAfter } : {}) };
+      ? { currentStrength: modelsAfter } : {}),
+    ...(statusBefore === UNIT_STATUS.DESTROYED && statusAfter !== UNIT_STATUS.DESTROYED && modelsAfter == null
+      ? { currentStrength: null } : {}) };
 
   const event = createEvent('unit.wounds_adjusted', {
     unitId,
