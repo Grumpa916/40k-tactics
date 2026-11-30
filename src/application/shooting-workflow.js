@@ -277,17 +277,20 @@ export function getShootingWeaponOptions(state, { attackerId, gameData = null, p
   return withFiringDeck(linkedWeapons.length ? linkedWeapons : getCombatFormationWeaponOptions(state, attacker, { type: "ranged" }));
 }
 
-export function getShootingTargetOptions(state, { attackerId, perspectivePlayerId = null, preview = false, weapon = null } = {}) {
+export function getShootingTargetReview(state, { attackerId, perspectivePlayerId = null, preview = false, weapon = null } = {}) {
   if (!canInspectShot(state, attackerId, preview)) return [];
   const attacker = state?.units?.find((unit) => unit?.id === attackerId);
   if (!attacker) return [];
-  return state.units
-    .filter((unit) =>
-      unit?.status === "deployed" &&
-      unit?.id !== attackerId &&
-      unit?.ownerId !== attacker.ownerId &&
-      getCombatFormationRoot(state, unit)?.id === unit.id &&
-      (!weapon || getShootingEngagementContext(state, { attackerId, targetId: unit.id, weapon }).eligible)
-    )
-    .map((unit) => describeUnit(state, unit.id, perspectivePlayerId));
+  return state.units.filter(unit =>
+    unit?.status === "deployed" && unit.id !== attackerId &&
+    unit.ownerId !== attacker.ownerId && getCombatFormationRoot(state, unit)?.id === unit.id
+  ).map(unit => {
+    const context = weapon ? getShootingEngagementContext(state, {attackerId, targetId:unit.id, weapon}) : {eligible:true,reason:null};
+    return {...describeUnit(state,unit.id,perspectivePlayerId), eligible:context.eligible, reason:context.reason};
+  });
+}
+
+export function getShootingTargetOptions(state, options = {}) {
+  return getShootingTargetReview(state,options).filter(target=>target.eligible)
+    .map(({eligible,reason,...target})=>target);
 }
