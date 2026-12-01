@@ -36,7 +36,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const state = session.getState();
     const pending = getPendingCounteroffensive(state);
     if (inspectedId && !state.units.some(unit => unit.id === inspectedId && unit.status === 'deployed')) inspectedId = null;
-    const displayNames = unitDisplayLabels(state.units ?? []);
+    const displayNames = unitDisplayLabels(state.units ?? [], state);
     const displayName = unitId => displayNames.get(unitId) ?? state.units.find(unit => unit.id === unitId)?.name ?? unitId ?? 'Unknown unit';
     const model = getFightViewModel(state, { perspectivePlayerId });
     const viewingPlayerId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
@@ -86,7 +86,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const attackControls = `${unit ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>
         <button type="button" data-fight-attack ${attackerId && weaponId && targetId && !pendingBlock ? '' : 'disabled'}>Record weapon attack →</button>${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !weaponId ? '<small>Select a melee weapon.</small>' : !targetId ? '<small>Select a target.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
-    const controls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit?.name ?? 'Select a fighter')}</h1>
+    const controls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? displayName(unit.id) : 'Select a fighter')}</h1>
 
       ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}
       ${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}

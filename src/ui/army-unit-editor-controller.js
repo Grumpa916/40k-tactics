@@ -17,6 +17,8 @@ export function createArmyUnitEditorController(container,{getUnit,getRoster,rend
  function capture(unit) {
   const notes=container.querySelector(`[data-unit-notes="${unit.id}"]`);
   if(notes)unit.notes=notes.value;
+  const nickname=container.querySelector(`[data-unit-nickname="${unit.id}"]`);
+  if(nickname)unit.nickname=String(nickname.value??'').trim().replace(/\s+/g,' ').slice(0,40);
  }
  function update(mutator) {
   const unit=draft(getUnit());if(!unit)return;

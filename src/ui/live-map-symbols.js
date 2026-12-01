@@ -23,7 +23,7 @@ export function liveUnitSymbolLabels(units = [], state = null) {
   for (const unit of units) {
     if (!unit?.id) continue;
     const label = readable.get(unit.id);
-    result.set(unit.id, preferredMapUnitDesignator(unit)
+    result.set(unit.id, preferredMapUnitDesignator(unit, state)
       ? label.replace(/\s+(\d+)$/, '$1')
       : compactSymbol(label));
   }

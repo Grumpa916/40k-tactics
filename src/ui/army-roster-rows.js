@@ -29,7 +29,7 @@ export function renderRosterRows(units, selectedId, faction = null) {
   const unit = resolveRosterUnit(rawUnit, faction, units);
   const models = unit.modelCount ?? 1;
   const entered = isUserEnteredUnit(unit);
-  const shownName = unit.instanceLabel || unit.name;
+  const shownName = unit.nickname ? unit.nickname + ' · ' + (unit.instanceLabel || unit.name) : unit.instanceLabel || unit.name;
   const pointsText = unit.points == null ? (entered ? 'costs unknown' : 'Unknown') : unit.points;
   const loadoutLabel = loadoutReadinessLabel(unit);
   const selectedEquipment=(unit.equippedWargear??[])
