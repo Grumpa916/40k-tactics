@@ -61,7 +61,7 @@ test('Charge recording precedes tactical guidance and a recorded result can be u
   try {
     click(x,'data-select-phase-unit','fighter');
     const html=x.root.innerHTML;
-    const fixedStart=html.indexOf('class="combat-workspace__top-controls"');
+    const fixedStart=html.indexOf('class="combat-workspace__unit-identity"');
     const scrollStart=html.indexOf('class="combat-workspace__scroll"');
     const footerStart=html.indexOf('<footer>',scrollStart);
     assert.ok(fixedStart>=0&&scrollStart>fixedStart&&footerStart>scrollStart);
