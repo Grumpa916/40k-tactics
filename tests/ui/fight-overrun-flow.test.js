@@ -18,8 +18,10 @@ test('Fight tabletop makes Overrun explicit and treats Charge targets as context
   assert.doesNotMatch(source, /No eligible targets remain in the recorded engagement context/);
 });
 
-test('Charge tabletop states that recorded targets do not lock Fight targets', () => {
+test('Charge tabletop omits redundant explanation without changing Fight target policy', () => {
   const source = read('src/ui/charge-tabletop-screen.js');
-  assert.match(source, /Fight confirms its legal targets fresh from the tabletop/);
+  assert.doesNotMatch(source, /Fight confirms its legal targets fresh from the tabletop/);
+  // Actual independent target selection is covered by fight-charge-decoupling.test.js.
+  assert.match(read('src/application/fight-workflow.js'), /targetSelectionPolicy: "tabletop-confirmed"/);
   assert.doesNotMatch(source, /Selected Target Analysis/);
 });
