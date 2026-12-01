@@ -77,3 +77,16 @@ test('Movement uses the same expandable name row, keeping acting selection and i
   const css=readFileSync(new URL('../../src/ui/styles/roster-unit-adjust.css',import.meta.url),'utf8');
   assert.match(css,/\.roster-unit-editor:not\(\[open\]\) \{ display:none; \}/);
 });
+
+test('opening another roster row closes the previous editor without changing battle state',()=>{
+  const previousButton={attributes:{'aria-expanded':'true'},setAttribute(k,v){this.attributes[k]=v;}};
+  const previous={open:true,parentElement:{querySelector:()=>previousButton}};
+  const current={open:false};
+  const row={attributes:{},closest:()=>({querySelector:()=>current}),setAttribute(k,v){this.attributes[k]=v;}};
+  const container={contains:()=>true,querySelectorAll:()=>[previous]};
+  assert.equal(toggleRosterUnitAdjustment({target:{closest:()=>row}},container),true);
+  assert.equal(previous.open,false);
+  assert.equal(previousButton.attributes['aria-expanded'],'false');
+  assert.equal(current.open,true);
+  assert.equal(row.attributes['aria-expanded'],'true');
+});
