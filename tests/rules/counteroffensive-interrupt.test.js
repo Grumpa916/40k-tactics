@@ -22,7 +22,8 @@ test('after completed enemy activation, spend 2 CP and reserve next fight select
   assert.equal(getCounteroffensiveOffer(battle(false)),null);
   const state=battle(),offer=getCounteroffensiveOffer(state);
   assert.ok(offer);
-  assert.match(renderCounteroffensiveInterrupt(state),/Counteroffensive/);
+  assert.match(renderCounteroffensiveInterrupt(state),/role="dialog" aria-label="Counteroffensive"/);
+  assert.match(renderCounteroffensiveInterrupt(state),/Dismiss · Continue Fight/);
   assert.throws(()=>recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b'}),/Confirm/);
   const next=recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b',eligibleConfirmed:true});
   assert.equal(next.commandPoints.p1,1);
@@ -45,4 +46,18 @@ test('decline is free; battle-shock, insufficient CP and prior use exclude targe
   state.units[0].battleShocked=true;
   state.history.push(event('custodes.guardians_stratagem_used',{playerId:'p1',unitId:'b',stratagemId:'vigil-unending',contextKey:'1:2:p2:fight'}));
   assert.equal(getCounteroffensiveOffer(state),null);
+});
+
+test('after use and completion, a later enemy activation cannot offer Counteroffensive again in that phase',()=>{
+  const initial=battle(), offer=getCounteroffensiveOffer(initial);
+  const used=recordCounteroffensiveUse(initial,{triggerKey:offer.triggerKey,unitId:'b',eligibleConfirmed:true});
+  const reacted=recordFightActivation(used,{unitId:'b'});
+  reacted.history.push(event('combat.activation_finished',{unitId:'b'}));
+  const subsequent=recordFightActivation(reacted,{unitId:'y'});
+  subsequent.history.push(event('combat.activation_finished',{unitId:'y'}));
+  const reloaded=JSON.parse(JSON.stringify(subsequent));
+  assert.equal(getCounteroffensiveOffer(reloaded),null);
+  assert.equal(renderCounteroffensiveInterrupt(reloaded),'');
+  assert.equal(reloaded.commandPoints.p1,1);
+  assert.throws(()=>recordCounteroffensiveUse(reloaded,{triggerKey:offer.triggerKey,unitId:'a',eligibleConfirmed:true}),/not available/);
 });
