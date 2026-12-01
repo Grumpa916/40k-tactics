@@ -75,3 +75,18 @@ test('units without reviewed selectable loadout rules remain assignable', () => 
   const state = applyArmyRosterToBattle(setupState(), { roster, playerId: 'p2', snapshotId: 'coverage-snapshot' });
   assert.equal(state.armyRosters.p2.id, 'coverage-snapshot');
 });
+
+test('nickname remains presentation-only across roster snapshot and battle assignment',()=>{
+  const original=legalTermagants(), named={...original,nickname:'Home guard'};
+  const make=unit=>createArmyRoster({id:'ready',name:'Ready Tyranids',faction:'Tyranids',units:[unit]});
+  const plain=applyArmyRosterToBattle(setupState(),{roster:make(original),playerId:'p1',snapshotId:'ready-snapshot'});
+  const next=applyArmyRosterToBattle(setupState(),{roster:JSON.parse(JSON.stringify(make(named))),playerId:'p1',snapshotId:'ready-snapshot'});
+  const resumed=JSON.parse(JSON.stringify(next));
+  assert.equal(resumed.units[0].metadata.nickname,'Home guard');
+  assert.equal(resumed.armyRosters.p1.units[0].nickname,'Home guard');
+  assert.equal(resumed.units[0].name,plain.units[0].name);
+  assert.equal(resumed.units[0].id,plain.units[0].id);
+  assert.deepEqual(resumed.units[0].profile,plain.units[0].profile);
+  assert.equal(resumed.units[0].wounds,plain.units[0].wounds);
+  assert.deepEqual(resumed.armyRosters.p1.units[0].equippedWargear,original.equippedWargear);
+});
