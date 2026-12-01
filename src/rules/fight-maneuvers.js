@@ -95,8 +95,7 @@ export function recordConsolidate(state, { unitId } = {}) {
 }
 
 // Heroic Intervention is named in stored datasheets, without a range or CP cost.
-// Counteroffensive is not stored anywhere in this repo, so it is not offered.
-export const COUNTEROFFENSIVE_RULE = null;
+export const COUNTEROFFENSIVE_RULE = Object.freeze({name:'Counteroffensive',cpCost:2});
 
 export function heroicInterventionOffer(state) {
   if (state?.phase !== 'charge' || state.battle?.status !== 'active') return null;

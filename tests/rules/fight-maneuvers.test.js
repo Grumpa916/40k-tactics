@@ -27,7 +27,7 @@ test('Pile In is offered for a selected fighter that did not charge, with stored
   const recorded = recordPileIn(fight, { unitId: 'guard' });
   assert.equal(recorded.commandPoints.p1, 2);
   assert.equal(pileInOffer(recorded, 'guard').recorded, true);
-  assert.equal(COUNTEROFFENSIVE_RULE, null);
+  assert.equal(COUNTEROFFENSIVE_RULE.cpCost, 2);
 });
 
 test('Consolidate follows a fight selection and Heroic Intervention follows a successful charge', () => {

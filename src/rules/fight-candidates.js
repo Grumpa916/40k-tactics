@@ -1,4 +1,5 @@
 import { UNIT_STATUS } from "../state/unit.js";
+import { getPendingCounteroffensive } from "./stratagem-use-state.js";
 import { getCombatFormationRoot, getCombatFormationRootId } from "./battle-unit-reference.js";
 import { hasCustodesFightsFirst } from "./custodes-tactical-advisor.js";
 import {
@@ -90,6 +91,8 @@ export function getFightCandidates(state) {
     }
   }
 
+  const pending=getPendingCounteroffensive(state);
+  if(pending) fightsFirst.add(getCombatFormationRootId(state,pending.unitId));
   const deployed = units.filter((unit) =>
     unit?.status === UNIT_STATUS.DEPLOYED &&
     unit?.id &&

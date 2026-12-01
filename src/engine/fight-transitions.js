@@ -5,6 +5,7 @@ import { appendHistoryEntry } from "../state/history.js";
 import { getFightCandidates } from "../rules/fight-candidates.js";
 import { getCombatFormationRoot } from "../rules/battle-unit-reference.js";
 import { changePhase } from "./state-transitions.js";
+import { getPendingCounteroffensive } from "../rules/stratagem-use-state.js";
 
 function ownerId(state, unitId) {
   return state.units.find((unit) => unit.id === unitId)?.ownerId ?? null;
@@ -15,6 +16,8 @@ function ownerId(state, unitId) {
 export function nextFightSelection(state, candidates = getFightCandidates(state)) {
   const active = state.activePlayer ?? state.battle?.activePlayerId ?? null;
   const other = (state.players ?? []).find((player) => player.id !== active)?.id ?? null;
+  const pending=getPendingCounteroffensive(state);
+  if(pending && candidates.fightsFirst.includes(pending.unitId)) return {step:'fightsFirst',playerId:pending.playerId,unitIds:[pending.unitId]};
   const step = candidates.fightsFirst.length ? "fightsFirst" : "normal";
   const remaining = step === "fightsFirst" ? candidates.fightsFirst : candidates.normal;
   if (!other) return { step, playerId: active, unitIds: remaining };
@@ -91,6 +94,8 @@ export function recordFightActivation(state, {
     throw new Error("Unit is not an available Fight candidate.");
   }
 
+  const pending=getPendingCounteroffensive(state);
+  if(pending && (pending.unitId!==unitId||actionType!=='fight')) throw new Error('Resolve the Counteroffensive unit first.');
   if (actionType === "fight") assertFightPickOrder(state, unit, candidates, tabletopConfirmed);
 
   const event = createEvent("fight.unit_activated", {
@@ -107,6 +112,7 @@ export function recordFightActivation(state, {
 
 export function completeFightPhase(state, { confirmRemaining = false } = {}) {
   if (state.phase !== "fight") throw new Error("End Fight during the Fight phase.");
+  if(getPendingCounteroffensive(state)) throw new Error("Resolve the Counteroffensive unit before ending Fight.");
   let next = state;
   if (confirmRemaining) {
     // Explicit confirmation records each remaining inferred candidate as not fighting.

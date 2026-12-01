@@ -86,10 +86,17 @@ test('Movement dashboard CSS keeps reserves compact and puts the roster outside 
   assert.match(css,/movement-selected-unit__token\.is-opponent\{background:#602e34;border-color:#ff8585\}/);
 });
 
-test('Movement Fire Overwatch is below Calistus with an out-of-flow map-pick overlay', () => {
+test('End Movement opens Fire Overwatch below Calistus with an out-of-flow map-pick overlay', () => {
   const source = fs.readFileSync(new URL('../../src/ui/movement-screen.js', import.meta.url),'utf8');
   const css = fs.readFileSync(new URL('../../src/ui/styles/overwatch-interrupt.css', import.meta.url),'utf8');
-  assert.ok(source.includes('${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true})}'));
+  // The right-panel map picker remains below the selected-unit controls, but only
+  // opens after the player requests the end of Movement for this trigger.
+  assert.ok(source.includes("${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}"));
+  assert.match(source,/let overwatchReviewKey = null;/);
+  const phaseEnd = source.slice(source.indexOf('requestPhaseEnd() {'), source.indexOf('    destroy() {'));
+  assert.match(phaseEnd,/const offer=getOverwatchOffer\(state\);\s*if \(offer\?\.cpAvailable\) \{/);
+  assert.match(phaseEnd,/overwatchReviewKey=offer\.triggerKey;[^\n]*render\(\);/);
+  assert.match(phaseEnd,/if \(menu\) \{ menu\.open=true;[^\n]*\}\s*return;/);
   assert.match(css,/\.combat-workspace__panel \.overwatch-interrupt \{\s*position: static/);
   assert.match(css,/\.combat-workspace__panel \.overwatch-interrupt-panel \{\s*position: fixed/);
   assert.match(css,/\[data-overwatch-pick\] \.overwatch-interrupt-panel \{ display: none; \}/);

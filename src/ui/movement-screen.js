@@ -15,6 +15,7 @@ import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderBattlefieldMap } from "./battlefield-map.js";
 import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking } from './overwatch-interrupt-controls.js';
+import { getOverwatchOffer } from '../rules/overwatch-interrupt.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -105,6 +106,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   let advanceRoll = null;
   let livePointerDrag = null;
   let rosterView = 'mine';
+  let overwatchReviewKey = null;
 
   function movementAction(state, unitId) {
     const history = Array.isArray(state?.history) ? state.history : [];
@@ -216,7 +218,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         refinementForUnit: unitId => movementRefinement(state, unitId)
       })}`;
       const selectedCard = renderMovementSelectedUnitCard(state, selectedAny, {action:selectedAction, refinement:selectedRefinement, perspectivePlayerId:perspectivePlayerId ?? state?.players?.[0]?.id ?? playerId});
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true})}</div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -227,7 +229,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     container.innerHTML = `<main class="movement-screen">
       <header><div><div class="move-kicker">LIVE BATTLE</div><h1>Movement Phase</h1><p>Round ${escapeHtml(state.battle?.round ?? "—")} · Turn ${escapeHtml(state.turn ?? "—")}</p></div><strong>${eligible.length} deployed units</strong></header>
       <p class="move-note">Map positions are approximate and may be adjusted repeatedly. The app does not enforce movement distance. Each unit still records one gameplay movement choice per turn.</p>
-      ${renderOverwatchInterrupt(state,{selectedUnitId})}
+      ${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,reviewOpen:true}) : ''}
       <section class="battlefield-map-section">
         <div class="move-heading"><h2>Live Battlefield</h2><span>Recorded positions · both armies</span></div>
         ${MAP_PLANNING_BUTTON}
@@ -517,6 +519,22 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   render();
   return {
     render,
+    requestPhaseEnd() {
+      const state=session.getState();
+      if (state.phase!=='movement') return;
+      if (getPendingVenatariIngress(state).length) {
+        errorMessage='Place confirmed reserve arrivals before ending Movement.'; render(); return;
+      }
+      const offer=getOverwatchOffer(state);
+      if (offer?.cpAvailable) {
+        overwatchReviewKey=offer.triggerKey; errorMessage=''; render();
+        const menu=container.querySelector('[data-overwatch-menu]');
+        if (menu) { menu.open=true; menu.querySelector('summary')?.focus?.(); }
+        return;
+      }
+      try { session.dispatch({type:COMMAND_TYPES.CHANGE_PHASE,payload:{phase:'shooting'}}); errorMessage=''; }
+      catch (error) {errorMessage=error?.message??String(error); render();}
+    },
     destroy() {
       unsubscribe();
       container.removeEventListener("click", handleOverwatchMapClick, true);

@@ -2,7 +2,9 @@ import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { recordCommandPointChange, getCommandPointBalance } from './command-points-ledger.js';
 import { getRosterDetachmentNames } from '../rules/roster-detachment-selection.js';
-import { getBattleRosterUnit } from '../rules/battle-unit-reference.js';
+import { getBattleRosterUnit, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
+import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
+import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { SPACE_MARINES_STRATAGEM_CATALOG } from '../data/space-marines-stratagems.js';
 import { recordSpaceMarineDoctrineUse } from '../rules/space-marine-doctrines.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
@@ -55,11 +57,14 @@ export function getSpaceMarineStratagemOpportunities(state,{playerId,unitId=null
     use.contextKey===rulesContextKey(state));
   const affordable=getCommandPointBalance(state,playerId)>=def.cpCost;
   const unitEligible=unit!=null&&eligibleType(state,unit,def.target);
-  const available=!!unitEligible&&!used&&!spentOnUnit&&affordable;
+  const block=unit ? getStratagemUseBlock(state,{playerId,unitId,stratagemId:def.id}) : null;
+  const shocked=unit && getCombatFormationMembers(state,unit).some(isUnitBattleShocked);
+  const available=!!unitEligible&&!used&&!spentOnUnit&&!block&&!shocked&&affordable;
   return {...def,available,affordable,used,
     reason:!unit?'Select a friendly unit on the map':
      !unitEligible?'Selected unit does not have required keywords':
      used?'Already used in this phase':spentOnUnit?'This unit already received a Stratagem this phase':
+     shocked?'Battle-shocked units cannot receive Stratagems':block?block:
      !affordable?'Not enough CP':'Confirm actual tabletop trigger and target before recording'};
  });
 }
