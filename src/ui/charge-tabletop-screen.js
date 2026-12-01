@@ -85,10 +85,10 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     }) : [];
     const selectableIds = [...model.candidates.map(item => item.unit.unitId), ...valid];
     const rosterSections = [{ label:'Eligible chargers', unitIds:new Set(model.candidates.map(item => item.unit.unitId)) }];
-    const topControls = `<h1>${esc(candidate?.unit.name ?? 'Select a charging unit')}</h1>
+    const topControls = `${!candidate ? '<h1>Select a charging unit</h1>' : ''}
       ${state.phase !== 'charge' ? '<p class="combat-workspace__error" role="status">Viewing Charge. Return to the current game phase and advance to Charge to record an outcome.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
-      ${!candidate ? '<small>Choose a charger on the map or open Units.</small>' : ''}`;
+      ${!candidate ? '<small>Choose a charger on the map or open Units.</small>' : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
         <button type="button" data-charge-success ${completeMeasurements() ? '' : 'disabled'}>Charge successful</button>
         <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
@@ -128,7 +128,6 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const leadControls = `${candidate && state.phase === 'charge' ? renderPhaseSelectedVitals(state,selectedUnitId) : ''}
       ${candidate ? `      <h2>Record Charge</h2>
       ${resultControls}
-      <p><small>Select the target(s), enter the measured tabletop distance, and record the outcome. These targets remain history and Tactical Advisor context only; Fight confirms its legal targets fresh from the tabletop.</small></p>
         ${targets.map(item => {
           const measured = distances.get(item.targetUnitId);
           let exactChance = null;
