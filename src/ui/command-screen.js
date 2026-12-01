@@ -19,7 +19,7 @@ import { renderCustodesDetachmentStratagemControls } from "./custodes-detachment
 import { captureViewContinuity } from './view-continuity.js';
 import { renderCommandSecondaries } from './command-secondary-view.js';
 import { getBattleRulesReminders } from "../rules/battle-rules-reminders.js";
-import { previewSpokenSecondaryPair, createSecondarySpeechCapture } from './secondary-voice-input.js';
+import { previewSpokenSecondaryPair } from './secondary-voice-input.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -55,39 +55,6 @@ function vpCapDescription(cap) {
   })[cap] ?? "mission scoring cap";
 }
 
-// Opt-in Safari experiment: a short spoken cue can reset WebKit's audio session
-// before the browser speech recognizer opens. Keep the cue in the tap gesture.
-function prepareSafariSpeechCue({ready, fail}) {
-  const synthesis = globalThis.speechSynthesis;
-  const Utterance = globalThis.SpeechSynthesisUtterance;
-  if (!synthesis || !Utterance) {
-    fail('Safari audio cue is unavailable. Use iPad Dictation in the text field.');
-    return;
-  }
-  const utterance = new Utterance('Ready');
-  utterance.lang = 'en-US';
-  utterance.rate = 1.2;
-  let active = true;
-  utterance.onend = () => {
-    if (!active) return;
-    active = false;
-    ready();
-  };
-  utterance.onerror = () => {
-    if (!active) return;
-    active = false;
-    fail('Safari audio cue failed. Use iPad Dictation in the text field.');
-  };
-  synthesis.cancel();
-  synthesis.speak(utterance);
-  return () => {
-    active = false;
-    utterance.onend = null;
-    utterance.onerror = null;
-    synthesis.cancel();
-  };
-}
-
 export function createCommandScreen(container, {
   session,
   perspectivePlayerId = null,
@@ -115,13 +82,9 @@ export function createCommandScreen(container, {
   let voiceTranscript = "";
   let voiceDraft = null;
   let voiceMessage = "";
-  let voiceStage = "";
-  let voiceCapture = null;
 
-  function reviewVoiceCards(heard = null) {
-    voiceCapture?.stop();
-    voiceStage = "";
-    voiceTranscript = heard ?? container.querySelector?.('[data-voice-secondary-text]')?.value ?? voiceTranscript;
+  function reviewVoiceCards() {
+    voiceTranscript = container.querySelector?.('[data-voice-secondary-text]')?.value ?? voiceTranscript;
     try {
       voiceDraft = previewSpokenSecondaryPair(session.getState(), voiceTranscript,
         [...missionDefinitions, ...secondaryMissionCatalog], perspectivePlayerId);
@@ -134,16 +97,16 @@ export function createCommandScreen(container, {
   }
 
   function handleVoiceClick(event) {
-    const target = event.target?.closest?.('[data-voice-secondary-start], [data-voice-secondary-review], [data-voice-secondary-confirm], [data-voice-secondary-cancel], [data-voice-secondary-clear]');
+    const target = event.target?.closest?.('[data-voice-secondary-review], [data-voice-secondary-confirm], [data-voice-secondary-cancel], [data-voice-secondary-clear]');
     if (!target || !container.contains(target)) return;
     if (target.hasAttribute('data-voice-secondary-clear')) {
-      voiceCapture?.stop(); voiceStage = ""; voiceDraft = null; voiceTranscript = ""; voiceMessage = "";
+      voiceDraft = null; voiceTranscript = ""; voiceMessage = "";
       render();
       container.querySelector?.('[data-voice-secondary-text]')?.focus?.();
       return;
     }
     if (target.hasAttribute('data-voice-secondary-cancel')) {
-      voiceCapture?.stop(); voiceStage = ""; voiceDraft = null; voiceTranscript = ""; voiceMessage = ""; render(); return;
+      voiceDraft = null; voiceTranscript = ""; voiceMessage = ""; render(); return;
     }
     if (target.hasAttribute('data-voice-secondary-review')) { reviewVoiceCards(); return; }
     if (target.hasAttribute('data-voice-secondary-confirm')) {
@@ -161,53 +124,6 @@ export function createCommandScreen(container, {
         voiceMessage = error?.message ?? String(error); render();
       }
       return;
-    }
-    if (voiceCapture?.listening) {
-      voiceCapture.stop();
-      voiceStage = '';
-      voiceMessage = 'Listening stopped. You can dictate into the text field.';
-      render();
-      return;
-    }
-    const Recognition = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition;
-    if (!Recognition) {
-      voiceMessage = "Speech recognition is unavailable here. Dictate into the text field or use the catalog."; render(); return;
-    }
-    voiceCapture?.destroy();
-    voiceMessage = "";
-    // Append ?voiceCue=1 to the battle URL for the iPad Safari experiment.
-    const voiceCueEnabled = new URLSearchParams(globalThis.location?.search ?? '').get('voiceCue') === '1';
-    voiceCapture = createSecondarySpeechCapture(Recognition, {
-      preflight: voiceCueEnabled ? prepareSafariSpeechCue : null,
-      onTranscript: heard => reviewVoiceCards(heard),
-      onFailure: message => { voiceStage = ''; voiceMessage = message; render(); },
-      onEnded: () => {
-        voiceMessage = 'No speech heard (' + (voiceStage || 'starting') + '). Try again or use iPad Dictation.';
-        voiceStage = ''; render();
-      },
-      onStage: stage => {
-        voiceStage = stage;
-        const label = {
-          preparing: 'Playing Safari microphone cue… Speak after “Ready”.',
-          starting: 'Starting Safari speech recognition…',
-          started: 'Speech recognition started; waiting for microphone…',
-          audio: 'Microphone open; waiting for speech…',
-          speech: 'Speech detected; waiting for transcript…',
-          'speech-ended': 'Speech ended; waiting for transcript…',
-          'audio-ended': 'Microphone closed; waiting for result…',
-          'no-match': 'Speech heard but no transcript matched…'
-        }[stage] ?? stage;
-        const status = container.querySelector?.('[data-voice-secondary-status]');
-        if (status) status.textContent = label;
-      }
-    });
-    // Keep the tapped element mounted while Safari starts listening. A full
-    // Command/map redraw here can interrupt the iPad's microphone handoff.
-    if (voiceCapture.start() && voiceCapture.listening) {
-      target.textContent = 'Stop listening';
-      target.setAttribute?.('aria-pressed', 'true');
-      const summary = container.querySelector?.('[data-voice-secondary-summary]');
-      if (summary) summary.textContent = ' · Listening';
     }
   }
 
@@ -736,7 +652,7 @@ export function createCommandScreen(container, {
     const { secondaryMissionMode, tacticalDrawCount, secondaryRedrawMarkup, secondaryMissionManager } =
       renderCommandSecondaries(state, {
         missionDefinitions, secondaryMissionCatalog, perspectivePlayerId, secondaryMissionNotice,
-        voiceCapture, voiceStage, voiceTranscript, voiceDraft, voiceMessage, escapeHtml, playerName
+        voiceTranscript, voiceDraft, voiceMessage, escapeHtml, playerName
       });
 
     const cpPlayerId = container.querySelector?.("[data-cp-player]")?.value || perspectivePlayerId || state.activePlayer || players[0]?.id;
@@ -863,7 +779,6 @@ export function createCommandScreen(container, {
   render();
   return { render, destroy() {
     unsubscribe();
-    voiceCapture?.destroy();
     unbindMapCorrection();
     container.removeEventListener?.("click", handleClick);
     container.removeEventListener?.("change", handleChange);
