@@ -28,7 +28,9 @@ test('live battlefield keeps zoom at hand and groups display tools and selected 
   assert.doesNotMatch(selectedNav, /live-map__model-tools|<summary[^>]*>Models<\/summary>/);
   assert.equal((selectedNav.match(/<details\b/g) ?? []).length, 1);
   assert.match(mapMenu, /data-live-map-squad-toggle/);
-  assert.match(mapMenu, /data-live-map-base-apply/);
+  assert.doesNotMatch(mapMenu, /Model base size|data-live-map-base-apply|data-live-map-base-width|data-live-map-base-length/);
+  assert.match(mapMenu, /data-live-map-oc-toggle/);
+  assert.match(mapMenu, /data-live-map-marker-size/);
   assert.match(markup, /--live-marker-size:32px/);
   assert.doesNotMatch(markup, /data-live-map-threat-overlay|data-map-threat-note/);
   assert.match(markup, /is-top-down is-planner-view/);
