@@ -1,3 +1,4 @@
+import { inspectCombatCharacteristics, describeCombatIssues } from "./combat-characteristic-validation.js";
 import { strongestReroll } from "./attack-roll-probabilities.js";
 
 export function buildAttackProfile({ attacker, target, weapon } = {}) {
@@ -10,23 +11,12 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
   const weaponCharacteristics = weapon.characteristics;
 
   const hitTargetKey = weapon.type === "melee" ? "weaponSkill" : "ballisticSkill";
-  const weaponSkill = weaponCharacteristics.skill;
-  const hitTarget = Number.isInteger(weaponSkill) ? weaponSkill : attackerCharacteristics[hitTargetKey];
-
-  if (hitTarget === undefined && !weaponCharacteristics.torrent) {
-    throw new Error("Attack profile is missing characteristic: " + hitTargetKey);
-  }
-
-  const characteristics = {
-    ...targetCharacteristics,
-    ...weaponCharacteristics
-  };
-
-  for (const key of ["attacks", "strength", "toughness", "save", "damage"]) {
-    if (characteristics[key] === undefined) {
-      throw new Error("Attack profile is missing characteristic: " + key);
-    }
-  }
+  const {issues,values}=inspectCombatCharacteristics({
+    attacker:attackerCharacteristics,target:targetCharacteristics,weapon:weaponCharacteristics,type:weapon.type
+  });
+  if (issues.length) throw new Error("Attack profile: "+describeCombatIssues(issues));
+  const characteristics = {...targetCharacteristics,...weaponCharacteristics};
+  const hitTarget=values.hitTarget;
 
   return Object.freeze({
     weaponType: weapon.type,
@@ -34,23 +24,23 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     psychic: weaponCharacteristics.psychic === true,
     conditionalAbilities: weaponCharacteristics.conditionalAbilities ?? [],
     torrent: weaponCharacteristics.torrent === true,
-    attacks: characteristics.attacks,
+    attacks: values.attacks,
     hitTarget,
     hitTargetKey,
     hitModifier: characteristics.hitModifier ?? 0,
     hitReroll: strongestReroll(weaponCharacteristics.hitReroll, attackerCharacteristics.hitReroll),
     range: Number.isFinite(weaponCharacteristics.range) ? weaponCharacteristics.range : null,
-    strength: characteristics.strength,
-    toughness: characteristics.toughness,
+    strength: values.strength,
+    toughness: values.toughness,
     woundModifier: characteristics.woundModifier ?? 0,
     woundReroll: strongestReroll(weaponCharacteristics.woundReroll, attackerCharacteristics.woundReroll),
-    save: characteristics.save,
-    invulnerableSave: characteristics.invulnerableSave ?? null,
+    save: values.save,
+    invulnerableSave: values.invulnerableSave,
     cover: weaponCharacteristics.ignoresCover ? false : characteristics.cover ?? false,
     saveReroll: characteristics.saveReroll ?? "none",
     saveRerollCount: characteristics.saveRerollCount ?? null,
-    ap: characteristics.ap ?? 0,
-    damage: characteristics.damage,
+    ap: values.ap,
+    damage: values.damage,
     damageReduction: targetCharacteristics.damageReduction ?? 0,
     damagePrevention: targetCharacteristics.damagePrevention ?? 0,
     sustainedHits: characteristics.sustainedHits ?? 0,
