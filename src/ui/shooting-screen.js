@@ -298,7 +298,7 @@ export function createShootingScreen(container, {
       const beforeAttackPrompt = activeActivation && selectedTargetId && selectedWeapon
         ? renderContextualUnitPrompts(state, {playerId:model.activePlayerId,window:'before-attack',
           unitId:selectedAttackerId,targetId:selectedTargetId}) : '';
-      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=selected-unit-layout-3', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
+      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=change-shooter-top-1', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
         <aside class="combat-workspace__rail" id="live-units" aria-label="Shooting units and targets">
           ${renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId: activeUnitId })}
           ${renderPhaseArmyRoster(state, perspectivePlayerId, { selectedUnitId:activeUnitId, selectableIds, targetIds:[selectedTargetId], sections, enableAdjust:state.phase === 'shooting' })}
@@ -324,7 +324,6 @@ export function createShootingScreen(container, {
             ${phaseNotice}
             ${!incomingAttackMode && state.phase === 'shooting' ? renderSecondaryShootingIntelligence(state,model.activePlayerId) : ''}
             ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
-            ${attackerId ? `<button type="button" data-change-shooter style="min-height:44px">Change shooter</button>` : ''}
             ${pendingUnit ? `<div class="shoot-tabletop__action-choice">
               <button type="button" data-choice-shoot ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
               ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
@@ -333,6 +332,7 @@ export function createShootingScreen(container, {
             </div>
             ${actionPickerOpen ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : ""}` : ""}
 
+            ${attackerId ? `<button type="button" data-change-shooter class="shoot-tabletop__change-shooter">Change shooter</button>` : ''}
             ${attackerId && (activeActivation || weapons.length || targets.length) ? `<div class="shoot-tabletop__attack-controls">
               ${preview ? '<small>Preview · choose Shoot to start recording.</small>' : ''}
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets })}
@@ -371,7 +371,7 @@ export function createShootingScreen(container, {
         </section>
       </main>`;
     } else {
-      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=selected-unit-layout-3', import.meta.url).href}"><main class="shoot-screen">
+      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=change-shooter-top-1', import.meta.url).href}"><main class="shoot-screen">
       <header><div><div class="kicker">LIVE BATTLE</div><h1>Shooting Phase</h1><p>Round ${escapeHtml(model.round)} · Turn ${escapeHtml(model.turn)}</p></div>
       <strong>${model.canComplete ? "All Shooting choices recorded" : "Resolve the next eligible unit"}</strong></header>
       ${phaseNotice}

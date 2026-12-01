@@ -469,7 +469,7 @@ test('both tabletop Shooting turns pin identity, round and vitals and keep refer
       assert.match(header, new RegExp('data-view-key="phase-selected-vitals-'+shooter+'"'));
       assert.ok(header.indexOf('combat-workspace__unit-identity') < header.indexOf('shoot-tabletop__phase-heading'));
       assert.ok(header.indexOf('shoot-tabletop__phase-heading') < header.indexOf('shoot-tabletop__unit-status'));
-      const positions = ['class="shoot-target-picker','class="shoot-weapon-picker','class="shoot-tabletop__attack-reference','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__advisor"'].map(marker=>panel.indexOf(marker));
+      const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-weapon-picker','class="shoot-tabletop__attack-reference','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__advisor"'].map(marker=>panel.indexOf(marker));
       assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, weapons, reference, defenses, forecast order');
       assert.match(html,/data-live-map-viewport>\s*<div class="shoot-tabletop__map-identity"/);
       assert.ok(html.indexOf('class="live-map__tools"') < html.indexOf('data-shoot-map-identity'));
