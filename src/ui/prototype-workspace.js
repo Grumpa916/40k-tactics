@@ -123,13 +123,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       refreshUnitsRoster();
       return;
     }
-    const phaseDrawer = container.querySelector?.('#live-units');
-    if (unitsRosterOpen && phaseDrawer && target?.closest?.('[data-select-phase-unit], [data-phase-map-select]')) {
-      // A single unit/target tap dismisses the overlay but never forces the
-      // separate right-side action panel open.
-      unitsRosterOpen = false;
-      refreshUnitsRoster();
-    }
+    // Units stays open until the user presses Units again (or changes phase).
     if (collapsed && !unitsRoster() && target?.closest?.('[data-select-phase-unit], [data-phase-map-select]')) {
       collapsed = false;
       refresh();
