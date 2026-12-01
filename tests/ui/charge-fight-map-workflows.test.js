@@ -166,24 +166,38 @@ test('Fight map preview does not activate; first attack and second weapon share 
   } finally { x.screen.destroy(); }
 });
 
-test('Fight map blocks a normal activation while a Fights First unit is still waiting', () => {
+test('Fight map permits delayed entry despite Fights First reminder; roster switches armies', () => {
   const x = setup('fight',engage(state('fight'),['enemy']));
   try {
     click(x,'data-map-unit-id','enemy');
     assert.match(x.root.innerHTML,/Fights First still pending/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','fighter');
+    assert.match(x.root.innerHTML,/Selected unit<\/strong><span>fighter/);
+    assert.match(x.root.innerHTML,/<h1>enemy<\/h1>/);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
-    assert.match(x.root.innerHTML,/Fights First candidates must be activated/);
-    assert.equal(x.session.getState().history.some(e => e.type === 'fight.unit_activated'), false);
-    x.screen.destroy();
-    x.screen = createFightScreen(x.root, { session:x.session, perspectivePlayerId:'p1', gameData });
-    click(x,'data-map-unit-id','fighter');
+    assert.equal(x.session.getState().history.find(e => e.type === 'fight.unit_activated').payload.unitId,'enemy');
+    click(x,'data-fight-finish-entry');
+    click(x,'data-select-phase-unit','fighter');
+    assert.match(x.root.innerHTML,/<h1>fighter<\/h1>/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','enemy');
-    click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
-    const activation=x.session.getState().history.find(e => e.type === 'fight.unit_activated');
-    assert.equal(activation.payload.unitId,'fighter');
-    assert.equal(activation.payload.fightsFirst,true);
-    assert.equal(x.session.getState().units.find(u => u.id === 'enemy').wounds,19);
+    click(x,'data-fight-attack');
+    const activations=x.session.getState().history.filter(e => e.type === 'fight.unit_activated');
+    assert.deepEqual(activations.map(e=>e.payload.unitId),['enemy','fighter']);
+    assert.equal(activations[1].payload.fightsFirst,true);
+  } finally { x.screen.destroy(); }
+});
+
+test('Fight change fighter makes cross-army selection explicit without recording a preview', () => {
+  const x=setup('fight',engage(state('fight'),['enemy']));
+  try {
+    const before=JSON.stringify(x.session.getState());
+    click(x,'data-map-unit-id','enemy');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-fight-change-fighter');
+    click(x,'data-map-unit-id','fighter');
+    assert.match(x.root.innerHTML,/<h1>fighter<\/h1>/);
+    assert.match(x.root.innerHTML,/Selected unit<\/strong><span>fighter/);
+    assert.equal(JSON.stringify(x.session.getState()),before);
   } finally { x.screen.destroy(); }
 });
 
