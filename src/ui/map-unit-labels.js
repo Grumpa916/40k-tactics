@@ -50,7 +50,15 @@ function normalizeLabel(value) {
   return String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-export function preferredMapUnitDesignator(unit) {
+export function unitNickname(unit, state = null) {
+  const rosterUnit=state?.armyRosters?.[unit?.ownerId]?.units?.find(item=>item.id===unit?.metadata?.rosterUnitId);
+  return String(unit?.metadata?.nickname ?? unit?.nickname ?? rosterUnit?.nickname ?? '').trim().replace(/\s+/g,' ').slice(0,40);
+}
+
+export function preferredMapUnitDesignator(unit, state = null) {
+  const nickname=unitNickname(unit,state);
+  // Prefix nickname tokens to keep them distinct from canonical abbreviations.
+  if(nickname) return '~'+(nickname.normalize('NFKD').replace(/[^a-z0-9]/gi,'').slice(0,3).toUpperCase()||'U');
   const datasheetId = unit?.metadata?.datasheetId ?? unit?.datasheetId;
   const sources = [
     normalizeLabel(String(datasheetId ?? '').split(':').at(-1)),
@@ -81,7 +89,7 @@ export function mapUnitUpgradeTag(unit, state = null) {
 }
 
 export function shortMapUnitName(unit, state = null) {
-  const preferred = preferredMapUnitDesignator(unit);
+  const preferred = preferredMapUnitDesignator(unit, state);
   const upgrade = state ? mapUnitUpgradeTag(unit, state) : '';
   if (preferred) return upgrade ? preferred + '/' + upgrade : preferred;
   const name = String(unit?.name || unit?.id || 'Unit').trim().replace(/\s+/g, ' ');
@@ -133,7 +141,9 @@ export function unitDisplayLabels(units = [], state = null) {
     group.forEach((unit, index) => {
       const name = String(unit.name || unit.id || 'Unit').trim().replace(/\s+/g, ' ');
       const upgrades = state ? mapUnitUpgradeNames(unit, state) : [];
-      const shown = upgrades.length ? name + ' · ' + upgrades.join(', ') : name;
+      const nickname=unitNickname(unit,state);
+      const identity=nickname ? nickname + ' · ' + name : name;
+      const shown = upgrades.length ? identity + ' · ' + upgrades.join(', ') : identity;
       labels.set(unit.id, shown + (group.length > 1 ? ' ' + (index + 1) : ''));
     });
   }
