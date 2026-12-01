@@ -96,7 +96,9 @@ export function recordFightActivation(state, {
 
   const pending=getPendingCounteroffensive(state);
   if(pending && (pending.unitId!==unitId||actionType!=='fight')) throw new Error('Resolve the Counteroffensive unit first.');
-  if (actionType === "fight") assertFightPickOrder(state, unit, candidates, tabletopConfirmed);
+  // The physical tabletop is authoritative: live confirmed entries may be recorded later,
+  // in a different order. Strict callers still receive the original order validation.
+  if (actionType === "fight" && !tabletopConfirmed) assertFightPickOrder(state, unit, candidates, false);
 
   const event = createEvent("fight.unit_activated", {
     unitId,

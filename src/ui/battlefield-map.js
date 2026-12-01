@@ -210,7 +210,7 @@ export function renderBattlefieldMap(state, {
       unit.ownerId === activeTurnPlayerId ? ' is-active-turn' : '';
     const marker = compactMarkers ? escapeHtml(formationSymbol ?? unitLabels.get(unit.id)) : escapeHtml((formationName || unit.name || unit.id).slice(0, 45));
     const activation = activationForUnit(unit.id);
-    const activationBadge = activation ? '<span class="unit-activation-badge" aria-label="' + (activation === 'resolved' ? 'Activation complete' : 'Activation in progress') + '">' + (activation === 'resolved' ? '✓' : '…') + '</span>' : '';
+    const activationBadge = activation ? '<span class="unit-activation-badge" aria-label="' + (activation === 'resolved' ? 'Activation complete' : activation === 'ready' ? 'Ready to fight · inferred eligibility' : 'Activation in progress') + '">' + (activation === 'resolved' ? '✓' : '…') + '</span>' : '';
     const modelCount = Array.isArray(unit.models) ? unit.models.length : 0;
     const isSelected = unit.id === (mode === "live" ? getCombatFormationRootId(safeState, selectedUnitId) : selectedUnitId);
     const battleShocked = isUnitBattleShocked(unit) || attached.some(member => isUnitBattleShocked(member));

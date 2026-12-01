@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
 import { nextFightSelection, recordFightActivation } from '../../src/engine/fight-transitions.js';
+import { getUnitActivationPresentation } from '../../src/rules/unit-activation-presentation.js';
+import { finishCombatActivation } from '../../src/engine/combat-activation-transitions.js';
 import { getFightAttackOptions } from '../../src/application/fight-workflow.js';
 
 function fightState() {
@@ -49,22 +51,16 @@ test('strict Fight activation still preserves inferred eligibility and Fights Fi
   );
 });
 
-test('tabletop confirmation can record an unseen fighter only on that player\'s turn', () => {
+test('tabletop confirmation accepts late entries from either army while retaining actual Fights First flags', () => {
   const state = fightState();
-  assert.throws(
-    () => recordFightActivation(state, { unitId: 'enemy', actionType: 'fight', tabletopConfirmed: true }),
-    /Fights First candidates must be activated before normal Fight candidates/
-  );
-  const chargerFirst = recordFightActivation(state, { unitId: 'charger', actionType: 'fight', tabletopConfirmed: true });
-  assert.equal(chargerFirst.history.at(-1).payload.fightsFirst, true);
-  assert.throws(
-    () => recordFightActivation(chargerFirst, { unitId: 'other', actionType: 'fight', tabletopConfirmed: true }),
-    /other player chooses the next unit/
-  );
-  const enemyNext = recordFightActivation(chargerFirst, { unitId: 'enemy', actionType: 'fight' });
-  const other = recordFightActivation(enemyNext, { unitId: 'other', actionType: 'fight', tabletopConfirmed: true });
+  const enemy = recordFightActivation(state, { unitId:'enemy', tabletopConfirmed:true });
+  assert.equal(enemy.history.at(-1).payload.fightsFirst, false);
+  const charger = recordFightActivation(enemy, { unitId:'charger', tabletopConfirmed:true });
+  assert.equal(charger.history.at(-1).payload.fightsFirst, true);
+  const other = recordFightActivation(charger, { unitId:'other', tabletopConfirmed:true });
   assert.equal(other.history.at(-1).payload.unitId, 'other');
   assert.equal(other.history.at(-1).payload.tabletopConfirmed, true);
+  assert.equal(state.history.length, 1);
 });
 
 test('Fight options expose inferred priority and additional tabletop-confirmed formations', () => {
@@ -120,4 +116,18 @@ test('normal Fight selections alternate and start with the non-active player', (
   assert.equal(nextFightSelection(second).playerId, 'p2');
   const third = recordFightActivation(second, { unitId: 'p2b', actionType: 'fight' });
   assert.equal(nextFightSelection(third).playerId, 'p1');
+});
+
+test('Fight markers distinguish inferred ready, active and completed units across save and resume', () => {
+  const state=fightState();
+  assert.equal(getUnitActivationPresentation(state,'charger'),'ready');
+  assert.equal(getUnitActivationPresentation(state,'enemy'),'ready');
+  assert.equal(getUnitActivationPresentation(state,'other'),'');
+  const activated=recordFightActivation(state,{unitId:'enemy',tabletopConfirmed:true});
+  assert.equal(getUnitActivationPresentation(activated,'enemy'),'active');
+  const finished=finishCombatActivation(activated,{unitId:'enemy'});
+  const resumed=JSON.parse(JSON.stringify(finished));
+  assert.equal(getUnitActivationPresentation(resumed,'enemy'),'resolved');
+  assert.equal(getUnitActivationPresentation(resumed,'charger'),'ready');
+  assert.throws(()=>recordFightActivation(resumed,{unitId:'enemy',tabletopConfirmed:true}),/only once per turn/);
 });

@@ -75,10 +75,10 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
 
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
-export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView() }) {
+export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView() }) {
   const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
   const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
-    selectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
+    selectedUnitId:mapSelectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
     sections: rosterSections, enableAdjust: state.phase === phase
   });
   leftRail = rosterRail + (useTacticalPanel && !leftRail
@@ -88,7 +88,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
   const hasLeftRail = Boolean(String(leftRail ?? '').trim());
   return `<main class="combat-workspace${hasLeftRail ? ' has-left-rail' : ''}" data-combat-phase="${phase}">
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
-    ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId, mapView, mapExtra })}
+    ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${renderSelectedUnitIdentity(state, selectedUnitId)}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
@@ -96,8 +96,8 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     </section></main>`;
 }
 
-export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect }) {
-  bindPhaseArmySelection(container, onSelect);
+export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect }) {
+  bindPhaseArmySelection(container, onRosterSelect);
   bindLiveTacticalPanel(container, {
     onSelectUnit: onSelect,
     onSelectSecondary: (defId) => {
