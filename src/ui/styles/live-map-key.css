@@ -1,10 +1,12 @@
-/* The summary stays in the toolbar; only the scrollable legend overlays the battlefield. */
+/* Keep the key summary in the toolbar; its expanded body takes its own grid row above the board. */
 .live-map-key { display:none; }
 @media (min-width:761px) and (orientation:landscape) {
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools {
     position:relative;
-    z-index:30;
-    flex-wrap:nowrap !important;
+    display:flex !important;
+    flex-wrap:wrap !important;
+    align-items:center;
+    z-index:auto;
   }
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key {
     display:block;
@@ -12,23 +14,30 @@
     order:-1;
     flex:0 0 auto;
     min-width:0;
-    margin:0 auto 0 0;
-    border:1px solid #9f8255;
-    border-radius:9px;
-    background:#1b2022f5;
-    color:#f7eedc;
-  }
-  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] > .live-map-key__body {
-    position:absolute;
-    left:0;
-    top:calc(100% + 6px);
-    z-index:40;
-    width:min(100%,720px);
-    max-height:min(260px,45dvh);
+    margin:0;
     border:1px solid #9f8255;
     border-radius:9px;
     background:#1b2022;
-    box-shadow:0 12px 28px #000b;
+    color:#f7eedc;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] {
+    display:contents;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] > summary {
+    order:-1;
+    border:1px solid #9f8255;
+    border-radius:9px;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] > .live-map-key__body {
+    position:static;
+    order:99;
+    flex:1 0 100%;
+    min-width:0;
+    max-height:min(168px,25dvh);
+    border:1px solid #9f8255;
+    border-radius:9px;
+    background:#1b2022;
+    overflow-y:auto;
   }
 }
 .live-map-key > summary {
@@ -135,23 +144,4 @@
 @media (max-width:1040px) and (orientation:landscape) {
   .live-map-key__body { grid-template-columns:repeat(2,minmax(0,1fr)); padding:4px 5px 7px; }
   .live-map-key__list li { gap:3px; font-size:10px; }
-}
-/* Keep the expanded legend compact enough that the battlefield remains usable. */
-@media (min-width:761px) and (orientation:landscape) {
-  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] > .live-map-key__body {
-    width:min(100%,560px) !important;
-    height:168px !important;
-    max-height:168px !important;
-    overflow-y:auto !important;
-    padding:5px 7px 7px;
-    gap:8px;
-  }
-  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] .live-map-key__list {
-    gap:3px;
-  }
-  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key[open] .live-map-key__list li {
-    min-height:18px;
-    font-size:10px;
-    line-height:1.1;
-  }
 }
