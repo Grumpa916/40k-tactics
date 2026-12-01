@@ -94,9 +94,15 @@ test('dismissed incompatible warning stays closed after updates without allowing
   assert.equal(overlay.hidden, true);
   tools.setCloudStatus('Cloud unavailable'); s.dispatch({ type: 'advance' }); tools.refresh();
   assert.equal(overlay.hidden, true); assert.equal(tools.recovery.getStatus().mode, 'incompatible');
-  const opener = f.holder.querySelector('[data-live-session-tools]').querySelector('[data-live-tools-open]');
+  const menu=f.holder.querySelector('[data-live-session-tools]');
+  assert.match(menu.innerHTML,/data-live-tools-open>Game Tools<\/button>/);
+  assert.doesNotMatch(menu.innerHTML,/data-live-tools-open>[^<]*Saved on this device/);
+  const opener = menu.querySelector('[data-live-tools-open]');
   f.root.events.click({ target: opener });
   assert.equal(overlay.hidden, false);
+  assert.match(overlay.innerHTML,/<h2>Game Tools<\/h2>/);
+  assert.ok(overlay.innerHTML.includes(tools.recovery.getStatus().message));
+  assert.match(overlay.innerHTML,/Combat data check/);
   overlay.events.keydown({ key: 'Escape', preventDefault() {} });
   assert.equal(overlay.hidden, true);
   tools.destroy(); assert.equal(writes.length, 0);
