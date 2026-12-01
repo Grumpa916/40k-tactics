@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "audit:combat": "node scripts/audit-combat-profiles.mjs",
     "build": "node scripts/build.mjs",
     "verify": "npm test && npm run build"
   },

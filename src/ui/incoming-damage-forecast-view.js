@@ -1,3 +1,4 @@
+import { inspectAttackDamageForecast } from '../rules/attack-damage-forecast.js';
 import { getIncomingDamageComparison } from '../rules/incoming-damage-comparison.js';
 import { escapeHtml } from './combat-workspace.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
@@ -10,7 +11,10 @@ export function renderIncomingDamageForecast(state, { attackerId = null, targetI
     return '<p>Select the attacking unit, weapon and your targeted unit to estimate incoming damage.</p>';
   }
   const comparison = getIncomingDamageComparison(state, { attackerId, targetId, weapon });
-  if (!comparison) return '<p>Incoming damage estimate is unavailable because a saved combat profile is incomplete.</p>';
+  if (!comparison) {
+    const diagnostic=inspectAttackDamageForecast(state,{attackerId,targetId,weapon});
+    return '<p>Incoming damage estimate unavailable: '+escapeHtml(diagnostic.reason??'Defensive comparison unavailable.')+'</p><small>Record actual tabletop damage normally.</small>';
+  }
 
   const currentChance = Math.round(comparison.forecast.probabilityAnyDamage * 100);
   const active = comparison.mode === 'active';
