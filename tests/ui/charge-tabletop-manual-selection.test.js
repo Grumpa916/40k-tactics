@@ -35,7 +35,9 @@ test('a far deployed unit remains selectable, with tabletop-confirmed targets ou
   const screen = createChargeScreen(root,{session:game,perspectivePlayerId:'p1'});
   try {
     root.click('[data-map-unit-id]','ac1');
-    assert.match(root.innerHTML,/<h1>Allarus Custodians 1<\/h1>/);
+    assert.match(root.innerHTML,/class="combat-workspace__unit-identity"[^>]*><small>Selected unit<\/small><strong>Allarus Custodians 1<\/strong>/);
+    assert.doesNotMatch(root.innerHTML,/<h1>Allarus Custodians 1<\/h1>/);
+    assert.doesNotMatch(root.innerHTML,/Select the target\(s\), enter the measured tabletop distance/);
     assert.match(root.innerHTML,/outside approximate range · confirm on tabletop/);
     root.click('[data-charge-target-toggle]','enemy');
     const preset = root.querySelectorAll('[data-charge-distance-value]')
