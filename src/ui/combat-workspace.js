@@ -52,7 +52,7 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
   const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-1', import.meta.url).href;
   const mapKeyStyles = new URL('./styles/live-map-key.css?v=overlay-legend-1', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
-  const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? []).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
+  const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? [], state).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
   const selectedUnitBanner = selectedUnit
     ? `<p class="combat-workspace__selected-unit" aria-live="polite"><strong>Selected unit</strong><span>${escapeHtml(selectedName)}</span></p>`
     : '';
