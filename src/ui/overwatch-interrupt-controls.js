@@ -5,15 +5,15 @@ import { unitDisplayLabels } from './map-unit-labels.js';
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 
-export function renderOverwatchInterrupt(state, { mapPick = false } = {}) {
+export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = false } = {}) {
   const offer=getOverwatchOffer(state);
   if(!offer) return '';
   const labels=unitDisplayLabels(state.units??[],state);
   const label=unit=>esc(labels.get(unit.id)??unit.name??unit.id);
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
     '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=movement-map-pick-2',import.meta.url).href)+'">'+
-    '<details class="overwatch-interrupt-menu" data-overwatch-menu><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
-    '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Hits require unmodified 6s; hit re-rolls are not allowed.</p>'+
+    '<details class="overwatch-interrupt-menu" data-overwatch-menu'+(reviewOpen?' open':'')+'><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
+    '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Rolled hits require unmodified 6s and are not critical hits; hit re-rolls are not allowed. Resolve applicable automatic-hit rules on the table.</p>'+
     (mapPick ? '<p data-overwatch-map-help>Tap an eligible reacting unit on the map to fill Firing unit, or a moving army unit to fill Target. Use the dropdowns or map-pick buttons if a marker is covered.</p>' : '')+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
     (mapPick ? '<button type="button" data-overwatch-pick-role="unit">Pick firing unit on map</button>' : '')+

@@ -4,7 +4,10 @@ import { recordCommandPointChange, getCommandPointBalance } from '../engine/comm
 import { adjustUnitWounds } from '../engine/unit-vitals-transitions.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { isUnitBattleShocked } from './unit-status-summary.js';
-import { getBattleUnitDatasheet, getCombatFormationRoot } from './battle-unit-reference.js';
+import { getBattleUnitDatasheet, getCombatFormationRoot, getCombatFormationMembers, hasConfirmedNoRangedWeaponsForFormation } from './battle-unit-reference.js';
+import { getStratagemUseBlock } from './stratagem-use-state.js';
+import { getFightEngagementState } from './fight-engagement-state.js';
+import { rulesContextKey } from './rules-phase-window.js';
 
 // 11th edition Fire Overwatch is one end-of-opponent-Movement decision. The
 // approximate map cannot verify visibility, range, engagement or dice.
@@ -33,8 +36,11 @@ export function getOverwatchOffer(state) {
   const playerId=reactingPlayerId(state), active=state.activePlayer??state.battle?.activePlayerId;
   const triggerKey=key(state);
   if(!playerId || answered(state,triggerKey)) return null;
+  const engaged=new Set(getFightEngagementState(state).engagedUnitIds);
   const firingUnits=(state.units??[]).filter(unit=>unit.ownerId===playerId &&
-    unit.status==='deployed' && !isUnitBattleShocked(unit) &&
+    unit.status==='deployed' && !getCombatFormationMembers(state,unit).some(isUnitBattleShocked) &&
+    !engaged.has(unit.id) && !hasConfirmedNoRangedWeaponsForFormation(state,unit) &&
+    !getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:'fire-overwatch'}) &&
     !keywords(state,unit).includes('TITANIC') &&
     getCombatFormationRoot(state,unit)?.id===unit.id);
   const targets=(state.units??[]).filter(unit=>unit.ownerId===active && unit.status==='deployed' &&
@@ -77,7 +83,7 @@ export function recordOverwatchUse(state,{
   return appendHistoryEntry(exchanged,createEvent('overwatch.interrupt_answered',{
     decision:'use',playerId:offer.playerId,firingUnitId,targetUnitId,enemyUnitId:targetUnitId,
     moment:'end-movement',triggerKey,round:state.battle.round,turn:state.turn,phase:state.phase,
-    recordedCpChange:-1,actualDamage
+    contextKey:rulesContextKey(state),stratagemId:'fire-overwatch',unitId:firingUnitId,recordedCpChange:-1,actualDamage
   }));
 }
 export function declineOverwatch(state,{triggerKey}={}) {

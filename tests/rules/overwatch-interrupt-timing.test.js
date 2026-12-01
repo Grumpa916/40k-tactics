@@ -33,3 +33,9 @@ test('Overwatch records 1 CP and cannot be used twice in the same phase', () => 
   assert.equal(used.commandPoints.p1, 2);
   assert.equal(getOverwatchOffer(used), null);
 });
+test('Overwatch excludes units that already received a stratagem in this phase', () => {
+  const state=battle();
+  const key=[state.battle.round,state.turn,state.activePlayer??state.battle.activePlayerId,state.phase].join(':');
+  state.history.push({type:'custodes.detachment_stratagem_used',payload:{playerId:'p1',unitId:'guard',stratagemId:'test',contextKey:key,round:state.battle.round,turn:state.turn,phase:'movement'}});
+  assert.equal(getOverwatchOffer(state),null);
+});
