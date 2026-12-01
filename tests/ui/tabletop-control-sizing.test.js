@@ -22,7 +22,7 @@ test('Active landscape Shooting dedicates a right action rail without shrinking 
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=change-shooter-top-1'));
+  assert.ok(source.includes('shooting-panel.css?v=stacked-phase-controls-1'));
   assert.match(rail,/grid-template-columns:minmax\(0,1fr\) clamp\(460px,56%,720px\) !important/);
   assert.match(rail,/grid-template-columns:minmax\(0,1fr\) 196px/);
   assert.match(rail,/\.shoot-tabletop__footer \{[\s\S]*?flex-direction:column/);
@@ -35,14 +35,14 @@ test('Active landscape Shooting dedicates a right action rail without shrinking 
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
 });
 
-test('Shooting reclaims bottom space with Close Panel and phase progression side by side', () => {
+test('Shooting stacks Close Panel above phase progression within the 196px action rail', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
-  const compact = css.slice(css.indexOf('/* One bottom row for Shooting only'));
+  const compact = css.slice(css.indexOf('/* Stack Shooting navigation'));
   assert.match(compact,/--live-phase-action-width:184px !important/);
-  assert.match(compact,/\[data-workspace-panel\] \{\s*bottom:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\);\s*height:56px/);
-  assert.match(compact,/right:calc\(20px \+ var\(--live-panel-toggle-width,96px\) \+ env\(safe-area-inset-right,0px\)\)/);
-  assert.match(compact,/\.shoot-tabletop__footer \{\s*padding-bottom:76px/);
+  assert.match(compact,/\[data-workspace-panel\] \{\s*right:calc\(10px \+ env\(safe-area-inset-right,0px\)\);\s*bottom:calc\(72px \+ env\(safe-area-inset-bottom,0px\)\);\s*width:var\(--live-phase-action-width\);\s*height:44px/);
+  assert.match(compact,/data-phase-progression-host\] \{\s*left:auto;\s*right:calc\(10px \+ env\(safe-area-inset-right,0px\)\);\s*bottom:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\)/);
+  assert.match(compact,/\.shoot-tabletop__footer \{\s*padding-bottom:126px/);
   assert.match(compact,/\.shoot-tabletop__control-scroll \{\s*padding-bottom:12px/);
-  assert.match(compact,/\.is-recording-attack \.shoot-tabletop__control-scroll \{\s*padding-bottom:76px/);
-  assert.doesNotMatch(compact,/padding-bottom:1(?:26|30)px/);
+  assert.doesNotMatch(compact,/right:calc\(20px \+ var\(--live-panel-toggle-width/);
+  assert.match(compact,/not\(\[data-controls-collapsed=true\]\)/);
 });
