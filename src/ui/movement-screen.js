@@ -1,3 +1,4 @@
+import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderMovementReserveDock, tappedMapPosition } from './map-reserve-tray.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
 import { attachmentParent } from '../rules/event-preparation.js';
@@ -169,6 +170,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
           <div class="advance-choice">
             <span>Advance roll: <strong data-advance-roll-value>${advanceReady ? advanceRoll : "—"}</strong></span>
             <div class="advance-roll-buttons">${advanceRollButtons}</div>
+            ${state.phase==='movement' && advanceReady ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['advance']}) : ''}
             <button type="button" data-refine-advance${advanceReady ? "" : " disabled"}>${advanceReady ? `Mark Advance +${advanceRoll}\"` : "Select Advance roll"}</button>
           </div>
           <button type="button" data-refine-fallback>Mark Fall Back</button>
@@ -190,6 +192,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
               <div class="advance-choice">
                 <span>Advance roll: <strong data-advance-roll-value>${advanceReady ? advanceRoll : "—"}</strong></span>
                 <div class="advance-roll-buttons">${advanceRollButtons}</div>
+            ${state.phase==='movement' && advanceReady ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['advance']}) : ''}
                 <button type="button" data-move-advance${advanceReady ? "" : " disabled"}>${advanceReady ? `Advance +${advanceRoll}"` : "Select Advance roll"}</button>
               </div>
             </div>`}
@@ -369,6 +372,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   }
 
   function handleClick(event) {
+    try { const reroll=commandRerollControlCommand(event); if(reroll){session.dispatch(reroll);return;} }
+    catch(error){errorMessage=error?.message??String(error);render();return;}
     const overwatch = overwatchInterruptCommand(event);
     if (overwatch) {
       try { session.dispatch(overwatch); errorMessage = ''; }

@@ -1,0 +1,32 @@
+import { COMMAND_TYPES } from '../commands/game-commands.js';
+import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
+import { rulesContextKey } from '../rules/rules-phase-window.js';
+
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={hit:'Hit',wound:'Wound',damage:'Damage',save:'Save',attacks:'Number of attacks',hazard:'Hazard',advance:'Advance',charge:'Charge (both dice)'};
+
+export function renderCommandRerollControl(state,{unitId,rollTypes=[],label=''}={}) {
+  const unit=state.units?.find(u=>u.id===unitId);
+  if(!unit||!rollTypes.length||state.battle?.status!=='active') return '';
+  const reason=getCommandRerollBlock(state,{unitId});
+  const last=state.history?.at(-1);
+  const undo=last?.type==='core.command_reroll_used'&&last.payload?.unitId===unitId&&last.payload?.contextKey===rulesContextKey(state);
+  const title='Command Re-roll · 1 CP'+(label?' · '+label:'');
+  if(reason) return `<div data-command-reroll-root data-unit-id="${esc(unitId)}"><button type="button" disabled title="${esc(reason)}">${esc(title)}</button><small role="status">${esc(reason)}</small>${undo?'<button type="button" data-command-reroll-undo>Undo Command Re-roll</button>':''}</div>`;
+  return `<details data-command-reroll-root data-unit-id="${esc(unitId)}"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">${esc(title)}</summary><label>Roll for ${esc(unit.name??unitId)}<select data-command-reroll-type>${rollTypes.map(t=>`<option value="${esc(t)}">${esc(labels[t])}</option>`).join('')}</select></label><label><input type="checkbox" data-command-reroll-confirm> Just rolled, not already re-rolled, and legal on the tabletop (including any weapon or snap-shooting restrictions).</label><button type="button" data-command-reroll-use>Spend 1 CP · record re-roll</button></details>`;
+}
+export function commandRerollControlCommand(event) {
+  const button=event.target?.closest?.('[data-command-reroll-use],[data-command-reroll-undo]');
+  if(!button) return null;
+  const root=button.closest('[data-command-reroll-root]');
+  const unitId=root?.getAttribute('data-unit-id');
+  if(button.hasAttribute('data-command-reroll-undo')) return {type:COMMAND_TYPES.UNDO_COMMAND_REROLL,payload:{unitId}};
+  if(!root?.querySelector('[data-command-reroll-confirm]')?.checked) throw new Error('Confirm this roll is legal and has not already been re-rolled.');
+  return {type:COMMAND_TYPES.RECORD_COMMAND_REROLL,payload:{unitId,rollType:root.querySelector('[data-command-reroll-type]')?.value,timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true}};
+}
+export function bindCommandRerollControls(container,session,onError) {
+  container.querySelectorAll?.('[data-command-reroll-use],[data-command-reroll-undo]').forEach(button=>button.addEventListener('click',event=>{
+    try { const command=commandRerollControlCommand(event); if(command)session.dispatch(command); }
+    catch(error){onError(error?.message??String(error));}
+  }));
+}

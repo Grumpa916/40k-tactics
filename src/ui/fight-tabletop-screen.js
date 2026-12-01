@@ -1,3 +1,4 @@
+import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { renderTargetDefenseReminders, renderContextualUnitPrompts } from './rules-reminder-panel.js';
@@ -102,6 +103,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         <label>Target · confirm legal after Pile In<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(target.name)}</option>`).join('')}</select></label>
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId })}
+        ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:['hit','wound','damage','attacks','hazard'],label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${renderFightTargetRuleStatus(state, { attackerId, targetId })}
         ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}
         ${!options.targets.length ? '<p>No deployed enemy formations remain.</p>' : ''}
@@ -132,6 +134,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
 
     if (targetId) container.querySelector('.combat-workspace')?.classList.add('has-attack-reference');
     restoreView();
+    bindCommandRerollControls(container,session,message=>{error=message;render();});
     mapView.bind(container, undefined, undefined, session);
     bindCustodesKatahActions(container, session, message => { error = message; }, render);
     const choose = id => {
