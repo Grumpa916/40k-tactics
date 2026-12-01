@@ -9,7 +9,7 @@ import { rulesContextKey } from '../rules/rules-phase-window.js';
 export const COMMAND_REROLL_TYPES = Object.freeze(['advance','charge','damage','hazard','hit','save','wound','attacks']);
 const PHASES = ['command','movement','shooting','charge','fight'];
 
-export function getCommandRerollBlock(state,{unitId,rollType}={}) {
+export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false}={}) {
   if(state?.battle?.status!=='active'||!PHASES.includes(state.phase)) return 'No active rules phase.';
   const unit=state.units?.find(u=>u.id===unitId);
   if(!unit||unit.status!=='deployed'||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
@@ -18,6 +18,7 @@ export function getCommandRerollBlock(state,{unitId,rollType}={}) {
   if(blocked) return blocked;
   if(getCommandPointBalance(state,unit.ownerId)<1) return 'Not enough CP.';
   if(rollType!=null&&!COMMAND_REROLL_TYPES.includes(rollType)) return 'This roll is not eligible.';
+  if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
   return null;
@@ -25,8 +26,8 @@ export function getCommandRerollBlock(state,{unitId,rollType}={}) {
 
 // Physical dice remain authoritative. The caller must confirm the just-made roll,
 // that it has not already been re-rolled, and that no other restriction applies.
-export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false}={}) {
-  const blocked=getCommandRerollBlock(state,{unitId,rollType});
+export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false,snapShooting=false}={}) {
+  const blocked=getCommandRerollBlock(state,{unitId,rollType,snapShooting});
   if(blocked) throw new Error(blocked);
   if(!COMMAND_REROLL_TYPES.includes(rollType)) throw new Error('Choose an eligible roll.');
   if(!timingConfirmed||!notRerolledConfirmed||!legalRollConfirmed) throw new Error('Confirm timing, eligibility and that the die has not already been re-rolled.');
@@ -37,7 +38,7 @@ export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false
     playerId,unitId,formationId:getCombatFormationRoot(state,unit)?.id??unitId,
     stratagemId:'command-reroll',ruleName:'Command Re-roll',rollType,
     cpSpent:1,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
-    timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true
+    timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:Boolean(snapShooting)
   }));
 }
 
