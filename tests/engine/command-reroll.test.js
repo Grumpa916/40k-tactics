@@ -34,3 +34,10 @@ test('immediate undo restores CP, history and eligibility; later actions block u
  assert.equal(getCommandRerollBlock(undoCommandReroll(used,{unitId:'a'}),{unitId:'b'}),null);
  assert.throws(()=>undoCommandReroll({...used,history:[...used.history,{type:'combat.attack_resolved'}]},{unitId:'a'}),/immediately preceding/);
 });
+
+test('snap shooting prohibits hit re-rolls but not otherwise eligible wound and save rolls',()=>{
+ const s=state(), confirmations={timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:true};
+ assert.throws(()=>recordCommandReroll(s,{unitId:'c',rollType:'hit',...confirmations}),/snap shooting/);
+ assert.equal(recordCommandReroll(s,{unitId:'c',rollType:'wound',...confirmations}).commandPoints.p2,1);
+ assert.equal(recordCommandReroll(s,{unitId:'a',rollType:'save',...confirmations}).commandPoints.p1,2);
+});
