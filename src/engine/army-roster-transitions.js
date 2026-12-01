@@ -54,6 +54,7 @@ export function applyArmyRosterToBattle(state, { roster, playerId, snapshotId = 
     models: [],
     metadata: {
       rosterUnitId: unit.id,
+      ...(unit.nickname ? {nickname:String(unit.nickname).trim().slice(0,40)} : {}),
       sourceRosterId: roster.id,
       sourceRosterName: roster.name,
       notes: String(unit.notes ?? ""),
