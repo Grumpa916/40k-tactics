@@ -130,3 +130,23 @@ test('live map closes zoom wrappers before selected names, legends and notices',
     assert.equal(stack.length, 0);
   }
 });
+
+test('custom map labels distinguish same-prefix nicknames and preserve canonical identity',()=>{
+  const units=[
+    {...unit('a','p1'),name:'Allarus Custodians',metadata:{nickname:'Anchor'}},
+    {...unit('b','p1'),name:'Allarus Custodians',metadata:{nickname:'Anvil'}},
+    {...unit('c','p1'),name:'Allarus Custodians'}
+  ];
+  const before=JSON.stringify(units);
+  assert.equal(liveUnitSymbolLabels(units).get('a'),'~ANC');
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANV');
+  assert.equal(unitDisplayLabels(units).get('a'),'Anchor · Allarus Custodians');
+  units[1].metadata.nickname='Anchor';
+  assert.equal(liveUnitSymbolLabels(units).get('a'),'~ANC1');
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANC2');
+  units[0].status='destroyed';
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANC2');
+  units[1].metadata.nickname='';
+  assert.equal(unitDisplayLabels(units).get('b'),'Allarus Custodians 1');
+  assert.equal(units[1].name,JSON.parse(before)[1].name);
+});
