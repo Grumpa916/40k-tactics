@@ -87,7 +87,15 @@ export function toggleRosterUnitAdjustment(event, container) {
   const entry = row.closest?.('.phase-army-roster__entry, .movement-roster__item');
   const editor = entry?.querySelector?.('.roster-unit-editor');
   if (!editor) return false;
-  editor.open = !editor.open;
+  const opening = !editor.open;
+  if (opening) {
+    for (const other of container.querySelectorAll?.('.roster-unit-editor[open]') ?? []) {
+      if (other === editor) continue;
+      other.open = false;
+      other.parentElement?.querySelector?.('[data-roster-adjust-toggle]')?.setAttribute?.('aria-expanded', 'false');
+    }
+  }
+  editor.open = opening;
   row.setAttribute?.('aria-expanded', String(editor.open));
   return true;
 }
