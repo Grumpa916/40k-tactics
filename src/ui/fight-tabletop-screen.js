@@ -19,6 +19,7 @@ import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from './custo
 import { renderIncomingDamageForecast } from './incoming-damage-forecast-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
 import { fightManeuverCommand, renderFightManeuvers } from './fight-maneuver-controls.js';
+import { renderCounteroffensiveInterrupt, counteroffensiveInterruptCommand } from './counteroffensive-interrupt-controls.js';
 
 export function createFightTabletopScreen(container, { session, perspectivePlayerId = null, gameData = null, unitSelection = null }) {
   const mapView = createLiveMapView();
@@ -86,6 +87,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
       ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId})}
+      ${renderCounteroffensiveInterrupt(state)}
       ${renderCustodesKatahPhasePanel(state, { phase: 'fight', unitId: attackerId, playerId: viewingPlayerId })}
       ${!unit ? `<p>Choose a fighter on the map or open Units · ${fightsFirstIds.size} Fights First · ${unfinishedIds.size} unfinished.</p>` : ''}
       ${unit ? `        ${fightsFirstPending ? '<section class="combat-workspace__card" role="status"><strong>Fights First still pending</strong><p>Chargers and Fights First units are selected before other fights. Players alternate, and the player whose turn it is not chooses first when they have a unit in that step.</p></section>' : ''}
@@ -195,6 +197,19 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     };
+    container.querySelectorAll('[data-counteroffensive-use],[data-counteroffensive-decline]').forEach(button=>button.addEventListener('click',event=>{
+      const command=counteroffensiveInterruptCommand(event);
+      if(!command) return;
+      try {
+        dispatching=true; session.dispatch(command); reset();
+        if(command.type===COMMAND_TYPES.RECORD_COUNTEROFFENSIVE) {
+          attackerId=command.payload.unitId; unitSelection?.select(session.getState(),attackerId);
+        }
+        error='';
+      } catch(cause) {error=cause?.message??String(cause);}
+      finally {dispatching=false;}
+      render();
+    }));
     container.querySelector('[data-fight-pile-in]')?.addEventListener('click', maneuver);
     container.querySelector('[data-fight-consolidate]')?.addEventListener('click', maneuver);
     container.querySelector('[data-fight-attack]')?.addEventListener('click', () => {

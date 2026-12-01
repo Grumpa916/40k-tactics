@@ -5,6 +5,11 @@ const rootId = (state, id) => getCombatFormationRoot(state, state.units?.find(un
 export function getRecordedStratagemUses(state) {
   return (state.history ?? []).flatMap(event => {
     const p = event.payload ?? {};
+    if (event.type === 'space_marines.stratagem_used' || event.type === 'fight.counteroffensive_used') return [p];
+    if (event.type === 'overwatch.interrupt_answered' && p.decision === 'use') {
+      const contextKey=p.contextKey ?? (p.round===state.battle?.round && p.turn===state.turn && p.phase===state.phase ? rulesContextKey(state):null);
+      return [{...p,unitId:p.firingUnitId,stratagemId:'fire-overwatch',contextKey}];
+    }
     if (event.type === 'custodes.guardians_stratagem_used') return [p];
     if (event.type === 'custodes.detachment_stratagem_used') return [p];
     if (event.type === 'rules.reminder_used' && ['superhuman-focus','swift-ruin'].includes(p.ruleId)) {
@@ -59,4 +64,12 @@ export function getActiveGuardiansEffects(state, unitId) {
     if (use.stratagemId==='prime-target') return !(state.history??[]).some(event=>event.type==='combat.activation_finished' && event.payload?.unitId===use.unitId && event.payload.round===use.round && event.payload.turn===use.turn && event.payload.phase===use.phase);
     return use.stratagemId==='shield-of-honour';
   });
+}
+
+export function getPendingCounteroffensive(state) {
+  if (state.phase!=='fight') return null;
+  const use=getRecordedStratagemUses(state).find(item=>item.stratagemId==='counteroffensive' && item.contextKey===rulesContextKey(state));
+  if (!use || !state.units?.some(unit=>unit.id===use.unitId && unit.status==='deployed')) return null;
+  return (state.history??[]).some(event=>event.type==='fight.unit_activated' && event.payload?.turn===state.turn &&
+    event.payload?.round===state.battle?.round && rootId(state,event.payload.unitId)===rootId(state,use.unitId)) ? null:use;
 }
