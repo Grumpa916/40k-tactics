@@ -61,9 +61,45 @@ test('catalog audit keeps intentional exceptions distinct from genuine repair it
   assert.equal(category('space-marines:wardens-of-ultramar','toughness'),'manual-model-allocation');
   assert.equal(category('tyranids:hyperadapted-raveners','wounds'),'manual-model-allocation');
   assert.equal(category('space-marines:carab-culln-the-risen','datasheet'),'reference-only');
-  assert.ok(report.repairRequired.some(i=>i.unitId==='tyranids:the-red-terror'&&i.field==='ap'));
+  assert.ok(!report.repairRequired.some(i=>i.unitId==='tyranids:the-red-terror'&&i.field==='ap'));
   const missing=auditCatalogCombatProfiles([{id:'unknown',name:'Unknown',faction:'Test',datasheet:{characteristics:{Toughness:4,Save:'3+',Wounds:1},weapons:[]}}]);
   assert.ok(missing.repairRequired.some(i=>i.field==='weapons'));
   const bad=auditCatalogCombatProfiles([{id:'tyranids:hyperadapted-raveners',name:'Raveners',faction:'Test',datasheet:{characteristics:{Toughness:5,Save:'4+'},modelProfiles:[{Wounds:3},{}],weapons:[]}}]);
   assert.ok(bad.repairRequired.some(i=>i.field==='wounds'));
+});
+
+test('standalone AP dashes produce the same forecast as zero in Shooting and Fight, without changing skill rules',()=>{
+  for(const type of ['ranged','melee']){
+    const zero={...weapon,type,characteristics:{...weapon.characteristics,ap:0}};
+    const expected=getDamageOutcomeDistribution({attacker,target,weapon:zero});
+    for(const ap of ['-','–','—',' — ']){
+      const w={...zero,characteristics:{...zero.characteristics,ap}};
+      assert.equal(buildAttackProfile({attacker,target,weapon:w}).ap,0);
+      assert.deepEqual(getDamageOutcomeDistribution({attacker,target,weapon:w}),expected);
+    }
+    const negative={...zero,characteristics:{...zero.characteristics,ap:'-2'}};
+    assert.equal(buildAttackProfile({attacker,target,weapon:negative}).ap,-2);
+    const badAp={...zero,characteristics:{...zero.characteristics,ap:'?'}};
+    assert.throws(()=>buildAttackProfile({attacker,target,weapon:badAp}),/ap/);
+    const badSkill={...zero,characteristics:{...zero.characteristics,skill:'—'}};
+    assert.throws(()=>buildAttackProfile({attacker,target,weapon:badSkill}),type==='melee'?/weaponSkill/:/ballisticSkill/);
+    const badStrength={...zero,characteristics:{...zero.characteristics,strength:'—'}};
+    assert.throws(()=>buildAttackProfile({attacker,target,weapon:badStrength}),/strength/);
+  }
+  const torrent={...weapon,characteristics:{...weapon.characteristics,skill:'—',torrent:true,ap:'—'}};
+  const profile=buildAttackProfile({attacker,target,weapon:torrent});
+  assert.equal(profile.hitTarget,null);
+  assert.equal(profile.torrent,true);
+  assert.equal(profile.ap,0);
+});
+test('Red Terror saved roster Gaping maw AP dash produces a valid melee profile without mutating saved state',()=>{
+  const candidate=ARMY_UNIT_CATALOG.find(u=>u.id==='tyranids:the-red-terror');
+  assert.ok(candidate?.datasheet);
+  const live={...attacker,name:'The Red Terror',metadata:{rosterUnitId:'terror'}};
+  const battle={...state,phase:'fight',units:[live,target],armyRosters:{p2:{faction:'Tyranids',units:[{id:'terror',datasheetId:candidate.id,datasheet:candidate.datasheet,modelCount:1,equippedWeapons:[{name:'Gaping maw',quantity:1}]}]}}};
+  const before=JSON.stringify(battle);
+  const option=getCombatFormationWeaponOptions(battle,live,{type:'melee'}).find(w=>w.profileName==='Gaping maw');
+  assert.ok(option);
+  assert.equal(buildAttackProfile({attacker:live,target,weapon:option}).ap,0);
+  assert.equal(JSON.stringify(battle),before);
 });
