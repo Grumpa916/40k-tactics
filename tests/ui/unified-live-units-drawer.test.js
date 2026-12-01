@@ -61,11 +61,12 @@ test('single Units toggle controls the Shooting, Charge and Fight drawer without
   handlers.click({target:tap('[data-movement-roster-toggle]')});
   assert.equal(attrs['data-live-roster-open'],'true');
   assert.equal(button.attrs['aria-expanded'],'true');
-  // The phase's actual selection handler runs on the row/map marker. The
-  // workspace dismisses the drawer without expanding the right panel.
+  // Unit selection leaves the drawer open and does not open the right panel.
   handlers.click({target:selected});
-  assert.equal(attrs['data-live-roster-open'],'false');
+  assert.equal(attrs['data-live-roster-open'],'true');
   assert.equal(attrs['data-controls-collapsed'],'true');
+  handlers.click({target:tap('[data-movement-roster-toggle]')});
+  assert.equal(attrs['data-live-roster-open'],'false','same Units button closes drawer');
   handlers.click({target:tap('[data-movement-roster-toggle]')});
   handlers.keydown({key:'Escape',target:null});
   assert.equal(attrs['data-live-roster-open'],'false');
@@ -124,14 +125,16 @@ test('all three combat phases have a map-first drawer with no duplicate unit pic
   }
 });
 
-test('phase roster CSS removes permanent list column without changing Movement drawer',()=>{
+test('landscape phase roster uses explicit tracks for open and closed panels',()=>{
   const css=readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
-  const unified=css.slice(css.lastIndexOf('/* Priority 2: one-tap Units drawer'));
-  assert.match(unified,/\.shoot-screen--tabletop\.has-army-roster/);
-  assert.match(unified,/data-combat-phase="charge"/);
-  assert.match(unified,/data-combat-phase="fight"/);
-  assert.match(unified,/grid-template-columns:minmax\(0,2\.55fr\) minmax\(290px,1fr\) !important/);
-  assert.match(unified,/#live-units \{[\s\S]*?position:absolute !important/);
-  assert.match(unified,/data-live-roster-open="true"/);
-  assert.doesNotMatch(unified,/#movement-units/,'old Movement drawer retained unchanged');
+  const layout=css.slice(css.lastIndexOf('/* Landscape live combat'));
+  assert.match(layout,/\.shoot-screen--tabletop\.has-army-roster/);
+  assert.match(layout,/data-combat-phase="charge"/);
+  assert.match(layout,/data-combat-phase="fight"/);
+  assert.match(layout,/grid-template-columns:var\(--live-roster-track\) minmax\(0,1fr\) var\(--live-controls-track\)/);
+  assert.match(layout,/--live-roster-track: 0px/);
+  assert.match(layout,/--live-controls-track:0px/);
+  assert.match(layout,/grid-template-areas:"roster map controls"/);
+  assert.match(layout,/#live-units \{[^}]*position:relative !important/);
+  assert.doesNotMatch(layout,/#movement-units/,'old Movement drawer retained unchanged');
 });

@@ -43,15 +43,13 @@ test('Map key is in the shared live toolbar and not duplicated over the board', 
   }
 });
 
-test('The landscape key overlays only its body without expanding the toolbar', () => {
+test('The expanded landscape key has its own scrollable row, not a battlefield overlay', () => {
   assert.match(style,/\.live-map-key \{ display:none; \}/);
-  assert.match(style,/\.live-map__tools > \.live-map-key\[open\] > \.live-map-key__body \{[^}]*position:absolute;[^}]*top:calc\(100% \+ 6px\)/);
-  assert.match(style,/flex-wrap:nowrap !important/);
-  assert.match(style,/max-height:min\(260px,45dvh\)/);
+  assert.match(style,/\.live-map-key\[open\] > \.live-map-key__body \{[^}]*position:static;[^}]*flex:1 0 100%/);
+  assert.match(style,/flex-wrap:wrap !important/);
+  assert.match(style,/max-height:min\(168px,25dvh\)/);
   assert.match(style,/overflow-y:auto/);
-  assert.doesNotMatch(style,/\.live-map-key\[open\]\s*\{/);
-  assert.doesNotMatch(style,/flex-basis:100%/);
-  assert.match(shell,/setAttribute\('data-battle-focus', String\(combat\)\)/);
+  assert.doesNotMatch(style,/position:absolute/);
 });
 
 test('Units lives in the header and Map key stays in the map toolbar', () => {
