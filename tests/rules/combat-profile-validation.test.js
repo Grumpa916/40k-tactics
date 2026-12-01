@@ -51,3 +51,19 @@ test('catalog inventory checks all factions and reports actionable gaps instead 
   assert.ok(sample.issues.some(i=>i.weapon==='Gun'&&i.field==='attacks'));
   assert.ok(sample.issues.some(i=>i.weapon==='Gun'&&i.field==='ap'));
 });
+
+test('catalog audit keeps intentional exceptions distinct from genuine repair items',()=>{
+  const report=auditCatalogCombatProfiles(ARMY_UNIT_CATALOG);
+  const category=(id,field)=>report.classified.find(i=>i.unitId===id&&i.field===field)?.category;
+  assert.equal(category('space-marines:drop-pod','weapons'),'intentionally-weaponless');
+  assert.equal(category('tyranids:spore-mines','weapons'),'intentionally-weaponless');
+  assert.equal(category('tyranids:mucolid-spores','weapons'),'intentionally-weaponless');
+  assert.equal(category('space-marines:wardens-of-ultramar','toughness'),'manual-model-allocation');
+  assert.equal(category('tyranids:hyperadapted-raveners','wounds'),'manual-model-allocation');
+  assert.equal(category('space-marines:carab-culln-the-risen','datasheet'),'reference-only');
+  assert.ok(report.repairRequired.some(i=>i.unitId==='tyranids:the-red-terror'&&i.field==='ap'));
+  const missing=auditCatalogCombatProfiles([{id:'unknown',name:'Unknown',faction:'Test',datasheet:{characteristics:{Toughness:4,Save:'3+',Wounds:1},weapons:[]}}]);
+  assert.ok(missing.repairRequired.some(i=>i.field==='weapons'));
+  const bad=auditCatalogCombatProfiles([{id:'tyranids:hyperadapted-raveners',name:'Raveners',faction:'Test',datasheet:{characteristics:{Toughness:5,Save:'4+'},modelProfiles:[{Wounds:3},{}],weapons:[]}}]);
+  assert.ok(bad.repairRequired.some(i=>i.field==='wounds'));
+});
