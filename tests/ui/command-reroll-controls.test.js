@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderCommandRerollControl} from '../../src/ui/command-reroll-controls.js';
+import {renderCommandRerollControl,commandRerollAttackTypes,bindCommandRerollControls,commandRerollControlCommand} from '../../src/ui/command-reroll-controls.js';
 import {recordCommandReroll} from '../../src/engine/command-reroll-transitions.js';
 const state={battle:{status:'active',round:1,activePlayerId:'p2'},activePlayer:'p2',phase:'shooting',turn:2,players:[{id:'p1'},{id:'p2'}],units:[{id:'a',name:'Telemon',ownerId:'p1',status:'deployed'},{id:'b',name:'Galatus',ownerId:'p1',status:'deployed'}],history:[],commandPoints:{p1:2,p2:2}};
 test('defender control records save roll and shows army-wide lock and immediate undo',()=>{
@@ -11,4 +11,32 @@ test('defender control records save roll and shows army-wide lock and immediate 
  const next=recordCommandReroll(state,{unitId:'a',rollType:'save',timingConfirmed:true,legalRollConfirmed:true,notRerolledConfirmed:true});
  assert.match(renderCommandRerollControl(next,{unitId:'b',rollTypes:['save']}),/Already used/);
  assert.match(renderCommandRerollControl(next,{unitId:'a',rollTypes:['save']}),/Undo Command Re-roll/);
+});
+
+test('only rolled characteristics offer re-rolls; Torrent has no hit roll',()=>{
+  assert.deepEqual(commandRerollAttackTypes({characteristics:{attacks:4,damage:'2'}}),['hit','wound']);
+  assert.deepEqual(commandRerollAttackTypes({characteristics:{attacks:'D6+2',damage:'D3',torrent:true,hazardous:true}}),['wound','damage','attacks','hazard']);
+  assert.deepEqual(commandRerollAttackTypes({characteristics:{attacks:1,damage:2},keywords:['Hazardous']}),['hit','wound','hazard']);
+});
+test('use control requires physical confirmation, charges defender once and can undo',()=>{
+  let current=structuredClone(state), confirmed=false, error='';
+  const root={getAttribute:()=> 'a',querySelector:selector=>selector==='[data-command-reroll-confirm]'?{checked:confirmed}:{value:'save'}};
+  let undo=false, handler;
+  const button={closest:()=>root,hasAttribute:attr=>undo&&attr==='data-command-reroll-undo',addEventListener:(_event,fn)=>{handler=fn;}};
+  const event={target:{closest:()=>button}};
+  bindCommandRerollControls({querySelectorAll:()=>[button]}, {dispatch:cmd=>{
+    if(undo) throw Error('undo checked separately');
+    current=recordCommandReroll(current,cmd.payload);
+  }}, message=>{error=message;});
+  handler(event);
+  assert.match(error,/Confirm/);
+  assert.equal(current.commandPoints.p1,2);
+  confirmed=true;
+  handler(event);
+  assert.equal(current.commandPoints.p1,1);
+  assert.equal(current.commandPoints.p2,2);
+  assert.deepEqual(current.units,state.units);
+  assert.equal(current.history.at(-1).payload.rollType,'save');
+  undo=true;
+  assert.deepEqual(commandRerollControlCommand(event).payload,{unitId:'a'});
 });
