@@ -1,19 +1,31 @@
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
+import { combatDiceValue } from '../rules/combat-characteristic-validation.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={hit:'Hit',wound:'Wound',damage:'Damage',save:'Save',attacks:'Number of attacks',hazard:'Hazard',advance:'Advance',charge:'Charge (both dice)'};
 
+// A fixed characteristic is not a dice roll. Torrent does not make Hit rolls.
+export function commandRerollAttackTypes(weapon) {
+  const c=weapon?.characteristics??{};
+  const types=c.torrent===true?['wound']:['hit','wound'];
+  if(typeof combatDiceValue(c.damage,{damage:true})==='string') types.push('damage');
+  if(typeof combatDiceValue(c.attacks)==='string') types.push('attacks');
+  if(c.hazardous===true||c.hazard===true||/\bhazardous\b/i.test(String(weapon?.keywords??c.keywords??''))) types.push('hazard');
+  return types;
+}
+
 export function renderCommandRerollControl(state,{unitId,rollTypes=[],label=''}={}) {
   const unit=state.units?.find(u=>u.id===unitId);
   if(!unit||!rollTypes.length||state.battle?.status!=='active') return '';
-  const reason=getCommandRerollBlock(state,{unitId});
+  const permitted=rollTypes.filter(rollType=>!getCommandRerollBlock(state,{unitId,rollType}));
+  const reason=getCommandRerollBlock(state,{unitId})??(!permitted.length?getCommandRerollBlock(state,{unitId,rollType:rollTypes[0]}):null);
   const last=state.history?.at(-1);
   const undo=last?.type==='core.command_reroll_used'&&last.payload?.unitId===unitId&&last.payload?.contextKey===rulesContextKey(state);
   const title='Command Re-roll · 1 CP'+(label?' · '+label:'');
   if(reason) return `<div data-command-reroll-root data-unit-id="${esc(unitId)}"><button type="button" disabled title="${esc(reason)}">${esc(title)}</button><small role="status">${esc(reason)}</small>${undo?'<button type="button" data-command-reroll-undo>Undo Command Re-roll</button>':''}</div>`;
-  return `<details data-command-reroll-root data-unit-id="${esc(unitId)}"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">${esc(title)}</summary><label>Roll for ${esc(unit.name??unitId)}<select data-command-reroll-type>${rollTypes.map(t=>`<option value="${esc(t)}">${esc(labels[t])}</option>`).join('')}</select></label><label><input type="checkbox" data-command-reroll-confirm> Just rolled, not already re-rolled, and legal on the tabletop (including any weapon or snap-shooting restrictions).</label><button type="button" data-command-reroll-use>Spend 1 CP · record re-roll</button></details>`;
+  return `<details data-command-reroll-root data-unit-id="${esc(unitId)}"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer">${esc(title)}</summary><label>Roll for ${esc(unit.name??unitId)}<select data-command-reroll-type>${permitted.map(t=>`<option value="${esc(t)}">${esc(labels[t])}</option>`).join('')}</select></label><label><input type="checkbox" data-command-reroll-confirm> Just rolled, not already re-rolled, and legal on the tabletop (including any weapon or snap-shooting restrictions).</label><button type="button" data-command-reroll-use>Spend 1 CP · record re-roll</button><small>Record the new physical roll result separately; this does not change damage, movement or the charge outcome.</small></details>`;
 }
 export function commandRerollControlCommand(event) {
   const button=event.target?.closest?.('[data-command-reroll-use],[data-command-reroll-undo]');
