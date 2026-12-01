@@ -9,7 +9,7 @@ import { applyApprovedLiveMapSymbols, liveUnitSymbolLabels } from './live-map-sy
 import { applyLiveMapStatusBadges } from './live-map-status-badges.js';
 import { BOARD_HEIGHT, BOARD_WIDTH, baseDimensions, planningVisibility } from './map-planning-geometry.js';
 import { MAP_PLANNING_BUTTON } from './map-planning.js';
-import { modelBaseSizeForUnit, modelBaseSizeLabel } from '../data/adeptus-custodes-base-sizes.js';
+import { modelBaseSizeForUnit } from '../data/adeptus-custodes-base-sizes.js';
 import { applyLiveMarkerBaseScales, getLiveOvalAngle } from './live-map-marker-base-scale.js';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -100,15 +100,7 @@ function liveTools(state, options, preferences, zoomed = false) {
   const unit = (state.units ?? []).find(item => item.id === options?.selectedUnitId);
   const key = sizeKey(unit);
   const base = unit ? modelBaseSizeForUnit(unit, key ? preferences.baseSizes[key] : null) : null;
-  const dimensions = base?.widthMm ? {
-    width:base.widthMm, length:base.shape === 'round' ? '' : base.lengthMm
-  } : null;
   const ovalRotation = base?.shape === 'oval' && unit ? getLiveOvalAngle(unit, preferences.ovalAngles) : 0;
-  const baseSource = base?.source === 'manual' ? 'Custom base' :
-    base?.shape === 'unique' ? 'GW Event Companion · unique; confirm with event organiser' :
-    base?.source === 'kit' ? 'Kit-supplied base (event-guide review pending)' :
-    base?.source === 'event-guide' ? 'GW 2026 Event Companion' :
-    base?.shape === 'hull' ? 'Hull; no standard circular base' : 'No verified base size';
   const count = Number(unit?.currentStrength ?? unit?.remainingStrength ?? unit?.metadata?.currentModelCount ?? unit?.metadata?.modelCount);
   const canExpand = unit?.status === 'deployed' && Number.isInteger(count) && count > 1;
   const models = unit ? unitModelsForMap(unit, state) : [];
@@ -135,14 +127,6 @@ function liveTools(state, options, preferences, zoomed = false) {
         </label>
         ${unit ? `${canExpand ? `<button type="button" data-live-map-squad-toggle data-unit-id="${esc(unit.id)}" aria-pressed="${Boolean(preferences.expandedUnits[unit.id])}">${preferences.expandedUnits[unit.id] ? 'Hide models' : 'Expand squad'} · ${count}</button>` : ''}
         ${base?.shape === 'oval' ? `<button type="button" data-live-map-oval-rotate data-unit-id="${esc(unit.id)}" title="Rotate selected oval base 45 degrees; display only" aria-label="Rotate ${esc(unit.name)} oval base 45 degrees">Rotate oval · ${ovalRotation}°</button>` : ''}
-        <fieldset class="live-map__base-fields">
-          <legend>Model base size</legend>
-          <label>Width (mm)<input type="number" min="1" max="400" step="any" inputmode="decimal" data-live-map-base-width value="${esc(dimensions?.width ?? '')}"></label>
-          <label>Length (mm)<input type="number" min="1" max="400" step="any" inputmode="decimal" placeholder="Round" data-live-map-base-length value="${esc(dimensions?.length ?? '')}"></label>
-          <button type="button" data-live-map-base-apply>Set base size</button>
-          <small data-live-map-base-source>${esc(baseSource)}${base ? ' · ' + esc(modelBaseSizeLabel(base)) : ''}</small>
-          <small data-live-map-base-explanation>Dashed outline shows one model’s base.</small>
-        </fieldset>
         <small data-live-map-base-status aria-live="polite"></small>` : ''}
       </div>
     </details>
@@ -432,35 +416,6 @@ export function createLiveMapView() {
         if (unit && model) preferences.sightModels[unit.id] = model.id;
         saveMapPreferences(preferences);
         drawPrecision(container, state, options, preferences, selectedModelIndex);
-      });
-      container.querySelector('[data-live-map-base-apply]')?.addEventListener('click', () => {
-        const unit = (state.units ?? []).find(item => item.id === options?.selectedUnitId);
-        const key = sizeKey(unit);
-        if (!key) return;
-        const width = container.querySelector('[data-live-map-base-width]')?.value ?? '';
-        const length = container.querySelector('[data-live-map-base-length]')?.value ?? '';
-        const status = container.querySelector('[data-live-map-base-status]');
-        if (!width && !length) delete preferences.baseSizes[key];
-        else if (baseDimensions(width, length)) preferences.baseSizes[key] = { width, length };
-        else {
-          if (status) status.textContent = 'Base width must be 1–400 mm; length is optional and uses the same limits.';
-          return;
-        }
-        saveMapPreferences(preferences);
-        const effective = modelBaseSizeForUnit(unit, preferences.baseSizes[key]);
-        const source = container.querySelector('[data-live-map-base-source]');
-        if (source) source.textContent = effective?.source === 'manual' ? 'Custom base · ' + modelBaseSizeLabel(effective)
-          : effective?.source === 'kit' ? 'Kit-supplied · ' + modelBaseSizeLabel(effective)
-          : effective ? 'GW 2026 Event Companion · ' + modelBaseSizeLabel(effective)
-          : 'No verified base size';
-        const lengthInput = container.querySelector('[data-live-map-base-length]');
-        const widthInput = container.querySelector('[data-live-map-base-width]');
-        if (widthInput) widthInput.value = effective?.widthMm ?? '';
-        if (lengthInput) lengthInput.value = effective?.shape === 'oval' ? effective.lengthMm : '';
-        if (status) status.textContent = !width && !length ? 'Default base size restored.' : 'Custom base size saved.';
-        drawPrecision(container, state, options, preferences, selectedModelIndex);
-        applyLiveMarkerBaseScales(container, state, preferences.baseSizes, preferences.ovalAngles);
-        drawIndividualModelHandles(container,state,preferences);
       });
       const individualLayer=container.querySelector?.('[data-live-map-individual-models]');
       if(individualLayer&&liveSession) {

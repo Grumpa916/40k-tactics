@@ -77,22 +77,22 @@ test('manual sizes override inferred defaults without changing the default catal
   assert.equal(getAdeptusCustodesBaseSize({name:'Trajann Valoris',metadata:{datasheetId:'space-marines:trajann-valoris'}}),null);
 });
 
-test('live map base editor automatically fills the verified size and leaves visual marker sizing independent', () => {
+test('live map hides the base editor but retains independent marker sizing and oval rotation', () => {
   const prev=globalThis.localStorage;
   try {
     globalThis.localStorage={getItem:()=>null,setItem(){}};
     const unit={id:'trajann',ownerId:'p1',name:'Trajann Valoris',status:'deployed',
       metadata:{datasheetId:'adeptus-custodes:trajann-valoris',modelCount:1},position:{x:15,y:15}};
     const html=createLiveMapView().render({units:[unit],objectives:[],players:[]}, {selectedUnitId:'trajann',perspectivePlayerId:'p1'});
-    assert.match(html,/data-live-map-base-width value="40"/);
-    assert.match(html,/data-live-map-base-length value=""/);
-    assert.match(html,/GW 2026 Event Companion · 40mm round/);
+    assert.doesNotMatch(html,/data-live-map-base-width|data-live-map-base-length|data-live-map-base-apply|Model base size/);
+    assert.match(html,/data-live-map-bases-layer/);
     assert.match(html,/--live-marker-size:32px/);
     const jetbike={id:'vertus',ownerId:'p1',name:'Vertus Praetors',status:'deployed',
       metadata:{datasheetId:'adeptus-custodes:vertus-praetors',modelCount:2},position:{x:15,y:15}};
     const bikeHtml=createLiveMapView().render({units:[jetbike],objectives:[],players:[]}, {selectedUnitId:'vertus',perspectivePlayerId:'p1'});
-    assert.match(bikeHtml,/data-live-map-base-width value="75"/);
-    assert.match(bikeHtml,/data-live-map-base-length value="42"/);
+    assert.doesNotMatch(bikeHtml,/data-live-map-base-width|data-live-map-base-length|data-live-map-base-apply/);
+    assert.match(bikeHtml,/data-live-map-oval-rotate/);
+    assert.match(bikeHtml,/data-live-map-squad-toggle/);
   } finally {
     if(prev===undefined) delete globalThis.localStorage;
     else globalThis.localStorage=prev;
