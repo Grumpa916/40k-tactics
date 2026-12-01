@@ -41,6 +41,7 @@ import { recordSpaceMarineStratagemUse } from './space-marine-stratagem-transiti
 import { recordChargeOutcome, recordChargeDeclined } from "./charge-transitions.js";
 import { recordOverwatchUse, declineOverwatch } from "../rules/overwatch-interrupt.js";
 import { recordCounteroffensiveUse, declineCounteroffensive } from "../rules/counteroffensive-interrupt.js";
+import { recordCommandReroll, undoCommandReroll } from "./command-reroll-transitions.js";
 import { recordShootingActivation, completeShootingPhase } from "./shooting-transitions.js";
 import { recordFightActivation, completeFightPhase } from "./fight-transitions.js";
 import { recordPileIn, recordConsolidate, recordHeroicIntervention } from "../rules/fight-maneuvers.js";
@@ -148,6 +149,8 @@ export function registerCoreCommandHandlers() {
     [COMMAND_TYPES.RECORD_PILE_IN, (state, command) => recordPileIn(state, command.payload)],
     [COMMAND_TYPES.RECORD_CONSOLIDATE, (state, command) => recordConsolidate(state, command.payload)],
     [COMMAND_TYPES.RECORD_HEROIC_INTERVENTION, (state, command) => recordHeroicIntervention(state, command.payload)],
+    [COMMAND_TYPES.RECORD_COMMAND_REROLL, (state, command) => recordCommandReroll(state, command.payload)],
+    [COMMAND_TYPES.UNDO_COMMAND_REROLL, (state, command) => undoCommandReroll(state, command.payload)],
     [COMMAND_TYPES.RECORD_COUNTEROFFENSIVE, (state, command) => recordCounteroffensiveUse(state, command.payload)],
     [COMMAND_TYPES.DECLINE_COUNTEROFFENSIVE, (state, command) => declineCounteroffensive(state, command.payload)],
     [COMMAND_TYPES.RECORD_OVERWATCH, (state, command) => recordOverwatchUse(state, command.payload)],

@@ -5,7 +5,7 @@ const rootId = (state, id) => getCombatFormationRoot(state, state.units?.find(un
 export function getRecordedStratagemUses(state) {
   return (state.history ?? []).flatMap(event => {
     const p = event.payload ?? {};
-    if (event.type === 'space_marines.stratagem_used' || event.type === 'fight.counteroffensive_used') return [p];
+    if (event.type === 'space_marines.stratagem_used' || event.type === 'fight.counteroffensive_used' || event.type === 'core.command_reroll_used') return [p];
     if (event.type === 'overwatch.interrupt_answered' && p.decision === 'use') {
       const contextKey=p.contextKey ?? (p.round===state.battle?.round && p.turn===state.turn && p.phase===state.phase ? rulesContextKey(state):null);
       return [{...p,unitId:p.firingUnitId,stratagemId:'fire-overwatch',contextKey}];
