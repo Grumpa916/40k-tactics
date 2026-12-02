@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { recordCommandReroll, undoCommandReroll, getCommandRerollBlock } from '../../src/engine/command-reroll-transitions.js';
 import { getStratagemUseBlock } from '../../src/rules/stratagem-use-state.js';
+import { getOverwatchOffer, recordOverwatchUse } from '../../src/rules/overwatch-interrupt.js';
 import { rulesContextKey } from '../../src/rules/rules-phase-window.js';
 
 const state=()=>({battle:{status:'active',round:1,activePlayerId:'p2'},activePlayer:'p2',turn:2,phase:'shooting',
@@ -40,4 +41,23 @@ test('snap shooting prohibits hit re-rolls but not otherwise eligible wound and 
  assert.throws(()=>recordCommandReroll(s,{unitId:'c',rollType:'hit',...confirmations}),/snap shooting/);
  assert.equal(recordCommandReroll(s,{unitId:'c',rollType:'wound',...confirmations}).commandPoints.p2,1);
  assert.equal(recordCommandReroll(s,{unitId:'a',rollType:'save',...confirmations}).commandPoints.p1,2);
+});
+
+// A defending formation can re-roll its save during snap shooting; the firing
+// formation cannot receive another stratagem in the same phase.
+test('Overwatch and confirmed defender save re-roll spend one CP from each owner atomically',()=>{
+ const s={...state(),phase:'movement'};
+ const offer=getOverwatchOffer(s);
+ assert.ok(offer);
+ const payload={triggerKey:offer.triggerKey,firingUnitId:'a',targetUnitId:'c',timingConfirmed:true,inRangeConfirmed:true,visibilityConfirmed:true,unengagedConfirmed:true,actualDamage:0,defenderRerollConfirmed:true};
+ const next=recordOverwatchUse(s,payload);
+ assert.deepEqual(s.commandPoints,{p1:3,p2:2});
+ assert.deepEqual(next.commandPoints,{p1:2,p2:1});
+ assert.equal(next.history.find(event=>event.type==='core.command_reroll_used').payload.unitId,'c');
+ assert.equal(next.history.at(-1).type,'overwatch.interrupt_answered');
+ assert.match(getCommandRerollBlock(next,{unitId:'a',rollType:'wound'}),/already received/);
+ const poor={...s,commandPoints:{p1:3,p2:0}};
+ assert.throws(()=>recordOverwatchUse(poor,payload),/Not enough/);
+ assert.deepEqual(poor.commandPoints,{p1:3,p2:0});
+ assert.equal(poor.history.length,0);
 });
