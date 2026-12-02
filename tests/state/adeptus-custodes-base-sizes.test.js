@@ -126,7 +126,8 @@ test('live base overlay hides individual model bases when the squad is collapsed
     assert.match(bases.innerHTML,/data-live-map-model="allarus"/);
     assert.match(bases.innerHTML,/data-live-base-kind="reference"/,'squad without model positions must be a dashed one-model reference');
     assert.match(bases.innerHTML,/one model base \(representative only; squad positions untracked\)/);
-    const withModels={...squad,models:[{id:'a1',position:{x:24,y:24}},{id:'a2',position:{x:26,y:24}}]};
+    // Two surviving models from the original three-model squad.
+    const withModels={...squad,currentStrength:2,models:[{id:'a1',position:{x:24,y:24}},{id:'a2',position:{x:26,y:24}}]};
     const stateWithModels={...state,units:[base,withModels]};
     view.bind(container,stateWithModels,{perspectivePlayerId:'p1'});
     assert.match(bases.innerHTML,/data-live-map-model="allarus"/);
