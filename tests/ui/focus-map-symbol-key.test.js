@@ -58,7 +58,7 @@ test('Units lives in the header and Map key stays in the map toolbar', () => {
   assert.match(style, /\.live-map-key > summary \{[^}]*min-height:44px/);
   assert.match(shell, /data-workspace-score-host><button type="button" data-movement-roster-toggle/);
   const source = readFileSync(new URL('../../src/ui/combat-workspace.js', import.meta.url), 'utf8');
-  assert.ok(source.includes('live-map-key.css?v=overlay-legend-1'));
+  assert.ok(source.includes('live-map-key.css?v=overlay-legend-2'));
 });
 
 test('map key does not store state, change unit maps, or bind actions', () => {
