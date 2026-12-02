@@ -4,6 +4,7 @@ import { getCommandPointBalance, recordCommandPointChange } from './command-poin
 import { getCombatFormationMembers, getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
+import { getEmergencyDisembarkBlock } from '../rules/emergency-disembark.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
@@ -19,10 +20,12 @@ export function hasCombatHazardRerollWindow(state,unitId) {
     event.payload.hazardousWeapon===true&&!event.payload.firingDeck);
 }
 
-export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false}={}) {
+export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,hazardContext=null}={}) {
   if(state?.battle?.status!=='active'||!PHASES.includes(state.phase)) return 'No active rules phase.';
   const unit=state.units?.find(u=>u.id===unitId);
-  if(!unit||unit.status!=='deployed'||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
+  const emergency=rollType==='hazard'&&hazardContext==='emergency-disembark';
+  if(emergency) { const reason=getEmergencyDisembarkBlock(state,unitId); if(reason)return reason; }
+  if(!unit||(!emergency&&unit.status!=='deployed')||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
   if(getCombatFormationMembers(state,unit).some(isUnitBattleShocked)) return 'This unit is Battle-shocked.';
   const blocked=getStratagemUseBlock(state,{playerId:unit.ownerId,unitId,stratagemId:'command-reroll'});
   if(blocked) return blocked;
@@ -31,25 +34,25 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false}
   if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
-  if(rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
+  if(!emergency&&rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
   return null;
 }
 
 // Physical dice remain authoritative. The caller must confirm the just-made roll,
 // that it has not already been re-rolled, and that no other restriction applies.
-export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false,snapShooting=false,hazardWindowConfirmed=false}={}) {
-  const blocked=getCommandRerollBlock(state,{unitId,rollType,snapShooting});
+export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false,snapShooting=false,hazardWindowConfirmed=false,hazardContext=null}={}) {
+  const blocked=getCommandRerollBlock(state,{unitId,rollType,snapShooting,hazardContext});
   if(blocked) throw new Error(blocked);
   if(!COMMAND_REROLL_TYPES.includes(rollType)) throw new Error('Choose an eligible roll.');
   if(!timingConfirmed||!notRerolledConfirmed||!legalRollConfirmed) throw new Error('Confirm timing, eligibility and that the die has not already been re-rolled.');
-  if(rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&hazardWindowConfirmed!==true) throw new Error('Confirm all attacks are resolved before re-rolling a Hazardous roll.');
+  if(hazardContext!=='emergency-disembark'&&rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&hazardWindowConfirmed!==true) throw new Error('Confirm all attacks are resolved before re-rolling a Hazardous roll.');
   const unit=state.units.find(u=>u.id===unitId);
   const playerId=unit.ownerId;
   const next=recordCommandPointChange(state,{playerId,amount:-1,reason:'spend',note:'Command Re-roll'});
   return appendHistoryEntry(next,createEvent('core.command_reroll_used',{
     playerId,unitId,formationId:getCombatFormationRoot(state,unit)?.id??unitId,
     stratagemId:'command-reroll',ruleName:'Command Re-roll',rollType,
-    cpSpent:1,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
+    cpSpent:1,...(hazardContext?{hazardContext}:{}),contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
     timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:Boolean(snapShooting),...(rollType==='hazard'&&hazardWindowConfirmed?{hazardWindowConfirmed:true}:{})
   }));
 }
