@@ -1,0 +1,36 @@
+/* Match Shooting: keep one selected-fighter header, a scrollable combat reference
+   column and a narrow, independent action rail. No extra grid track for a closed roster. */
+.combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls {
+  flex:none; padding:8px 10px; background:#223139; border-bottom:1px solid #40545c;
+}
+.combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls h1 {
+  font-size:17px; overflow-wrap:anywhere; margin:0 0 6px;
+}
+@media (orientation:landscape) and (min-width:900px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .combat-workspace.has-left-rail[data-combat-phase="fight"].is-recording-fight {
+    --live-controls-track:clamp(410px,48vw,680px);
+    grid-template-columns:var(--live-roster-track,0px) minmax(0,1fr) var(--live-controls-track) !important;
+  }
+  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .combat-workspace[data-combat-phase="fight"].is-recording-fight > .combat-workspace__panel {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 184px;
+    grid-template-rows:auto minmax(0,1fr);
+    overflow:hidden;
+  }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight .combat-workspace__top-controls { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .combat-workspace[data-combat-phase="fight"].is-recording-fight .combat-workspace__scroll {
+    min-width:0; min-height:0; padding:8px; overflow-y:auto;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace[data-combat-phase="fight"].is-recording-fight .combat-workspace__panel > footer {
+    display:flex; flex-direction:column; align-items:stretch; gap:8px;
+    min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+    padding:8px 6px 126px; border-top:0; border-left:1px solid #465840;
+  }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer > * { flex:none; min-width:0; }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer .combat-workspace__damage { flex-direction:column; align-items:stretch; margin:0; }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer .combat-workspace__damage > div { justify-content:space-between; gap:4px; }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer button { min-height:44px; white-space:normal; overflow-wrap:anywhere; }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer .live-action-receipt--compact { flex-wrap:wrap; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.combat-workspace[data-combat-phase="fight"].is-recording-fight) { --live-phase-action-width:172px !important; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.combat-workspace[data-combat-phase="fight"].is-recording-fight) .prototype-workspace-tools > [data-workspace-panel] { width:var(--live-phase-action-width); right:calc(10px + env(safe-area-inset-right,0px)); }
+}

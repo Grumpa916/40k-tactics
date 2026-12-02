@@ -172,7 +172,7 @@ test('Fight map permits delayed entry despite Fights First reminder; roster swit
     click(x,'data-map-unit-id','enemy');
     assert.match(x.root.innerHTML,/Fights First still pending/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','fighter');
-    assert.match(x.root.innerHTML,/Selected unit<\/strong><span>fighter/);
+    assert.match(x.root.innerHTML,/Selected unit<\/strong><span>enemy/);
     assert.match(x.root.innerHTML,/<h1>enemy<\/h1>/);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().history.find(e => e.type === 'fight.unit_activated').payload.unitId,'enemy');
@@ -292,5 +292,22 @@ test('opponent Charge screen shows incoming threat, not the opponent offensive r
     click(x, 'data-map-unit-id', 'fighter');
     measured(x, 'fighter', 6);
     assert.equal(x.root.node('[data-charge-success]').disabled, false);
+  } finally { x.screen.destroy(); }
+});
+
+ test('Fight reference and actions occupy separate sections and targeting retains fighter selection',()=>{
+  const x=setup('fight',engage(state('fight'),['enemy']));
+  try {
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade'); click(x,'data-map-unit-id','enemy');
+    const html=x.root.innerHTML;
+    const [reference,actions]=html.split('<footer>');
+    assert.match(reference,/combat-workspace__top-controls[\s\S]*<h1>fighter<\/h1>/);
+    assert.match(reference,/Selected unit<\/strong><span>fighter/);
+    assert.match(reference,/value="enemy" selected/);
+    assert.match(reference,/data-fight-weapon-choice/);
+    assert.doesNotMatch(reference,/data-fight-skip|data-fight-damage-plus/);
+    assert.match(actions,/data-fight-damage-plus[\s\S]*data-fight-attack[\s\S]*data-fight-skip/);
+    assert.doesNotMatch(actions,/data-fight-weapon-choice/);
   } finally { x.screen.destroy(); }
 });
