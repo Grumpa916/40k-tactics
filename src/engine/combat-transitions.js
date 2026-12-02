@@ -159,6 +159,7 @@ export function resolveUnitAttack(state, {
     reviewSnapshot,
     actualDamage: recordedDamage,
     firingDeck: firingDeckShot,
+    hazardousWeapon: weaponIsHazardous(weapon),
     hazardousBearerId: firingDeckShot && weaponIsHazardous(weapon) ? sourceAttacker.id : null,
     stateDelta: {
       target: {
