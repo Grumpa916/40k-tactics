@@ -96,12 +96,27 @@ function addPrecisionOverlay(map) {
   return boardStart >= 0 && boardEnd >= 0 ? map.slice(0, boardEnd + 1) + overlay + map.slice(boardEnd + 1) : map;
 }
 
+// A saved display preference alone is not proof that models are expanded.
+// Old saves may lack coordinates or have a changed surviving count.
+function squadModelCount(unit) {
+  return Number(unit?.currentStrength ?? unit?.remainingStrength ?? unit?.metadata?.currentModelCount ?? unit?.metadata?.modelCount);
+}
+function squadHasPositionedModels(unit) {
+  const count = squadModelCount(unit);
+  return Number.isInteger(count) && count > 1 && Array.isArray(unit?.models) &&
+    unit.models.length === count && unit.models.every(model =>
+      Number.isFinite(model?.position?.x) && Number.isFinite(model?.position?.y));
+}
+function squadIsExpanded(unit, preferences) {
+  return Boolean(unit && preferences.topDown && preferences.expandedUnits[unit.id] && squadHasPositionedModels(unit));
+}
+
 function liveTools(state, options, preferences, zoomed = false) {
   const unit = (state.units ?? []).find(item => item.id === options?.selectedUnitId);
   const key = sizeKey(unit);
   const base = unit ? modelBaseSizeForUnit(unit, key ? preferences.baseSizes[key] : null) : null;
   const ovalRotation = base?.shape === 'oval' && unit ? getLiveOvalAngle(unit, preferences.ovalAngles) : 0;
-  const count = Number(unit?.currentStrength ?? unit?.remainingStrength ?? unit?.metadata?.currentModelCount ?? unit?.metadata?.modelCount);
+  const count = squadModelCount(unit);
   const canExpand = unit?.status === 'deployed' && Number.isInteger(count) && count > 1;
   const models = unit ? unitModelsForMap(unit, state) : [];
   const selectedModelId = unit ? preferences.sightModels[unit.id] : null;
@@ -125,7 +140,7 @@ function liveTools(state, options, preferences, zoomed = false) {
           <input type="range" min="28" max="40" step="2" value="${preferences.markerSize}" data-live-map-marker-size aria-label="Uniform size of all map unit tokens">
           <output data-live-map-marker-value>${preferences.markerSize}px</output>
         </label>
-        ${unit ? `${canExpand ? `<button type="button" data-live-map-squad-toggle data-unit-id="${esc(unit.id)}" aria-pressed="${Boolean(preferences.expandedUnits[unit.id])}">${preferences.expandedUnits[unit.id] ? 'Hide models' : 'Expand squad'} · ${count}</button>` : ''}
+        ${unit ? `${canExpand ? `<button type="button" data-live-map-squad-toggle data-unit-id="${esc(unit.id)}" aria-pressed="${squadIsExpanded(unit, preferences)}">${squadIsExpanded(unit, preferences) ? 'Hide models' : 'Expand squad'} · ${count}</button>` : ''}
         ${base?.shape === 'oval' ? `<button type="button" data-live-map-oval-rotate data-unit-id="${esc(unit.id)}" title="Rotate selected oval base 45 degrees; display only" aria-label="Rotate ${esc(unit.name)} oval base 45 degrees">Rotate oval · ${ovalRotation}°</button>` : ''}
         <small data-live-map-base-status aria-live="polite"></small>` : ''}
       </div>
@@ -173,8 +188,7 @@ function drawPrecision(container, state, options, preferences, selectedModelInde
       unit.currentStrength ?? unit.remainingStrength);
     // Collapsing a squad hides its individual base outlines as well as its
     // numbered model handles. Keep one representative base at the squad marker.
-    const expanded = preferences.topDown && preferences.expandedUnits[unit.id] === true &&
-      reportedCount > 1;
+    const expanded = squadIsExpanded(unit, preferences);
     const isReference = !expanded && reportedCount !== 1;
     const models = expanded && recordedModels.length
       ? recordedModels
@@ -215,12 +229,8 @@ function drawIndividualModelHandles(container,state,preferences) {
     .map(node=>[node.getAttribute('data-map-member-id')??node.getAttribute('data-map-unit-id'),node]));
   const parts=[];
   for(const unit of state.units??[]) {
-    const active=Boolean(preferences.topDown&&preferences.expandedUnits[unit.id]&&unit.status==='deployed' &&
-      shouldRenderLiveMemberBase(state,unit,preferences.expandedUnits));
-    const count=Number(unit.currentStrength??unit.remainingStrength??unit.metadata?.currentModelCount??unit.metadata?.modelCount);
+    const expanded=unit.status==='deployed' && shouldRenderLiveMemberBase(state,unit,preferences.expandedUnits) && squadIsExpanded(unit, preferences);
     const models=Array.isArray(unit.models)?unit.models:[];
-    const expanded=active&&count>1&&models.length>1&&
-      models.every(model=>Number.isFinite(model.position?.x)&&Number.isFinite(model.position?.y));
     markers.get(unit.id)?.classList?.toggle?.('is-squad-expanded',expanded);
     if(!expanded) continue;
     const base=modelBaseSizeForUnit(unit,preferences.baseSizes[sizeKey(unit)]);
@@ -249,7 +259,7 @@ export function createLiveMapView() {
       renderedState = state ?? {};
       renderedOptions = options ?? {};
       const stylesheet = new URL('./styles/live-map.css', import.meta.url);
-      stylesheet.searchParams.set('v', 'compact-map-tools-5-formation-oc');
+      stylesheet.searchParams.set('v', 'compact-map-tools-6-expansion');
       const href = stylesheet.href;
       const symbolsStylesheet = new URL('./styles/live-map-symbols.css', import.meta.url);
       symbolsStylesheet.searchParams.set('v', 'approved-symbols-2');
@@ -307,6 +317,13 @@ export function createLiveMapView() {
         container.querySelector('[data-live-map-viewport]')?.classList.toggle('is-top-down', preferences.topDown);
         if (canvas?.style) canvas.style.height = preferences.topDown ? 'auto' : zoom*100+'%';
         updatePressed('button[data-live-map-style]', preferences.topDown);
+        const selected = (state.units ?? []).find(item => item.id === options?.selectedUnitId);
+        const squadToggle = container.querySelector('[data-live-map-squad-toggle]');
+        if (squadToggle && selected) {
+          const expanded = squadIsExpanded(selected, preferences);
+          squadToggle.textContent = (expanded ? 'Hide models' : 'Expand squad') + ' · ' + squadModelCount(selected);
+          squadToggle.setAttribute('aria-pressed', String(expanded));
+        }
         const styleButton = container.querySelector('button[data-live-map-style]');
         if (styleButton) styleButton.textContent = preferences.topDown ? 'Standard map' : 'Top-down map';
         drawPrecision(container, state, options, preferences, selectedModelIndex);
@@ -328,33 +345,32 @@ export function createLiveMapView() {
         const unit=(state.units??[]).find(item=>item.id===options?.selectedUnitId);
         const session=liveSession;
         if(!unit||!session) return;
-        const opening=!preferences.expandedUnits[unit.id];
-        if(opening&&(!Array.isArray(unit.models)||
-          unit.models.length!==Number(unit.currentStrength??unit.remainingStrength??unit.metadata?.currentModelCount??unit.metadata?.modelCount)||
-          !unit.models.every(model=>Number.isFinite(model.position?.x)&&Number.isFinite(model.position?.y)))) {
+        const opening = !squadIsExpanded(unit, preferences);
+        const priorExpanded = preferences.expandedUnits[unit.id];
+        const priorTopDown = preferences.topDown;
+        const status = container.querySelector('[data-live-map-base-status]');
+        if (status) status.textContent = '';
+        // Individual positions are shown in Top-down mode. Expansion should
+        // never silently succeed while Standard mode hides the model layer.
+        preferences.expandedUnits[unit.id] = opening;
+        if (opening) preferences.topDown = true;
+        saveMapPreferences(preferences);
+        if (opening && !squadHasPositionedModels(unit)) {
           try {
-            // Mark expanded before dispatch since the session immediately
-            // notifies all phase views and re-renders the map.
-            preferences.expandedUnits[unit.id]=true;
-            saveMapPreferences(preferences);
             session.dispatch({type:COMMAND_TYPES.EXPAND_LIVE_SQUAD_MODELS,payload:{
               unitId:unit.id,playerId:unit.ownerId,baseOverride:preferences.baseSizes[sizeKey(unit)]??null
             }});
+            // Dispatch normally re-renders the phase synchronously. The
+            // fresh render reads persisted preferences and the new models.
           } catch(error) {
-            preferences.expandedUnits[unit.id]=false;
+            preferences.expandedUnits[unit.id] = priorExpanded ?? false;
+            preferences.topDown = priorTopDown;
             saveMapPreferences(preferences);
-            const status=container.querySelector('[data-live-map-base-status]');
-            if(status) status.textContent=error?.message??String(error);
+            if(status) status.textContent = error?.message ?? String(error);
           }
           return;
         }
-        preferences.expandedUnits[unit.id]=opening;
-        saveMapPreferences(preferences);
-        event.currentTarget.textContent=(opening?'Hide models':'Expand squad')+' · '+
-          Number(unit.currentStrength??unit.remainingStrength??unit.metadata?.currentModelCount??unit.metadata?.modelCount);
-        event.currentTarget.setAttribute('aria-pressed',String(opening));
-        drawIndividualModelHandles(container,state,preferences);
-        drawPrecision(container,state,options,preferences,selectedModelIndex);
+        updateMapStyle();
       });
       container.querySelector('[data-live-map-oval-rotate]')?.addEventListener('click', event => {
         const unit = (state.units ?? []).find(item => item.id === options?.selectedUnitId);
