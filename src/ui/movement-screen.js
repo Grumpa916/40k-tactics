@@ -513,6 +513,14 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     }
   }
 
+  function resetOverwatchConfirmation(event) {
+    if(!event.target?.matches?.('[data-overwatch-unit],[data-overwatch-target]')) return;
+    const root=event.target.closest('[data-overwatch-interrupt]');
+    for(const selector of ['[data-overwatch-eligible]','[data-overwatch-defender-reroll]']) {
+      const field=root?.querySelector(selector); if(field) field.checked=false;
+    }
+  }
+  container.addEventListener("change", resetOverwatchConfirmation);
   container.addEventListener("click", handleOverwatchMapClick, true);
   container.addEventListener("pointerdown", stopOverwatchMapDrag, true);
   container.addEventListener("click", handleClick);
@@ -542,6 +550,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     },
     destroy() {
       unsubscribe();
+      container.removeEventListener("change", resetOverwatchConfirmation);
       container.removeEventListener("click", handleOverwatchMapClick, true);
       container.removeEventListener("pointerdown", stopOverwatchMapDrag, true);
       container.removeEventListener("click", handleClick);
