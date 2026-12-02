@@ -4,10 +4,20 @@ import { getCommandPointBalance, recordCommandPointChange } from './command-poin
 import { getCombatFormationMembers, getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
+import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
 export const COMMAND_REROLL_TYPES = Object.freeze(['advance','charge','damage','hazard','hit','save','wound','attacks']);
 const PHASES = ['command','movement','shooting','charge','fight'];
+
+// Ordinary weapon Hazardous rolls happen after all attacks but before Finish unit.
+// Firing Deck has a distinct embarked bearer; it is not handled by this window.
+export function hasCombatHazardRerollWindow(state,unitId) {
+  if(!['shooting','fight'].includes(state.phase)||isCombatActivationFinished(state,unitId)) return false;
+  return (state.history??[]).some(event=>event.type==='combat.attack_resolved'&&event.payload?.attackerId===unitId&&
+    event.payload.phase===state.phase&&event.payload.round===state.battle?.round&&event.payload.turn===state.turn&&
+    event.payload.hazardousWeapon===true&&!event.payload.firingDeck);
+}
 
 export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false}={}) {
   if(state?.battle?.status!=='active'||!PHASES.includes(state.phase)) return 'No active rules phase.';
@@ -21,16 +31,18 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false}
   if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
+  if(rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
   return null;
 }
 
 // Physical dice remain authoritative. The caller must confirm the just-made roll,
 // that it has not already been re-rolled, and that no other restriction applies.
-export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false,snapShooting=false}={}) {
+export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false,notRerolledConfirmed=false,legalRollConfirmed=false,snapShooting=false,hazardWindowConfirmed=false}={}) {
   const blocked=getCommandRerollBlock(state,{unitId,rollType,snapShooting});
   if(blocked) throw new Error(blocked);
   if(!COMMAND_REROLL_TYPES.includes(rollType)) throw new Error('Choose an eligible roll.');
   if(!timingConfirmed||!notRerolledConfirmed||!legalRollConfirmed) throw new Error('Confirm timing, eligibility and that the die has not already been re-rolled.');
+  if(rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&hazardWindowConfirmed!==true) throw new Error('Confirm all attacks are resolved before re-rolling a Hazardous roll.');
   const unit=state.units.find(u=>u.id===unitId);
   const playerId=unit.ownerId;
   const next=recordCommandPointChange(state,{playerId,amount:-1,reason:'spend',note:'Command Re-roll'});
@@ -38,7 +50,7 @@ export function recordCommandReroll(state,{unitId,rollType,timingConfirmed=false
     playerId,unitId,formationId:getCombatFormationRoot(state,unit)?.id??unitId,
     stratagemId:'command-reroll',ruleName:'Command Re-roll',rollType,
     cpSpent:1,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
-    timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:Boolean(snapShooting)
+    timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:Boolean(snapShooting),...(rollType==='hazard'&&hazardWindowConfirmed?{hazardWindowConfirmed:true}:{})
   }));
 }
 
