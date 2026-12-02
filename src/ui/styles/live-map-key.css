@@ -6,7 +6,8 @@
     display:flex !important;
     flex-wrap:wrap !important;
     align-items:center;
-    z-index:auto;
+    /* Keep the toolbar above battlefield marker stacking contexts. */
+    z-index:40;
   }
   .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map__tools > .live-map-key {
     display:block;
