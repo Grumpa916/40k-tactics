@@ -185,3 +185,34 @@ test('the new map controls are wired into every live combat phase',()=>{
   assert.match(ui,/COMMAND_TYPES\.EXPAND_LIVE_SQUAD_MODELS/);
   assert.match(ui,/COMMAND_TYPES\.ADJUST_LIVE_MAP_POSITION/);
 });
+
+test('Expand squad from Standard map switches to Top-down and repairs stale expanded preference',()=>{
+  const old=globalThis.localStorage;
+  let stored=JSON.stringify({topDown:false,expandedUnits:{'p1:guard':true}});
+  try {
+    globalThis.localStorage={getItem:()=>stored,setItem:(_key,v)=>{stored=v;}};
+    let latest=state();
+    latest.phase='fight';
+    const view=createLiveMapView();
+    const opts={selectedUnitId:'p1:guard',perspectivePlayerId:'p1'};
+    assert.match(view.render(latest,opts),/Expand squad · 3/);
+    let clicked;
+    const toggle={addEventListener(type,fn){clicked=fn;},setAttribute(){}};
+    const layer={innerHTML:'',addEventListener(){}};
+    const container={querySelector:sel=>sel==='[data-live-map-individual-models]'?layer:sel==='[data-live-map-squad-toggle]'?toggle:null,querySelectorAll:()=>[]};
+    const session={getState:()=>latest,dispatch(cmd){latest=expandLiveSquadModels(latest,cmd.payload);}};
+    view.bind(container,latest,opts,session);
+    clicked({currentTarget:toggle});
+    assert.equal(JSON.parse(stored).topDown,true);
+    assert.equal(latest.units[0].models.length,3);
+    assert.equal(latest.commandPoints.p1,2);
+    assert.match(view.render(latest,opts),/Hide models · 3/);
+    view.bind(container,latest,opts,session);
+    assert.equal((layer.innerHTML.match(/data-live-model-id=/g)??[]).length,3);
+  } finally {if(old===undefined)delete globalThis.localStorage;else globalThis.localStorage=old;}
+});
+test('Map tools retain a landscape stacking context above unit markers',()=>{
+  const css=readFileSync(new URL('../../src/ui/styles/live-map-key.css',import.meta.url),'utf8');
+  assert.match(css,/\.live-map__tools\s*\{[^}]*z-index:40;/);
+  assert.doesNotMatch(css,/\.live-map__tools\s*\{[^}]*z-index:auto;/);
+});
