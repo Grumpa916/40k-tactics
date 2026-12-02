@@ -86,10 +86,10 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const attackControls = `${unit ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>
         <button type="button" data-fight-attack ${attackerId && weaponId && targetId && !pendingBlock ? '' : 'disabled'}>Record weapon attack →</button>${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !weaponId ? '<small>Select a melee weapon.</small>' : !targetId ? '<small>Select a target.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
-    const controls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? displayName(unit.id) : 'Select a fighter')}</h1>
+    const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? displayName(unit.id) : 'Select a fighter')}</h1>
 
-      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}
-      ${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
+      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}`;
+    const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
       ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId})}
       ${renderCounteroffensiveInterrupt(state)}
@@ -113,7 +113,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${renderFightTargetRuleStatus(state, { attackerId, targetId })}
         ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(option.name)}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}
         ${!options.targets.length ? '<p>No deployed enemy formations remain.</p>' : ''}
-        ${!active ? '<div class="combat-workspace__choices"><button type="button" data-fight-skip>Do not fight</button></div>' : ''}` : ''}
+        ` : ''}
       <aside class="combat-workspace__card combat-workspace__advisor" aria-label="${incomingAttackMode ? 'Incoming damage estimate' : 'Fight Tactical Advisor'}"><h2>${incomingAttackMode ? 'Incoming attack' : 'Tactical Advisor'}</h2>
         ${incomingAttackMode
           ? renderIncomingDamageForecast(state, { attackerId, targetId, weapon: selectedWeapon })
@@ -130,14 +130,16 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    container.innerHTML = renderCombatWorkspace({
+    const fightStyles = new URL('./styles/fight-panel.css?v=reference-action-1', import.meta.url).href;
+    container.innerHTML = `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
       state, mapView, phase:'fight', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
-      selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, controls,
+      selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${finishUnitControl}${endPrompt}${endFightControl}`
+      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${endPrompt}${endFightControl}`
     });
 
+    if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');
     if (targetId) container.querySelector('.combat-workspace')?.classList.add('has-attack-reference');
     restoreView();
     mapView.bind(container, undefined, undefined, session);
@@ -157,7 +159,8 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     };
     const chooseTarget = id => {
       targetId = id; precisionAllocationId = null; damage = 0;
-      inspectedId = id ?? attackerId;
+      // The selected map unit remains the fighter; targets have their own outline.
+      inspectedId = attackerId;
       if (inspectedId) unitSelection?.select(state, inspectedId);
       error = ''; render();
     };
@@ -167,7 +170,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       else choose(id);
     } });
     container.querySelector('[data-fight-change-fighter]')?.addEventListener('click', () => {
-      reset(); error = ''; render();
+      reset(); inspectedId = null; error = ''; render();
     });
     container.querySelector('[data-fight-map-target]')?.addEventListener('click', () => {
       selectingTarget = !selectingTarget; render();
