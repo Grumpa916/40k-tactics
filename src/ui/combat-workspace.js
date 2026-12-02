@@ -75,7 +75,7 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
 
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
-export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView() }) {
+export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true }) {
   const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
   const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
     selectedUnitId:mapSelectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
@@ -90,7 +90,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
     ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
-      ${renderSelectedUnitIdentity(state, selectedUnitId)}
+      ${showIdentity ? renderSelectedUnitIdentity(state, selectedUnitId) : ''}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
       <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
     </section></main>`;
