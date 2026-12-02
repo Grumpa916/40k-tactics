@@ -1,3 +1,4 @@
+import { recordCommandReroll } from '../engine/command-reroll-transitions.js';
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { recordCommandPointChange, getCommandPointBalance } from '../engine/command-points-ledger.js';
@@ -57,7 +58,7 @@ function requireOffer(state,triggerKey) {
 }
 export function recordOverwatchUse(state,{
   triggerKey,firingUnitId,targetUnitId,inRangeConfirmed=false,visibilityConfirmed=false,
-  unengagedConfirmed=false,timingConfirmed=false,actualDamage=0
+  unengagedConfirmed=false,timingConfirmed=false,actualDamage=0,defenderRerollConfirmed=false
 }={}) {
   const offer=requireOffer(state,triggerKey);
   if(!offer.cpAvailable) throw new Error('Fire Overwatch needs 1 CP.');
@@ -69,7 +70,12 @@ export function recordOverwatchUse(state,{
   const beforeTarget=state.units.find(unit=>unit.id===targetUnitId);
   const woundsBefore=getLiveUnitVitals(state,beforeTarget).wounds;
   const cp=recordCommandPointChange(state,{playerId:offer.playerId,amount:-1,reason:'spend',note:'Fire Overwatch'});
-  const damaged=actualDamage ? adjustUnitWounds(cp,{unitId:targetUnitId,amount:-actualDamage}) : cp;
+  // Record the defender's confirmed physical save re-roll before applying final damage.
+  // Both spends and damage are returned in one immutable transition; a rejection changes neither army.
+  const resolved=defenderRerollConfirmed===true ? recordCommandReroll(cp,{
+    unitId:targetUnitId,rollType:'save',timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,snapShooting:true
+  }) : cp;
+  const damaged=actualDamage ? adjustUnitWounds(resolved,{unitId:targetUnitId,amount:-actualDamage}) : resolved;
   const afterTarget=damaged.units.find(unit=>unit.id===targetUnitId);
   const woundsAfter=getLiveUnitVitals(damaged,afterTarget).wounds;
   const exchanged=appendHistoryEntry(damaged,createEvent('combat.attack_resolved',{

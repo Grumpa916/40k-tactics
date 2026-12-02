@@ -1,3 +1,4 @@
+import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { createLiveMapView } from './live-map-view.js';
 import { getChargeViewModel, recordChargeOutcomeForSession, recordChargeDeclinedForSession, finishChargePhase } from '../application/charge-workflow.js';
@@ -127,6 +128,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       </aside>`}` : '';
     const leadControls = `${candidate && state.phase === 'charge' ? renderPhaseSelectedVitals(state,selectedUnitId) : ''}
       ${candidate ? `      <h2>Record Charge</h2>
+      ${completeMeasurements() && state.phase==='charge' ? renderCommandRerollControl(state,{unitId:selectedUnitId,rollTypes:['charge']}) : ''}
       ${resultControls}
         ${targets.map(item => {
           const measured = distances.get(item.targetUnitId);
@@ -160,6 +162,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     });
 
     restoreView();
+    bindCommandRerollControls(container,session,message=>{error=message;render();});
     mapView.bind(container, undefined, undefined, session);
     const chooseUnit = id => {
       if (id === selectedUnitId) return;

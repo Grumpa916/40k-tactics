@@ -78,6 +78,8 @@ export const COMMAND_TYPES = Object.freeze({
   RECORD_PILE_IN: "fight.record_pile_in",
   RECORD_CONSOLIDATE: "fight.record_consolidate",
   RECORD_HEROIC_INTERVENTION: "fight.record_heroic_intervention",
+  RECORD_COMMAND_REROLL: "core.record_command_reroll",
+  UNDO_COMMAND_REROLL: "core.undo_command_reroll",
   RECORD_COUNTEROFFENSIVE: "fight.record_counteroffensive",
   DECLINE_COUNTEROFFENSIVE: "fight.decline_counteroffensive",
   RECORD_OVERWATCH: "overwatch.record_use",
