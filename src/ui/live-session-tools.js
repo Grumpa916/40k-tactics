@@ -31,14 +31,14 @@ export function mountLiveSessionTools({
       summary.setAttribute('aria-label', 'Game tools. ' + status.message);
       summary.setAttribute('title', status.message);
     }
-    if (tools) tools.innerHTML = '<button type="button" data-live-tools-open>' + esc(status.message) + '</button>' +
+    if (tools) tools.innerHTML = '<button type="button" data-live-tools-open>Game Tools</button>' +
       (correction ? '<button type="button" data-live-undo title="' + esc(correction.detail) + '">Undo ' + esc(correction.label) + '</button>' : '');
     const resume = status.mode === 'resume';
     if (!(resume || details || (status.mode === 'incompatible' && !incompatibleDismissed))) { dialog.close(); return; }
     const state = session.getState();
     if (reportState !== state) { report = getCombatDataReadiness(state); reportState = state; }
     const html = '<section class="live-session-dialog" role="dialog" aria-modal="true" aria-label="Battle recovery and data"><h2>' +
-      (resume ? 'Resume saved battle?' : 'Game tools') + '</h2><p>' + esc(status.message) + '</p>' +
+      (resume ? 'Resume saved battle?' : 'Game Tools') + '</h2><p>' + esc(status.message) + '</p>' +
       (status.savedAt || status.record?.savedAt ? '<p>Last device save: ' + esc(new Date(status.savedAt ?? status.record.savedAt).toLocaleString()) + '</p>' : '') +
       (resume ? '<p>Round ' + esc(status.record.state.battle?.round ?? 0) + ' · ' + esc(status.record.state.phase) + '. The restored clock will be paused.</p><button type="button" data-dialog-key="resume" data-live-resume>Resume battle</button><button type="button" data-dialog-key="new" data-live-new>Use new session</button>' :
       '<p>' + esc(cloudMessage) + ' · Device saves and cloud saves are separate.</p><button type="button" data-dialog-key="retry-cloud" data-live-retry-cloud>Retry cloud connection</button><h3>Combat data check</h3>' +
