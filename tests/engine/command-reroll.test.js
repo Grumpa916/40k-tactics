@@ -61,3 +61,14 @@ test('Overwatch and confirmed defender save re-roll spend one CP from each owner
  assert.deepEqual(poor.commandPoints,{p1:3,p2:0});
  assert.equal(poor.history.length,0);
 });
+
+test('ordinary Hazardous re-roll requires a recorded weapon attack and confirmation before finish',()=>{
+ const s=state(), attack={type:'combat.attack_resolved',payload:{attackerId:'c',phase:'shooting',round:1,turn:2,hazardousWeapon:true,firingDeck:false}};
+ assert.throws(()=>use(s,'c','hazard'),/Record a Hazardous/);
+ const ready={...s,history:[attack]};
+ assert.throws(()=>use(ready,'c','hazard'),/Confirm all attacks/);
+ const next=recordCommandReroll(ready,{unitId:'c',rollType:'hazard',timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,hazardWindowConfirmed:true});
+ assert.equal(next.commandPoints.p2,1);
+ assert.throws(()=>use({...ready,history:[attack,{type:'combat.activation_finished',payload:{unitId:'c',phase:'shooting',round:1,turn:2}}]},'c','hazard'),/Record a Hazardous/);
+ assert.throws(()=>use({...ready,history:[{...attack,payload:{...attack.payload,firingDeck:true}}]},'c','hazard'),/Record a Hazardous/);
+});
