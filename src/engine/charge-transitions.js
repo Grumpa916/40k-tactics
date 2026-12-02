@@ -1,3 +1,4 @@
+import { isEmergencyDisembarkChargeRestricted } from '../rules/emergency-disembark.js';
 import { getChargeReviewSnapshot } from '../rules/charge-review-snapshot.js';
 import { isFallBackActionRestricted } from '../rules/fall-back-permissions.js';
 import { UNIT_STATUS } from "../state/unit.js";
@@ -49,6 +50,7 @@ export function recordChargeOutcome(state, {
   if (charger.status !== UNIT_STATUS.DEPLOYED) {
     throw new Error("Charging unit must be deployed.");
   }
+  if (isEmergencyDisembarkChargeRestricted(state, unitId)) throw new Error('A unit that made an Emergency Disembark cannot declare a charge this turn.');
   if (isFallBackActionRestricted(state, unitId)) {
     throw new Error("A unit that Fell Back cannot declare a charge this turn.");
   }
