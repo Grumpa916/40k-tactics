@@ -1,3 +1,4 @@
+import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getOverwatchOffer } from '../rules/overwatch-interrupt.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
@@ -19,6 +20,7 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
     (mapPick ? '<button type="button" data-overwatch-pick-role="unit">Pick firing unit on map</button>' : '')+
     '<label>Target<select data-overwatch-target>'+offer.targets.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
     (mapPick ? '<button type="button" data-overwatch-pick-role="target">Pick target on map</button><button type="button" data-overwatch-close>Close without recording</button>' : '')+
+    (offer.targets.some(unit=>!getCommandRerollBlock(state,{unitId:unit.id,rollType:'save',snapShooting:true})) ? '<label><input type="checkbox" data-overwatch-defender-reroll> Defender used Command Re-roll · 1 CP. Confirm the selected target just made a legal save roll and it had not already been re-rolled. Record final damage after the new roll.</label>' : '<small>Command Re-roll unavailable for the eligible defending units.</small>')+
     '<label>Actual wounds lost by target<input type="number" min="0" step="1" value="0" inputmode="numeric" data-overwatch-damage></label>'+
     '<label><input type="checkbox" data-overwatch-timing> Opponent has finished Movement</label>'+
     '<label><input type="checkbox" data-overwatch-eligible> Firing unit is unengaged; target is visible, eligible and within 24″ on the table</label>'+
@@ -37,6 +39,7 @@ export function overwatchInterruptCommand(event) {
   return {type:COMMAND_TYPES.RECORD_OVERWATCH,payload:{
     triggerKey,firingUnitId:root.querySelector('[data-overwatch-unit]')?.value,
     targetUnitId:root.querySelector('[data-overwatch-target]')?.value,
+    ...(root.querySelector('[data-overwatch-defender-reroll]')?.checked===true ? {defenderRerollConfirmed:true} : {}),
     actualDamage:Number(root.querySelector('[data-overwatch-damage]')?.value),
     timingConfirmed:root.querySelector('[data-overwatch-timing]')?.checked===true,
     inRangeConfirmed:eligible,visibilityConfirmed:eligible,unengagedConfirmed:eligible
@@ -69,6 +72,8 @@ export function applyOverwatchMapPick(root, unitIds) {
   if (field.value !== id) {
     const eligibility = root.querySelector('[data-overwatch-eligible]');
     if (eligibility) eligibility.checked = false;
+    const reroll = root.querySelector('[data-overwatch-defender-reroll]');
+    if (reroll) reroll.checked = false;
   }
   field.value = id;
   root.removeAttribute('data-overwatch-pick');
