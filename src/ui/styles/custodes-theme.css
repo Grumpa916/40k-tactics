@@ -396,3 +396,64 @@
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__target-comparisons .incoming-damage-forecast .advisor-option-impact__row {
   border-top-color:#c6a46b;
 }
+
+/* Army Builder: gold selection, burgundy primary, ivory text, warm panels. */
+.battle-shell[data-app-theme="custodes"] {
+  --ab-sticky-bg:#101013;
+}
+.battle-shell[data-app-theme="classic"] {
+  --ab-sticky-bg:#0e171c;
+}
+.battle-shell[data-app-theme="custodes"] .army-builder {
+  --ab-text:#f8f0de;
+  --ab-muted:#d5c3a5;
+  --ab-quiet:#d5c3a5;
+  --ab-bg:#101013;
+  --ab-sticky-bg:#101013;
+  --ab-panel:#1c1a1a;
+  --ab-control:#251e1d;
+  --ab-panel-line:#927147;
+  --ab-line:#927147;
+  --ab-line-soft:#7a5c38;
+  --ab-inset:#161311;
+  --ab-code:#f4e9d3;
+  --ab-accent:#f5dda3;
+  --ab-accent-ink:#2d2017;
+  --ab-focus:#f5dda3;
+  --ab-selected:#eec374;
+  --ab-selected-bg:#f2d99c;
+  --ab-selected-ink:#2d2017;
+  --ab-selected-wash:#2a2218;
+  --ab-primary-bg:#64212a;
+  --ab-primary-text:#fff1d8;
+  --ab-chip:#161311;
+  --ab-attached:#2a221c;
+  --ab-attached-line:#eec374;
+  --ab-attached-heading:#f5dda3;
+  --ab-attached-muted:#d5c3a5;
+  --ab-model-line:#dfb970;
+  --ab-fixed:#2a2218;
+  --ab-danger-bg:#4a2228;
+  --ab-danger-line:#e08a8a;
+  --ab-danger-text:#ffe4e4;
+  --ab-ok-bg:#243028;
+  --ab-ok-text:#e7f6d8;
+  --ab-ok-line:#dfb970;
+  --ab-warn-bg:#3a2d14;
+  --ab-warn-text:#ffe7b8;
+  --ab-warn-line:#e2b15a;
+  --ab-error-bg:#4a2228;
+  --ab-error-text:#ffe4e4;
+  --ab-error-line:#e08a8a;
+  --ab-flag-invalid:#ffb4b4;
+  --ab-flag-pending:#f5dda3;
+  color:var(--ab-text);
+}
+.battle-shell[data-app-theme="custodes"] .battle-shell__builder-nav .ab-setup-exit {
+  color:var(--custodes-gold-light);
+}
+.battle-shell[data-app-theme="custodes"] .ab-wargear--telemon .ab-telemon-combo,
+.battle-shell[data-app-theme="custodes"] .ab-wargear--telemon .ab-telemon-metrics span,
+.battle-shell[data-app-theme="custodes"] .ab-choice-table td[data-stat] {
+  color:var(--ab-text);
+}

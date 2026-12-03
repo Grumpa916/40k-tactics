@@ -25,7 +25,24 @@
   white-space: nowrap;
   opacity: .9;
 }
-@media (max-width: 760px), (orientation: portrait) {
+/* Leave the builder for Select Armies. In-list "My lists" stays the stronger back control. */
+.battle-shell__builder-nav .ab-setup-exit {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+  opacity: .9;
+  min-height: 44px;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__setup-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: var(--ab-sticky-bg, #101013);
+  padding-bottom: 8px;
+}
+@media (max-width: 900px), (orientation: portrait) {
   .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__setup-bottom-nav {
     margin-top: 12px;
     padding-top: 8px;

@@ -75,12 +75,13 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   let fits = false;
   let includeLegends = false;
   let previewId = "";
+  let portraitPane = "roster";
   const unitEditor=createArmyUnitEditorController(container,{
     getUnit:()=>current?.units?.find(unit=>unit.id===openUnitDetailId),getRoster:()=>current,render
   });
   function render() {
     if (destroyed) return;
-    container.innerHTML = renderArmyBuilder({records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, players, canApply, onApplyRoster});
+    container.innerHTML = renderArmyBuilder({records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster});
   }
   async function loadRosterWithFixedWargear(id) {
     const original=(await store.load(id)).roster;
@@ -169,11 +170,12 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   }
   async function handleClick(event) {
     if(!busy&&unitEditor.handleClick(event))return;
-    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data]");
+    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], [data-portrait-pane]");
     if (!button || !container.contains(button) || busy) return;
+    if (button.matches("[data-portrait-pane]")) { portraitPane = button.getAttribute("data-portrait-pane") || "roster"; render(); return; }
     if (button.matches("[data-builder-page]")) { page = button.getAttribute("data-builder-page"); render(); return; }
-    if (button.matches("[data-preview-unit]")) { previewId = button.getAttribute("data-preview-unit"); openUnitDetailId = ""; render(); return; }
-    if (button.matches("[data-builder-browse]")) { previewId = ""; openUnitDetailId = ""; render(); return; }
+    if (button.matches("[data-preview-unit]")) { previewId = button.getAttribute("data-preview-unit"); openUnitDetailId = ""; portraitPane = "detail"; render(); return; }
+    if (button.matches("[data-builder-browse]")) { previewId = ""; openUnitDetailId = ""; portraitPane = "catalog"; render(); return; }
     if (button.matches("[data-points-preset]")) { container.querySelector('[name="pointsLimit"]').value = button.getAttribute("data-points-preset"); return; }
     if (button.matches("[data-revalidate-rules], [data-refresh-roster-data]")) {
       await action(async () => {
@@ -234,11 +236,20 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     }
     if (button.matches("[data-view-unit-detail]")) {
       openUnitDetailId = button.getAttribute("data-view-unit-detail") || "";
+      previewId = "";
+      portraitPane = "detail";
       render();
+      if (typeof container.querySelectorAll === "function") {
+        const row = [...container.querySelectorAll("[data-view-unit-detail]")].find((element) => element.classList?.contains("ab-roster-row") && element.getAttribute("data-view-unit-detail") === openUnitDetailId);
+        const detail = container.querySelector?.(".ab-detail-pane");
+        if (detail) detail.scrollTop = 0;
+        row?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      }
       return;
     }
     if (button.matches("[data-close-unit-detail]")) {
       openUnitDetailId = "";
+      portraitPane = "roster";
       render();
       return;
     }
@@ -341,7 +352,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       await action(async () => {
         selectedId = loadId;
         if (!selectedId) throw new Error("Choose a saved roster first.");
-        current = await loadRosterWithFixedWargear(selectedId); page = "editor"; openUnitDetailId = "";
+        current = await loadRosterWithFixedWargear(selectedId); page = "editor"; openUnitDetailId = ""; portraitPane = "roster";
       }, "Roster loaded.");
       return;
     }
@@ -375,11 +386,15 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       return;
     }
     if (button.matches("[data-remove-unit]")) {
+      const unitId = button.getAttribute("data-remove-unit");
+      const unit = current?.units?.find((item) => item.id === unitId);
+      const label = unit?.nickname || unit?.instanceLabel || unit?.name || "this unit";
+      if (typeof window !== "undefined" && typeof window.confirm === "function" && !window.confirm('Remove "' + label + '" from this list?')) return;
       await action(async () => {
         if (!current) throw new Error("Open a roster first.");
-        const unitId = button.getAttribute("data-remove-unit");
         const updated = removeUnitFromRoster(current, unitId, { updatedAt: now() });
         await store.save({ id: updated.id, roster: updated }); current = updated;
+        if (openUnitDetailId === unitId) { openUnitDetailId = ""; portraitPane = "roster"; }
       }, "Unit removed and roster saved.");
     }
   }
