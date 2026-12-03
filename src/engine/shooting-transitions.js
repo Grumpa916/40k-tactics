@@ -1,5 +1,3 @@
-import { isOrdinaryDisembarkChargeRestricted } from '../rules/disembark-modes.js';
-import { isEmergencyDisembarkChargeRestricted } from '../rules/emergency-disembark.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getLiveMissionActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
 import { getDeathTrapTerrainOptions } from "../rules/death-trap-state.js";
@@ -60,7 +58,6 @@ export function recordShootingActivation(state, {
   const unit = state.units.find((item) => item.id === unitId);
   if (!unit) throw new Error("Shooting activation unit not found: " + unitId);
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Shooting activation unit must be deployed.");
-  if (actionType === 'mission_action' && (isOrdinaryDisembarkChargeRestricted(state,unitId)||isEmergencyDisembarkChargeRestricted(state,unitId))) throw new Error('This disembark mode prevents starting a mission Action this turn.');
   if (actionType === "shoot" && isFallBackActionRestricted(state, unitId)) {
     throw new Error("A unit that Fell Back cannot shoot this turn.");
   }
