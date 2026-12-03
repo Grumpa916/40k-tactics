@@ -45,7 +45,7 @@ function withPreviewDefensiveStratagem(state, target, attacker, stratagemId) {
       payload: {
         playerId: target.ownerId,
         unitId: targetRoot.id,
-        stratagemId: 'in-auramite-clad',
+        stratagemId,
         enemyUnitId: attackerRoot.id,
         round: state.battle?.round,
         turn: state.turn,
