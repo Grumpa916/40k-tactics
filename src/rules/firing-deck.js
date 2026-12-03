@@ -2,7 +2,7 @@ import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getBattleUnitDatasheet } from './battle-unit-reference.js';
 import { getDatasheetWeaponOptions } from './saved-roster-combat-profile.js';
 import { getSpaceMarinesWargearRuleSet } from '../data/space-marines-wargear-rules.js';
-import { formationFor } from './event-preparation.js';
+import { attachmentParent, formationFor } from './event-preparation.js';
 
 /** Read "Firing Deck N" only from text already stored on the transport. */
 export function firingDeckCapacityFromText(text) {
@@ -59,47 +59,74 @@ export function getEmbarkedPassengers(state, transport) {
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
-/** Whole embarked units whose model count still fits in the reviewed Firing Deck value. */
-export function firingDeckEligiblePassengers(state, transport) {
-  const capacity = getFiringDeckCapacity(state, transport);
-  if (!capacity) return [];
-  const eligible = [];
-  let used = 0;
-  for (const unit of getEmbarkedPassengers(state, transport)) {
-    const models = modelCount(state, unit);
-    if (models === null || used + models > capacity) continue;
-    used += models;
-    eligible.push(unit);
-  }
-  return eligible;
+const inTurn=(state,event)=>event.payload?.round===state.battle?.round&&event.payload?.turn===state.turn;
+function passengerRoot(state,unit){
+ const parent=state.units?.find(item=>item.id===attachmentParent(state,unit)&&item.status==='embarked'&&item.transportId===unit.transportId);
+ return parent?.id??unit.id;
 }
-
-export function getFiringDeckWeaponOptions(state, transport) {
-  if (!transport || transport.status === 'destroyed' || (state.battle?.status === 'active' && transport.status !== 'deployed')) return [];
-  if (!getFiringDeckCapacity(state, transport)) return [];
-  return firingDeckEligiblePassengers(state, transport).flatMap(unit =>
-    getDatasheetWeaponOptions(state, unit, { type: 'ranged' }).map(weapon => {
-      const hazardous = weaponIsHazardous(weapon);
-      const profileName = weapon.profileName ?? weapon.name;
-      const label = `${unit.name ?? unit.id} · ${profileName}`;
-      return {
-        ...weapon,
-        id: `${weapon.id}:firing-deck`,
-        firingDeck: true,
-        firingDeckTransportId: transport.id,
-        hazardousBearerId: hazardous ? unit.id : null,
-        name: label,
-        displayName: label,
-        profileName,
-        sourceUnitId: unit.id,
-        sourceUnitName: unit.name ?? unit.id,
-        formationUnitId: transport.id
-      };
-    })
-  );
+export function firingDeckEligiblePassengers(state,transport){
+ if(!getFiringDeckCapacity(state,transport))return [];
+ const activation=(state.history??[]).find(event=>inTurn(state,event)&&event.type==='shooting.unit_activated'&&event.payload?.unitId===transport.id&&event.payload.actionType==='shoot');
+ const snapshot=activation?.payload?.firingDeckPassengerIds;
+ return getEmbarkedPassengers(state,transport).filter(unit=>modelCount(state,unit)!==null&&
+   (!snapshot||snapshot.includes(unit.id))&&!(state.history??[]).some(event=>inTurn(state,event)&&event.type==='shooting.unit_activated'&&
+   [unit.id,passengerRoot(state,unit)].includes(event.payload?.unitId)&&(event.payload.actionType??'shoot')==='shoot'));
 }
-
-export function hazardousBearerForWeapon(weapon) {
-  if (!weapon?.firingDeck || !weaponIsHazardous(weapon)) return null;
-  return weapon.sourceUnitId ?? null;
+export function firingDeckAttacks(state,transportId){
+ return (state.history??[]).filter(event=>inTurn(state,event)&&event.type==='combat.attack_resolved'&&event.payload?.phase==='shooting'&&
+   event.payload.attackerId===transportId&&event.payload.firingDeck===true).map(event=>event.payload);
+}
+export function firingDeckHazardsResolved(state,transportId){
+ return (state.history??[]).some(event=>inTurn(state,event)&&event.type==='firing_deck.hazardous_resolved'&&event.payload?.transportId===transportId);
+}
+export function getPendingFiringDeckHazardous(state,transportId=null){
+ if(state.phase!=='shooting'||state.battle?.status!=='active')return [];
+ const ids=transportId?[transportId]:[...new Set((state.units??[]).map(unit=>unit.id))];
+ return ids.flatMap(id=>{
+   const attacks=firingDeckAttacks(state,id).filter(attack=>attack.hazardousWeapon===true);
+   return attacks.length&&!firingDeckHazardsResolved(state,id)?[{transportId:id,rollCount:attacks.length}]:[];
+ });
+}
+export function isFiringDeckPassengerShootingRestricted(state,unitId){
+ return (state.history??[]).some(event=>inTurn(state,event)&&event.type==='shooting.unit_activated'&&
+   event.payload?.firingDeckPassengerIds?.includes(unitId));
+}
+function modelSlots(state,unit){
+ const count=modelCount(state,unit);
+ const ids=unit.models?.map(model=>model.id);
+ return Array.from({length:count??0},(_,i)=>({id:ids?.length===count&&new Set(ids).size===count&&ids.every(Boolean)?String(ids[i]):'slot-'+(i+1),label:i+1}));
+}
+function isOneShot(weapon){
+ return /\bone[ -]shot\b/i.test([weapon.abilities,weapon.characteristics?.abilities,...(weapon.keywords??[])].join(' '))||weapon.characteristics?.oneShot===true;
+}
+export function getFiringDeckWeaponOptions(state,transport){
+ if(!transport||state.battle?.status!=='active'||state.phase!=='shooting'||transport.status!=='deployed'||
+    transport.ownerId!==(state.activePlayer??state.battle.activePlayerId)||firingDeckHazardsResolved(state,transport.id))return [];
+ const capacity=getFiringDeckCapacity(state,transport);
+ const attacks=firingDeckAttacks(state,transport.id);
+ if(!capacity||attacks.length>=capacity)return [];
+ return firingDeckEligiblePassengers(state,transport).flatMap(unit=>{
+   const used=attacks.filter(attack=>attack.firingDeckPassengerId===unit.id);
+   const weapons=getDatasheetWeaponOptions(state,unit,{type:'ranged',firingDeckSingleModel:true}).filter(weapon=>!isOneShot(weapon));
+   return modelSlots(state,unit).filter(model=>!used.some(attack=>attack.firingDeckModelId===model.id)).flatMap(model=>
+     weapons.filter(weapon=>{
+       // Unknown model-specific ownership is confirmed on the tabletop; known
+       // aggregate equipped counts still cap how many copies may be recorded.
+       const count=weapon.activeQuantity;
+       const confirmed=!weapon.quantityUncertain&&weapon.quantityBasis!=='unit-profile'&&Number.isInteger(count);
+       return !confirmed||used.filter(attack=>attack.firingDeckSelectionKey===weapon.firingDeckSelectionKey).length<count;
+     }).map(weapon=>{
+       const profileName=weapon.name;
+       const label=(unit.name??unit.id)+' · model '+model.label+' · '+profileName;
+       return {...weapon,id:weapon.id+':firing-deck:'+model.id,firingDeck:true,firingDeckTransportId:transport.id,
+         firingDeckPassengerId:unit.id,firingDeckModelId:model.id,firingDeckModelNumber:model.label,
+         firingDeckPassengerName:unit.name??unit.id,firingDeckCapacity:capacity,
+         firingDeckRemaining:capacity-attacks.length,hazardousBearerId:weaponIsHazardous(weapon)?transport.id:null,
+         name:label,displayName:label,profileName,sourceUnitId:transport.id,
+         sourceUnitName:transport.name??transport.id,formationUnitId:transport.id};
+     }));
+ });
+}
+export function hazardousBearerForWeapon(weapon){
+ return weapon?.firingDeck&&weaponIsHazardous(weapon)?weapon.firingDeckTransportId??null:null;
 }
