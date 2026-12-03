@@ -1,3 +1,4 @@
+import {getBattleRosterUnit} from './battle-unit-reference.js';
 import { getObjectiveControlForPlayer } from "./objective-control-state.js";
 import {
   getBattleUnitDatasheet,
@@ -32,9 +33,14 @@ function memberOc(state, unit) {
   const basePerModel = parseCombatCharacteristic(characteristicValue(unit, datasheet, [
     "objectiveControl", "Objective Control", "Objective control", "OC", "oc"
   ]));
-  const ruleBonus = getCustodesObjectiveControlBonus(state, unit);
-  const perModel = Number.isFinite(basePerModel) ? basePerModel + ruleBonus : basePerModel;
   const vitals = getLiveUnitVitals(state, unit);
+  const id=getBattleRosterUnit(state,unit)?.datasheetId??unit?.metadata?.datasheetId;
+  const damagedHierophant=id==='tyranids:hierophant'&&vitals.startingModels===1&&
+    vitals.wounds>=1&&vitals.wounds<=10&&
+    datasheet?.abilities?.some(a=>a.name==='Damaged: 1-10 Wounds Remaining'&&
+      /subtract 6 from this model[’']s Objective Control characteristic/i.test(a.description??''));
+  const ruleBonus = getCustodesObjectiveControlBonus(state, unit)-(damagedHierophant?6:0);
+  const perModel = Number.isFinite(basePerModel) ? Math.max(0,basePerModel + ruleBonus) : basePerModel;
   const exactModels = Number.isInteger(vitals.models) && vitals.models >= 0 ? vitals.models : null;
   const fallbackModels = exactModels == null && Number.isInteger(vitals.startingModels) && vitals.startingModels > 0
     ? vitals.startingModels
