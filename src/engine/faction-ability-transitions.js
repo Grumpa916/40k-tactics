@@ -4,7 +4,8 @@ import {
   TYRANID_DECISION_IDS,
   TYRANID_HYPER_ADAPTATIONS,
   getTyranidShadowInTheWarpCarriers,
-  isInvasionFleetRoster
+  isInvasionFleetRoster,
+  isHyperAdaptationSelectionWindow
 } from "../rules/tyranid-decision-reminders.js";
 
 function requirePlayer(state, playerId) {
@@ -43,8 +44,8 @@ export function recordFactionAbilityDecision(state, {
     if (round !== 1 || !isInvasionFleetRoster(state, playerId)) {
       throw new Error("Hyper-adaptations require a Tyranids Invasion Fleet roster at the start of the first battle round.");
     }
-    if (state.phase !== "command") {
-      throw new Error("Choose Hyper-adaptations at the start of the first battle round, before later phases.");
+    if (!isHyperAdaptationSelectionWindow(state,playerId)) {
+      throw new Error("Choose Hyper-adaptations in the first Command phase, before later phases or turns.");
     }
     const adaptation = TYRANID_HYPER_ADAPTATIONS.find((item) => item.id === choice);
     if (!adaptation) throw new Error("Choose one of the listed Invasion Fleet Hyper-adaptations.");
