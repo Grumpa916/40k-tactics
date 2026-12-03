@@ -4,7 +4,7 @@ import { getCommandPointBalance, recordCommandPointChange } from './command-poin
 import { getCombatFormationMembers, getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
-import { getEmergencyDisembarkBlock, getEmergencyPassengerMembers } from '../rules/emergency-disembark.js';
+import { getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock } from '../rules/emergency-disembark.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
@@ -24,9 +24,11 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
   if(state?.battle?.status!=='active'||!PHASES.includes(state.phase)) return 'No active rules phase.';
   const unit=state.units?.find(u=>u.id===unitId);
   const emergency=rollType==='hazard'&&hazardContext==='emergency-disembark';
-  if(emergency) { const reason=getEmergencyDisembarkBlock(state,unitId); if(reason)return reason; }
-  if(!unit||(!emergency&&unit.status!=='deployed')||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
-  if((emergency?getEmergencyPassengerMembers(state,unit):getCombatFormationMembers(state,unit)).some(isUnitBattleShocked)) return 'This unit is Battle-shocked.';
+  const combat=rollType==='hazard'&&hazardContext==='combat-disembark';
+  const passengerHazard=emergency||combat;
+  if(passengerHazard) { const reason=emergency?getEmergencyDisembarkBlock(state,unitId):getCombatDisembarkBlock(state,unitId); if(reason)return reason; }
+  if(!unit||(!passengerHazard&&unit.status!=='deployed')||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
+  if((passengerHazard?getEmergencyPassengerMembers(state,unit):getCombatFormationMembers(state,unit)).some(isUnitBattleShocked)) return 'This unit is Battle-shocked.';
   const blocked=getStratagemUseBlock(state,{playerId:unit.ownerId,unitId,stratagemId:'command-reroll'});
   if(blocked) return blocked;
   if(getCommandPointBalance(state,unit.ownerId)<1) return 'Not enough CP.';
@@ -38,8 +40,8 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
     if(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId)) return 'Desperate Escape occurs in your Movement phase.';
     if((state.history??[]).some(e=>['unit.normal_move_resolved','unit.fell_back','unit.advanced','unit.stationary_recorded'].includes(e.type)&&e.payload?.unitId===unitId&&e.payload?.turn===state.turn)) return 'Record the Desperate Escape hazard re-roll before moving the unit.';
   }
-  if(rollType==='hazard'&&state.phase==='movement'&&!emergency&&hazardContext!=='desperate-escape') return 'Choose a supported Movement hazard window.';
-  if(!emergency&&rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
+  if(rollType==='hazard'&&state.phase==='movement'&&!passengerHazard&&hazardContext!=='desperate-escape') return 'Choose a supported Movement hazard window.';
+  if(!passengerHazard&&rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
   return null;
 }
 
