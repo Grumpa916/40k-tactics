@@ -200,7 +200,7 @@ function resolveEquippedQuantity(state, unit, profileName, loadoutEntry) {
   const startingQuantity = explicit ?? inferred ?? 1;
   const context = reviewedQuantityContext(rosterUnit, profileName, loadoutEntry);
   const selectionName = loadoutEntry?.selectionName ?? loadoutEntry?.name ?? profileName;
-  const trackedQuantity = context?.perModel ? getLiveSelectionQuantity(state, unit, selectionName) : null;
+  const trackedQuantity = (context?.perModel || unit?.liveWargear?.source === 'emergency-disembark-confirmed') ? getLiveSelectionQuantity(state, unit, selectionName) : null;
 
   if (currentModels === 0) {
     return { startingQuantity, activeQuantity: 0, quantityBasis: context?.kind ?? (explicit != null ? 'explicit' : inferred != null ? 'reviewed-fixed' : 'unit-profile'), quantityUncertain: false };
