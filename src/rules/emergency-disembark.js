@@ -4,7 +4,7 @@ import { getLiveUnitVitals } from './live-unit-vitals.js';
 // Derived from saved unit state so an interrupted battle can recover pending passengers.
 export function getPendingEmergencyDisembarks(state) {
   if(state.battle?.status!=='active') return [];
-  return (state.units??[]).filter(unit=>unit.status==='embarked'&&!attachmentParent(state,unit)&&
+  return (state.units??[]).filter(unit=>unit.status==='embarked'&&!state.units.some(parent=>parent.id===attachmentParent(state,unit)&&parent.status==='embarked'&&parent.transportId===unit.transportId)&&
     state.units.some(transport=>transport.id===unit.transportId&&transport.ownerId===unit.ownerId&&transport.status==='destroyed'));
 }
 export function getEmergencyDisembarkBlock(state,unitId) {
