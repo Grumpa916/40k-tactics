@@ -1,3 +1,5 @@
+import { resolveUnitAttack } from '../../src/engine/combat-transitions.js';
+import { finishCombatActivation } from '../../src/engine/combat-activation-transitions.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand } from '../../src/ui/emergency-disembark-panel.js';
@@ -36,4 +38,10 @@ test('empty dice input cannot be silently treated as zero; complete losses requi
 test('unresolved passengers block phase, turn, round and battle completion even after reload',()=>{
  const s=JSON.parse(JSON.stringify(battle()));
  for(const action of [()=>changePhase(s,{phase:'charge'}),()=>endTurn(s),()=>advanceBattleRound(s),()=>completeBattle(s)])assert.throws(action,/Emergency Disembark/);
+});
+
+test('unresolved passengers prevent recording a further attack or finishing an activation',()=>{
+ const s=battle();
+ assert.throws(()=>resolveUnitAttack(s,{}),/Emergency Disembark/);
+ assert.throws(()=>finishCombatActivation(s,{unitId:'impulsor'}),/Emergency Disembark/);
 });
