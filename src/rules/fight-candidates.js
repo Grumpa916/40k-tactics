@@ -21,6 +21,7 @@ function hasEngagementAwareHistory(state) {
   return (Array.isArray(state?.history) ? state.history : []).some((event) =>
     event?.type === "unit.fell_back" ||
     event?.type === "combat.attack_resolved" && event?.payload?.phase === "fight" ||
+    (['unit.emergency_disembarked','unit.combat_disembarked'].includes(event?.type) && Array.isArray(event?.payload?.engagedEnemyIds)) ||
     event?.type === CHARGE_EVENT && Array.isArray(event?.payload?.targetIds)
   );
 }
