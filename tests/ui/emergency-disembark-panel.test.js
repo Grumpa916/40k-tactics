@@ -1,3 +1,5 @@
+import { recordShootingActivation } from '../../src/engine/shooting-transitions.js';
+import { recordFightActivation } from '../../src/engine/fight-transitions.js';
 import { resolveUnitAttack } from '../../src/engine/combat-transitions.js';
 import { finishCombatActivation } from '../../src/engine/combat-activation-transitions.js';
 import test from 'node:test';
@@ -44,4 +46,12 @@ test('unresolved passengers prevent recording a further attack or finishing an a
  const s=battle();
  assert.throws(()=>resolveUnitAttack(s,{}),/Emergency Disembark/);
  assert.throws(()=>finishCombatActivation(s,{unitId:'impulsor'}),/Emergency Disembark/);
+});
+
+test('pending passengers prevent opening another shooting or fight activation',()=>{
+ const s=battle();
+ assert.throws(()=>recordShootingActivation(s,{unitId:'impulsor'}),/Emergency Disembark/);
+ assert.throws(()=>recordFightActivation({...s,phase:'fight'},{unitId:'impulsor',tabletopConfirmed:true}),/Emergency Disembark/);
+ const next=resolveEmergencyDisembark(s,emergencyDisembarkControlCommand(root(fields)).payload);
+ assert.throws(()=>recordShootingActivation(next,{unitId:'missing'}),/not found/);
 });
