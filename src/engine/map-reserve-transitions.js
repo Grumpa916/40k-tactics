@@ -1,3 +1,4 @@
+import { getDisembarkMode } from '../rules/disembark-modes.js';
 import { attachmentParent } from '../rules/event-preparation.js';
 import { updateDeploymentWorkspace } from './deployment-workspace-transitions.js';
 import { setActualDeploymentPosition } from './battlefield-map-transitions.js';
@@ -6,7 +7,7 @@ import { createEvent } from '../events/event.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
 
 // A tap is one transaction: no intermediate on-board/reserve state is exposed.
-export function transferMapReserve(state, { unitId, destination, position } = {}) {
+export function transferMapReserve(state, { unitId, destination, position, disembarkOptions = {} } = {}) {
   const unit = state.units.find(item => item.id === unitId);
   if (!unit || !['battlefield','reserves'].includes(destination)) throw new Error('Select a unit and a valid destination.');
   if (unit.status==='destroyed' || attachmentParent(state,unit)) throw new Error('Select the deployed unit or its bodyguard.');
@@ -19,23 +20,29 @@ export function transferMapReserve(state, { unitId, destination, position } = {}
   if (state.battle?.status!=='active') throw new Error('Live reserve transfers require an active battle.');
   const swiftRuin = destination === 'battlefield' && getPendingVenatariIngress(state).some(item => item.id === unitId);
   if (destination==='battlefield' && !['reserves','embarked'].includes(unit.status)) throw new Error('Select a reserve or embarked unit before placing it on the map.');
+  let disembark=null;
   if (unit.status==='embarked') {
     const transport=state.units.find(item=>item.id===unit.transportId && item.ownerId===unit.ownerId);
     if (transport?.status==='destroyed') throw new Error('Resolve Emergency Disembark for passengers of a destroyed transport before using ordinary map placement.');
     if (!transport || transport.status!=='deployed') throw new Error('Ordinary Disembark requires a friendly transport on the battlefield.');
     if (state.phase!=='movement' || unit.ownerId!==(state.activePlayer??state.battle?.activePlayerId)) throw new Error('Disembark during the owning player’s Movement phase.');
+    disembark=getDisembarkMode(state,unit,disembarkOptions);
+    if(disembark.block) throw new Error(disembark.block);
+    if(disembark.hazards) throw new Error('Combat Disembark requires hazard and casualty resolution before placement.');
+    if(disembark.ingress && disembarkOptions.ingressRestrictionsConfirmed!==true) throw new Error('Confirm all transport Ingress placement restrictions before Rapid Disembark.');
   }
   if (destination==='reserves' && unit.status!=='deployed') throw new Error('Select a battlefield unit before moving it to reserves.');
   return applyReserveTransfer(state, {
     unit,
     destination,
     position,
-    reason: unit.status==='embarked' ? 'Disembark from transport · confirm tabletop placement within 3 inches' : swiftRuin ? 'Swift Ruin' : 'Manual live-state correction'
+    disembark,
+    reason: unit.status==='embarked' ? disembark.mode+' Disembark · tabletop placement within '+disembark.distance+' inches' : swiftRuin ? 'Swift Ruin' : 'Manual live-state correction'
   });
 }
 
 // Shared atomic update after the calling command validates its own rules window.
-export function applyReserveTransfer(state, {unit, destination, position, reason=null}) {
+export function applyReserveTransfer(state, {unit, destination, position, reason=null, disembark=null}) {
   const unitId = unit.id;
   const members=state.units.filter(item=>item.id===unitId || (item.status!=='destroyed' && attachmentParent(state,item)===unitId && (unit.status!=='embarked' || (item.status==='embarked' && item.transportId===unit.transportId)))).map(item=>item.id);
   const declaredReserves={...state.battlefieldMap?.declaredReserves};
@@ -52,7 +59,7 @@ export function applyReserveTransfer(state, {unit, destination, position, reason
       ...(destination==='battlefield' && Array.isArray(item.models)?{models:item.models.map(model=>({...model,position:{...position}}))}:{})};
   })};
   for (const id of members) next=appendHistoryEntry(next,createEvent(destination==='reserves'?'unit.entered_reserves':wasEmbarked?'unit.disembarked':'unit.arrived_from_reserves',{
-    unitId:id,playerId:unit.ownerId,turn:state.turn,round:state.battle.round,phase:state.phase,position:destination==='battlefield'?position:null,...(reason?{reason}:{})
+    unitId:id,playerId:unit.ownerId,turn:state.turn,round:state.battle.round,phase:state.phase,position:destination==='battlefield'?position:null,...(reason?{reason}:{}),...(disembark?{transportId:unit.transportId,disembarkMode:disembark.mode,chargeRestricted:disembark.chargeRestricted,movementRestricted:disembark.movementRestricted,setupDistance:disembark.distance}:{})
   }));
   return next;
 }
