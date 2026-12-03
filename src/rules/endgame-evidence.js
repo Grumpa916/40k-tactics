@@ -1,3 +1,4 @@
+import { getReversedDestructionIndices, getReversedCasualtyIndices, getRecordedNonAttackLoss } from './scoring-evidence-state.js';
 const numeric = n => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 const frame = p => ({round:Number.isInteger(p.round) ? p.round : null, turn:Number.isInteger(p.turn) ? p.turn : null});
 const probability = n => numeric(n) && n <= 1;
@@ -5,6 +6,7 @@ const probability = n => numeric(n) && n <= 1;
 // Only recorded history is evidence; final positions and current weapons are never replayed.
 export function getEndgameEvidence(state, scores = [], unitLabels = new Map()) {
   const history = Array.isArray(state.history) ? state.history : [];
+  const restored = getReversedDestructionIndices(state), reversedCasualties = getReversedCasualtyIndices(history);
   const units = new Map((state.units ?? []).filter(Boolean).map(u => [u.id,u]));
   const name = id => unitLabels.get(id) ?? units.get(id)?.name ?? id ?? 'Unknown unit';
   const attacks = history.flatMap((event,index) => {
@@ -20,7 +22,7 @@ export function getEndgameEvidence(state, scores = [], unitLabels = new Map()) {
       attackerName:name(sourceId), targetName:name(targetId), weaponName:p.weaponName ?? p.weaponId ?? 'Unknown weapon',
       phase:p.phase ?? 'combat', actual, expected, removed,
       excess:actual != null && numeric(delta?.woundsBefore) && delta?.woundsAfter === 0 ? Math.max(0,actual-delta.woundsBefore) : 0,
-      destroyed:delta?.statusAfter === 'destroyed' && !!delta.statusBefore && delta.statusBefore !== 'destroyed'}];
+      destroyed:!restored.has(index) && delta?.statusAfter === 'destroyed' && !!delta.statusBefore && delta.statusBefore !== 'destroyed'}];
   });
   const charges=history.flatMap((event,index) => {
     const p=event?.payload ?? {};
@@ -46,7 +48,7 @@ export function getEndgameEvidence(state, scores = [], unitLabels = new Map()) {
     return [{...frame(p),index,unitId:p.unitId,unitName:name(p.unitId),ownerId:units.get(p.unitId)?.ownerId ?? p.playerId ?? null,
       mission:p.missionName ?? p.missionInstanceId,outcome:['completed','failed'].includes(result?.outcome) ? result.outcome : 'unreviewed'}];
   });
-  const roundKeys=[...new Set([...scores,...attacks,...charges,...actions,...history.filter(e=>e?.type==='unit.casualty_recorded').map(e=>frame(e.payload ?? {}))].map(e=>e.round))].sort((a,b)=>(a ?? Infinity)-(b ?? Infinity));
+  const roundKeys=[...new Set([...scores,...attacks,...charges,...actions,...history.flatMap((e,index)=>!restored.has(index) && !reversedCasualties.has(index) && getRecordedNonAttackLoss(e,state)?[frame(e.payload ?? {})]:[])].map(e=>e.round))].sort((a,b)=>(a ?? Infinity)-(b ?? Infinity));
   const rounds=roundKeys.map(round=>({round,players:(state.players ?? []).map(player=>{
     const own=attacks.filter(a=>a.round === round && a.ownerId === player.id);
     const pairs=own.filter(a=>a.actual!=null && a.expected!=null);
