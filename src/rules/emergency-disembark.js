@@ -1,3 +1,4 @@
+import { getDisembarkMode } from './disembark-modes.js';
 import { attachmentParent } from './event-preparation.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
 
@@ -16,6 +17,17 @@ export function getEmergencyPassengerMembers(state, passenger) {
 export function getEmergencyDisembarkBlock(state,unitId) {
   const passenger=getPendingEmergencyDisembarks(state).find(unit=>unit.id===unitId);
   if(!passenger) return 'Choose a passenger of a destroyed transport.';
+  return validatePassengerVitals(state,passenger);
+}
+export function getCombatDisembarkBlock(state,unitId) {
+  const passenger=state.units?.find(unit=>unit.id===unitId);
+  if(state.battle?.status!=='active'||state.phase!=='movement'||passenger?.ownerId!==(state.activePlayer??state.battle?.activePlayerId)||passenger?.status!=='embarked')return 'Select an embarked unit in its owning Movement phase.';
+  if(state.units.some(parent=>parent.id===attachmentParent(state,passenger)&&parent.status==='embarked'&&parent.transportId===passenger.transportId))return 'Resolve the attached formation together.';
+  const mode=getDisembarkMode(state,passenger,{tacticalPlacementImpossible:true});
+  if(mode.mode!=='combat')return mode.block??'Combat Disembark is only available when Tactical placement is impossible.';
+  return validatePassengerVitals(state,passenger);
+}
+function validatePassengerVitals(state,passenger) {
   for(const member of getEmergencyPassengerMembers(state,passenger)) {
     const {models,wounds}=getLiveUnitVitals(state,member);
     if(!Number.isInteger(models)||models<1||!Number.isInteger(wounds)||wounds<1)
