@@ -1,3 +1,4 @@
+import {ravenerWeaponQuantity,getRavenerModelState} from './ravener-model-state.js';
 import { weaponAbilityCharacteristics } from './weapon-ability-characteristics.js';
 import { getRecordedCombatRules } from './recorded-combat-rules.js';
 import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
@@ -191,6 +192,8 @@ function inferReviewedLegacyQuantity(rosterUnit, profileName, startingModels) {
 }
 
 function resolveEquippedQuantity(state, unit, profileName, loadoutEntry) {
+  const ravener=ravenerWeaponQuantity(state,unit,profileName);
+  if(ravener)return ravener;
   const rosterUnit = getBattleRosterUnit(state, unit);
   const vitals = getLiveUnitVitals(state, unit);
   const startingModels = Number.isInteger(vitals.startingModels) ? vitals.startingModels : null;
@@ -283,7 +286,7 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
 
   return weapons.flatMap((weapon, index) => {
     const loadoutEntry = loadout?.get(normalizeWeaponName(weapon?.name)) ?? null;
-    if (loadout && !loadoutEntry) return [];
+    if (loadout && !loadoutEntry && !ravenerWeaponQuantity(state,unit,weapon?.name)) return [];
 
     const rawRange = weapon?.range ?? weapon?.characteristics?.range;
     const isMelee = String(rawRange ?? "").trim().toLowerCase() === "melee";
