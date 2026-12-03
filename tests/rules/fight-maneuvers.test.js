@@ -79,3 +79,32 @@ test('Heroic Intervention excludes battle-shocked, non-Walker Vehicles and units
  const used={...s,history:[{type:'core.command_reroll_used',payload:{playerId:'p1',unitId:'guard',stratagemId:'command-reroll',contextKey:'1:1:p2:charge'}}]};
  assert.equal(heroicInterventionOffer(used,{endConfirmed:true}),null);
 });
+
+test('Leap to Defend rejects non-chargers atomically and carries Fights First and CP through save/resume',async()=>{
+ const { getFightCandidates }=await import('../../src/rules/fight-candidates.js');
+ const charge={...state(),phase:'charge',activePlayer:'p2'};
+ charge.units.push({id:'other',ownerId:'p1',name:'Other',status:'deployed'},
+   {id:'idle',ownerId:'p2',name:'Idle enemy',status:'deployed'});
+ const moved=appendHistoryEntry(charge,createEvent('charge.outcome_recorded',{
+   unitId:'enemy',playerId:'p2',outcome:'successful',targetIds:['other'],round:1,turn:1}));
+ const offer=heroicInterventionOffer(moved,{endConfirmed:true});
+ const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'leap-to-defend',
+   eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance:5,
+   modifiedChargeRoll:8,succeeded:true,targetIds:['enemy'],measuredDistances:{enemy:5}};
+ const original=JSON.stringify(moved);
+ assert.throws(()=>recordHeroicIntervention(moved,{...input,targetIds:['idle'],measuredDistances:{idle:5}}),/only target enemies that charged/);
+ assert.equal(JSON.stringify(moved),original);
+ const used=recordHeroicIntervention(moved,input);
+ const restored=JSON.parse(JSON.stringify(used));
+ assert.equal(restored.commandPoints.p1,1);
+ assert.equal(heroicInterventionOffer(restored,{endConfirmed:true}),null);
+ assert.throws(()=>recordHeroicIntervention(restored,input),/available/);
+ restored.phase='fight';
+ const candidates=getFightCandidates(restored);
+ assert.ok(candidates.fightsFirst.includes('guard'));
+ assert.ok(candidates.fightsFirst.includes('enemy'));
+ assert.ok(!candidates.fightsFirst.includes('other'));
+ assert.ok(!candidates.fightsFirst.includes('idle'));
+ assert.equal(restored.commandPoints.p1,1);
+ assert.equal(JSON.stringify(moved),original);
+});
