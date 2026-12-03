@@ -1,3 +1,4 @@
+import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getBattleUnitDatasheet } from './battle-unit-reference.js';
 import { getDatasheetWeaponOptions } from './saved-roster-combat-profile.js';
 import { getSpaceMarinesWargearRuleSet } from '../data/space-marines-wargear-rules.js';
@@ -41,9 +42,8 @@ export function weaponIsHazardous(weapon) {
 }
 
 function modelCount(state, unit) {
-  const roster = state?.armyRosters?.[unit.ownerId]?.units?.find(item => item.id === unit.metadata?.rosterUnitId);
-  const count = roster?.modelCount ?? unit.modelCount ?? unit.metadata?.modelCount;
-  return Number.isInteger(count) && count > 0 ? count : 1;
+  const count = getLiveUnitVitals(state, unit).models;
+  return Number.isInteger(count) && count > 0 ? count : null;
 }
 
 export function getEmbarkedPassengers(state, transport) {
@@ -51,6 +51,7 @@ export function getEmbarkedPassengers(state, transport) {
   return (state?.units ?? [])
     .filter(unit => unit && unit.id !== transport.id && unit.ownerId === transport.ownerId && unit.status !== 'destroyed')
     .filter(unit => {
+      if (state.battle?.status === 'active') return unit.status === 'embarked' && unit.transportId === transport.id;
       const formation = formationFor(state, unit);
       return (unit.status === 'embarked' && unit.transportId === transport.id) ||
         (formation.kind === 'embarked' && formation.transportId === transport.id);
@@ -66,7 +67,7 @@ export function firingDeckEligiblePassengers(state, transport) {
   let used = 0;
   for (const unit of getEmbarkedPassengers(state, transport)) {
     const models = modelCount(state, unit);
-    if (used + models > capacity) continue;
+    if (models === null || used + models > capacity) continue;
     used += models;
     eligible.push(unit);
   }
@@ -74,7 +75,7 @@ export function firingDeckEligiblePassengers(state, transport) {
 }
 
 export function getFiringDeckWeaponOptions(state, transport) {
-  if (!transport || transport.status === 'destroyed') return [];
+  if (!transport || transport.status === 'destroyed' || (state.battle?.status === 'active' && transport.status !== 'deployed')) return [];
   if (!getFiringDeckCapacity(state, transport)) return [];
   return firingDeckEligiblePassengers(state, transport).flatMap(unit =>
     getDatasheetWeaponOptions(state, unit, { type: 'ranged' }).map(weapon => {
