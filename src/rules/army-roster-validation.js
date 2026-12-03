@@ -1,3 +1,5 @@
+import { getEligibleBodyguards } from '../state/leader-bodyguard-attachments.js';
+import { withResolvedUnitContent } from './imported-roster-report.js';
 import { findArmyUnitCandidates } from "../data/army-unit-catalog.js";
 import { summarizeRosterPoints } from "../state/army-roster-points-summary.js";
 import { validateRosterUnitUpgrades } from "./custodes-unit-upgrades.js";
@@ -46,6 +48,37 @@ export function validateArmyRoster(roster = {}) {
         issues.push(`${unit.name}: attached Leader ${leader.name} does not reference this Bodyguard.`);
       }
     }
+  }
+  // Imported reciprocal links must also be legal, not merely internally
+  // consistent. Validate each by removing only that link in a temporary view.
+  // Unknown saved metadata is review-required; do not infer compatibility.
+  for (const unit of units) {
+    const parentId=unit?.attachedToBodyguardId;
+    if(!parentId) continue;
+    const bodyguard=byId.get(parentId);
+    if(!bodyguard) continue;
+    if(parentId===unit.id || bodyguard.attachedToBodyguardId ||
+        (unit.attachedLeaderIds??[]).length || units.some(other=>other.attachedToBodyguardId===unit.id)) {
+      issues.push(unit.name+': chained, cyclic or self Leader attachment is not legal.');
+      continue;
+    }
+    const l=withResolvedUnitContent(unit,units);
+    const b=withResolvedUnitContent(bodyguard,units);
+    const reviewed=meta=>['accepted','cross-checked','source-reviewed'].includes(meta?.compatibilityReview?.status);
+    if(!reviewed(l.datasheet?.leader)||!reviewed(b.datasheet?.bodyguard)){
+      // A reviewed leader's explicit allow-list can reject a known wrong ID
+      // even if the target has no bodyguard metadata.
+      if(reviewed(l.datasheet?.leader)&&b.datasheetId&&
+          !l.datasheet.leader.allowedBodyguardDatasheetIds?.includes(b.datasheetId))
+        issues.push(unit.name+': saved Leader-to-Bodyguard pairing is not verified as legal.');
+      else warnings.push(unit.name+': saved attachment compatibility requires source review.');
+      continue;
+    }
+    const temporary={...roster,units:units.map(u=>u.id===unit.id?
+      {...l,attachedToBodyguardId:null}:u.id===parentId?
+      {...b,attachedLeaderIds:(b.attachedLeaderIds??[]).filter(id=>id!==unit.id)}:u)};
+    if(!getEligibleBodyguards(temporary,unit.id).some(u=>u.id===parentId))
+      issues.push(unit.name+': saved Leader-to-Bodyguard pairing or capacity is not verified as legal.');
   }
   const counts = new Map();
   for (const unit of units) {
