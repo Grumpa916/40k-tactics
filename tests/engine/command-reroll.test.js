@@ -72,3 +72,15 @@ test('ordinary Hazardous re-roll requires a recorded weapon attack and confirmat
  assert.throws(()=>use({...ready,history:[attack,{type:'combat.activation_finished',payload:{unitId:'c',phase:'shooting',round:1,turn:2}}]},'c','hazard'),/Record a Hazardous/);
  assert.throws(()=>use({...ready,history:[{...attack,payload:{...attack.payload,firingDeck:true}}]},'c','hazard'),/Record a Hazardous/);
 });
+
+test('Desperate Escape hazard re-roll is limited to the active unshocked unit before movement',()=>{
+ const s={...state(),phase:'movement'};
+ const options={unitId:'c',rollType:'hazard',hazardContext:'desperate-escape',timingConfirmed:true,legalRollConfirmed:true,notRerolledConfirmed:true};
+ assert.equal(recordCommandReroll(s,options).commandPoints.p2,1);
+ assert.equal(recordCommandReroll(s,options).history.at(-1).payload.hazardContext,'desperate-escape');
+ assert.throws(()=>recordCommandReroll(s,{...options,unitId:'a'}),/your Movement/);
+ assert.throws(()=>recordCommandReroll({...s,units:s.units.map(u=>u.id==='c'?{...u,battleShocked:true}:u)},options),/Battle-shocked/);
+ assert.throws(()=>recordCommandReroll({...s,history:[{type:'unit.normal_move_resolved',payload:{unitId:'c',turn:s.turn}}]},options),/before moving/);
+ assert.throws(()=>recordCommandReroll(s,{...options,hazardContext:null}),/supported Movement hazard/);
+ assert.throws(()=>recordCommandReroll(state(),options),/your Movement/);
+});
