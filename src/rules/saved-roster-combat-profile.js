@@ -431,6 +431,7 @@ export function getProbabilisticUnitProfile(state, unit) {
     characteristics: {
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
+      ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),
       ...(damagePrevention == null ? {} : { damagePrevention }),
