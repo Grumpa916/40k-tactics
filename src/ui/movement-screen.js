@@ -1,3 +1,5 @@
+import { getDisembarkMode, getRecordedDisembarkMode, isDisembarkMovementRestricted } from '../rules/disembark-modes.js';
+import { renderCombatDisembarkPanel, emergencyDisembarkControlCommand } from './emergency-disembark-panel.js';
 import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderMovementReserveDock, tappedMapPosition } from './map-reserve-tray.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
@@ -201,10 +203,22 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       </div>`;
     }
 
+    if(selected && isDisembarkMovementRestricted(state,selected.id)) {
+      const mode=getRecordedDisembarkMode(state,selected.id)?.disembarkMode??'emergency';
+      editor='<div class="move-editor"><p class="move-editor__status"><strong>✓ '+escapeHtml(mode.toUpperCase())+' Disembark recorded</strong></p><p>No further movement action. Adjust map position only to correct the tabletop record.</p></div>';
+    }
     const reserved=selectable.find(unit=>unit.id===selectedUnitId && unit.status==='reserves');
     if(reserved)editor=`<div class="move-editor"><p class="move-editor__status"><strong>Reserves</strong></p><p>Tap an empty map position to place this unit on the battlefield.</p></div>`;
     const embarked=selectable.find(unit=>unit.id===selectedUnitId && unit.status==='embarked');
-    if(embarked)editor=`<div class="move-editor"><p class="move-editor__status"><strong>Embarked</strong></p><p>Tap an empty map position within 3″ of its transport to place this passenger. Confirm the tabletop move is legal.</p></div>`;
+    if(embarked){
+      const plan=getDisembarkMode(state,embarked);
+      const label=plan.block??(plan.mode.toUpperCase()+' Disembark · wholly within '+plan.distance+'″. '+(plan.chargeRestricted?'Cannot charge this turn.':'Charge permitted if otherwise eligible.'));
+      editor='<div class="move-editor"><p class="move-editor__status"><strong>Embarked</strong></p><p>'+escapeHtml(label)+'</p>'+
+        '<p>For legal unengaged placement, tap the map after confirming the physical setup.</p>'+
+        (plan.ingress?'<label><input type="checkbox" data-disembark-ingress-confirmed> Confirm all transport ingress placement restrictions.</label>':'')+
+        '<details><summary>Other confirmed transport ability</summary><label><input type="checkbox" data-disembark-assault-permission> Confirm rule permits Assault Disembark after Normal move.</label><label><input type="checkbox" data-disembark-shock-permission> Confirm rule permits Shock Disembark after Advance.</label></details>'+
+        renderCombatDisembarkPanel(state,embarked)+'</div>';
+    }
     const reserveTray=renderMovementReserveDock(state,{selectedUnitId,playerId});
     const advisor=renderMovementAdvisor(state,{playerId,selectedUnitId,perspectivePlayerId:perspectivePlayerId ?? playerId,includeLimitations:layoutMode !== 'tabletop'});
     if (layoutMode === 'tabletop') {
@@ -307,7 +321,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
           y: Math.round(Math.max(0, Math.min(44, model.position.y + dy)) * 10) / 10
         }
       }));
-      const actionRecorded = Boolean(movementAction(state, unit.id));
+      const actionRecorded = Boolean(movementAction(state, unit.id)) || isDisembarkMovementRestricted(state,unit.id);
       session.dispatch({
         type: actionRecorded ? COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION : COMMAND_TYPES.RESOLVE_NORMAL_MOVE,
         payload: actionRecorded ? { unitId: unit.id, playerId: unit.ownerId, moves } : { unitId: unit.id, moves }
@@ -398,6 +412,14 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       render();
       return;
     }
+    const combatDisembark=event.target?.closest?.('[data-emergency-mode="combat"] [data-emergency-resolve]');
+    if(combatDisembark){
+      event.preventDefault?.();event.stopPropagation?.();
+      const form=combatDisembark.closest('[data-emergency-passenger]');
+      try{session.dispatch(emergencyDisembarkControlCommand(form));}
+      catch(error){const message=form?.querySelector('[data-emergency-error]');if(message)message.textContent=error?.message??String(error);}
+      return;
+    }
     const rosterTab = event.target?.closest?.('[data-movement-roster-view]');
     if (rosterTab) { rosterView = rosterTab.getAttribute('data-movement-roster-view') === 'opponent' ? 'opponent' : 'mine'; render(); return; }
     const rosterUnit = event.target?.closest?.('[data-move-roster-unit]');
@@ -413,7 +435,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       try {
         const position=board?tappedMapPosition(event,board):null;
         errorMessage='';
-        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{})}});
+        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{}),...(selected?.status==='embarked'?{disembarkOptions:{ingressRestrictionsConfirmed:container.querySelector?.('[data-disembark-ingress-confirmed]')?.checked===true,assaultPermissionConfirmed:container.querySelector?.('[data-disembark-assault-permission]')?.checked===true,shockPermissionConfirmed:container.querySelector?.('[data-disembark-shock-permission]')?.checked===true,tacticalPlacementImpossible:container.querySelector?.('[data-emergency-mode="combat"] [data-emergency-check="tacticalPlacementImpossible"]')?.checked===true}}:{})}});
       }catch(error){errorMessage=error.message;}
       render();return;
     }
