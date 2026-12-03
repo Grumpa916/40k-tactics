@@ -7,15 +7,20 @@ export function getPendingEmergencyDisembarks(state) {
   return (state.units??[]).filter(unit=>unit.status==='embarked'&&!state.units.some(parent=>parent.id===attachmentParent(state,unit)&&parent.status==='embarked'&&parent.transportId===unit.transportId)&&
     state.units.some(transport=>transport.id===unit.transportId&&transport.ownerId===unit.ownerId&&transport.status==='destroyed'));
 }
+export function getEmergencyPassengerMembers(state, passenger) {
+  if (!passenger) return [];
+  return [passenger, ...(state.units??[]).filter(unit=>unit.status==='embarked' &&
+    unit.ownerId===passenger.ownerId && unit.transportId===passenger.transportId &&
+    attachmentParent(state,unit)===passenger.id)];
+}
 export function getEmergencyDisembarkBlock(state,unitId) {
   const passenger=getPendingEmergencyDisembarks(state).find(unit=>unit.id===unitId);
   if(!passenger) return 'Choose a passenger of a destroyed transport.';
-  // Do not infer allocation or split a Leader and Bodyguard from aggregate wounds.
-  if(state.units.some(unit=>unit.status==='embarked'&&attachmentParent(state,unit)===unitId))
-    return 'Attached passenger formations require individual casualty and placement support.';
-  const {models,wounds}=getLiveUnitVitals(state,passenger);
-  if(!Number.isInteger(models)||models<1||!Number.isInteger(wounds)||wounds<1)
-    return 'Confirm the surviving passenger model and wound totals before resolving.';
+  for(const member of getEmergencyPassengerMembers(state,passenger)) {
+    const {models,wounds}=getLiveUnitVitals(state,member);
+    if(!Number.isInteger(models)||models<1||!Number.isInteger(wounds)||wounds<1)
+      return 'Confirm the surviving passenger model and wound totals before resolving.';
+  }
   return null;
 }
 export function isEmergencyDisembarkChargeRestricted(state,unitId) {
