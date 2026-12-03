@@ -55,3 +55,24 @@ test('pending passengers prevent opening another shooting or fight activation',(
  const next=resolveEmergencyDisembark(s,emergencyDisembarkControlCommand(root(fields)).payload);
  assert.throws(()=>recordShootingActivation(next,{unitId:'missing'}),/not found/);
 });
+
+test('attached passenger panel collects one shared roll and distinct member results',()=>{
+ const s=battle();
+ s.armyRosters={p2:{units:[{id:'r-body',modelCount:3},{id:'r-leader',modelCount:1,attachedToBodyguardId:'r-body'}]}};
+ s.units[1]={...s.units[1],metadata:{rosterUnitId:'r-body'}};
+ s.units.push({id:'leader',name:'Attached Leader',ownerId:'p2',status:'embarked',transportId:'impulsor',metadata:{rosterUnitId:'r-leader'},startingStrength:1,currentStrength:1,startingWounds:4,wounds:4,keywords:['INFANTRY','CHARACTER']});
+ const html=renderEmergencyDisembarkPanel(s);
+ assert.match(html,/one shared hazard roll/);
+ assert.match(html,/data-emergency-member="erad"/);
+ assert.match(html,/data-emergency-member="leader"/);
+ const body={...root(fields),getAttribute:()=> 'erad'};
+ const leader={...root({...fields,actualHazardDamage:'0',remainingModels:'1',remainingWounds:'4',x:'13',y:'11'}),getAttribute:()=> 'leader'};
+ const form={...root(fields),querySelectorAll:selector=>selector==='[data-emergency-member]'?[body,leader]:[]};
+ const cmd=emergencyDisembarkControlCommand(form);
+ assert.equal(cmd.payload.memberResults.length,2);
+ assert.equal(cmd.payload.failedRolls,2);
+ const next=resolveEmergencyDisembark(s,cmd.payload);
+ assert.equal(next.units.find(u=>u.id==='leader').status,'deployed');
+ assert.equal(next.commandPoints.p2,1);
+ assert.equal(renderEmergencyDisembarkPanel(next),'');
+});
