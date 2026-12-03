@@ -1,7 +1,7 @@
-import { getReviewedWeaponMode, getAlternateWeaponModeBlock } from '../rules/alternate-weapon-mode.js';
+import { getReviewedWeaponMode, getAlternateWeaponModeBlock, allocateWeaponMode } from '../rules/alternate-weapon-mode.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
-import { getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
+import { getProbabilisticUnitProfile, getDatasheetWeaponOptions } from '../rules/saved-roster-combat-profile.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { validatePrecisionAllocation } from '../rules/precision-allocation.js';
@@ -106,6 +106,13 @@ export function resolveUnitAttack(state, {
   const mode = firingDeckShot ? null : getReviewedWeaponMode(state,sourceAttacker,weapon);
   const modeBlock = firingDeckShot ? null : getAlternateWeaponModeBlock(state,sourceAttacker,weapon);
   if(modeBlock) throw new Error(modeBlock);
+  if(mode){
+    const canonical=getDatasheetWeaponOptions(state,sourceAttacker,{type:mode.type}).find(w=>w.name.toLowerCase()===mode.profile);
+    if(canonical&&!canonical.quantityUncertain&&Number.isInteger(canonical.activeQuantity)){
+      const allocated=allocateWeaponMode(state,sourceAttacker,canonical,weapon.weaponModeQuantity);
+      weapon={...weapon,...allocated,id:weapon.id,name:weapon.name,profileName:canonical.name};
+    } else if(weapon.weaponModeQuantity!=null) throw new Error('Confirm the surviving weapon quantity before allocating alternate modes.');
+  }
 
   // Fight target legality is confirmed on the physical tabletop. Recorded Charge
   // engagements remain tactical/history context and must not hard-lock execution.
@@ -159,7 +166,7 @@ export function resolveUnitAttack(state, {
     allocationTargetName: allocationTarget ? (allocationTarget.name ?? allocationTarget.id) : null,
     weaponId: weapon.id,
     weaponName: weapon.name ?? weapon.id,
-    ...(mode ? {weaponModeKey:mode.key,weaponModeProfile:mode.profile}:{}),
+    ...(mode ? {weaponModeKey:mode.key,weaponModeProfile:mode.profile,weaponModeQuantity:weapon.weaponModeQuantity??null}:{}),
     phase: state.phase,
     round: state.battle.round,
     turn: state.turn,

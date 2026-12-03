@@ -1,3 +1,4 @@
+import {expandWeaponModeOptions} from '../rules/alternate-weapon-mode.js';
 import { isCombatActivationFinished } from "../rules/combat-activation-state.js";
 import { createCommand } from "../commands/command.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
@@ -253,7 +254,7 @@ export function getShootingWeaponOptions(state, { attackerId, gameData = null, p
   const attacker = state?.units?.find((unit) => unit?.id === attackerId);
   if (!attacker) return [];
 
-  const withFiringDeck = weapons => [...weapons, ...getFiringDeckWeaponOptions(state, attacker)];
+  const withFiringDeck = weapons => [...expandWeaponModeOptions(state,weapons), ...getFiringDeckWeaponOptions(state, attacker)];
   const formationMembers = getCombatFormationMembers(state, attacker);
   if (formationMembers.length > 1) {
     return withFiringDeck(getCombatFormationWeaponOptions(state, attacker, { type: "ranged" }));

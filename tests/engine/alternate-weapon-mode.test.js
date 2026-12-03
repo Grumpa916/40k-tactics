@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {findArmyUnitCandidates} from '../../src/data/army-unit-catalog.js';
 import {getDatasheetWeaponOptions} from '../../src/rules/saved-roster-combat-profile.js';
-import {getReviewedWeaponMode,getAlternateWeaponModeBlock} from '../../src/rules/alternate-weapon-mode.js';
+import {getReviewedWeaponMode,getAlternateWeaponModeBlock,getModeAllocationChoices,expandWeaponModeOptions} from '../../src/rules/alternate-weapon-mode.js';
 import {resolveUnitAttack} from '../../src/engine/combat-transitions.js';
+import {getShootingWeaponOptions} from '../../src/application/shooting-workflow.js';
 const fixture=(faction,id,phase='shooting',equipment=[])=>{
  const c=findArmyUnitCandidates({faction}).find(u=>u.id===id);assert.ok(c,id);
  const saved={...c,id:'r',datasheetId:id,modelCount:c.defaultModelCount,equippedWeapons:equipment};
@@ -45,4 +46,40 @@ test('multiple physical plasma weapons can have distinct modes without an invent
  assert.ok(getReviewedWeaponMode(s,s.units[0],a));
  const used=attack(s,a);
  assert.equal(getAlternateWeaponModeBlock(used,used.units[0],b),null);
+});
+
+test('multi-copy Inceptors reserve one or two weapons per mode, scale attacks and reject excess across reload',()=>{
+ const names=['Plasma Exterminators - Standard','Plasma Exterminators - Supercharge'];
+ const s=fixture('Space Marines','space-marines:inceptor-squad','shooting',names.map(name=>({name,quantity:3,selectionName:'Plasma Exterminators'})));
+ const choices=getShootingWeaponOptions(s,{attackerId:'a'});
+ const a=choices.find(w=>w.profileName===names[0]&&w.weaponModeQuantity===1);
+ const b=choices.find(w=>w.profileName===names[1]&&w.weaponModeQuantity===2);
+ assert.ok(a&&b);assert.equal(a.characteristics.attacks,2);assert.equal(b.characteristics.attacks,4);
+ const first=JSON.parse(JSON.stringify(attack(s,a)));
+ assert.equal(first.history.at(-1).payload.weaponModeQuantity,1);
+ assert.equal(first.history.at(-1).payload.profile.attacks,2);
+ const full=attack(first,b);
+ assert.equal(full.history.at(-1).payload.weaponModeQuantity,2);
+ assert.throws(()=>attack(first,{...b,weaponModeQuantity:3}),/allocation exceeds/);
+ assert.throws(()=>attack(full,{...a,weaponModeQuantity:2}),/allocation exceeds/);
+ assert.doesNotThrow(()=>attack(full,a),'same reserved mode can record split damage');
+ assert.deepEqual(getModeAllocationChoices({...full,turn:2},full.units[0],option(s,names[0])),[1,2,3]);
+});
+test('legacy aggregate mode records reserve the full pool and do not invent free alternate weapons',()=>{
+ const names=['Plasma Exterminators - Standard','Plasma Exterminators - Supercharge'];
+ const s=fixture('Space Marines','space-marines:inceptor-squad','shooting',names.map(name=>({name,quantity:3,selectionName:'Plasma Exterminators'})));
+ const used=attack(s,option(s,names[0]));
+ delete used.history.at(-1).payload.weaponModeQuantity;
+ assert.throws(()=>attack(used,{...option(s,names[1]),weaponModeQuantity:1}),/allocation exceeds/);
+});
+test('Zoanthrope witchfire allocation retains separate melee and ranged profiles',()=>{
+ const s=fixture('Tyranids','tyranids:zoanthropes');
+ const choices=getShootingWeaponOptions(s,{attackerId:'a'});
+ const names=['Warp Blast (witchfire)','Warp Blast (focused witchfire)'];
+ const one=choices.find(w=>w.profileName===names[0]&&w.weaponModeQuantity===1);
+ assert.ok(one);
+ const used=attack(s,one);
+ const next=getShootingWeaponOptions(used,{attackerId:'a'});
+ assert.ok(next.some(w=>w.profileName===names[1]&&w.weaponModeQuantity===s.units[0].startingStrength-1));
+ assert.ok(!next.some(w=>w.profileName===names[1]&&w.weaponModeQuantity===s.units[0].startingStrength));
 });
