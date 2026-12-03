@@ -30,7 +30,7 @@ test('Pile In is offered for a selected fighter that did not charge, with stored
   assert.equal(COUNTEROFFENSIVE_RULE.cpCost, 2);
 });
 
-test('Consolidate follows a fight selection and Heroic Intervention follows a successful charge', () => {
+test('Consolidate follows a fight selection and Heroic Intervention occurs at end of Charge', () => {
   const alone = state();
   alone.units = [alone.units[0]];
   let fight = recordFightActivation(alone, { unitId: 'guard', actionType: 'fight', tabletopConfirmed: true });
@@ -38,18 +38,44 @@ test('Consolidate follows a fight selection and Heroic Intervention follows a su
   assert.equal(consolidateOffer(state(), 'guard'), null);
   fight = recordConsolidate(fight, { unitId: 'guard' });
   assert.equal(fight.history.at(-1).type, 'fight.consolidate_recorded');
-  const charge = { ...state(), phase: 'charge', activePlayer: 'p2' };
-  const moved = appendHistoryEntry(charge, createEvent('charge.outcome_recorded', {
-    unitId: 'enemy', playerId: 'p2', outcome: 'successful', targetIds: ['guard'], round: 1, turn: 1
-  }));
-  const offer = heroicInterventionOffer(moved);
-  assert.equal(offer.playerId, 'p1');
-  assert.throws(() => recordHeroicIntervention(moved, { triggerKey: offer.triggerKey, unitId: 'guard', eligibleConfirmed: false }), /eligibility/);
-  const used = recordHeroicIntervention(moved, { triggerKey: offer.triggerKey, unitId: 'guard', eligibleConfirmed: true });
-  assert.equal(used.commandPoints.p1, 2);
-  assert.equal(heroicInterventionOffer(used), null);
-  assert.equal(heroicInterventionOffer(appendHistoryEntry(charge, createEvent('charge.outcome_recorded', {
-    unitId: 'enemy', playerId: 'p2', outcome: 'failed', targetIds: ['guard'], round: 1, turn: 1
-  }))), null);
-  assert.deepEqual(fightManeuverNotes(state(), { id: 'plain', ownerId: 'p1', status: 'deployed' }).pileIn, []);
+  const charge={...state(),phase:'charge',activePlayer:'p2'};
+  charge.units.push({id:'other',ownerId:'p1',name:'Other',status:'deployed'});
+  const moved=appendHistoryEntry(charge,createEvent('charge.outcome_recorded',{unitId:'enemy',playerId:'p2',outcome:'successful',targetIds:['other'],round:1,turn:1}));
+  assert.equal(heroicInterventionOffer(moved),null);
+  const offer=heroicInterventionOffer(moved,{endConfirmed:true});
+  assert.equal(offer.playerId,'p1');
+  assert.deepEqual(offer.units.map(u=>u.id),['guard']);
+  const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'leap-to-defend',eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance:5,modifiedChargeRoll:7,succeeded:true,targetIds:['enemy'],measuredDistances:{enemy:5}};
+  assert.throws(()=>recordHeroicIntervention(moved,{...input,eligibleConfirmed:false}),/eligibility/);
+  const used=recordHeroicIntervention(moved,input);
+  assert.equal(used.commandPoints.p1,1);
+  assert.equal(heroicInterventionOffer(used,{endConfirmed:true}),null);
+  assert.equal(used.history.at(-1).payload.source,'heroic-intervention');
+  assert.equal(used.history.at(-1).payload.outcome,'successful');
+  assert.deepEqual(fightManeuverNotes(state(),{id:'plain',ownerId:'p1',status:'deployed'}).pileIn,[]);
+});
+test('Into the Fray is available without a previous charge, caps roll at six and costs two CP even when failed',()=>{
+ const charge={...state(),phase:'charge',activePlayer:'p2'};
+ const offer=heroicInterventionOffer(charge,{endConfirmed:true});
+ assert.equal(offer.canLeap,false);assert.equal(offer.canIntoFray,true);
+ const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'into-the-fray',eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance:5,modifiedChargeRoll:10,succeeded:true,targetIds:['enemy'],measuredDistances:{enemy:5}};
+ assert.throws(()=>recordHeroicIntervention(charge,{...input,measuredDistances:{enemy:7}}),/maximum distance/);
+ const used=recordHeroicIntervention(charge,input);
+ assert.equal(used.commandPoints.p1,0);
+ assert.equal(used.history.at(-1).payload.maximumDistance,6);
+ const failed=recordHeroicIntervention(charge,{...input,modifiedChargeRoll:3,succeeded:false,targetIds:[],measuredDistances:{}});
+ assert.equal(failed.commandPoints.p1,0);
+ assert.equal(failed.history.at(-1).payload.outcome,'failed');
+ assert.equal(heroicInterventionOffer({...charge,commandPoints:{p1:1,p2:2}},{endConfirmed:true}),null);
+});
+test('Heroic Intervention excludes battle-shocked, non-Walker Vehicles and units already targeted by another stratagem',()=>{
+ const s={...state(),phase:'charge',activePlayer:'p2'};
+ for(const patch of [{battleShocked:true},{keywords:['VEHICLE']}]){
+   const blocked={...s,units:s.units.map(u=>u.id==='guard'?{...u,...patch}:u)};
+   assert.equal(heroicInterventionOffer(blocked,{endConfirmed:true}),null);
+ }
+ const walker={...s,units:s.units.map(u=>u.id==='guard'?{...u,keywords:['VEHICLE','WALKER']}:u)};
+ assert.ok(heroicInterventionOffer(walker,{endConfirmed:true}));
+ const used={...s,history:[{type:'core.command_reroll_used',payload:{playerId:'p1',unitId:'guard',stratagemId:'command-reroll',contextKey:'1:1:p2:charge'}}]};
+ assert.equal(heroicInterventionOffer(used,{endConfirmed:true}),null);
 });
