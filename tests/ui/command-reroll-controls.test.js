@@ -40,3 +40,14 @@ test('use control requires physical confirmation, charges defender once and can 
   undo=true;
   assert.deepEqual(commandRerollControlCommand(event).payload,{unitId:'a'});
 });
+
+test('Movement hazard control explicitly identifies Desperate Escape timing and context',()=>{
+ const moving={...state,phase:'movement',activePlayer:'p1'};
+ const html=renderCommandRerollControl(moving,{unitId:'a',rollTypes:['hazard'],hazardContext:'desperate-escape'});
+ assert.match(html,/data-hazard-context="desperate-escape"/);
+ assert.match(html,/before moving/);
+ assert.match(html,/value="hazard"/);
+ const root={hasAttribute:key=>key==='data-hazard-context',getAttribute:key=>key==='data-unit-id'?'a':'desperate-escape',querySelector:key=>key==='[data-command-reroll-confirm]'?{checked:true}:{value:'hazard'}};
+ const button={closest:()=>root,hasAttribute:()=>false};
+ assert.equal(commandRerollControlCommand({target:{closest:()=>button}}).payload.hazardContext,'desperate-escape');
+});
