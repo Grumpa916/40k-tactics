@@ -70,7 +70,7 @@ test('ordinary Hazardous re-roll requires a recorded weapon attack and confirmat
  const next=recordCommandReroll(ready,{unitId:'c',rollType:'hazard',timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,hazardWindowConfirmed:true});
  assert.equal(next.commandPoints.p2,1);
  assert.throws(()=>use({...ready,history:[attack,{type:'combat.activation_finished',payload:{unitId:'c',phase:'shooting',round:1,turn:2}}]},'c','hazard'),/Record a Hazardous/);
- assert.throws(()=>use({...ready,history:[{...attack,payload:{...attack.payload,firingDeck:true}}]},'c','hazard'),/Record a Hazardous/);
+ assert.doesNotThrow(()=>recordCommandReroll({...ready,history:[{...attack,payload:{...attack.payload,firingDeck:true}}]},{unitId:'c',rollType:'hazard',timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true,hazardWindowConfirmed:true}));
 });
 
 test('Desperate Escape hazard re-roll is limited to the active unshocked unit before movement',()=>{
