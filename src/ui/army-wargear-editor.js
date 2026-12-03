@@ -3,13 +3,14 @@ import { createWargearChoiceState, getWargearSlots, readWargearChoiceState, chec
 import { escapeHtml as e } from './army-builder-html.js';
 import { getOptionalWargearLimit } from '../rules/wargear-quantity-limits.js';
 
+const PROFILE_STATS=[['range','Range'],['attacks','A'],['skill','Skill'],['strength','S'],['ap','AP'],['damage','D']];
 function profileCells(unit,name) {
  const choice=[...(getTyranidWargearRuleSet(unit.datasheetId)?.slots ?? []).flatMap(slot=>slot.choices),...(getTyranidWargearRuleSet(unit.datasheetId)?.optional ?? [])].find(choice=>choice.name===name);
  const names=choice?.profiles ?? [name];
  const profiles=(unit.datasheet?.weapons ?? []).filter(weapon=>names.includes(weapon.name));
- if(!profiles.length) return '<td colspan="6">See weapon profile below</td>';
+ if(!profiles.length) return '<td class="ab-choice-note" colspan="6">See weapon profile below</td>';
  const weapon=profiles[0];
- return ['range','attacks','skill','strength','ap','damage'].map(key=>`<td>${e(weapon[key]??'—')}</td>`).join('');
+ return PROFILE_STATS.map(([key,label])=>`<td data-stat="${label}">${e(weapon[key]??'—')}</td>`).join('');
 }
 function row(unit,name,control,reason='') {
  const wrapper=control.startsWith('<input')?'label':'div';

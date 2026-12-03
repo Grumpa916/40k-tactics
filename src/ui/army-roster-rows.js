@@ -1,5 +1,6 @@
 import { escapeHtml as e } from './army-builder-html.js';
 import { unitStats } from './army-unit-details.js';
+import { renderCompactLeaderAttach } from './army-builder-attachments.js';
 import { findArmyUnitCandidates } from '../data/army-unit-catalog.js';
 import { loadoutReadinessLabel } from '../rules/roster-loadout-readiness.js';
 import { getUnitUpgradeNames } from '../rules/custodes-unit-upgrades.js';
@@ -42,7 +43,11 @@ export function renderRosterRows(units, selectedId, faction = null) {
   const upgrades=getUnitUpgradeNames(unit);
   const upgradeLine=upgrades.length?'<small class="ab-roster-equipment" aria-label="Unit Upgrade">'+
     e(upgrades.join(' · '))+' · upgrade included</small>':'';
-  return `<button type="button" class="ab-roster-row ${unit.id === selectedId ? 'is-selected' : ''}" data-view-unit-detail="${e(unit.id)}">${role ? `<span class="ab-unit-role">${e(role)}</span>` : ''}<strong>${e(shownName)}</strong><small>${e(models)} ${models === 1 ? 'model' : 'models'} · ${e(pointsText)} pts${entered ? ' · User-entered' : ''}${unit.attachedToBodyguardId && !role ? ' · Attachment needs review' : ''} · ${e(loadoutLabel)}</small>${equipmentLine}${upgradeLine}${unitStats(unit)}</button>`;
+  const tone=loadoutLabel==='Loadout invalid'?' is-loadout-invalid':loadoutLabel==='Loadout needs confirmation'?' is-loadout-pending':'';
+  const open=`<button type="button" class="ab-roster-row${unit.id === selectedId ? ' is-selected' : ''}${tone}" data-view-unit-detail="${e(unit.id)}">${role ? `<span class="ab-unit-role">${e(role)}</span>` : ''}<strong>${e(shownName)}</strong><small>${e(models)} ${models === 1 ? 'model' : 'models'} · ${e(pointsText)} pts${entered ? ' · User-entered' : ''}${unit.attachedToBodyguardId && !role ? ' · Attachment needs review' : ''} · ${e(loadoutLabel)}</small>${equipmentLine}${upgradeLine}${unitStats(unit)}</button>`;
+  const attach=role==='Bodyguard'?'':renderCompactLeaderAttach(unit,{units});
+  const remove=`<button type="button" class="ab-row-remove" data-remove-unit="${e(unit.id)}" aria-label="Remove ${e(shownName)}">Remove</button>`;
+  return `<div class="ab-roster-entry${tone}">${open}<div class="ab-roster-actions">${attach}${remove}</div></div>`;
  }
  return units.map(unit => {
   if (rendered.has(unit.id)) return '';

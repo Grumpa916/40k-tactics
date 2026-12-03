@@ -35,3 +35,20 @@ export function renderAttachmentControls(unit, current, busy) {
     return html;
   }
 
+/** Compact attach/detach control for a leader row. Bodyguard rows stay quiet. */
+export function renderCompactLeaderAttach(unit, roster) {
+  const isLeader = unit?.datasheet?.leader?.isLeader === true || Boolean(unit?.attachedToBodyguardId);
+  if (!isLeader) return '';
+  if (unit.attachedToBodyguardId) {
+    const bodyguard = roster?.units?.find((candidate) => candidate.id === unit.attachedToBodyguardId);
+    return '<div class="ab-leader-attach"><button type="button" data-detach-leader="' + escapeHtml(unit.id) + '"' +
+      (bodyguard ? ' aria-label="Detach from ' + escapeHtml(bodyguard.name) + '"' : '') + '>Detach</button></div>';
+  }
+  let eligible = [];
+  try { eligible = getEligibleBodyguards(roster, unit.id); } catch { eligible = []; }
+  if (!eligible.length) return '';
+  return '<div class="ab-leader-attach"><label>Attach<select data-bodyguard-choice="' + escapeHtml(unit.id) + '" aria-label="Attach ' + escapeHtml(unit.name) + ' to a bodyguard"><option value="">Bodyguard…</option>' +
+    eligible.map((bodyguard) => '<option value="' + escapeHtml(bodyguard.id) + '">' + escapeHtml(bodyguard.name) + '</option>').join('') +
+    '</select></label><button type="button" data-attach-leader="' + escapeHtml(unit.id) + '">Attach</button></div>';
+}
+

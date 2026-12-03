@@ -1,10 +1,322 @@
-.army-builder{max-width:1400px;margin:auto;padding:16px;color:#e9eee7}.army-builder fieldset{border:0;padding:0;margin:0;min-width:0}.army-builder button,.army-builder input,.army-builder select,.army-builder textarea{font:inherit;box-sizing:border-box;border:1px solid #50646c;border-radius:10px;background:#17262e;color:inherit;padding:12px;min-height:46px}.army-builder button{cursor:pointer}.army-builder button:disabled{opacity:.5;cursor:wait}.army-builder button:focus-visible,.army-builder input:focus-visible,.army-builder select:focus-visible{outline:3px solid #c8e99c;outline-offset:2px}.army-builder label{display:block;margin:12px 0}.army-builder label input,.army-builder label select,.army-builder textarea{display:block;width:100%;margin-top:6px}.army-builder .ab-primary{background:#c8e99c;color:#172119;font-weight:700}.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.ab-roster-heading{justify-content:space-between;border-bottom:1px solid #50646c;margin-bottom:20px}.ab-roster-heading strong{font-size:24px}.ab-fields>label{flex:1;min-width:100px}.ab-workspace{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr);gap:24px;align-items:start}.ab-roster,.ab-browser,.ab-list-card{background:#1a2b33;border:1px solid #344951;border-radius:14px;padding:18px;min-width:0}.ab-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:20px 0}.ab-list-card{text-align:left}.ab-list-card strong,.ab-list-card small,.ab-roster-row small,.ab-candidate small{display:block}.ab-list-card strong{font-size:21px;margin-bottom:12px}.ab-roster-row{width:100%;text-align:left;margin:6px 0}.army-builder .is-selected{border-color:#c8e99c}.ab-stats{display:flex;gap:8px;justify-content:space-between;margin-top:12px}.ab-stats span{text-align:center;flex:1}.ab-stats small,.ab-muted{color:#b0bfc3;font-size:14px}.ab-candidate{display:flex;gap:8px;margin:8px 0}.ab-candidate button:first-child{flex:1;text-align:left}.ab-candidate button:last-child{min-width:52px}.army-builder .ab-check{display:flex;align-items:center;gap:10px}.army-builder .ab-check input{width:24px;margin:0}.army-builder details{padding:12px 0;border-bottom:1px solid #40545b}.army-builder summary{cursor:pointer;min-height:40px;padding-top:8px}.ab-table{overflow-x:auto}.ab-table table{width:100%;border-collapse:collapse;font-size:14px}.ab-table th,.ab-table td{padding:10px 6px;border-bottom:1px solid #40545b;text-align:left}.ab-table th small{display:block;font-weight:400}.ab-new{max-width:650px}.ab-detail p{line-height:1.5}@media(max-width:750px){.ab-workspace{grid-template-columns:1fr}.army-builder{padding:8px}.ab-roster-heading strong{font-size:20px}}
-.ab-list-card{display:block;width:100%;margin:10px 0}.army-builder [role=status]:empty{display:none}
-.ab-list-card{padding:12px}.ab-card-open{display:block;width:100%;min-height:0!important;text-align:left;border:0!important;background:transparent!important;padding:6px!important}.ab-card-delete{background:#342326!important;border-color:#80555c!important;color:#ffdada!important;margin:6px}.ab-toolbar [data-roster-save],.ab-new [type=submit]{font-weight:750}.battle-shell__army-dock{display:none!important}
+/* Classic teal/lime is the default. Custodes overrides the same hooks. */
+.army-builder {
+  --ab-text:#e9eee7;
+  --ab-muted:#b0bfc3;
+  --ab-quiet:#aebfc0;
+  --ab-bg:#0e171c;
+  --ab-sticky-bg:#0e171c;
+  --ab-panel:#1a2b33;
+  --ab-control:#17262e;
+  --ab-panel-line:#344951;
+  --ab-line:#50646c;
+  --ab-line-soft:#40545b;
+  --ab-inset:#132127;
+  --ab-code:#d4e2df;
+  --ab-accent:#c8e99c;
+  --ab-accent-ink:#172119;
+  --ab-focus:#c8e99c;
+  --ab-selected:#c8e99c;
+  --ab-selected-bg:#c8e99c;
+  --ab-selected-ink:#172119;
+  --ab-selected-wash:#1c3328;
+  --ab-primary-bg:#c8e99c;
+  --ab-primary-text:#172119;
+  --ab-chip:#10151b;
+  --ab-attached:#192c29;
+  --ab-attached-line:#a6c681;
+  --ab-attached-heading:#d1edab;
+  --ab-attached-muted:#c3d6cd;
+  --ab-model-line:#b6d58e;
+  --ab-fixed:#22372c;
+  --ab-danger-bg:#342326;
+  --ab-danger-line:#80555c;
+  --ab-danger-text:#ffdada;
+  --ab-ok-bg:#163024;
+  --ab-ok-text:#d7f5c4;
+  --ab-ok-line:#8fbf6a;
+  --ab-warn-bg:#3a3018;
+  --ab-warn-text:#ffe7b8;
+  --ab-warn-line:#e2b15a;
+  --ab-error-bg:#3a1e24;
+  --ab-error-text:#ffd6d6;
+  --ab-error-line:#e08a8a;
+  --ab-flag-invalid:#ffb4b4;
+  --ab-flag-pending:#f0d48a;
+  --ab-pane-offset:320px;
+  --ab-sticky-top:0px;
+  max-width:1400px;
+  margin:auto;
+  padding:12px 16px;
+  color:var(--ab-text);
+  background:transparent;
+}
+.battle-shell[data-app-theme="classic"] .army-builder { color:var(--ab-text); }
+.army-builder fieldset { border:0; padding:0; margin:0; min-width:0; }
+.army-builder button,
+.army-builder input,
+.army-builder select,
+.army-builder textarea {
+  font:inherit;
+  box-sizing:border-box;
+  border:1px solid var(--ab-line);
+  border-radius:10px;
+  background:var(--ab-control);
+  color:inherit;
+  padding:12px;
+  min-height:46px;
+}
+.army-builder button { cursor:pointer; }
+.army-builder button:disabled { opacity:.5; cursor:wait; }
+.army-builder button:focus-visible,
+.army-builder input:focus-visible,
+.army-builder select:focus-visible,
+.army-builder summary:focus-visible {
+  outline:3px solid var(--ab-focus);
+  outline-offset:2px;
+}
+.army-builder label { display:block; margin:12px 0; }
+.army-builder label input,
+.army-builder label select,
+.army-builder textarea { display:block; width:100%; margin-top:6px; }
+.army-builder .ab-primary { background:var(--ab-primary-bg); color:var(--ab-primary-text); font-weight:700; }
+.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.army-builder.is-editor { padding:4px 12px 8px; }
+.army-builder.is-editor h3,
+.army-builder.is-editor h4,
+.army-builder.is-editor .ab-roster-heading p { margin:0; }
+.army-builder.is-editor > p { margin:4px 0; }
+.army-builder.is-editor .ab-roster-heading {
+  position:sticky;
+  top:var(--ab-sticky-top);
+  z-index:6;
+  justify-content:space-between;
+  border-bottom:1px solid var(--ab-line);
+  margin:0 0 6px;
+  padding:2px 0 6px;
+  background:var(--ab-bg);
+}
+.army-builder details.ab-status-banner,
+.army-builder details.ab-validation { padding:0; margin:0 0 6px; }
+.army-builder .ab-status-banner > summary,
+.army-builder .ab-validation > summary { min-height:44px; padding:8px 12px; }
+.ab-roster-heading { justify-content:space-between; border-bottom:1px solid var(--ab-line); margin-bottom:12px; }
+.ab-roster-heading strong { font-size:24px; }
+.ab-heading-points { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.army-builder .ab-heading-save { min-height:44px; }
+.ab-fields>label { flex:1; min-width:100px; }
+.ab-workspace { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr); gap:16px; align-items:start; }
+.ab-roster,.ab-browser,.ab-detail-pane,.ab-list-card {
+  background:var(--ab-panel);
+  border:1px solid var(--ab-panel-line);
+  border-radius:14px;
+  padding:14px;
+  min-width:0;
+}
+.ab-library { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; margin:20px 0; }
+.ab-list-card { text-align:left; }
+.ab-list-card strong,.ab-list-card small,.ab-roster-row small,.ab-candidate small { display:block; }
+.ab-list-card strong { font-size:21px; margin-bottom:12px; }
+.ab-roster-entry { display:flex; gap:8px; align-items:stretch; flex-wrap:wrap; margin:6px 0; }
+.ab-roster-row { flex:1 1 180px; width:auto; text-align:left; margin:0; }
+.ab-roster-actions { display:flex; flex-direction:column; gap:6px; flex:0 0 auto; }
+.army-builder .ab-row-remove {
+  min-height:44px;
+  padding:8px 10px;
+  background:var(--ab-danger-bg);
+  color:var(--ab-danger-text);
+  border-color:var(--ab-danger-line);
+}
+.ab-leader-attach { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.army-builder .ab-leader-attach label { display:flex; gap:6px; align-items:center; margin:0; }
+.army-builder .ab-leader-attach select { width:auto; min-width:120px; min-height:44px; margin:0; }
+.army-builder .ab-leader-attach button { min-height:44px; }
+.army-builder .is-selected { border-color:var(--ab-selected); box-shadow:inset 0 0 0 1px var(--ab-selected); }
+.army-builder .ab-roster-row.is-loadout-invalid {
+  border-color:var(--ab-error-line);
+  background:var(--ab-error-bg);
+  color:var(--ab-error-text);
+  box-shadow:inset 4px 0 0 var(--ab-error-line);
+}
+.army-builder .ab-roster-row.is-loadout-pending {
+  border-color:var(--ab-warn-line);
+  background:var(--ab-warn-bg);
+  color:var(--ab-warn-text);
+  box-shadow:inset 4px 0 0 var(--ab-warn-line);
+}
+.ab-loadout-flag { font-weight:750; }
+.ab-loadout-flag--invalid { color:var(--ab-flag-invalid); }
+.ab-loadout-flag--pending { color:var(--ab-flag-pending); }
+.ab-stats { display:flex; gap:8px; justify-content:space-between; margin-top:12px; }
+.ab-stats span { text-align:center; flex:1; }
+.ab-stats small,.ab-muted { color:var(--ab-muted); font-size:14px; }
+.ab-candidate { display:flex; gap:8px; margin:8px 0; }
+.ab-candidate button:first-child { flex:1; text-align:left; }
+.ab-candidate button:last-child { min-width:52px; }
+.army-builder .ab-check { display:flex; align-items:center; gap:10px; }
+.army-builder .ab-check input { width:24px; margin:0; }
+.army-builder details { padding:8px 0; border-bottom:1px solid var(--ab-line-soft); }
+.army-builder summary { cursor:pointer; min-height:44px; padding-top:8px; }
+.ab-catalog-controls { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:flex-end; }
+.army-builder .ab-catalog-controls label { flex:1 1 160px; margin:0; }
+.ab-portrait-tabs { display:none; }
+.ab-table { overflow-x:visible; }
+.ab-table table { width:100%; border-collapse:collapse; font-size:14px; }
+.ab-table th,.ab-table td { padding:10px 6px; border-bottom:1px solid var(--ab-line-soft); text-align:left; }
+.ab-table th small { display:block; font-weight:400; }
+.ab-new { max-width:650px; }
+.ab-detail p { line-height:1.5; }
+.ab-list-card { display:block; width:100%; margin:10px 0; }
+.army-builder [role=status]:empty { display:none; }
+.ab-list-card { padding:12px; }
+.ab-card-open { display:block; width:100%; min-height:0!important; text-align:left; border:0!important; background:transparent!important; padding:6px!important; }
+.ab-card-delete { background:var(--ab-danger-bg)!important; border-color:var(--ab-danger-line)!important; color:var(--ab-danger-text)!important; margin:6px; }
+.ab-toolbar [data-roster-save],.ab-new [type=submit] { font-weight:750; }
+.battle-shell__army-dock { display:none!important; }
+.ab-import-preview { background:var(--ab-inset); border:1px solid var(--ab-line-soft); border-radius:10px; padding:12px; margin:12px 0; overflow-wrap:anywhere; }
+.ab-import-preview ul { padding-left:22px; }
+.ab-source-text { white-space:pre-wrap; overflow-wrap:anywhere; max-height:320px; overflow:auto; font:13px/1.5 ui-monospace,monospace; color:var(--ab-code); }
+.ab-status-banner { margin:0 0 8px; padding:0; border:1px solid var(--ab-line-soft); border-radius:10px; background:var(--ab-inset); }
+.army-builder .ab-status-banner > summary { min-height:44px; padding:10px 12px; }
+.ab-validation { margin:0 0 8px; padding:8px 12px; border-radius:10px; border:1px solid var(--ab-line-soft); background:var(--ab-inset); }
+.ab-validation summary { min-height:44px; }
+.ab-validation--ok { background:var(--ab-ok-bg); color:var(--ab-ok-text); border-color:var(--ab-ok-line); }
+.ab-validation--warn { background:var(--ab-warn-bg); color:var(--ab-warn-text); border-color:var(--ab-warn-line); }
+.ab-validation--error { background:var(--ab-error-bg); color:var(--ab-error-text); border-color:var(--ab-error-line); }
+.ab-validation ul { margin:8px 0; padding-left:0; list-style:none; }
+.army-builder .ab-validation-jump {
+  display:block;
+  width:100%;
+  min-height:44px;
+  padding:8px 10px;
+  text-align:left;
+  background:transparent;
+  color:inherit;
+  border-color:currentColor;
+}
+.ab-attached-unit { border:2px solid var(--ab-attached-line); border-radius:14px; padding:10px; margin:14px 0; background:var(--ab-attached); min-width:0; }
+.ab-attached-unit>header { display:flex; flex-wrap:wrap; gap:6px 12px; justify-content:space-between; padding:4px 2px 10px; color:var(--ab-attached-heading); }
+.ab-attached-unit>header small { color:var(--ab-attached-muted); }
+.ab-attached-unit .ab-roster-entry { margin:4px 0; }
+.ab-unit-role { display:block; color:var(--ab-accent); font-size:13px; font-weight:700; margin-bottom:6px; }
+.ab-size-options { display:flex; gap:8px; flex-wrap:wrap; }
+.ab-size-options [aria-pressed=true] { background:var(--ab-selected-bg); color:var(--ab-selected-ink); font-weight:700; }
+.ab-unit-price { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.ab-unit-price strong { font-size:24px; }
+.army-builder .ab-weapon-group { border:1px solid var(--ab-line); border-radius:12px; padding:12px; margin:12px 0; min-width:0; }
+.ab-weapon-group legend { padding:0 6px; font-weight:700; text-transform:capitalize; }
+.ab-model-wargear { border-left:3px solid var(--ab-model-line); padding-left:12px; margin-top:18px; }
+.army-builder .ab-weapon-choice { display:flex; align-items:center; gap:12px; margin:0; min-height:44px; }
+.army-builder .ab-weapon-choice input { width:24px; height:24px; min-height:24px; margin:0; flex-shrink:0; accent-color:var(--ab-accent); }
+.ab-weapon-choice>span { min-width:120px; }
+.ab-weapon-choice small { font-size:12px; font-weight:400; color:var(--ab-quiet); margin-top:4px; }
+.ab-choice-table { overflow:visible; }
+.ab-choice-table table,.ab-choice-table tbody { display:block; width:100%; }
+.ab-choice-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.ab-choice-table tr { display:flex; flex-wrap:wrap; gap:4px; align-items:stretch; margin:0 0 8px; min-width:0; }
+.ab-choice-table th { flex:1 1 100%; min-width:0; white-space:normal; }
+.ab-choice-table td { white-space:normal; min-width:0; }
+.ab-choice-table td[data-stat] {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 52px;
+  max-width:84px;
+  min-height:48px;
+  padding:4px 2px;
+  border-radius:6px;
+  background:var(--ab-chip);
+  text-align:center;
+}
+.ab-choice-table td[data-stat]::before {
+  content:attr(data-stat);
+  color:var(--ab-muted);
+  font-size:10px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+}
+.ab-choice-table td.ab-choice-note { flex:1 1 140px; }
+.ab-choice-table table { font-size:13px; }
+.ab-choice-blocked { color:var(--ab-muted); }
+.ab-weapon-stepper { display:inline-flex; align-items:center; gap:6px; flex-shrink:0; }
+.army-builder .ab-weapon-stepper button { min-width:44px; min-height:44px; padding:8px; }
+.ab-weapon-stepper output { min-width:20px; text-align:center; font-weight:700; }
+.ab-fixed-wargear { padding:10px; border-radius:8px; background:var(--ab-fixed); }
+.ab-profile-reference { margin-top:16px; }
+.ab-stats em { display:block; font-size:12px; font-style:normal; color:var(--ab-accent); margin-top:3px; }
+.ab-detachment-choice { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px; align-items:start; border:1px solid var(--ab-line-soft); border-radius:10px; margin:8px 0; background:var(--ab-control); }
+.army-builder .ab-detachment-select {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+}
+.army-builder .ab-detachment-select input { width:22px; height:22px; min-width:22px; min-height:22px; margin:0; accent-color:var(--ab-accent); }
+.army-builder .ab-detachment-details { padding:0; border:0; min-width:0; }
+.army-builder .ab-detachment-details summary { min-height:54px; padding:10px 12px 10px 2px; display:flex; align-items:center; }
+.ab-detachment-details summary>span { display:block; min-width:0; }
+.ab-detachment-details summary strong,.ab-detachment-details summary small { display:block; }
+.ab-detachment-details summary small { margin-top:4px; color:var(--ab-muted); font-weight:400; }
+.ab-detachment-rule-body { border-top:1px solid var(--ab-line-soft); padding:10px 12px 12px 2px; line-height:1.45; }
+.ab-detachment-rule-body p { margin:6px 0; }
+.ab-detachment-rule { color:var(--ab-text); }
 
-.ab-import-preview{background:#132127;border:1px solid #40545b;border-radius:10px;padding:12px;margin:12px 0;overflow-wrap:anywhere}.ab-import-preview ul{padding-left:22px}.ab-source-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;font:13px/1.5 ui-monospace,monospace;color:#d4e2df}
-.ab-attached-unit{border:2px solid #a6c681;border-radius:14px;padding:10px;margin:14px 0;background:#192c29;min-width:0}.ab-attached-unit>header{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;padding:4px 2px 10px;color:#d1edab}.ab-attached-unit>header small{color:#c3d6cd}.ab-attached-unit .ab-roster-row{margin:4px 0}.ab-unit-role{display:block;color:#c8e99c;font-size:13px;font-weight:700;margin-bottom:6px}
-.ab-size-options{display:flex;gap:8px;flex-wrap:wrap}.ab-size-options [aria-pressed=true]{background:#c8e99c;color:#172119;font-weight:700}.ab-unit-price{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.ab-unit-price strong{font-size:24px}.army-builder .ab-weapon-group{border:1px solid #50646c;border-radius:12px;padding:12px;margin:12px 0;min-width:0}.ab-weapon-group legend{padding:0 6px;font-weight:700;text-transform:capitalize}.ab-model-wargear{border-left:3px solid #b6d58e;padding-left:12px;margin-top:18px}.ab-weapon-choice{display:flex;align-items:center;gap:12px}.army-builder .ab-weapon-choice input{width:24px;height:24px;min-height:24px;flex-shrink:0;accent-color:#c8e99c}.ab-weapon-choice>span{min-width:120px}.ab-weapon-choice small{font-size:12px;font-weight:400;color:#aebfc0;margin-top:4px}.ab-choice-table th{min-width:220px}.ab-choice-table td{white-space:nowrap}.ab-choice-table table{font-size:13px}.ab-choice-blocked{color:#b0bfc3}.ab-weapon-stepper{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}.army-builder .ab-weapon-stepper button{min-width:44px;min-height:44px;padding:8px}.ab-weapon-stepper output{min-width:20px;text-align:center;font-weight:700}.ab-fixed-wargear{padding:10px;border-radius:8px;background:#22372c}.ab-profile-reference{margin-top:16px}
-.army-builder .ab-weapon-choice{display:flex;margin:0;min-height:44px}.army-builder .ab-weapon-choice input{margin:0}
-.ab-stats em{display:block;font-size:12px;font-style:normal;color:#c8e99c;margin-top:3px}
-.ab-detachment-choice{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start;border:1px solid #40545b;border-radius:10px;margin:8px 0;background:#17262e}.army-builder .ab-detachment-select{display:flex;align-items:flex-start;justify-content:center;margin:0;padding:14px 4px}.army-builder .ab-detachment-select input{width:26px;height:26px;min-height:26px;margin:0;accent-color:#c8e99c}.army-builder .ab-detachment-details{padding:0;border:0;min-width:0}.army-builder .ab-detachment-details summary{min-height:54px;padding:10px 12px 10px 2px;display:flex;align-items:center}.ab-detachment-details summary>span{display:block;min-width:0}.ab-detachment-details summary strong,.ab-detachment-details summary small{display:block}.ab-detachment-details summary small{margin-top:4px;color:#b0bfc3;font-weight:400}.ab-detachment-rule-body{border-top:1px solid #40545b;padding:10px 12px 12px 2px;line-height:1.45}.ab-detachment-rule-body p{margin:6px 0}.ab-detachment-rule{color:#e9eee7}
+.ab-wargear--telemon .ab-telemon-combo-list { display:grid; grid-template-columns:1fr; gap:10px; }
+.ab-wargear--telemon .ab-telemon-combo { display:block; padding:12px; border:1px solid var(--ab-line); border-radius:10px; background:var(--ab-control); color:inherit; cursor:pointer; }
+.ab-wargear--telemon .ab-telemon-combo.is-selected { border-color:var(--ab-selected); box-shadow:inset 0 0 0 1px var(--ab-selected); background:var(--ab-selected-wash); }
+.ab-wargear--telemon .ab-telemon-combo__heading { display:flex; align-items:center; gap:10px; font-size:15px; line-height:1.35; }
+.ab-wargear--telemon .ab-telemon-combo__heading input { flex:0 0 auto; width:44px; height:44px; min-width:44px; min-height:44px; margin:0; accent-color:var(--ab-accent); }
+.ab-wargear--telemon .ab-telemon-combo__profiles { display:grid; gap:9px; margin:10px 0 0; }
+.ab-wargear--telemon .ab-telemon-weapon { min-width:0; }
+.ab-wargear--telemon .ab-telemon-weapon__title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 5px; color:var(--ab-accent); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.ab-wargear--telemon .ab-telemon-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); gap:5px; }
+.ab-wargear--telemon .ab-telemon-metrics span { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:48px; padding:4px 2px; border-radius:6px; background:var(--ab-chip); text-align:center; }
+.ab-wargear--telemon .ab-telemon-metrics small { color:var(--ab-muted); font-size:9px; letter-spacing:.04em; }
+.ab-wargear--telemon .ab-telemon-metrics b { margin-top:3px; font-size:13px; overflow-wrap:anywhere; color:var(--ab-text); }
+.ab-wargear--telemon .ab-telemon-traits { margin:6px 0 0; color:var(--ab-accent); font-size:10px; text-transform:uppercase; }
+
+@media (min-width:901px) and (orientation:landscape) {
+  .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
+    --ab-pane-offset:340px;
+    --ab-sticky-top:70px;
+  }
+  .army-builder.is-editor .ab-workspace.has-detail {
+    grid-template-columns:minmax(200px,.9fr) minmax(220px,1fr) minmax(240px,1.15fr);
+  }
+  .army-builder.is-editor .ab-roster,
+  .army-builder.is-editor .ab-browser,
+  .army-builder.is-editor .ab-detail-pane {
+    max-height:calc(100dvh - var(--ab-pane-offset));
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+}
+@media (max-width:900px), (orientation:portrait) {
+  .ab-workspace { grid-template-columns:1fr; }
+  .army-builder { padding:8px; }
+  .ab-roster-heading strong { font-size:20px; }
+  .ab-portrait-tabs { display:flex; gap:8px; margin:0 0 8px; }
+  .army-builder .ab-portrait-tabs button { flex:1; min-height:44px; padding:8px; }
+  .army-builder .ab-portrait-tabs button[aria-pressed="true"] {
+    background:var(--ab-selected-bg);
+    color:var(--ab-selected-ink);
+    border-color:var(--ab-selected);
+  }
+  .army-builder.is-editor[data-portrait-pane="roster"] .ab-browser,
+  .army-builder.is-editor[data-portrait-pane="roster"] .ab-detail-pane,
+  .army-builder.is-editor[data-portrait-pane="catalog"] .ab-roster,
+  .army-builder.is-editor[data-portrait-pane="catalog"] .ab-detail-pane,
+  .army-builder.is-editor[data-portrait-pane="detail"] .ab-roster,
+  .army-builder.is-editor[data-portrait-pane="detail"] .ab-browser { display:none; }
+  .army-builder.is-editor .ab-roster,
+  .army-builder.is-editor .ab-browser,
+  .army-builder.is-editor .ab-detail-pane {
+    max-height:calc(100dvh - 220px);
+    overflow:auto;
+  }
+}

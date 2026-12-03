@@ -13,7 +13,7 @@ export function setupTabLabel(tab) {
 export function setupContinueLabel(tab) {
   return ({
     saves: "Continue to Select Armies",
-    "army-builder": "Back to Select Armies",
+    "army-builder": "Select Armies",
     "army-selection": "Continue to Prepare Game",
     "pre-game": "Continue to Deploy & Begin",
     battlefield: "Continue to Pre-First Turn",
