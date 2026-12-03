@@ -1,3 +1,4 @@
+import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
 import { getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
@@ -44,6 +45,7 @@ export function resolveUnitAttack(state, {
   actualDamage = null,
   random
 } = {}) {
+  if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
   if (!weapon) throw new TypeError("A weapon profile is required.");
   if (isCombatActivationFinished(state, attackerId)) throw new Error("This unit has finished its activation for this phase and turn.");
