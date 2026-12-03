@@ -1,3 +1,4 @@
+import {getRavenerModelState,RAVENER_ROLE_SLOT} from './ravener-model-state.js';
 import { getTyranidWargearRuleSet } from '../data/tyranid-wargear-rules.js';
 import { getBattleRosterUnit } from './battle-unit-reference.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
@@ -74,7 +75,16 @@ export function getCasualtyLoadoutState(state, unit) {
         : startingModels;
   const { values, names } = liveSelectionQuantities(unit, rosterUnit);
 
+  const raveners=getRavenerModelState(state,unit);
+  if(raveners?.active){
+    Object.assign(values,raveners.active);
+    for(const role of raveners.composition) names[role.key]=role.name;
+  }
   const slotChoices = [];
+  if(raveners?.active){
+    const choices=raveners.composition.filter(r=>raveners.active[r.key]>0).map(r=>({name:r.name,quantity:raveners.active[r.key]}));
+    if(choices.length>1)slotChoices.push({id:RAVENER_ROLE_SLOT,perModel:1,choices});
+  }
   for (const slot of ruleSet?.slots ?? []) {
     if (!slot?.perModel) continue;
     const choices = activeChoices(values, slot.choices);
@@ -102,7 +112,7 @@ export function getCasualtyLoadoutState(state, unit) {
     unitId: unit.id,
     startingModels,
     currentModels,
-    canRecordCasualty: unit.status !== 'destroyed' && Number.isInteger(startingModels) && startingModels > 1 && Number.isInteger(currentModels) && currentModels > 0,
+    canRecordCasualty: (!raveners || !!raveners.active) && unit.status !== 'destroyed' && Number.isInteger(startingModels) && startingModels > 1 && Number.isInteger(currentModels) && currentModels > 0,
     canUndo: Boolean(unit?.liveWargear?.undoSnapshot),
     activeSelections: Object.freeze({ ...values }),
     selectionNames: Object.freeze({ ...names }),
