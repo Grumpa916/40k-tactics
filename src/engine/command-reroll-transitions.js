@@ -34,6 +34,11 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
   if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
+  if(rollType==='hazard'&&hazardContext==='desperate-escape') {
+    if(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId)) return 'Desperate Escape occurs in your Movement phase.';
+    if((state.history??[]).some(e=>['unit.normal_move_resolved','unit.fell_back','unit.advanced','unit.stationary_recorded'].includes(e.type)&&e.payload?.unitId===unitId&&e.payload?.turn===state.turn)) return 'Record the Desperate Escape hazard re-roll before moving the unit.';
+  }
+  if(rollType==='hazard'&&state.phase==='movement'&&!emergency&&hazardContext!=='desperate-escape') return 'Choose a supported Movement hazard window.';
   if(!emergency&&rollType==='hazard'&&['shooting','fight'].includes(state.phase)&&!hasCombatHazardRerollWindow(state,unitId)) return 'Record a Hazardous weapon attack before resolving Hazardous rolls and finishing the unit.';
   return null;
 }
