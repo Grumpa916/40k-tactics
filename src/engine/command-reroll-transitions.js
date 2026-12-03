@@ -5,6 +5,7 @@ import { getCombatFormationMembers, getCombatFormationRoot } from '../rules/batt
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
 import { getEmergencyDisembarkBlock } from '../rules/emergency-disembark.js';
+import { firingDeckHazardsResolved } from '../rules/firing-deck.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
@@ -12,12 +13,12 @@ export const COMMAND_REROLL_TYPES = Object.freeze(['advance','charge','damage','
 const PHASES = ['command','movement','shooting','charge','fight'];
 
 // Ordinary weapon Hazardous rolls happen after all attacks but before Finish unit.
-// Firing Deck has a distinct embarked bearer; it is not handled by this window.
+// Firing Deck weapons are equipped by the transport and use the same window.
 export function hasCombatHazardRerollWindow(state,unitId) {
-  if(!['shooting','fight'].includes(state.phase)||isCombatActivationFinished(state,unitId)) return false;
+  if(!['shooting','fight'].includes(state.phase)||isCombatActivationFinished(state,unitId)||firingDeckHazardsResolved(state,unitId)) return false;
   return (state.history??[]).some(event=>event.type==='combat.attack_resolved'&&event.payload?.attackerId===unitId&&
     event.payload.phase===state.phase&&event.payload.round===state.battle?.round&&event.payload.turn===state.turn&&
-    event.payload.hazardousWeapon===true&&!event.payload.firingDeck);
+    event.payload.hazardousWeapon===true);
 }
 
 export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,hazardContext=null}={}) {
