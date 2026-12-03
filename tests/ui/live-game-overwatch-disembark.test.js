@@ -50,3 +50,31 @@ test('an embarked Eradicator squad appears in dock and can disembark without rem
   assert.equal(getEmbarkedPassengers(next,next.units.find(unit=>unit.id==='impulsor')).length,0);
   assert.equal(next.history.at(-1).type,'unit.disembarked');
 });
+
+test('ordinary map disembark cannot bypass emergency disembark even on the owning turn',()=>{
+  const state=battle();
+  const destroyed={...state,units:state.units.map(unit=>unit.id==='impulsor'?{...unit,status:'destroyed',wounds:0}:unit)};
+  const restored=JSON.parse(JSON.stringify(destroyed));
+  const before=JSON.stringify(restored);
+  assert.throws(()=>transferMapReserve(restored,{unitId:'eradicators',destination:'battlefield',position:{x:33,y:21}}),/Emergency Disembark/);
+  assert.equal(JSON.stringify(restored),before);
+});
+test('ordinary disembark requires owning Movement phase and deployed friendly transport',()=>{
+  const action={unitId:'eradicators',destination:'battlefield',position:{x:33,y:21}};
+  const state=battle();
+  for (const phase of ['command','shooting','charge','fight']) {
+    assert.throws(()=>transferMapReserve({...state,phase},action),/owning player’s Movement phase/);
+  }
+  assert.throws(()=>transferMapReserve({...state,activePlayer:'you'},action),/owning player’s Movement phase/);
+  for (const units of [
+    state.units.filter(unit=>unit.id!=='impulsor'),
+    state.units.map(unit=>unit.id==='impulsor'?{...unit,status:'reserves'}:unit),
+    state.units.map(unit=>unit.id==='impulsor'?{...unit,ownerId:'you'}:unit)
+  ]) {
+    const invalid={...state,units};
+    const before=JSON.stringify(invalid);
+    assert.throws(()=>transferMapReserve(invalid,action),/friendly transport on the battlefield/);
+    assert.equal(JSON.stringify(invalid),before);
+  }
+  assert.equal(transferMapReserve(state,action).units.find(unit=>unit.id==='eradicators').status,'deployed');
+});
