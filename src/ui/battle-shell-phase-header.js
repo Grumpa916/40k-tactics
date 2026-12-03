@@ -3,7 +3,7 @@ import { renderMissionReviewToggle } from './mission-review-panel.js';
 import { renderAppThemeToggle } from './app-theme-preference.js';
 
 export function renderShellHeader(state, { viewedPhase, layoutMode, missionReviewOpen, appTheme, statusSummary, tabletopExperiment }) {
-  const setupTab = { id: "setup", label: "Setup & Saves", status: "live" };
+  const setupTab = { id: "setup", label: "Account & Saves", status: "live" };
   const visiblePhases = [setupTab, ...(state.battle?.status === "deployment"
     ? [{ id: "deployment", label: "Deployment", status: "live" }, ...PHASES]
     : PHASES), { id: "review", label: "Game review", status: "live" }];
@@ -14,7 +14,7 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
       '<button type="button" class="battle-phase__button" data-battle-phase-button="' + phase.id +
       '" aria-pressed="' + String(phase.id === viewedPhase) + '">' +
       '<strong>' + phase.label + '</strong><span>' +
-      (phase.id === "setup" ? "Pre-game & cloud saves" : status) +
+      (phase.id === "setup" ? "Account & Saves" : status) +
       '</span></button></li>';
   }).join("") + renderMissionReviewToggle({
     visible: layoutMode !== "tabletop" && PHASES.some(phase => phase.id === viewedPhase),
@@ -29,7 +29,7 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
     ? '<header class="battle-shell__tabletop-header">' +
       '<div class="battle-shell__tabletop-topline">' + statusSummary + '</div>' +
       '<details class="battle-shell__live-menu"><summary aria-label="More battle views">⋯</summary><div>' +
-      '<button type="button" data-battle-phase-button="setup">Setup &amp; Saves</button>' +
+      '<button type="button" data-battle-phase-button="setup">Account &amp; Saves</button>' +
       '<button type="button" data-battle-phase-button="review">Game review</button></div></details>' +
       layoutSwitch + '</header>'
     : '<ol class="battle-shell__phases" aria-label="Battle phase navigation">' + phaseItems + '</ol>' +

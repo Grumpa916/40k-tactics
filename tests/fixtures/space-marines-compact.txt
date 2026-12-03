@@ -1,0 +1,32 @@
++++++++++++++++++++++++++++++++++++++++++++++++
++ FACTION KEYWORD: Imperium - Adeptus Astartes - Space Marines
++ DETACHMENT: Assault Brethren / Terminator Storm Force / Deathwatch Support
++ FORCE DISPOSITION: Priority Assets
++ TOTAL ARMY POINTS: 2000pts
++
++ WARLORD: Char1: Roboute Guilliman
++ NUMBER OF UNITS: 14
++++++++++++++++++++++++++++++++++++++++++++++++
+
+Char1: 1x Roboute Guilliman (415 pts): Warlord, Hand of Dominion, The Emperor's Sword
+Char2: 1x Marneus Calgar (180 pts): Gauntlets of Ultramar
+
+5x Terminator Assault Squad (195 pts)
+Led by: Char2
+5 with thunder hammer, storm shield
+
+1x Librarian in Phobos Armour (75 pts): Force weapon, Bolt pistol
+3x Eradicator Squad with Melta Rifles (100 pts)
+2 with Melta rifle
+1 with Multi-melta
+3x Eradicator Squad with Melta Rifles (100 pts)
+2 with Melta rifle
+1 with Multi-melta
+3x Inceptor Squad (130 pts): Assault bolter
+5x Scout Squad (65 pts): Boltgun
+1x Impulsor (70 pts): Bellicatus Missile Array
+1x Impulsor (70 pts): Bellicatus Missile Array
+1x Land Speeder (105 pts): Heavy bolter
+5x Deathwatch Terminator Squad (190 pts): Storm bolter
+5x Deathwatch Terminator Squad (190 pts): Storm bolter
+5x Heavy Intercessor Squad (115 pts): Heavy bolt rifle

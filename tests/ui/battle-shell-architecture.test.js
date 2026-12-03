@@ -29,7 +29,10 @@ test("battle shell delegates scoreboard and setup label rendering to focused mod
 test("extracted shell helpers preserve phase and setup navigation labels", () => {
   assert.equal(phaseLabel("command"), "Command");
   assert.equal(phaseLabel("deployment"), "Deployment");
+  assert.equal(phaseLabel("setup"), "Account & Saves");
   assert.equal(setupTabLabel("battlefield"), "Step 3 · Terrain Setup");
+  assert.equal(setupTabLabel("army-selection"), "Step 1 · Select Armies");
+  assert.equal(setupTabLabel("saves"), "Account & Saves");
   assert.equal(setupContinueLabel("army-selection"), "Continue to Prepare Game");
   assert.match(renderScoreAdjustStyles(), /battle-shell__score-adjust-backdrop/);
 });

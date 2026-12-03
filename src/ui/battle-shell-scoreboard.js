@@ -31,7 +31,7 @@ function renderSecondaryCorrection(state,playerId) {
 }
 
 export function phaseLabel(phase) {
-  if (phase === "setup") return "Battle Setup & Saves";
+  if (phase === "setup") return "Account & Saves";
   if (phase === "deployment") return "Deployment";
   return ({
     command: "Command",

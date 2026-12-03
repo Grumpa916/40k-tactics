@@ -1,0 +1,56 @@
+Shield Host  (2,000 Points)
+
+bring spare dice
+
+Adeptus Custodes
+Lions of the Emperor, Might of the Moritoi and Emperor's Chosen (3 Detachment Points)
+Force Disposition: Priority Assets
+Strike Force (2,000 Points)
+
+ATTACHED UNITS
+
+Attached unit 1
+
+1x Trajann Valoris (265 Points)
+  • Warlord
+  • Attached as: Leader (Character)
+  • 1x Watcher's Axe
+
+3x Allarus Custodians (270 Points)
+  • Attached as: Bodyguard
+  • 3x Castellan Axe
+  • 3x Balistus grenade launcher
+  • 1x Vexilla
+
+OTHER DATASHEETS
+
+3x Allarus Custodians (270 Points)
+  • 3x Castellan Axe
+  • 3x Balistus grenade launcher
+
+1x Telemon Heavy Dreadnought (310 Points)
+Enhancement: Augury Uplink
+  • 1x Spiculus Bolt Launcher
+  • 1x Dual Caestus Fists
+  • 2x Twin Neutronium Cascade Projectors
+
+1x Contemptor-Galatus Dreadnought (250 Points)
+Enhancement: Memento Moritoi
+  • 1x Warblade
+
+4x Prosecutor Squad (45 Points)
+  • 4x Prosecutor
+
+4x Prosecutor Squad (45 Points)
+  • 4x Prosecutor
+
+5x Witchseeker Squad (60 Points)
+  • 5x Witchseeker
+
+1x Caladius Grav-Tank (230 Points)
+  • 1x Iliastus Accelerator Cannon
+
+3x Venatari with Kinetic Destroyers (255 Points)
+  • 3x Kinetic Destroyer
+
+Exported with App Version: v2.8.1 (1), Data Version: v995

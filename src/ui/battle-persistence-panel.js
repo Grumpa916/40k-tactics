@@ -1,4 +1,5 @@
 import { restoreSavedBattle, saveCurrentBattle } from "../application/battle-persistence.js";
+import { plainAuthMessage } from "./supabase-auth-panel.js";
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -77,7 +78,7 @@ export function createBattlePersistencePanel(container, { session, store } = {})
       if (!quiet) message = records.length ? "Saved battles refreshed." : "No cloud saves yet.";
     } catch (error) {
       if (destroyed) return;
-      message = error?.message ?? String(error);
+      message = plainAuthMessage(error);
     }
     render();
   }
@@ -94,7 +95,7 @@ export function createBattlePersistencePanel(container, { session, store } = {})
       confirmDeleteId = "";
     } catch (error) {
       if (destroyed) return;
-      message = error?.message ?? String(error);
+      message = plainAuthMessage(error);
     } finally {
       busy = false;
     }
