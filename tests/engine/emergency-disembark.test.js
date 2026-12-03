@@ -50,3 +50,46 @@ test('no re-roll records damage and no CP; complete loss does not deploy a marke
   assert.equal(lost.units[1].status,'destroyed'); assert.equal(lost.units[1].position,null);
   assert.equal(lost.units[1].transportId,null);
 });
+
+function trackedBattle() {
+  const s=battle();
+  s.units[1]={...s.units[1],models:['m1','m2','m3'].map(id=>({id,position:{x:10,y:10}})),
+    liveWargear:{activeSelections:{'melta rifle':2,'multi melta':1},modelsRemaining:3}};
+  return s;
+}
+const partial={...input,rerollResult:null,failedRolls:3,actualHazardDamage:3,
+  remainingModels:2,remainingWounds:6,removedModelIds:['m3'],
+  survivingSelections:{'melta rifle':2,'multi melta':0}};
+test('explicit emergency casualty retains surviving model IDs, placement and weapon counts',()=>{
+  const s=trackedBattle(),snapshot=JSON.stringify(s);
+  const next=resolveEmergencyDisembark(s,partial);
+  const passenger=next.units[1];
+  assert.deepEqual(passenger.models.map(m=>m.id),['m1','m2']);
+  assert.ok(passenger.models.every(m=>m.position.x===12&&m.position.y===10));
+  assert.equal(passenger.currentStrength,2);
+  assert.equal(passenger.liveWargear.activeSelections['multi melta'],0);
+  assert.equal(passenger.liveWargear.modelsRemaining,2);
+  assert.deepEqual(next.history.at(-1).payload.removedModelIds,['m3']);
+  assert.equal(JSON.stringify(s),snapshot);
+});
+test('missing, duplicate, foreign model IDs or invalid weapon quantities fail atomically',()=>{
+  const s=trackedBattle(),snapshot=JSON.stringify(s);
+  for(const ids of [[],['m1','m1'],['other']])
+    assert.throws(()=>resolveEmergencyDisembark(s,{...partial,removedModelIds:ids}),/tracked model|belonging/);
+  for(const quantities of [null,{'melta rifle':2},{'melta rifle':3,'multi melta':0},{'melta rifle':2,'multi melta':-1}])
+    assert.throws(()=>resolveEmergencyDisembark(s,{...partial,survivingSelections:quantities}),/wargear|surviving quantity/);
+  assert.equal(JSON.stringify(s),snapshot);
+});
+test('all passengers lost clears tracked models, active gear and stale deployment entries',()=>{
+  const s=trackedBattle();
+  s.battlefieldMap={declaredReserves:{passenger:true},actualDeployment:{passenger:{x:10,y:10}}};
+  const next=resolveEmergencyDisembark(s,{...partial,remainingModels:0,remainingWounds:0,position:null,removedModelIds:[],survivingSelections:null});
+  assert.deepEqual(next.units[1].models,[]);
+  assert.deepEqual(next.units[1].liveWargear.activeSelections,{'melta rifle':0,'multi melta':0});
+  assert.equal(next.battlefieldMap.declaredReserves.passenger,undefined);
+  assert.equal(next.battlefieldMap.actualDeployment.passenger,undefined);
+  assert.equal(getPendingEmergencyDisembarks(next).length,0);
+});
+test('no casualties cannot silently remove extra wounds',()=>{
+  assert.throws(()=>resolveEmergencyDisembark(battle(),{...input,remainingWounds:7}),/must match/);
+});
