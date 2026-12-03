@@ -61,3 +61,16 @@ For one changed unit, compare:
 - Leader/Bodyguard eligibility when applicable.
 
 This is an acceptance check, not a second data-entry process.
+
+## BSData and external-source integrity gate (December 3, 2026)
+
+The local baseline in `docs/army-data-integrity-manifest.json` covers the checked-in Custodes, Space Marine (including Deathwatch), Tyranid and shared data source modules. The CI regression test checks file inventory and exact Git blob checksums without contacting upstream. This detects accidental local replacement/deletion/addition; it does not verify that a particular rule is correct, guarantee historical save fidelity, or prove the original upstream commit. The existing Space Marine projection's precise upstream revision remains unknown.
+
+For a future refresh:
+- Retrieve into a separate staging area, never replace live files directly. On unavailable upstream, wrong edition, incomplete schema, unknown stable ID or ambiguous wargear mapping, stop and keep the existing reviewed baseline.
+- Pin the exact upstream repository and immutable commit/export ID, capture retrieval date, edition, official publication version and affected field origins, checksum the downloaded artifact, and record applicable attribution/licensing constraints. Preserve reviewed overlays; record any deliberate override precedence change.
+- Compare the staged values and review every changed field before changing production data. Keep source certification separate from structural test results. An official publication index alone does not certify numeric fields.
+- Update the manifest's file inventory and Git blob hashes only after review and document the source/diff/reviewer in the PR. Do not automatically regenerate the baseline in CI. Run the full suite and retain explicit merge approval; no changes to saved roster or battle snapshots.
+- For rollback, revert the reviewed change and its matching manifest together; the offline local catalog remains usable without upstream service availability.
+
+For an approved file, obtain its blob checksum with `git hash-object path/to/file` (no upload or network required). File digests are integrity checks, not signatures or proof of licensing. A complete external-import schema/ID validator remains a future deliverable; no new importer or automatic upstream updates are enabled by this gate.
