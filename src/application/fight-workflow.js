@@ -1,3 +1,4 @@
+import {expandWeaponModeOptions} from '../rules/alternate-weapon-mode.js';
 import { isCombatActivationFinished } from "../rules/combat-activation-state.js";
 import { createCommand } from "../commands/command.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
@@ -204,7 +205,7 @@ export function getFightWeaponOptions(state, { attackerId, gameData = null } = {
 
   const formationMembers = getCombatFormationMembers(state, attacker);
   if (formationMembers.length > 1) {
-    return getCombatFormationWeaponOptions(state, attacker, { type: "melee" });
+    return expandWeaponModeOptions(state,getCombatFormationWeaponOptions(state, attacker, { type: "melee" }));
   }
 
   const weaponIds = Array.isArray(attacker.profile?.weaponIds)
@@ -225,7 +226,7 @@ export function getFightWeaponOptions(state, { attackerId, gameData = null } = {
       formationUnitId: attacker.id,
       characteristics: { ...(weapon.characteristics ?? {}) }
     }));
-  return linkedWeapons.length ? linkedWeapons : getCombatFormationWeaponOptions(state, attacker, { type: "melee" });
+  return linkedWeapons.length ? linkedWeapons : expandWeaponModeOptions(state,getCombatFormationWeaponOptions(state, attacker, { type: "melee" }));
 }
 
 export function resolveFightAttack(session, {
