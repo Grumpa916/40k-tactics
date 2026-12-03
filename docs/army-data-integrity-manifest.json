@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "edition": "11th",
+  "baselineDate": "2026-12-03",
+  "baselineTree": "6907e93cbd09ba3675b4c392892eebc782f99e0b",
+  "integrityAlgorithm": "git-blob-sha1",
+  "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
+  "sourcePolicy": {
+    "automaticRefresh": false,
+    "upstreamCommitKnown": false,
+    "officialCurrentNumericCertification": "pending",
+    "sourceAudit": "docs/bsdata-dependency-provenance-audit-2026-12-01.md",
+    "reviewProcedure": "docs/army-data-update-procedure.md",
+    "upstreamReferences": [
+      "https://github.com/BSData/wh40k-11e",
+      "https://github.com/BSData/wh40k-11e-mfm",
+      "https://github.com/EshanPrakash/openhammer-api"
+    ],
+    "officialIndex": "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/"
+  },
+  "factions": [
+    {
+      "name": "Adeptus Custodes",
+      "status": "local curated and secondary-source reviewed; current official numeric certification pending"
+    },
+    {
+      "name": "Space Marines",
+      "status": "local OpenHammer/BSData-derived snapshot plus reviewed overlays; exact upstream commit not recorded"
+    },
+    {
+      "name": "Tyranids",
+      "status": "local curated and secondary-source reviewed; current official numeric certification pending"
+    }
+  ],
+  "files": [
+    {
+      "path": "src/data/adeptus-custodes-army-catalog.js",
+      "gitBlobSha1": "8df9baebe8b72b308c3725b4326e7d3b2cf110b8"
+    },
+    {
+      "path": "src/data/adeptus-custodes-base-sizes.js",
+      "gitBlobSha1": "301ee27d4ddacb78a7be20330f3b96cba9170367"
+    },
+    {
+      "path": "src/data/adeptus-custodes-datasheet-details.js",
+      "gitBlobSha1": "6edca558a52d9a957086c5470169066c51bd6d44"
+    },
+    {
+      "path": "src/data/adeptus-custodes-faction-rules.js",
+      "gitBlobSha1": "8cef45c1083c97017eeb9c991cbebaaed8c027c0"
+    },
+    {
+      "path": "src/data/adeptus-custodes-leader-bodyguard-compatibility.js",
+      "gitBlobSha1": "5e6e721188e1727e1f473377e7f24362c73d421b"
+    },
+    {
+      "path": "src/data/adeptus-custodes-wargear-rules.js",
+      "gitBlobSha1": "177745f0fd84140f559f66003e8433f13a9e4bfd"
+    },
+    {
+      "path": "src/data/army-unit-catalog.js",
+      "gitBlobSha1": "59a43a790a9d6c8f50d45c0a7049092a330ae810"
+    },
+    {
+      "path": "src/data/deathwatch-terminator-catalog.js",
+      "gitBlobSha1": "4409f920100a9ab56a8ae91b3a4362366c56077d"
+    },
+    {
+      "path": "src/data/deathwatch-terminator-squad.js",
+      "gitBlobSha1": "d390d1a2ccc43232cfbbe01b1e6825c5b8ad1317"
+    },
+    {
+      "path": "src/data/deathwatch-terminator-wargear-rules.js",
+      "gitBlobSha1": "edfdf3e1443b47cf3a35346323012325704176cc"
+    },
+    {
+      "path": "src/data/faction-detachments.js",
+      "gitBlobSha1": "819621d910b27e2d180207403641a397d00ecc4d"
+    },
+    {
+      "path": "src/data/mfm-points-independent-reconciliation-20261112.js",
+      "gitBlobSha1": "436b91b7ef4fb4aefcafa05897a311c5c2ce1450"
+    },
+    {
+      "path": "src/data/official-rules-source-index.js",
+      "gitBlobSha1": "75b6f6a71396677b19db7a39775363260e07546b"
+    },
+    {
+      "path": "src/data/rules-data-revisions.js",
+      "gitBlobSha1": "1bd413b9d78d3007480840846eaed2f5c801494e"
+    },
+    {
+      "path": "src/data/space-marines-army-catalog.js",
+      "gitBlobSha1": "77617cd1a4841f6b270877618886e4c19419fc16"
+    },
+    {
+      "path": "src/data/space-marines-base-sizes.js",
+      "gitBlobSha1": "251b59b9e4b3e9ce036a12ea01a8a88b1c32a664"
+    },
+    {
+      "path": "src/data/space-marines-catalog-coverage.js",
+      "gitBlobSha1": "e5d3050e6d07bf4656d63ea64da101d5a2d4f42b"
+    },
+    {
+      "path": "src/data/space-marines-codex-characteristics.js",
+      "gitBlobSha1": "726d47f26ff9e9bb517a988bd47abf4a47c6243e"
+    },
+    {
+      "path": "src/data/space-marines-current-detachments.js",
+      "gitBlobSha1": "22216c3b3e84c076c45e82a4cc8c329d79dae0fb"
+    },
+    {
+      "path": "src/data/space-marines-datasheet-data.js",
+      "gitBlobSha1": "712267d0fff6bcda8218d2e29f7ca6d40c5be53c"
+    },
+    {
+      "path": "src/data/space-marines-enhancements.js",
+      "gitBlobSha1": "d860d5d633da51c2e2b9efde1ab9e83badf42e97"
+    },
+    {
+      "path": "src/data/space-marines-mfm-price-options.js",
+      "gitBlobSha1": "abe4bc31b82c6d6eed5e17fee5b7234377bd1215"
+    },
+    {
+      "path": "src/data/space-marines-named-ultramarines-datasheets.js",
+      "gitBlobSha1": "8ddf3d58256cd159e4c8c73e3fbc40b6265886ad"
+    },
+    {
+      "path": "src/data/space-marines-october-official-errata.js",
+      "gitBlobSha1": "b05e51ae601408d399dd5712eda63e68ec841016"
+    },
+    {
+      "path": "src/data/space-marines-official-source-audit.js",
+      "gitBlobSha1": "bc01b312f421f19757ee28e722ac2b1cfd745ecc"
+    },
+    {
+      "path": "src/data/space-marines-reviewed-combat-profiles.js",
+      "gitBlobSha1": "2f39d22c1c1f18268fae43b4ccd04d0c83a5d209"
+    },
+    {
+      "path": "src/data/space-marines-rules.js",
+      "gitBlobSha1": "8cf16d25de302d4bd32568390aa10b6b42d88769"
+    },
+    {
+      "path": "src/data/space-marines-stratagems.js",
+      "gitBlobSha1": "16707bec174385f03d94cda1c719017eef42a935"
+    },
+    {
+      "path": "src/data/space-marines-supplemental-datasheets.js",
+      "gitBlobSha1": "ff1cdd163cb30af5ead2ced7c26b82f28760f58a"
+    },
+    {
+      "path": "src/data/space-marines-ultramarines-attachments.js",
+      "gitBlobSha1": "c98b51ee1caff607eaff257cdcb706760dc93d1d"
+    },
+    {
+      "path": "src/data/space-marines-wargear-rules.js",
+      "gitBlobSha1": "686cb685e3546270e2c5fded5f5a4c20a4e26316"
+    },
+    {
+      "path": "src/data/tyranid-datasheet-details.js",
+      "gitBlobSha1": "cd3163ac20666a6939afa7439dee5ee672e31fb3"
+    },
+    {
+      "path": "src/data/tyranid-detachment-stratagems.js",
+      "gitBlobSha1": "27cd79a344a334a6d1bb7d5d5c8ccbb7e9777db2"
+    },
+    {
+      "path": "src/data/tyranid-enhancements.js",
+      "gitBlobSha1": "a444da60beccb67f8a3c082844405b23b1a50e73"
+    },
+    {
+      "path": "src/data/tyranid-fixed-wargear-coverage.js",
+      "gitBlobSha1": "4bcd951995cd284b5b0216290181c2f1f00b435c"
+    },
+    {
+      "path": "src/data/tyranid-leader-bodyguard-compatibility.js",
+      "gitBlobSha1": "d6399d18eeec764fb58b3e103a441525b635a963"
+    },
+    {
+      "path": "src/data/tyranid-official-field-certification.js",
+      "gitBlobSha1": "c8e8db79fb73fe621eed2987b626ff0a5045c6c2"
+    },
+    {
+      "path": "src/data/tyranid-reviewed-additional-wargear.js",
+      "gitBlobSha1": "1d60d5aceb1c26b09c6b2a09c00dda65a9ccd024"
+    },
+    {
+      "path": "src/data/tyranid-wargear-rules.js",
+      "gitBlobSha1": "f2b28e9fb54480d4ddd8ece8572fef8a8311d06a"
+    }
+  ]
+}
