@@ -37,7 +37,7 @@ export function transferMapReserve(state, { unitId, destination, position } = {}
 // Shared atomic update after the calling command validates its own rules window.
 export function applyReserveTransfer(state, {unit, destination, position, reason=null}) {
   const unitId = unit.id;
-  const members=state.units.filter(item=>item.id===unitId || attachmentParent(state,item)===unitId).map(item=>item.id);
+  const members=state.units.filter(item=>item.id===unitId || (item.status!=='destroyed' && attachmentParent(state,item)===unitId && (unit.status!=='embarked' || (item.status==='embarked' && item.transportId===unit.transportId)))).map(item=>item.id);
   const declaredReserves={...state.battlefieldMap?.declaredReserves};
   const actualDeployment={...state.battlefieldMap?.actualDeployment};
   for (const id of members) {delete actualDeployment[id]; if(destination==='reserves') declaredReserves[id]=true; else delete declaredReserves[id];}
