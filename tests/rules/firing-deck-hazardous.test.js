@@ -108,3 +108,9 @@ test('hazard UI requires explicit numeric inputs including zero',()=>{
  assert.deepEqual(firingDeckHazardCommand(root).payload,{transportId:'impulsor',bearerId:'impulsor',failedRolls:0,mortalWounds:0,timingConfirmed:true});
  assert.throws(()=>firingDeckHazardCommand({...root,querySelector:()=>({value:''})}),/Enter both/);
 });
+
+test('advanced transport cannot select a non-Assault Firing Deck weapon',()=>{
+ const s=activated();
+ const advanced={...s,history:[{type:'unit.advanced',payload:{unitId:'impulsor',round:1,turn:1,phase:'movement'}},...s.history]};
+ assert.equal(options(advanced).length,0);
+});
