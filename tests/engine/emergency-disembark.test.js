@@ -93,3 +93,31 @@ test('all passengers lost clears tracked models, active gear and stale deploymen
 test('no casualties cannot silently remove extra wounds',()=>{
   assert.throws(()=>resolveEmergencyDisembark(battle(),{...input,remainingWounds:7}),/must match/);
 });
+
+function attachedBattle(bodyguardStatus,leaderStatus) {
+  const s=battle();
+  s.armyRosters={p2:{units:[{id:'r-body',name:'Bodyguard',modelCount:3},{id:'r-leader',name:'Leader',modelCount:1,attachedToBodyguardId:'r-body'}]}};
+  s.units[1]={...s.units[1],metadata:{rosterUnitId:'r-body'},status:bodyguardStatus,
+    ...(bodyguardStatus==='destroyed'?{wounds:0,currentStrength:0}: {})};
+  s.units.push({id:'leader',name:'Leader',ownerId:'p2',status:leaderStatus,transportId:'transport',metadata:{rosterUnitId:'r-leader'},startingStrength:1,currentStrength:leaderStatus==='destroyed'?0:1,startingWounds:4,wounds:leaderStatus==='destroyed'?0:4,keywords:['INFANTRY','CHARACTER']});
+  return s;
+}
+test('a destroyed attached leader is not revived when surviving bodyguards disembark',()=>{
+  const s=attachedBattle('embarked','destroyed');
+  const next=resolveEmergencyDisembark(s,input);
+  assert.equal(next.units.find(u=>u.id==='leader').status,'destroyed');
+  assert.equal(next.units[1].status,'deployed');
+});
+test('a surviving embarked leader whose bodyguard is destroyed remains pending and can resolve',()=>{
+  const s=attachedBattle('destroyed','embarked');
+  assert.deepEqual(getPendingEmergencyDisembarks(s).map(u=>u.id),['leader']);
+  const next=resolveEmergencyDisembark(s,{...input,unitId:'leader',failedRolls:0,rerollResult:null,actualHazardDamage:0,remainingModels:1,remainingWounds:4});
+  assert.equal(next.units.find(u=>u.id==='leader').status,'deployed');
+  assert.equal(next.units[1].status,'destroyed');
+  assert.equal(getPendingEmergencyDisembarks(next).length,0);
+});
+test('intact attached passenger formations remain blocked rather than guessing allocation',()=>{
+  const s=attachedBattle('embarked','embarked');
+  assert.deepEqual(getPendingEmergencyDisembarks(s).map(u=>u.id),['passenger']);
+  assert.throws(()=>resolveEmergencyDisembark(s,input),/Attached passenger formations/);
+});
