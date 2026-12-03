@@ -355,6 +355,29 @@ function firstCombatValue(unit, datasheet, liveKey, datasheetKeys) {
   return null;
 }
 
+// Reviewed October v1.3 single-model Tyranid damage brackets. Use the saved
+// sheet's own matching ability, not the newest catalog's rule for an old save.
+// Explicit structured live/profile brackets remain authoritative.
+const TYRANID_DAMAGE_BRACKETS = Object.freeze({
+  'tyranids:exocrine':5,
+  'tyranids:tyrannofex':5,
+  'tyranids:norn-emissary':5,
+  'tyranids:norn-assimilator':5,
+  'tyranids:harridan':10,
+  'tyranids:hierophant':10
+});
+function reviewedTyranidWoundBrackets(unit, datasheet, datasheetId, vitals) {
+  if (unit?.characteristics?.woundBrackets != null || unit?.profile?.characteristics?.woundBrackets != null)
+    return {};
+  const max = TYRANID_DAMAGE_BRACKETS[datasheetId];
+  if (!max || vitals.startingModels !== 1) return {};
+  const expectedName = 'damaged: 1-' + max + ' wounds remaining';
+  const ability = datasheet?.abilities?.find(a =>
+    String(a?.name ?? '').toLowerCase().replace(/–/g, '-') === expectedName &&
+    /subtract 1 from the Hit roll/i.test(a?.description ?? ''));
+  return ability ? { woundBrackets:[{maxWoundsRemaining:max,hitRollModifier:-1}] } : {};
+}
+
 export function getProbabilisticUnitProfile(state, unit) {
   if (!unit) return null;
   const datasheet = getBattleUnitDatasheet(state, unit);
@@ -408,6 +431,7 @@ export function getProbabilisticUnitProfile(state, unit) {
     characteristics: {
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
+      ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),
       ...(damagePrevention == null ? {} : { damagePrevention }),
