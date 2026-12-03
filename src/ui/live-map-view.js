@@ -259,7 +259,7 @@ export function createLiveMapView() {
       renderedState = state ?? {};
       renderedOptions = options ?? {};
       const stylesheet = new URL('./styles/live-map.css', import.meta.url);
-      stylesheet.searchParams.set('v', 'compact-map-tools-6-expansion');
+      stylesheet.searchParams.set('v', 'compact-map-tools-7-pan');
       const href = stylesheet.href;
       const symbolsStylesheet = new URL('./styles/live-map-symbols.css', import.meta.url);
       symbolsStylesheet.searchParams.set('v', 'approved-symbols-2');
@@ -274,7 +274,7 @@ export function createLiveMapView() {
       // Keep the control picker inside the fitted viewport so it never consumes
       // battlefield space or changes the 60:44 map geometry.
       map = map.replace('data-live-map-viewport>', 'data-live-map-viewport><div class="live-map__objective-picker" data-map-objective-picker hidden></div>');
-      return `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(symbolsHref)}"><div class="live-map${preferences.topDown ? ' is-top-down is-planner-view' : ' is-standard'}" data-show-formation-oc="${preferences.showOc}" data-live-map-mode="${preferences.topDown ? 'top-down' : 'standard'}" data-live-zoom="${liveZoomed ? '2' : '1'}" style="--live-marker-size:${preferences.markerSize}px">${controls.controls}${map}</div>`;
+      return `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(symbolsHref)}"><div class="live-map${preferences.topDown ? ' is-top-down is-planner-view' : ' is-standard'}" data-show-formation-oc="${preferences.showOc}" data-live-map-mode="${preferences.topDown ? 'top-down' : 'standard'}" data-live-zoom="${liveZoomed ? '2' : '1'}" style="--live-marker-size:${preferences.markerSize}px">${controls.controls}<div class="live-map__pan-controls" aria-label="Zoomed map horizontal panning"><button type="button" data-live-map-pan="-1" aria-label="Pan map left">← Left</button><button type="button" data-live-map-pan="1" aria-label="Pan map right">Right →</button></div>${map}</div>`;
     },
     bind(container, state = renderedState, options = renderedOptions, liveSession = null) {
       const viewport = container.querySelector('[data-live-map-viewport]');
@@ -394,6 +394,12 @@ export function createLiveMapView() {
         if (output) output.textContent = size + 'px';
         saveMapPreferences(preferences);
       });
+      container.querySelectorAll?.('[data-live-map-pan]').forEach(button => button.addEventListener('click', () => {
+        if (!liveZoomed || !viewport) return;
+        const direction = Number(button.getAttribute('data-live-map-pan'));
+        viewport.scrollLeft += direction * Math.max(80, Math.floor(viewport.clientWidth * .75));
+        left = viewport.scrollLeft;
+      }));
       container.querySelector('[data-live-map-zoom]')?.addEventListener('click', event => {
         const liveMap = container.querySelector('.live-map');
         liveZoomed = !liveZoomed;
