@@ -88,10 +88,10 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     }) : [];
     const selectableIds = [...model.candidates.map(item => item.unit.unitId), ...valid];
     const rosterSections = [{ label:'Eligible chargers', unitIds:new Set(model.candidates.map(item => item.unit.unitId)) }];
-    const topControls = `${!candidate ? '<h1>Select a charging unit</h1>' : ''}
+    const topControls = `${!candidate && !heroicEndOpen ? '<h1>Select a charging unit</h1>' : ''}
       ${state.phase !== 'charge' ? '<p class="combat-workspace__error" role="status">Viewing Charge. Return to the current game phase and advance to Charge to record an outcome.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
-      ${!candidate ? '<small>Choose a charger on the map or open Units.</small>' : ''}`.trim();
+      ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
         <button type="button" data-charge-success ${completeMeasurements() ? '' : 'disabled'}>Charge successful</button>
         <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
@@ -158,9 +158,10 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     container.innerHTML = renderCombatWorkspace({
       state, mapView, phase:'charge', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       interactivePlayerId:state.phase === 'charge' ? activePlayerId : null,
-      selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls, leadControls,
+      selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls,
+      leadControls:heroicEndOpen?renderHeroicIntervention(state,{endConfirmed:true})+'<button type="button" data-heroic-cancel>Return to Charge</button>':leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${heroicEndOpen?renderHeroicIntervention(state,{endConfirmed:true})+'<button type="button" data-heroic-cancel>Return to Charge</button>':''}${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Skip / End Charge · Fight →":"End Charge · Fight →"}</button>`
+      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Skip / End Charge · Fight →":"End Charge · Fight →"}</button>`
     });
 
     restoreView();
@@ -226,7 +227,12 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     container.querySelector('[data-overwatch-use]')?.addEventListener('click', overwatch);
     container.querySelector('[data-overwatch-decline]')?.addEventListener('click', overwatch);
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
-      if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){heroicEndOpen=true;render();return;}
+      if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
+         heroicEndOpen=true;render();
+         const scroll=container.querySelector('.combat-workspace__scroll');
+         if(scroll)scroll.scrollTop=0;
+         return;
+       }
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
     return model;
