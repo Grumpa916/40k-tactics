@@ -183,7 +183,8 @@ export function resolveShootingAttack(session, {
   targetId,
   allocationTargetId = null,
   weapon,
-  actualDamage = null
+  actualDamage = null,
+  firingDeckSelectionConfirmed=false
 } = {}, context = {}) {
   if (!session || typeof session.dispatch !== "function") {
     throw new TypeError("A game session is required.");
@@ -194,7 +195,8 @@ export function resolveShootingAttack(session, {
       targetId,
       allocationTargetId,
       weapon,
-      actualDamage
+      actualDamage,
+      firingDeckSelectionConfirmed
     }),
     context
   );
