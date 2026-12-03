@@ -133,9 +133,16 @@ export function validateWargearLoadout(unit) {
   // Flat opponent exports do not retain which model carries each weapon pair.
   // Permit a combat profile only if all expected weapons are accounted for,
   // while keeping per-model legal pairing explicitly uncertified.
-  if (unit?.datasheetId === 'space-marines:deathwatch-terminator-squad' &&
+  // Flat Warhammer App lines name loose weapons, not which model carries which
+  // pair. Army Builder selections reuse those profile names but are marked
+  // sourceName "Army Builder"; they have to use the structured slot rules or
+  // every terminator stepper is rejected and stays disabled.
+  const deathwatchGear = unit?.equippedWargear ?? [];
+  const unresolvedDeathwatchImport = unit?.datasheetId === 'space-marines:deathwatch-terminator-squad' &&
       unit?.dataSource?.rosterImport &&
-      (unit.equippedWargear ?? []).some(item => item.match !== 'reviewed-rule')) {
+      deathwatchGear.some(item => item.match === 'reviewed-deathwatch-equipment') &&
+      !deathwatchGear.every(item => item.sourceName === 'Army Builder' || item.match === 'reviewed-rule');
+  if (unresolvedDeathwatchImport) {
     const counts = selectionCounts(unit);
     const n = Number(unit.modelCount);
     const count = name => quantity(counts,name);

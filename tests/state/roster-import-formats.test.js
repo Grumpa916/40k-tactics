@@ -150,3 +150,67 @@ test('import preview lists points, wargear, the attached leader, totals and skip
  assert.match(html, /bring spare dice/);
  assert.match(html, /Lions of the Emperor/);
 });
+
+function custodesPaste(body, total = 265) {
+ return `Host (${total} Points)\n\nAdeptus Custodes\nLions of the Emperor (1 Detachment Point)\n\nCHARACTERS\n\n${body}\n`;
+}
+
+test('custom unit names become nicknames without changing the matched datasheet', () => {
+ const parenthetical = importWarhammerAppRoster({
+  text: custodesPaste('1x Anchor (Trajann Valoris) (265 Points)\n  • Warlord'),
+  faction: 'Adeptus Custodes', name: 'Named', pointsLimit: 265, id: 'named'
+ });
+ const trajann = parenthetical.roster.units[0];
+ assert.equal(trajann.name, 'Trajann Valoris');
+ assert.equal(trajann.nickname, 'Anchor');
+ assert.equal(trajann.datasheetId, 'adeptus-custodes:trajann-valoris');
+ assert.equal(trajann.isWarlord, true);
+ assert.equal(parenthetical.unrecognized.length, 0);
+ assert.equal((trajann.unmatchedWargear ?? []).some(item => /anchor/i.test(item.sourceName)), false);
+
+ const lined = importWarhammerAppRoster({
+  text: custodesPaste('1x Trajann Valoris (265 Points)\n  • Custom name: The Captain-General\n  • Warlord'),
+  faction: 'Adeptus Custodes', name: 'Lined', pointsLimit: 265, id: 'lined'
+ });
+ const linedTrajann = lined.roster.units[0];
+ assert.equal(linedTrajann.name, 'Trajann Valoris');
+ assert.equal(linedTrajann.nickname, 'The Captain-General');
+ assert.equal((linedTrajann.unmatchedWargear ?? []).length, 0);
+
+ const compact = importWarhammerAppRoster({
+  text: '+++++++++++++++++++++++++++++++++++++++++++++++\n+ FACTION KEYWORD: Imperium - Adeptus Custodes\n+ DETACHMENT: Lions of the Emperor\n+ TOTAL ARMY POINTS: 265pts\n+\n+ WARLORD: Char1: Trajann Valoris\n+++++++++++++++++++++++++++++++++++++++++++++++\n\nChar1: 1x Anchor (Trajann Valoris) (265 pts)\n',
+  faction: 'Adeptus Custodes', name: 'Compact named', pointsLimit: 265, id: 'compact-named'
+ });
+ assert.equal(compact.format, 'compact');
+ assert.equal(compact.roster.units[0].name, 'Trajann Valoris');
+ assert.equal(compact.roster.units[0].nickname, 'Anchor');
+ assert.equal(compact.roster.units[0].datasheetId, 'adeptus-custodes:trajann-valoris');
+
+ const compactLine = importWarhammerAppRoster({
+  text: '+++++++++++++++++++++++++++++++++++++++++++++++\n+ FACTION KEYWORD: Imperium - Adeptus Custodes\n+ DETACHMENT: Lions of the Emperor\n+ TOTAL ARMY POINTS: 265pts\n+++++++++++++++++++++++++++++++++++++++++++++++\n\nChar1: 1x Trajann Valoris (265 pts)\nCustom name: The Captain-General\n',
+  faction: 'Adeptus Custodes', name: 'Compact line', pointsLimit: 265, id: 'compact-line'
+ });
+ assert.equal(compactLine.roster.units[0].nickname, 'The Captain-General');
+ assert.equal(compactLine.roster.units[0].name, 'Trajann Valoris');
+
+ const longName = 'North-west objective holder with a very long label';
+ const truncated = importWarhammerAppRoster({
+  text: custodesPaste(`1x Trajann Valoris (265 Points)\n  • Unit nickname: ${longName}`),
+  faction: 'Adeptus Custodes', name: 'Long', pointsLimit: 265, id: 'long-name'
+ });
+ assert.equal(truncated.roster.units[0].nickname, longName.slice(0, 40).trim());
+
+ const plain = importWarhammerAppRoster({
+  text: custodesPaste('1x Trajann Valoris (265 Points)'),
+  faction: 'Adeptus Custodes', name: 'Plain', pointsLimit: 265, id: 'plain'
+ });
+ assert.equal(plain.roster.units[0].nickname, undefined);
+
+ const unknown = importWarhammerAppRoster({
+  text: custodesPaste('1x Anchor (Not A Datasheet) (10 Points)', 10),
+  faction: 'Adeptus Custodes', name: 'Unknown', pointsLimit: 10, id: 'unknown-name'
+ });
+ assert.equal(unknown.roster.units[0].datasheetId, null);
+ assert.equal(unknown.roster.units[0].nickname, undefined);
+ assert.match(unknown.roster.units[0].name, /Anchor \(Not A Datasheet\)/);
+});

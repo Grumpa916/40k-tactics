@@ -90,8 +90,14 @@ test('unit detail stays beside the catalog and save sits with the points total',
   };
   const html = editor(current, { openUnitDetailId: 'u', unitDraft: current.units[0] });
   assert.match(html, /class="ab-workspace has-detail"/);
-  assert.match(html, /<section class="ab-browser">/);
-  assert.match(html, /<section class="ab-detail-pane">/);
+  const rosterAt = html.indexOf('<section class="ab-roster">');
+  const detailAt = html.indexOf('<section class="ab-detail-pane">');
+  const catalogAt = html.indexOf('<section class="ab-browser">');
+  assert.ok(rosterAt >= 0 && detailAt > rosterAt && catalogAt > detailAt);
+  assert.match(html, /aria-label="Army builder sections">[\s\S]*?>Roster<\/button>[\s\S]*?>Unit detail<\/button>[\s\S]*?>Add units<\/button>/);
+  const closed = editor(current);
+  assert.ok(closed.indexOf('<section class="ab-roster">') < closed.indexOf('<section class="ab-browser">'));
+  assert.doesNotMatch(closed, /ab-detail-pane/);
   assert.match(html, /Add units/);
   assert.match(html, /class="ab-primary ab-heading-save" data-save-unit="u"/);
   assert.match(html, /data-portrait-pane="roster"/);
