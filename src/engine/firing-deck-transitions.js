@@ -24,6 +24,24 @@ export function resolveFiringDeckHazardous(state, { transportId, bearerId, morta
   if (bearer.status !== UNIT_STATUS.EMBARKED || bearer.transportId !== transport.id) {
     throw new Error('The Hazardous test is taken by the embarked unit that fired, not the transport.');
   }
+  if (state.battle?.status !== 'active' || state.phase !== 'shooting') {
+    throw new Error('Resolve Firing Deck Hazardous during an active Shooting phase.');
+  }
+  if (transport.status !== UNIT_STATUS.DEPLOYED || transport.ownerId !== bearer.ownerId) {
+    throw new Error('Select the deployed friendly transport that fired.');
+  }
+  const history = state.history ?? [];
+  const current = event => event.payload?.round === state.battle.round && event.payload?.turn === state.turn;
+  const lastAttack = history.findLastIndex(event => current(event) &&
+    event.type === 'combat.attack_resolved' && event.payload.phase === 'shooting' &&
+    event.payload.attackerId === transportId && event.payload.firingDeck === true &&
+    event.payload.hazardousWeapon === true && event.payload.hazardousBearerId === bearerId);
+  const lastResolution = history.findLastIndex(event => current(event) &&
+    event.type === 'firing_deck.hazardous_resolved' && event.payload.transportId === transportId &&
+    event.payload.bearerId === bearerId);
+  if (lastAttack < 0 || lastResolution >= lastAttack) {
+    throw new Error('No unresolved recorded Firing Deck Hazardous attack for this passenger.');
+  }
   const previous = getLiveUnitVitals(state, bearer).wounds;
   const tracks = Number.isFinite(previous);
   const nextWounds = tracks ? Math.max(0, previous - mortalWounds) : bearer.wounds;
@@ -32,6 +50,7 @@ export function resolveFiringDeckHazardous(state, { transportId, bearerId, morta
     transportId: transport.id,
     bearerId: bearer.id,
     mortalWounds,
+    phase: state.phase,
     round: state.battle?.round ?? null,
     turn: state.turn ?? null,
     stateDelta: {
