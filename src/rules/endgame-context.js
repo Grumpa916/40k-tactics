@@ -12,7 +12,7 @@ export function getEndgameContext(state,unitLabels=new Map()) {
       after:{controlState:p.controlState,controllerId:p.controllerId,contestingPlayerIds:p.contestingPlayerIds ?? []}});
     if(p.reviewSnapshot?.version===1 && Array.isArray(p.reviewSnapshot.units))snapshots.push({...base,kind:e.type==='turn.phase_changed'?'Phase ending':'Scoring checkpoint',snapshot:p.reviewSnapshot});
     if(e?.type==='battlefield_map.position_adjusted' || ['unit.normal_move_resolved','unit.advanced'].includes(e?.type))positions.push({...base,unitId:p.unitId,unitName:name(p.unitId),kind:e.type==='battlefield_map.position_adjusted'?'Map correction':'Recorded movement',moves:p.moves ?? []});
-    const loss = !reversed.has(index) && !restored.has(index) ? getRecordedNonAttackLoss(e,state) : null;
+    const loss = !reversed.has(index) && !restored.has(index) ? getRecordedNonAttackLoss(e,state,index) : null;
     if(loss) losses.push({...base,unitId:loss.unitId,unitName:name(loss.unitId),ownerId:loss.ownerId,
       modelsLost:loss.modelsLost,destroyed:loss.destroyed,
       source:loss.source==='unit.casualty_recorded'?'Manual casualty':loss.source==='unit.emergency_disembarked'?'Emergency Disembark':loss.source==='unit.wounds_adjusted'?'Manual wound adjustment':'Combat Disembark',attackerId:null});
