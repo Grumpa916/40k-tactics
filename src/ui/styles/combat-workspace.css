@@ -132,3 +132,18 @@
   display: block;
   margin-top: 3px;
 }
+
+/* Heroic Intervention: one readable field per row; no wrapped inline checkboxes. */
+.heroic-intervention-form { display:grid; gap:10px; min-width:0; }
+.heroic-intervention-form p { margin:0; }
+.heroic-intervention-form .heroic-field { display:grid; gap:4px; min-width:0; }
+.heroic-intervention-form .heroic-field input,.heroic-intervention-form .heroic-field select { width:100%; min-width:0; min-height:44px; padding:8px; }
+.heroic-intervention-form .heroic-check { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:start; gap:8px; padding:6px 0; min-height:44px; }
+.heroic-intervention-form .heroic-check input { width:22px; height:22px; margin:0; }
+.heroic-intervention-form .heroic-check span { overflow-wrap:anywhere; }
+.heroic-target-list { display:grid; gap:8px; }
+.heroic-target { border:1px solid #40545c; border-radius:8px; padding:8px; min-width:0; }
+.heroic-target[hidden] { display:none !important; }
+.heroic-intervention-form [data-heroic-record] { min-height:48px; width:100%; white-space:normal; }
+.combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls .combat-workspace__active-status { margin:6px 0 0; padding:4px 6px; }
+.combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls .combat-workspace__active-status > strong { display:none; }
