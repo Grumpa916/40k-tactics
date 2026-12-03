@@ -1,6 +1,6 @@
 import { getEmergencyCasualtyDetails } from '../rules/emergency-disembark-casualties.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
-import { getPendingEmergencyDisembarks, getEmergencyDisembarkBlock, getEmergencyPassengerMembers } from '../rules/emergency-disembark.js';
+import { getPendingEmergencyDisembarks, getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock } from '../rules/emergency-disembark.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
 
@@ -32,16 +32,24 @@ export function renderEmergencyDisembarkPanel(state) {
   return '<section data-emergency-disembark-panel aria-label="Emergency Disembark" style="position:relative;padding:12px;border:2px solid #b98939;border-radius:8px;max-height:42vh;overflow:auto;background:var(--panel-bg,#25282e);color:#f5f5f5">' +
     '<h2 style="margin:0">Emergency Disembark required (' + pending.length + ')</h2>' +
     '<p>Resolve passengers immediately after their transport is destroyed, before continuing the battle. Use physical dice and confirm legal tabletop placement.</p>' +
-    pending.map(unit => {
+    pending.map(unit=>renderHazardPassenger(state,unit,false)).join('') + '</section>';
+}
+
+export function renderCombatDisembarkPanel(state,unit) {
+  if(!unit||getCombatDisembarkBlock(state,unit.id)) return '';
+  return renderHazardPassenger(state,unit,true);
+}
+function renderHazardPassenger(state,unit,combat) {
       const transport = state.units.find(item => item.id === unit.transportId);
-      const blocked = getEmergencyDisembarkBlock(state, unit.id);
+      const blocked = combat?getCombatDisembarkBlock(state,unit.id):getEmergencyDisembarkBlock(state, unit.id);
       const heading = esc(unit.name ?? unit.id) + ' · ' + esc(transport?.name ?? unit.transportId);
-      if (blocked) return '<article><strong>' + heading + '</strong><p role="alert">' + esc(blocked) + ' Do not bypass with ordinary placement. Undo the destruction if it was entered in error.</p></article>';
+      if (blocked) return '<article><strong>' + heading + '</strong><p role="alert">' + esc(blocked) + (combat?' Resolve legal Tactical, Rapid or special placement instead.':' Do not bypass with ordinary placement. Undo the destruction if it was entered in error.') + '</p></article>';
       const members = getEmergencyPassengerMembers(state,unit);
       const models = members.reduce((sum,member)=>sum+getLiveUnitVitals(state,member).models,0);
       const wounds = members.reduce((sum,member)=>sum+getLiveUnitVitals(state,member).wounds,0);
-      const rerollBlock = getCommandRerollBlock(state,{unitId:unit.id,rollType:'hazard',hazardContext:'emergency-disembark'});
-      return '<details open data-emergency-passenger="' + esc(unit.id) + '"><summary style="min-height:40px"><strong>' + heading + '</strong> · ' + models + ' models / ' + wounds + ' wounds</summary>' +
+      const rerollBlock = getCommandRerollBlock(state,{unitId:unit.id,rollType:'hazard',hazardContext:combat?'combat-disembark':'emergency-disembark'});
+      return '<details ' + (combat?'':'open ') + 'data-emergency-mode="'+(combat?'combat':'emergency')+'" data-emergency-passenger="' + esc(unit.id) + '"><summary style="min-height:40px"><strong>' + (combat?'Combat Disembark · ':'') + heading + '</strong> · ' + models + ' models / ' + wounds + ' wounds</summary>' +
+        (combat?'<label style="display:block;min-height:40px"><input type="checkbox" data-emergency-check="tacticalPlacementImpossible"> Tactical setup is impossible; transport has not moved or remained stationary.</label>':'') +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">' +
         field('failedRolls','Failed hazard dice (1–2)','min="0" max="' + models + '" step="1"') +
         (rerollBlock ? '<p>Command Re-roll unavailable: ' + esc(rerollBlock) + '</p>' : field('rerollResult','Optional re-roll result (1 CP)','min="1" max="6" step="1"') +
@@ -49,12 +57,12 @@ export function renderEmergencyDisembarkPanel(state) {
         '</div>' + (members.length>1
           ? '<p>Enter one shared hazard roll above, then confirm the allocation for every attached member below.</p>' +
             members.map(member=>'<section data-emergency-member="'+esc(member.id)+'"><h3>'+esc(member.name??member.id)+'</h3>'+renderMemberFields(state,member)+'</section>').join('')
-          : renderMemberFields(state,unit)) + '<p>Place each surviving model wholly within 6 inches and as close as possible to the destroyed transport. If unengaged placement is impossible, engaged placement is permitted by the current erratum. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>' +
-        '<label style="display:block"><input type="checkbox" data-emergency-check="timingConfirmed"> Immediate destruction window and physical hazard results confirmed</label>' +
+          : renderMemberFields(state,unit)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches and as close as possible to the destroyed transport. If unengaged placement is impossible, engaged placement is permitted by the current erratum. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>') +
+        '<label style="display:block"><input type="checkbox" data-emergency-check="timingConfirmed"> Correct timing and physical hazard results confirmed</label>' +
         '<label style="display:block"><input type="checkbox" data-emergency-check="placementConfirmed"> Legal placement or complete destruction confirmed</label>' +
-        '<button style="min-height:44px" type="button" data-emergency-resolve>Record Emergency Disembark</button><p role="alert" data-emergency-error></p></details>';
-    }).join('') + '</section>';
+        '<button style="min-height:44px" type="button" data-emergency-resolve>Record '+(combat?'Combat':'Emergency')+' Disembark</button><p role="alert" data-emergency-error></p></details>';
 }
+
 
 function readNumber(root,name,optional=false) {
   const raw=root.querySelector('[data-emergency-field="'+name+'"]')?.value;
@@ -78,7 +86,9 @@ function readMember(root) {
 export function emergencyDisembarkControlCommand(root) {
   const check=name=>root.querySelector('[data-emergency-check="'+name+'"]')?.checked===true;
   const members=Array.from(root.querySelectorAll?.('[data-emergency-member]')??[]);
-  return {type:COMMAND_TYPES.RESOLVE_EMERGENCY_DISEMBARK,payload:{
+  const combat=root.getAttribute('data-emergency-mode')==='combat';
+  return {type:combat?COMMAND_TYPES.RESOLVE_COMBAT_DISEMBARK:COMMAND_TYPES.RESOLVE_EMERGENCY_DISEMBARK,payload:{
+    ...(combat?{tacticalPlacementImpossible:check('tacticalPlacementImpossible')}:{}),
     unitId:root.getAttribute('data-emergency-passenger'),failedRolls:readNumber(root,'failedRolls'),
     rerollResult:readNumber(root,'rerollResult',true),rerollConfirmed:check('rerollConfirmed'),
     timingConfirmed:check('timingConfirmed'),placementConfirmed:check('placementConfirmed'),
