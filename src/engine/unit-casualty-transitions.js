@@ -1,3 +1,5 @@
+import {getRavenerModelState,RAVENER_ROLE_SLOT} from '../rules/ravener-model-state.js';
+import {getLiveUnitVitals} from '../rules/live-unit-vitals.js';
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { UNIT_STATUS } from '../state/unit.js';
@@ -90,6 +92,19 @@ export function recordUnitCasualty(state, {
   const ruleSet = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
   const activeSelections = { ...casualty.activeSelections };
   const removedSelections = [];
+  const raveners=getRavenerModelState(state,unit);
+  let removedRole=null,ravenerWoundsAfter=null;
+  if(raveners){
+    if(!raveners.active)throw new Error('Confirm surviving Ravener model identities before recording casualties.');
+    const choices=raveners.composition.filter(r=>raveners.active[r.key]>0);
+    removedRole=choices.length===1?choices[0]:choices.find(r=>normalizeCasualtySelectionName(r.name)===normalizeCasualtySelectionName(slotSelections[RAVENER_ROLE_SLOT]));
+    if(!removedRole)throw new Error('Choose which Ravener model was removed.');
+    Object.assign(activeSelections,raveners.active);
+    decrement(activeSelections,removedRole.name);
+    removedSelections.push(removedRole.name);
+    const cap=raveners.woundCap-removedRole.wounds;
+    ravenerWoundsAfter=Math.min(cap,getLiveUnitVitals(state,unit).wounds??cap);
+  } else {
 
   // Explicit fixed-profile loadouts can declare per-model ownership even when
   // there is no reviewed selectable-wargear rule set. This keeps acceptance
@@ -144,6 +159,7 @@ export function recordUnitCasualty(state, {
     }
   }
 
+  }
   const modelsBefore = casualty.currentModels;
   const modelsAfter = modelsBefore - 1;
   const statusBefore = unit.status;
@@ -151,6 +167,7 @@ export function recordUnitCasualty(state, {
   const casualtyEventId=crypto.randomUUID();
   const undoSnapshot = {
     casualtyEventId,
+    ...(raveners?{ravenerWoundsBefore:getLiveUnitVitals(state,unit).wounds,ravenerWoundsAfter}:{}),
     hadCurrentStrength: Object.hasOwn(unit, 'currentStrength'),
     currentStrengthBefore: unit.currentStrength,
     statusBefore,
@@ -160,6 +177,7 @@ export function recordUnitCasualty(state, {
   const unitAfter = {
     ...unit,
     currentStrength: modelsAfter,
+    ...(raveners?{wounds:ravenerWoundsAfter}:{}),
     status: statusAfter,
     liveWargear: {
       ...(unit.liveWargear ?? {}),
@@ -175,6 +193,7 @@ export function recordUnitCasualty(state, {
     modelsBefore,
     modelsAfter,
     removedSelections,
+    ...(removedRole?{modelRole:removedRole.name,woundsAfter:ravenerWoundsAfter}:{}),
     activeSelectionsAfter: activeSelections,
     statusBefore,
     statusAfter,
@@ -200,6 +219,7 @@ export function undoUnitCasualty(state, { unitId } = {}) {
   const unitAfter = {
     ...unit,
     status: snapshot.statusBefore,
+    ...(Number.isFinite(snapshot.ravenerWoundsBefore)&&unit.wounds===snapshot.ravenerWoundsAfter?{wounds:snapshot.ravenerWoundsBefore}:{}),
     ...(restoredLiveWargear ? { liveWargear: restoredLiveWargear } : {})
   };
   if (!restoredLiveWargear) delete unitAfter.liveWargear;
