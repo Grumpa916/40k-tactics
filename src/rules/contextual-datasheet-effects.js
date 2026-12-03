@@ -60,6 +60,17 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   // Reviewed Tyranid enhancements: only intrinsic, unconditional attack bonuses.
   // The app does not silently trigger once-per-battle, target-selected or
   // proximity-dependent effects without explicit battle-state evidence.
+  apply(own.has('tyranid-hyper-adaptation-swarming-instincts') &&
+    (keywords.includes('infantry') || keywords.includes('swarm')),
+    'Swarming Instincts: Sustained Hits 1 versus Infantry or Swarm', () => sustained(1));
+  apply(own.has('tyranid-hyper-adaptation-hyper-aggression') &&
+    (keywords.includes('monster') || keywords.includes('vehicle')),
+    'Hyper-aggression: Lethal Hits versus Monster or Vehicle', () => {result.lethalHits=true;});
+  // Precision on critical hits is not ordinary weapon-wide Precision.
+  // Leave allocation to the confirmed tabletop result rather than treating all
+  // wounds as eligible for Precision.
+  apply(own.has('tyranid-hyper-adaptation-hive-predators') && keywords.includes('character'),
+    'Hive Predators: Precision only on Critical Hits (resolve allocation at table)', () => {});
   apply(own.has('tyranid-surprise-assault'),
     'Subterranean Assault: re-roll Hit rolls of 1', () => {
       result.hitReroll = strongestReroll(result.hitReroll,'ones');
