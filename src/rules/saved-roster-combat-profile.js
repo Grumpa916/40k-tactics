@@ -355,6 +355,91 @@ function firstCombatValue(unit, datasheet, liveKey, datasheetKeys) {
   return null;
 }
 
+// Reviewed October v1.3 single-model Tyranid damage brackets. Use the saved
+// sheet's own matching ability, not the newest catalog's rule for an old save.
+// Explicit structured live/profile brackets remain authoritative.
+const TYRANID_DAMAGE_BRACKETS = Object.freeze({
+  'tyranids:exocrine':5,
+  'tyranids:tyrannofex':5,
+  'tyranids:norn-emissary':5,
+  'tyranids:norn-assimilator':5,
+  'tyranids:harridan':10,
+  'tyranids:hierophant':10
+});
+function reviewedTyranidWoundBrackets(unit, datasheet, datasheetId, vitals) {
+  if (unit?.characteristics?.woundBrackets != null || unit?.profile?.characteristics?.woundBrackets != null)
+    return {};
+  const max = TYRANID_DAMAGE_BRACKETS[datasheetId];
+  if (!max || vitals.startingModels !== 1) return {};
+  const ability = datasheet?.abilities?.find(a =>
+    new RegExp('^Damaged: 1[-–]'+max+' Wounds Remaining
+  if (!unit) return null;
+  const datasheet = getBattleUnitDatasheet(state, unit);
+  const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
+  const save = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "save", ["Save", "save"]));
+  const invulnerableSave = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "invulnerableSave", ["Invulnerable save", "Invulnerable Save", "invulnerableSave"]));
+  const ballisticSkill = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "ballisticSkill", ["Ballistic Skill", "ballisticSkill"]));
+  const weaponSkill = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "weaponSkill", ["Weapon Skill", "weaponSkill"]));
+  const rosterUnit=getBattleRosterUnit(state,unit);
+  const upgrades=getUnitUpgradeNames(rosterUnit);
+  const marineEnhancements=getSpaceMarineEnhancementDefinitions(rosterUnit);
+  const redoubtableMachineSpirit=marineEnhancements.some(def=>
+    def.name==='Redoubtable Machine Spirit'&&def.detachment==='Ironstorm Spearhead');
+  const chosenDetachments=new Set(getRosterDetachmentNames(state?.armyRosters?.[unit?.ownerId]));
+  const datasheetId=String(rosterUnit?.datasheetId??'').toLowerCase();
+  const warriorId=/^tyranids:(?:tyranid-warriors-with-(?:ranged|melee)-bio-weapons|tyranid-prime-with-lash-whip|winged-tyranid-prime)$/.test(datasheetId);
+  const warriorInvulnerability=chosenDetachments.has('Warrior Bioform Onslaught') && warriorId;
+  const augury=upgrades.includes('Augury Uplink');
+  const basicPrevention = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "damagePrevention", ["Feel No Pain", "damagePrevention"]));
+  const auguryPrevention=augury?Math.min(basicPrevention??7,5):basicPrevention;
+  // Adaptive Biology's 5+ protection is always active. Its conditional 4+
+  // improvement requires a recorded start-of-turn check, not inferred wounds.
+  const damagePrevention=upgrades.includes('Adaptive Biology')?
+    Math.min(auguryPrevention??7,5):auguryPrevention;
+  const upgradedInvulnerableSave=upgrades.includes('Synaptoprescience')
+    ?Math.min(invulnerableSave??7,4)
+    :(warriorInvulnerability||redoubtableMachineSpirit)
+      ?Math.min(invulnerableSave??7,5):invulnerableSave;
+  const vitals = getLiveUnitVitals(state, unit);
+  const keywords = [...new Set([
+    ...(Array.isArray(unit?.keywords) ? unit.keywords : []),
+    ...(Array.isArray(unit?.profile?.keywords) ? unit.profile.keywords : []),
+    ...(Array.isArray(datasheet?.keywords) ? datasheet.keywords : []),
+    ...(upgrades.includes('Trygon Prime') ? ['Synapse'] : []),
+    ...(chosenDetachments.has('Subterranean Assault') && rosterUnit?.subterraneanCharacter===true
+      && datasheetId==='tyranids:trygon'?['Character']:[]),
+    ...(chosenDetachments.has('Ambush Predators') && [
+      'tyranids:lictor','tyranids:neurolictor','tyranids:deathleaper'
+    ].includes(datasheetId)?['Deep Strike']:[]),
+    ...(chosenDetachments.has('Warrior Bioform Onslaught') && datasheetId.startsWith('tyranids:tyranid-warriors-with-')
+      ?['Battleline','Tyranid Warriors']:[])
+  ].map((keyword) => String(keyword).trim()).filter(Boolean))];
+
+  return {
+    ...unit,
+    combatRules: getRecordedCombatRules(state, unit),
+    wounds: vitals.wounds,
+    modelCount: vitals.models,
+    startingModelCount: vitals.startingModels,
+    keywords,
+    characteristics: {
+      ...(unit?.profile?.characteristics ?? {}),
+      ...(unit?.characteristics ?? {}),
+      ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
+      ...(toughness == null ? {} : { toughness }),
+      ...(save == null ? {} : { save }),
+      ...(damagePrevention == null ? {} : { damagePrevention }),
+      ...(upgradedInvulnerableSave == null ? {} : { invulnerableSave:upgradedInvulnerableSave }),
+      ...(ballisticSkill == null ? {} : { ballisticSkill }),
+      ...(weaponSkill == null ? {} : { weaponSkill })
+    }
+  };
+}
+,'i').test(a?.name ?? '') &&
+    /subtract 1 from the Hit roll/i.test(a?.description ?? ''));
+  return ability ? { woundBrackets:[{maxWoundsRemaining:max,hitRollModifier:-1}] } : {};
+}
+
 export function getProbabilisticUnitProfile(state, unit) {
   if (!unit) return null;
   const datasheet = getBattleUnitDatasheet(state, unit);
