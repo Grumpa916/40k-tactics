@@ -4,7 +4,7 @@ import { getCommandPointBalance, recordCommandPointChange } from './command-poin
 import { getCombatFormationMembers, getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getStratagemUseBlock } from '../rules/stratagem-use-state.js';
-import { getEmergencyDisembarkBlock } from '../rules/emergency-disembark.js';
+import { getEmergencyDisembarkBlock, getEmergencyPassengerMembers } from '../rules/emergency-disembark.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
@@ -26,7 +26,7 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
   const emergency=rollType==='hazard'&&hazardContext==='emergency-disembark';
   if(emergency) { const reason=getEmergencyDisembarkBlock(state,unitId); if(reason)return reason; }
   if(!unit||(!emergency&&unit.status!=='deployed')||!state.players?.some(p=>p.id===unit.ownerId)) return 'Choose a deployed unit.';
-  if(getCombatFormationMembers(state,unit).some(isUnitBattleShocked)) return 'This unit is Battle-shocked.';
+  if((emergency?getEmergencyPassengerMembers(state,unit):getCombatFormationMembers(state,unit)).some(isUnitBattleShocked)) return 'This unit is Battle-shocked.';
   const blocked=getStratagemUseBlock(state,{playerId:unit.ownerId,unitId,stratagemId:'command-reroll'});
   if(blocked) return blocked;
   if(getCommandPointBalance(state,unit.ownerId)<1) return 'Not enough CP.';
