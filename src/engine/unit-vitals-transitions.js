@@ -1,3 +1,4 @@
+import {getRavenerModelState} from '../rules/ravener-model-state.js';
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { UNIT_STATUS } from '../state/unit.js';
@@ -24,7 +25,10 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
   const vitals = getLiveUnitVitals(state, unit);
   if (!Number.isFinite(vitals.wounds)) throw new Error('This unit does not have a tracked wound total.');
 
-  const maximum = Number.isFinite(vitals.startingWounds) ? vitals.startingWounds : null;
+  const raveners=getRavenerModelState(state,unit);
+  if(raveners&&!raveners.active)throw new Error('Ravener model identities are unresolved; confirm the surviving composition before adjusting wounds.');
+  const maximum = raveners ? raveners.woundCap : Number.isFinite(vitals.startingWounds) ? vitals.startingWounds : null;
+  if(raveners&&amount>0&&vitals.wounds+amount>maximum&&raveners.count<5)throw new Error('Undo the recorded Ravener casualty before restoring wounds above the surviving models’ capacity.');
   const woundsBefore = vitals.wounds;
   const woundsAfter = Math.max(0, maximum == null ? woundsBefore + amount : Math.min(maximum, woundsBefore + amount));
   if (woundsAfter === woundsBefore) return state;
@@ -40,6 +44,8 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
   let correctedState = state, correctedUnit = unit;
   if (statusAfter === UNIT_STATUS.DESTROYED) {
     modelsAfter = 0;
+  } else if (raveners) {
+    modelsAfter=raveners.count;
   } else if (amount > 0 && Number.isInteger(perModel) && perModel > 0 &&
       (statusBefore === UNIT_STATUS.DESTROYED || (Number.isInteger(modelsBefore) && woundsAfter > modelsBefore * perModel))) {
     const required = Math.min(vitals.startingModels, Math.ceil(woundsAfter / perModel));
