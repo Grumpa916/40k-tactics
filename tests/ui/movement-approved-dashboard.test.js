@@ -136,8 +136,8 @@ test('Right-hand guidance disclosures share Tactical Advisor formatting', () => 
   assert.match(shared,/font-weight: 850/);
   assert.match(shared,/min-height: 44px !important/);
   assert.ok(shared.includes('.shoot-tabletop__control-scroll'));
-  assert.ok(source.includes('combat-workspace.css?v=guidance-rows-1'));
-  assert.ok(html.includes('combat-workspace.css?v=guidance-rows-1'));
+  assert.ok(source.includes('combat-workspace.css?v=guidance-rows-2'));
+  assert.ok(html.includes('combat-workspace.css?v=guidance-rows-2'));
 });
 
 test('Open Overwatch automatically fills the correct field from eligible map candidates', async () => {
