@@ -20,7 +20,8 @@ export function getRavenerModelState(state,unit){
   const composition=getReviewedRavenerComposition(state,unit);
   if(!composition)return null;
   const stored=unit.liveWargear?.activeSelections;
-  const count=unit.currentStrength??unit.liveWargear?.modelsRemaining??unit.metadata?.currentModelCount??5;
+  const priorDamage=(state.history??[]).some(e=>e.type==='combat.attack_resolved'&&(e.payload?.allocationTargetId??e.payload?.targetId)===unit.id);
+  const count=unit.currentStrength??unit.liveWargear?.modelsRemaining??unit.metadata?.currentModelCount??(priorDamage?null:5);
   let active=null;
   if(composition.every(r=>Number.isInteger(stored?.[r.key])&&stored[r.key]>=0&&stored[r.key]<=r.count)&&
     composition.reduce((sum,r)=>sum+stored[r.key],0)===count)
