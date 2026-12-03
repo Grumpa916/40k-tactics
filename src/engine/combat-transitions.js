@@ -12,7 +12,7 @@ import { resolveAttack } from "../rules/attack-resolution.js";
 import { buildAttackProfile } from "../rules/combat-profile.js";
 import { getDamageOutcomeDistribution } from "../rules/damage-outcome-distribution.js";
 import { isFallBackActionRestricted } from "../rules/fall-back-permissions.js";
-import { weaponIsHazardous, getFiringDeckWeaponOptions, getPendingFiringDeckHazardous, firingDeckHazardsResolved } from "../rules/firing-deck.js";
+import { weaponIsHazardous, getFiringDeckWeaponOptions, getPendingFiringDeckHazardous, firingDeckHazardsResolved, isFiringDeckPassengerShootingRestricted } from "../rules/firing-deck.js";
 
 function wasActivatedToShootThisTurn(state, unitId) {
   const history = Array.isArray(state?.history) ? state.history : [];
@@ -42,6 +42,7 @@ export function resolveUnitAttack(state, {
   allocationTargetId = null,
   weapon,
   actualDamage = null,
+  firingDeckSelectionConfirmed=false,
   random
 } = {}) {
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
@@ -54,6 +55,7 @@ export function resolveUnitAttack(state, {
   if (state.phase !== "shooting" && state.phase !== "fight") {
     throw new Error("Attacks may only be resolved in shooting or fight.");
   }
+  if(state.phase==='shooting'&&isFiringDeckPassengerShootingRestricted(state,attackerId)) throw new Error('Passenger cannot shoot independently this turn after Firing Deck.');
   if (state.phase === "shooting" && isFallBackActionRestricted(state, attackerId)) {
     throw new Error("A unit that Fell Back cannot shoot this turn.");
   }
@@ -78,10 +80,11 @@ export function resolveUnitAttack(state, {
   }
 
   const firingDeckShot = state.phase === "shooting" && weapon?.firingDeck === true;
-  const sourceAttacker = weapon?.sourceUnitId
+  const sourceAttacker = firingDeckShot ? attacker : weapon?.sourceUnitId
     ? state.units.find((unit) => unit.id === weapon.sourceUnitId)
     : attacker;
   if (firingDeckShot) {
+    if(firingDeckSelectionConfirmed!==true) throw new Error('Confirm this model and its selected weapon on the tabletop.');
     const selected = getFiringDeckWeaponOptions(state,attacker).find(option=>option.id===weapon.id&&
       option.firingDeckPassengerId===weapon.firingDeckPassengerId&&option.firingDeckModelId===weapon.firingDeckModelId);
     if(!selected) throw new Error("Choose an eligible unused Firing Deck model and weapon within capacity.");
@@ -160,7 +163,7 @@ export function resolveUnitAttack(state, {
     firingDeck: firingDeckShot,
     hazardousWeapon: weaponIsHazardous(weapon),
     hazardousBearerId: firingDeckShot && weaponIsHazardous(weapon) ? attacker.id : null,
-    ...(firingDeckShot?{firingDeckPassengerId:weapon.firingDeckPassengerId,firingDeckModelId:weapon.firingDeckModelId,firingDeckSelectionKey:weapon.firingDeckSelectionKey}:{}),
+    ...(firingDeckShot?{firingDeckPassengerId:weapon.firingDeckPassengerId,firingDeckModelId:weapon.firingDeckModelId,firingDeckSelectionKey:weapon.firingDeckSelectionKey,firingDeckSelectionConfirmed:true}:{}),
     stateDelta: {
       target: {
         unitId: damageTarget.id,
