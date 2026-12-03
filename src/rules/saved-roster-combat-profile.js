@@ -261,7 +261,7 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
   });
 }
 
-export function getDatasheetWeaponOptions(state, unit, { type = null } = {}) {
+export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeckSingleModel = false } = {}) {
   const rosterUnit = getBattleRosterUnit(state, unit);
   if (isInvalidLoadout(rosterUnit)) return [];
   // A datasheet lists every alternative; none is equipped until recorded.
@@ -271,9 +271,9 @@ export function getDatasheetWeaponOptions(state, unit, { type = null } = {}) {
   const weapons = getBattleUnitDatasheet(state, unit)?.weapons;
   if (!Array.isArray(weapons)) return [];
   const upgrades=getUnitUpgradeNames(rosterUnit);
-  const memento=upgrades.includes('Memento Moritoi');
-  const trygonPrime=upgrades.includes('Trygon Prime');
-  const marineDevastator=getActiveSpaceMarineUnitDoctrines(state,unit).includes('devastator');
+  const memento=!firingDeckSingleModel&&upgrades.includes('Memento Moritoi');
+  const trygonPrime=!firingDeckSingleModel&&upgrades.includes('Trygon Prime');
+  const marineDevastator=!firingDeckSingleModel&&getActiveSpaceMarineUnitDoctrines(state,unit).includes('devastator');
   const reviewedRule = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
   const derivedFixedOnly = reviewedRule?.coverageSource === 'local-datasheet-default-weapons';
   const loadout = isPendingManualLoadout(rosterUnit)
@@ -306,12 +306,13 @@ export function getDatasheetWeaponOptions(state, unit, { type = null } = {}) {
       activeQuantity: quantity.activeQuantity,
       quantityBasis: quantity.quantityBasis,
       quantityUncertain: quantity.quantityUncertain,
+      ...(firingDeckSingleModel ? {firingDeckSelectionKey:normalizeWeaponName(loadoutEntry?.selectionName??loadoutEntry?.name??name)} : {}),
       // Keep the exact supplied keyword text for the live weapon-effects panel.
       // Combat modifiers continue to use the separately parsed characteristics.
       abilities: weapon?.abilities ?? weapon?.characteristics?.abilities ?? '',
       characteristics: {
         ...(range == null ? {} : { range }),
-        ...(!quantity.quantityUncertain ? { attacks: scaleAttackCount(attacks, quantity.activeQuantity) } : {}),
+        ...(firingDeckSingleModel ? {attacks:scaleAttackCount(attacks,1)} : !quantity.quantityUncertain ? { attacks: scaleAttackCount(attacks, quantity.activeQuantity) } : {}),
         strength: weapon?.strength ?? weapon?.characteristics?.strength,
         ap: weapon?.ap ?? weapon?.characteristics?.ap ?? 0,
         damage: weapon?.damage ?? weapon?.characteristics?.damage,

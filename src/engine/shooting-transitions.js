@@ -1,4 +1,5 @@
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
+import { getFiringDeckCapacity, getEmbarkedPassengers, getPendingFiringDeckHazardous, isFiringDeckPassengerShootingRestricted } from '../rules/firing-deck.js';
 import { getLiveMissionActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
 import { getDeathTrapTerrainOptions } from "../rules/death-trap-state.js";
 import { getSmokeAndMirrorsObjectiveOptions } from "../rules/smoke-and-mirrors-state.js";
@@ -45,6 +46,7 @@ export function recordShootingActivation(state, {
   extractRelicMarkerSetupTerrainAreaIds = null
 } = {}) {
   if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before recording another combat activation.');
+  if(getPendingFiringDeckHazardous(state).length) throw new Error("Resolve pending Firing Deck Hazardous results before another Shooting activation.");
   if (!unitId) throw new TypeError("Shooting activation unit id is required.");
   if (!SHOOTING_ACTION_TYPES.has(actionType)) {
     throw new TypeError("Shooting activation action type is invalid.");
@@ -58,6 +60,7 @@ export function recordShootingActivation(state, {
   const unit = state.units.find((item) => item.id === unitId);
   if (!unit) throw new Error("Shooting activation unit not found: " + unitId);
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Shooting activation unit must be deployed.");
+  if(actionType==="shoot"&&isFiringDeckPassengerShootingRestricted(state,unitId)) throw new Error("Embarked passengers are not eligible to shoot after their transport used Firing Deck this turn.");
   if (actionType === "shoot" && isFallBackActionRestricted(state, unitId)) {
     throw new Error("A unit that Fell Back cannot shoot this turn.");
   }
@@ -224,6 +227,7 @@ export function recordShootingActivation(state, {
     round: state.battle.round,
     turn: state.turn,
     actionType,
+    ...(actionType==='shoot'&&getFiringDeckCapacity(state,unit)?{firingDeckPassengerIds:getEmbarkedPassengers(state,unit).map(passenger=>passenger.id)}:{}),
     actionId:linkedMission?.definitionId ?? actionId,
     ...(linkedMission ? { missionInstanceId, missionDefinitionId:linkedMission.definitionId, missionName:linkedMission.name,
       reviewTiming, objectiveId, ...(terrainAreaId ? { terrainAreaId } : {}), missionRulesVerified: linkedMission.rulesVerified === true, ...(targetUnitId ? { targetUnitId } : {}), ...(deathTrapTerrain ? { actionCompletedImmediately: true } : {}), rulesConfirmed:true } : {})

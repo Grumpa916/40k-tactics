@@ -1,3 +1,4 @@
+import { heroicInterventionOffer } from '../rules/fight-maneuvers.js';
 import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { createLiveMapView } from './live-map-view.js';
@@ -61,6 +62,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
   let targetIds = new Set();
   let distances = new Map();
   let error = '';
+  let heroicEndOpen=false;
   let livePointerDrag = null;
   const clearSelection = () => { selectedUnitId = null; targetIds = new Set(); distances = new Map(); };
   const completeMeasurements = () => targetIds.size > 0 && [...targetIds].every(id => Number.isFinite(distances.get(id)));
@@ -158,7 +160,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       interactivePlayerId:state.phase === 'charge' ? activePlayerId : null,
       selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls, leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderHeroicIntervention(state)}${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`
+      footer:`${heroicEndOpen?renderHeroicIntervention(state,{endConfirmed:true})+'<button type="button" data-heroic-cancel>Return to Charge</button>':''}${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Skip / End Charge · Fight →":"End Charge · Fight →"}</button>`
     });
 
     restoreView();
@@ -209,10 +211,11 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     container.querySelector('[data-heroic-record]')?.addEventListener('click', event => {
       const command = fightManeuverCommand(event);
       if (!command) return;
-      try { session.dispatch(command); error = ''; }
+      try { session.dispatch(command); heroicEndOpen=false; error = ''; }
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     });
+    container.querySelector('[data-heroic-cancel]')?.addEventListener('click',()=>{heroicEndOpen=false;render();});
     const overwatch = event => {
       const command = overwatchInterruptCommand(event);
       if (!command) return;
@@ -223,6 +226,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     container.querySelector('[data-overwatch-use]')?.addEventListener('click', overwatch);
     container.querySelector('[data-overwatch-decline]')?.addEventListener('click', overwatch);
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
+      if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){heroicEndOpen=true;render();return;}
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
     return model;
