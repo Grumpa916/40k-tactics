@@ -1,3 +1,4 @@
+import { isOrdinaryDisembarkChargeRestricted } from '../rules/disembark-modes.js';
 import { createCommand } from "../commands/command.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { executeCommand } from "../engine/command-engine.js";
@@ -102,7 +103,7 @@ export function getChargeViewModel(
     activePlayerId: state?.activePlayer ?? state?.battle?.activePlayerId ?? null,
     candidates: groupRecommendations(state, state?.activePlayer ?? state?.battle?.activePlayerId, perspectivePlayerId)
       .filter(item => !currentTurnHistory.some(event => event.payload?.unitId === item.unit.unitId))
-      .filter(item => !isFallBackActionRestricted(state, item.unit.unitId) && !isEmergencyDisembarkChargeRestricted(state,item.unit.unitId)),
+      .filter(item => !isFallBackActionRestricted(state, item.unit.unitId) && !isEmergencyDisembarkChargeRestricted(state,item.unit.unitId) && !isOrdinaryDisembarkChargeRestricted(state,item.unit.unitId)),
     outcomes: currentTurnHistory.map((event) => ({
       ...event.payload,
       unit: describeUnit(state, event.payload.unitId, perspectivePlayerId),
