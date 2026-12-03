@@ -2,6 +2,7 @@ export function setupTabLabel(tab) {
   return ({
     saves: "Account & Saves",
     "army-builder": "Army Builder",
+    "army-selection": "Step 1 · Select Armies",
     "pre-game": "Step 2 · Prepare Game",
     battlefield: "Step 3 · Terrain Setup",
     "mission-map": "Step 4 · Pre-First Turn",

@@ -113,19 +113,19 @@ export function renderShell(container, state, viewedPhase, scoringReminder = nul
         '</nav>' +
         (showCloud
           ? '<section class="battle-shell__setup-tools" aria-label="Army Builder and cloud battle saves">' +
-            '<section data-setup-workspace-panel="saves"' + (setupWorkspaceTab === "saves" ? '' : ' hidden') + '><h2>Account &amp; Cloud Saves</h2>' +
+            '<section data-setup-workspace-panel="saves"' + (setupWorkspaceTab === "saves" ? '' : ' hidden') + '><h2>Account &amp; Saves</h2>' +
             '<p>Sign in to save a battle before play or load a previous battle to resume it.</p>' +
             '<div class="setup-appearance-pref"><span>App colors</span>' + renderAppThemeToggle(appTheme) + '</div>' +
             '<div data-supabase-auth-panel></div><div data-battle-persistence-panel></div></section>' +
             '<section data-setup-workspace-panel="army-builder"' + (setupWorkspaceTab === "army-builder" ? '' : ' hidden') + '><nav class="battle-shell__builder-nav" aria-label="Army Builder navigation"><button type="button" data-setup-workspace-tab="army-selection">← Back to Select Armies</button></nav><div data-army-roster-panel></div></section>' +
             '<section data-setup-workspace-panel="army-selection"' + (setupWorkspaceTab === "army-selection" ? '' : ' hidden') + '><div data-army-selection-panel></div></section></section>'
           : '<section data-setup-workspace-panel="army-builder"><p>Army Builder requires the signed-in roster store.</p></section><section data-setup-workspace-panel="army-selection" hidden><p>Sign in to select saved army lists.</p></section>') +
-        '<style>.battle-shell__setup-bottom-nav [data-setup-workspace-continue]{width:auto;min-width:0;max-width:190px;padding:8px 12px;white-space:nowrap}</style><footer class="battle-shell__setup-bottom-nav"' + (setupScreenOwnsContinue(setupWorkspaceTab) || setupWorkspaceTab === "army-builder" ? ' hidden' : '') + '><div><span data-setup-step-label>' + setupTabLabel(setupWorkspaceTab) + '</span>' +
+        '<style>.battle-shell__setup-bottom-nav [data-setup-workspace-continue]{width:auto;min-width:0;min-height:48px;max-width:none;padding:8px 12px;white-space:nowrap}</style><footer class="battle-shell__setup-bottom-nav"' + (setupScreenOwnsContinue(setupWorkspaceTab) || setupWorkspaceTab === "army-builder" ? ' hidden' : '') + '><div><span data-setup-step-label>' + setupTabLabel(setupWorkspaceTab) + '</span>' +
         '<p role="status" data-setup-navigation-message>' + escapeHtml(setupNavigationMessage) + '</p></div>' +
         '<button type="button" data-setup-workspace-continue>' + setupContinueLabel(setupWorkspaceTab) + '</button></footer>'
       : "") +
-    '<p class="battle-shell__view-note">Viewing ' + escapeHtml(phaseLabel(viewedPhase)) +
-    '. Selecting a phase changes the screen view, not the recorded game phase.</p>' +
+    (viewedPhase === "setup" ? "" : '<p class="battle-shell__view-note">Viewing ' + escapeHtml(phaseLabel(viewedPhase)) +
+    '. Selecting a phase changes the screen view, not the recorded game phase.</p>') +
     '<p role="status" class="battle-shell__faction-decision-message" data-faction-decision-message>' +
     escapeHtml(factionDecisionMessage) + '</p>' +
     workspace + armyOverlay + scoreAdjustOverlay + renderScoreAdjustStyles() + '</main>';

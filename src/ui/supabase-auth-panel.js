@@ -1,3 +1,13 @@
+export function plainAuthMessage(error) {
+  const text = String(error?.message ?? error ?? "").trim();
+  if (/auth session missing/i.test(text)) return "Sign in to enable cloud saves.";
+  if (/invalid login credentials/i.test(text)) return "That email or password was not recognized.";
+  if (/email not confirmed/i.test(text)) return "Confirm the owner email before signing in.";
+  if (/too many requests|rate limit/i.test(text)) return "Too many sign-in attempts. Wait a moment and try again.";
+  if (/failed to fetch|network/i.test(text)) return "Could not reach the sign-in service. Check the connection and try again.";
+  return text || "Sign-in could not be completed.";
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
@@ -64,7 +74,7 @@ export function createSupabaseAuthPanel(container, { client, onAuthChange = () =
       message = user ? "Signed in. Cloud saves are available." : "Sign in to enable cloud saves.";
     } catch (error) {
       publishUser(null);
-      message = error?.message ?? String(error);
+      message = plainAuthMessage(error);
     }
     render();
   }
@@ -91,7 +101,7 @@ export function createSupabaseAuthPanel(container, { client, onAuthChange = () =
       publishUser(data?.user ?? null);
       message = user ? "Signed in. Cloud saves are available." : "Sign-in returned no owner account.";
     } catch (error) {
-      message = error?.message ?? String(error);
+      message = plainAuthMessage(error);
       publishUser(null);
     } finally {
       busy = false;
@@ -111,7 +121,7 @@ export function createSupabaseAuthPanel(container, { client, onAuthChange = () =
       publishUser(null);
       message = "Signed out. Cloud saves are unavailable until you sign in again.";
     } catch (error) {
-      message = error?.message ?? String(error);
+      message = plainAuthMessage(error);
     } finally {
       busy = false;
       render();
