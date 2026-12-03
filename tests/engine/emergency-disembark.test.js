@@ -1,3 +1,5 @@
+import { areUnitsEngaged } from '../../src/rules/fight-engagement-state.js';
+import { getFightCandidates } from '../../src/rules/fight-candidates.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveEmergencyDisembark } from '../../src/engine/emergency-disembark-transitions.js';
@@ -173,4 +175,14 @@ test('Battle-shocked embarked leader prevents formation Command Re-roll',()=>{
   const s=attachedBattle('embarked','embarked');
   s.units.find(u=>u.id==='leader').battleShocked=true;
   assert.throws(()=>resolveEmergencyDisembark(s,formationInput),/Battle-shocked/);
+});
+
+test('legal engaged Emergency Disembark establishes combat eligibility only after explicit confirmation',()=>{
+ const s={...battle(),phase:'fight'};
+ const args={...input,rerollResult:null,failedRolls:0,actualHazardDamage:0,remainingWounds:9,engagedEnemyIds:['enemy']};
+ assert.throws(()=>resolveEmergencyDisembark(s,args),/Confirm legal engaged/);
+ assert.throws(()=>resolveEmergencyDisembark(s,{...args,engagedEnemyIds:['transport'],engagedPlacementConfirmed:true}),/deployed enemy/);
+ const next=resolveEmergencyDisembark(s,{...args,engagedPlacementConfirmed:true});
+ assert.equal(areUnitsEngaged(next,'passenger','enemy'),true);
+ assert.ok(getFightCandidates(next).normal.includes('passenger'));
 });
