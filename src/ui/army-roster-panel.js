@@ -40,6 +40,13 @@ function newId() {
   });
 }
 function now() { return new Date().toISOString(); }
+function unitWithNickname(unit, nickname) {
+  const text = String(nickname ?? "").trim().replace(/\s+/g, " ").slice(0, 40).trim();
+  const next = { ...unit };
+  if (text) next.nickname = text;
+  else delete next.nickname;
+  return next;
+}
 function pendingManualWargearValidation(ruleSet) {
   if (!ruleSet) return null;
   return {
@@ -393,34 +400,65 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     }
     if (button.matches("[data-save-unit]")) {
       const unitId = button.getAttribute("data-save-unit");
+      const typedNickname = container.querySelector(`[data-unit-nickname="${unitId}"]`)?.value;
       let prepared;
       try { prepared=unitEditor.prepareSave(current?.units?.find(unit=>unit.id===unitId)); }
-      catch(error) { message=error.message;render();return; }
+      catch(error) {
+        if (typedNickname == null || !current?.units?.some(unit => unit.id === unitId)) { message=error.message; render(); return; }
+        await action(async()=>{
+          const existing=current.units.find(unit=>unit.id===unitId);
+          const nextUnit=unitWithNickname(existing, typedNickname);
+          const updated={...current,units:current.units.map(unit=>unit.id===unitId?nextUnit:unit),updatedAt:now()};
+          await store.save({id:updated.id,roster:updated}); current=updated; unitEditor.reset(unitId);
+          throw new Error(error.message);
+        });
+        return;
+      }
       await action(async()=>{
         if(!current||!prepared.unit)throw new Error("Open a unit first.");
         let nextUnit=prepared.unit;
+        let blocked=null;
         if(prepared.selections){
           const loadout=buildManualWargearLoadout(nextUnit,prepared.selections);
-          if(loadout.loadoutValidation.status!=="rules-reviewed-valid")throw new Error(loadout.loadoutValidation.errors.join(" "));
-          nextUnit={...nextUnit,...loadout};
+          if(loadout.loadoutValidation.status!=="rules-reviewed-valid") blocked=loadout.loadoutValidation.errors.join(" ");
+          else nextUnit={...nextUnit,...loadout};
+        }
+        if(blocked){
+          const existing=current.units.find(unit=>unit.id===unitId);
+          nextUnit=unitWithNickname({...existing, notes: prepared.unit.notes ?? existing.notes}, prepared.unit.nickname);
         }
         let updated={...current,units:current.units.map(unit=>unit.id===unitId?nextUnit:unit),updatedAt:now()};
-        if(nextUnit.datasheetId?.startsWith('adeptus-custodes:') &&
-           (/dreadnought|galatus|achillus|telemon/i.test(nextUnit.datasheetId)||nextUnit.unitUpgrades?.length)){
-          updated=setMoritoiUpgrade(updated,unitId,prepared.upgradeName);
-        } else if(nextUnit.datasheetId?.startsWith('tyranids:')){
-          updated=setTyranidEnhancement(updated,unitId,prepared.upgradeName,{
-            basePoints:prepared.unit.points,
-            subterraneanCharacter:nextUnit.subterraneanCharacter===true
-          });
-        } else if(nextUnit.datasheetId?.startsWith('space-marines:')){
-          updated=setSpaceMarineEnhancement(updated,unitId,prepared.upgradeName,{
-            basePoints:prepared.unit.points
-          });
+        if(!blocked){
+          try {
+            if(nextUnit.datasheetId?.startsWith('adeptus-custodes:') &&
+               (/dreadnought|galatus|achillus|telemon/i.test(nextUnit.datasheetId)||nextUnit.unitUpgrades?.length)){
+              updated=setMoritoiUpgrade(updated,unitId,prepared.upgradeName);
+            } else if(nextUnit.datasheetId?.startsWith('tyranids:')){
+              updated=setTyranidEnhancement(updated,unitId,prepared.upgradeName,{
+                basePoints:prepared.unit.points,
+                subterraneanCharacter:nextUnit.subterraneanCharacter===true
+              });
+            } else if(nextUnit.datasheetId?.startsWith('space-marines:')){
+              updated=setSpaceMarineEnhancement(updated,unitId,prepared.upgradeName,{
+                basePoints:prepared.unit.points
+              });
+            }
+          } catch(error) {
+            blocked=error.message;
+            const existing=current.units.find(unit=>unit.id===unitId);
+            const nicknamed=unitWithNickname({...existing, notes: prepared.unit.notes ?? existing.notes}, prepared.unit.nickname);
+            updated={...current,units:current.units.map(unit=>unit.id===unitId?nicknamed:unit),updatedAt:now()};
+          }
         }
-        const errors=validateRosterUnitUpgrades(updated);
-        if(errors.length)throw new Error(errors.join(' '));
+        const errors=blocked ? [] : validateRosterUnitUpgrades(updated);
+        if(errors.length){
+          const existing=current.units.find(unit=>unit.id===unitId);
+          const nicknamed=unitWithNickname({...existing, notes: prepared.unit.notes ?? existing.notes}, prepared.unit.nickname);
+          updated={...current,units:current.units.map(unit=>unit.id===unitId?nicknamed:unit),updatedAt:now()};
+          blocked=errors.join(" ");
+        }
         await store.save({id:updated.id,roster:updated});current=updated;unitEditor.reset(unitId);
+        if(blocked)throw new Error(blocked);
       },"Unit size, points, wargear and upgrades saved.");return;
     }
     if (button.matches("[data-save-detachment]")) {
