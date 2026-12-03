@@ -19,7 +19,7 @@ import { createSupabaseAuthPanel } from "./supabase-auth-panel.js";
 import { createSupabaseBattleStore } from "../persistence/supabase-battle-store.js";
 import { createSupabaseArmyRosterStore } from "../persistence/supabase-army-roster-store.js";
 import { createArmyRosterPanel } from "./army-roster-panel.js";
-import { createArmySelectionPanel } from "./army-selection-panel.js";
+import { armySelectionAdvanceBlockReason, createArmySelectionPanel, renderSignedOutArmySelection } from "./army-selection-panel.js";
 import { renderEventLogPanel, renderUnitStatusPanel, renderReferencePanel, renderArmyRosterOverlay } from "./battle-context-panels.js";
 import { renderTurnClockPanel } from "./turn-clock-panel.js";
 import { formatElapsedTime, getTurnClockElapsedMs, getTurnClockState } from "../state/turn-clock.js";
@@ -77,6 +77,7 @@ export function createBattleShell(container, {
   let cloudPanelsPending = false;
   let setupWorkspaceTab = "saves";
   let setupNavigationMessage = "";
+  let armySelectionNeedsSignIn = true;
   let phaseProgressionMessage = "";
   let viewedPhase = session.getState()?.phase === "complete" ? "review" : session.getState()?.phase ?? "command";
   let observedGamePhase = session.getState()?.phase ?? null;
@@ -130,6 +131,35 @@ export function createBattleShell(container, {
   let scoreAdjustMessage = "";
   let scoreAdjustKind = "both";
 
+  function syncArmySelectionContinue() {
+    const signedOutHere = setupWorkspaceTab === "army-selection" && armySelectionNeedsSignIn;
+    const next = container.querySelector?.("[data-setup-workspace-continue]");
+    if (next) next.disabled = signedOutHere;
+    if (!signedOutHere) return;
+    const reason = "Sign in to assign saved army lists before preparing the game.";
+    setupNavigationMessage = reason;
+    const status = container.querySelector?.("[data-setup-navigation-message]");
+    if (status) {
+      status.textContent = reason;
+      status.classList?.add?.("is-warning");
+    }
+  }
+
+  function blockLeavingArmySelection(nextTab) {
+    if (setupWorkspaceTab !== "army-selection" || nextTab !== "pre-game") return false;
+    const reason = armySelectionNeedsSignIn
+      ? "Sign in to assign saved army lists before preparing the game."
+      : armySelectionAdvanceBlockReason(session.getState());
+    if (!reason) return false;
+    setupNavigationMessage = reason;
+    const status = container.querySelector?.("[data-setup-navigation-message]");
+    if (status) {
+      status.textContent = reason;
+      status.classList?.add?.("is-warning");
+    }
+    return true;
+  }
+
   function setSetupWorkspaceTab(tab) {
     if (!["army-builder", "army-selection", "saves", "pre-game", "mission-map", "battlefield", "deployment"].includes(tab)) return;
     setupWorkspaceTab = tab;
@@ -151,11 +181,15 @@ export function createBattleShell(container, {
     const label = container.querySelector?.("[data-setup-step-label]");
     if (label) label.textContent = setupTabLabel(tab);
     const status = container.querySelector?.("[data-setup-navigation-message]");
-    if (status) status.textContent = "";
+    if (status) {
+      status.textContent = "";
+      status.classList?.remove?.("is-warning");
+    }
     const next = container.querySelector?.("[data-setup-workspace-continue]");
     if (next) next.textContent = setupContinueLabel(tab);
     const setupFooter = container.querySelector?.('.battle-shell__setup-bottom-nav');
     if (setupFooter) setupFooter.hidden = setupScreenOwnsContinue(tab) || tab === "army-builder";
+    syncArmySelectionContinue();
     mountedScreen?.setTab?.(tab === "battlefield" ? "battlefield" : tab === "mission-map" ? "mission-map" : "pre-game");
   }
 
@@ -339,14 +373,17 @@ export function createBattleShell(container, {
           rosterContainer.innerHTML = "<p>Sign in to create and reuse saved army rosters. Roster storage uses the same account as cloud battle saves.</p>";
         }
         if (user && rosterStore && selectionContainer) {
+          armySelectionNeedsSignIn = false;
           mountedArmySelectionPanel = createArmySelectionPanel(selectionContainer, {
             store: rosterStore,
             session,
             canApply: true
           });
         } else if (selectionContainer) {
-          selectionContainer.innerHTML = "<p>Sign in to select saved army lists for this battle.</p>";
+          armySelectionNeedsSignIn = true;
+          selectionContainer.innerHTML = renderSignedOutArmySelection();
         }
+        syncArmySelectionContinue();
       };
       if (supabaseClient) {
         const authContainer = container.querySelector("[data-supabase-auth-panel]");
@@ -356,7 +393,11 @@ export function createBattleShell(container, {
       } else if (cloudStore && persistenceContainer) {
         mountedPersistencePanel = createBattlePersistencePanel(persistenceContainer, { session, store: cloudStore });
         if (rosterContainer) rosterContainer.innerHTML = "<p>Army roster management requires the signed-in Supabase account.</p>";
-        if (selectionContainer) selectionContainer.innerHTML = "<p>Army selection requires the signed-in Supabase account.</p>";
+        if (selectionContainer) {
+          armySelectionNeedsSignIn = true;
+          selectionContainer.innerHTML = renderSignedOutArmySelection();
+        }
+        syncArmySelectionContinue();
       }
 
       const screenContainer = container.querySelector("[data-battle-screen]");
@@ -389,6 +430,7 @@ export function createBattleShell(container, {
 
     refreshPersistentPanels();
     rulesReminders.refresh();
+    syncArmySelectionContinue();
     onRender();
     return state;
   }
@@ -663,13 +705,15 @@ export function createBattleShell(container, {
         setSetupWorkspaceTab("mission-map");
         const continueButton = container.querySelector?.("[data-setup-workspace-continue]");
         if (continueButton) handleSetupWorkspaceNavigation({ target: continueButton });
-      } else {
+      } else if (!blockLeavingArmySelection(requestedTab)) {
         setSetupWorkspaceTab(requestedTab);
+        const rosterToOpen = tabButton.getAttribute("data-army-builder-roster");
+        if (rosterToOpen) void mountedRosterPanel?.openRoster?.(rosterToOpen);
       }
       return;
     }
     const continueButton = event.target?.closest?.("[data-setup-workspace-continue]");
-    if (!continueButton || !container.contains(continueButton)) return;
+    if (!continueButton || !container.contains(continueButton) || continueButton.disabled) return;
     if (["pre-game", "battlefield", "mission-map", "deployment"].includes(setupWorkspaceTab)) {
       container.querySelector?.("[data-prep-next]")?.click();
       return;
@@ -678,6 +722,7 @@ export function createBattleShell(container, {
       setSetupWorkspaceTab("army-selection");
       return;
     }
+    if (setupWorkspaceTab === "army-selection" && blockLeavingArmySelection("pre-game")) return;
     const order = ["saves", "army-selection", "pre-game"];
     const index = order.indexOf(setupWorkspaceTab);
     setSetupWorkspaceTab(order[index + 1] ?? "deployment");

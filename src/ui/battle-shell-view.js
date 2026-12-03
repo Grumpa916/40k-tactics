@@ -12,6 +12,7 @@ import { renderPrototypeWorkspaceTools } from './prototype-workspace.js';
 import { renderPhaseProgressionPanel } from './phase-progression-panel.js';
 import { renderAppThemeToggle } from './app-theme-preference.js';
 import { setupScreenOwnsContinue, setupTabLabel, setupContinueLabel } from './setup-navigation-labels.js';
+import { renderSignedOutArmySelection } from './army-selection-panel.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -119,7 +120,7 @@ export function renderShell(container, state, viewedPhase, scoringReminder = nul
             '<div data-supabase-auth-panel></div><div data-battle-persistence-panel></div></section>' +
             '<section data-setup-workspace-panel="army-builder"' + (setupWorkspaceTab === "army-builder" ? '' : ' hidden') + '><nav class="battle-shell__builder-nav" aria-label="Army Builder navigation"><button type="button" class="ab-setup-exit" data-setup-workspace-tab="army-selection">Select Armies</button></nav><div data-army-roster-panel></div></section>' +
             '<section data-setup-workspace-panel="army-selection"' + (setupWorkspaceTab === "army-selection" ? '' : ' hidden') + '><div data-army-selection-panel></div></section></section>'
-          : '<section data-setup-workspace-panel="army-builder"><p>Army Builder requires the signed-in roster store.</p></section><section data-setup-workspace-panel="army-selection" hidden><p>Sign in to select saved army lists.</p></section>') +
+          : '<section data-setup-workspace-panel="army-builder"><p>Army Builder requires the signed-in roster store.</p></section><section data-setup-workspace-panel="army-selection" hidden>' + renderSignedOutArmySelection() + '</section>') +
         '<style>.battle-shell__setup-bottom-nav [data-setup-workspace-continue]{width:auto;min-width:0;min-height:48px;max-width:none;padding:8px 12px;white-space:nowrap}</style><footer class="battle-shell__setup-bottom-nav"' + (setupScreenOwnsContinue(setupWorkspaceTab) || setupWorkspaceTab === "army-builder" ? ' hidden' : '') + '><div><span data-setup-step-label>' + setupTabLabel(setupWorkspaceTab) + '</span>' +
         '<p role="status" data-setup-navigation-message>' + escapeHtml(setupNavigationMessage) + '</p></div>' +
         '<button type="button" data-setup-workspace-continue>' + setupContinueLabel(setupWorkspaceTab) + '</button></footer>'

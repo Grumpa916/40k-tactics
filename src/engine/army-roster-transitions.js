@@ -83,3 +83,26 @@ export function applyArmyRosterToBattle(state, { roster, playerId, snapshotId = 
     snapshotId, unitCount: units.length
   }));
 }
+
+/** Removes one side's battle roster snapshot and the units that came from it. */
+export function clearArmyRosterFromBattle(state, { playerId } = {}) {
+  if (!state?.battle || state.battle.status !== "setup" || state.phase !== "setup") {
+    throw new Error("An army roster can only be cleared while battle setup is active.");
+  }
+  if (!playerId || !state.players?.some((player) => player.id === playerId)) {
+    throw new Error("Choose a player in this battle.");
+  }
+  const existing = state.armyRosters?.[playerId] ?? null;
+  if (!existing) return state;
+  const armyRosters = { ...(state.armyRosters ?? {}) };
+  delete armyRosters[playerId];
+  return appendHistoryEntry({
+    ...state,
+    units: (state.units ?? []).filter((unit) => unit.ownerId !== playerId),
+    armyRosters
+  }, createEvent("battle.army_roster_cleared", {
+    playerId,
+    rosterId: existing.id ?? null,
+    rosterName: existing.name ?? null
+  }));
+}

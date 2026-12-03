@@ -404,6 +404,29 @@
 .battle-shell[data-app-theme="classic"] {
   --ab-sticky-bg:#0e171c;
 }
+.battle-shell[data-app-theme="custodes"],
+.battle-shell[data-app-theme="custodes"] .army-selection {
+  --as-text:#f8f0de;
+  --as-muted:#d5c3a5;
+  --as-bg:#101013;
+  --as-panel:#1c1a1a;
+  --as-control:#251e1d;
+  --as-line:#927147;
+  --as-inset:#161311;
+  --as-tile:#251e1d;
+  --as-focus:#f5dda3;
+  --as-primary-bg:#64212a;
+  --as-primary-text:#fff1d8;
+  --as-warn-bg:#3a2d14;
+  --as-warn-text:#ffe7b8;
+  --as-warn-line:#e2b15a;
+  --as-error-bg:#4a2228;
+  --as-error-text:#ffe4e4;
+  --as-error-line:#e08a8a;
+  --as-ok-bg:#243028;
+  --as-ok-text:#e7f6d8;
+  --as-ok-line:#dfb970;
+}
 .battle-shell[data-app-theme="custodes"] .army-builder {
   --ab-text:#f8f0de;
   --ab-muted:#d5c3a5;
