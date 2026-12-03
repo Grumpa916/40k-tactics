@@ -14,6 +14,7 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
     '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=movement-map-pick-2',import.meta.url).href)+'">'+
     '<details class="overwatch-interrupt-menu" data-overwatch-menu'+(reviewOpen?' open':'')+'><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
+    '<button type="button" data-overwatch-decline>Decline Overwatch</button>'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Rolled hits require unmodified 6s and are not critical hits; hit re-rolls are not allowed. Resolve applicable automatic-hit rules on the table.</p>'+
     (mapPick ? '<p data-overwatch-map-help>Tap an eligible reacting unit on the map to fill Firing unit, or a moving army unit to fill Target. Use the dropdowns or map-pick buttons if a marker is covered.</p>' : '')+
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
@@ -25,7 +26,6 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
     '<label><input type="checkbox" data-overwatch-timing> Opponent has finished Movement</label>'+
     '<label><input type="checkbox" data-overwatch-eligible> Firing unit is unengaged; target is visible, eligible and within 24″ on the table</label>'+
     '<button type="button" data-overwatch-use '+(offer.cpAvailable?'':'disabled')+'>Spend 1 CP · record Overwatch</button>'+
-    '<button type="button" data-overwatch-decline>Decline Overwatch</button>'+ 
     '<small>Record the tabletop result. Any entered damage updates the target’s wounds; no damage estimate is applied.</small></div></details></section>';
 }
 export function overwatchInterruptCommand(event) {
