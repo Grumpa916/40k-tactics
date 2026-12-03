@@ -29,13 +29,13 @@ export function getDisembarkMode(state,passenger,{tacticalPlacementImpossible=fa
   return {mode:'tactical',distance:3,chargeRestricted:false,movementRestricted:false};
 }
 export function getRecordedDisembarkMode(state,unitId){
-  return (state.history??[]).findLast(event=>event.type==='unit.disembarked'&&
+  return (state.history??[]).findLast(event=>['unit.disembarked','unit.combat_disembarked'].includes(event.type)&&
     event.payload?.unitId===unitId&&event.payload.turn===state.turn&&event.payload.round===state.battle?.round&&
     event.payload.disembarkMode)?.payload??null;
 }
 export function isDisembarkMovementRestricted(state,unitId){
   return getRecordedDisembarkMode(state,unitId)?.movementRestricted===true ||
-    (state.history??[]).some(event=>event.type==='unit.emergency_disembarked'&&event.payload?.unitId===unitId&&
+    (state.history??[]).some(event=>event.type==='unit.emergency_disembarked'&&event.payload?.phase==='movement'&&event.payload?.unitId===unitId&&
       event.payload.turn===state.turn&&event.payload.round===state.battle?.round);
 }
 export function isOrdinaryDisembarkChargeRestricted(state,unitId){
