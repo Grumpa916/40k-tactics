@@ -4,6 +4,7 @@ import { createDeploymentScreen } from './deployment-screen.js';
 import { PREPARATION_STEPS, preparationStep, preparationIssues, deploymentUnits, formationFor, reserveSummary } from '../rules/event-preparation.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getDeploymentTransports, getDeploymentTransportChoices } from '../rules/deployment-transport-eligibility.js';
+import { unitChoiceLabel } from './army-unit-choice-label.js';
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 
 function formationsMarkup(state, stage) {
@@ -16,11 +17,12 @@ function formationsMarkup(state, stage) {
       const summary = reserveSummary(state,p.id);
       return '<fieldset><legend>'+esc(p.name)+'</legend>' + units.map(u => {
         const f = formationFor(state,u);
-        if (stage !== 'formations' && f.kind === 'embarked') return '<p>'+esc(u.name)+' · Embarked in '+esc(state.units.find(x=>x.id===f.transportId)?.name)+'</p>';
-        return '<div class="prep-unit"><strong>'+esc(u.name)+'</strong><select aria-label="Location for '+esc(u.name)+'" data-prep-location="'+esc(u.id)+'">'+
+        const transport = state.units.find(x=>x.id===f.transportId);
+        if (stage !== 'formations' && f.kind === 'embarked') return '<p>'+esc(unitChoiceLabel(u, state.units))+' · Embarked in '+esc(transport ? unitChoiceLabel(transport, state.units) : '')+'</p>';
+        return '<div class="prep-unit"><strong>'+esc(unitChoiceLabel(u, state.units))+'</strong><select aria-label="Location for '+esc(unitChoiceLabel(u, state.units))+'" data-prep-location="'+esc(u.id)+'">'+
           ['field','reserve',...(stage === 'formations' && (getDeploymentTransportChoices(state,u).length || f.kind === 'embarked') ? ['embarked'] : [])].map(k => '<option value="'+k+'"'+(f.kind===k?' selected':'')+'>'+({field:'Battlefield',reserve:'Strategic reserves',embarked:'Embarked'})[k]+'</option>').join('')+'</select>'+
-          (f.kind === 'embarked' ? '<span>Transport: '+esc(state.units.find(x=>x.id===f.transportId)?.name)+'</span>' : '')+
-          (stage === 'formations' && !getDeploymentTransports(state,p.id).some(t=>t.id===u.id) && (getDeploymentTransportChoices(state,u).length || f.kind === 'embarked') ? '<select aria-label="Transport for '+esc(u.name)+'" data-prep-transport="'+esc(u.id)+'"><option value="">Assign transport…</option>'+getDeploymentTransportChoices(state,u).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===f.transportId?' selected':'')+'>'+esc(t.name)+'</option>').join('')+'</select>' : '')+'</div>';
+          (f.kind === 'embarked' ? '<span>Transport: '+esc(transport ? unitChoiceLabel(transport, state.units) : '')+'</span>' : '')+
+          (stage === 'formations' && !getDeploymentTransports(state,p.id).some(t=>t.id===u.id) && (getDeploymentTransportChoices(state,u).length || f.kind === 'embarked') ? '<select aria-label="Transport for '+esc(unitChoiceLabel(u, state.units))+'" data-prep-transport="'+esc(u.id)+'"><option value="">Assign transport…</option>'+getDeploymentTransportChoices(state,u).map(t=>'<option value="'+esc(t.id)+'"'+(t.id===f.transportId?' selected':'')+'>'+esc(unitChoiceLabel(t, state.units))+'</option>').join('')+'</select>' : '')+'</div>';
       }).join('') + (stage === 'formations' ? '<p>Initial reserves: '+summary.points+' known points'+(summary.unknown?' + '+summary.unknown+' unknown costs':'')+' / '+(summary.limit??'unknown')+' allowed.</p>'+
       ((summary.count && (summary.unknown || summary.limit == null || summary.points > summary.limit)) ? '<label>Tabletop total / rule exception<input data-prep-reserve-note="'+esc(p.id)+'" value="'+esc(state.preparation?.reserveReview?.[p.id]??'')+'" placeholder="Record verified total or named exception"></label><button type="button" data-prep-review="'+esc(p.id)+'">Confirm reserve review</button>' : '') : '')+'</fieldset>';
     }).join('')+'</section>';

@@ -5,6 +5,7 @@ import { findArmyUnitCandidates } from '../data/army-unit-catalog.js';
 import { loadoutReadinessLabel } from '../rules/roster-loadout-readiness.js';
 import { getUnitUpgradeNames } from '../rules/custodes-unit-upgrades.js';
 import { isUserEnteredUnit, withResolvedUnitContent } from '../rules/imported-roster-report.js';
+import { unitChoiceLabel } from './army-unit-choice-label.js';
 
 function resolveRosterUnit(unit, faction = null, units = []) {
  const shared = withResolvedUnitContent(unit, units);
@@ -30,7 +31,7 @@ export function renderRosterRows(units, selectedId, faction = null) {
   const unit = resolveRosterUnit(rawUnit, faction, units);
   const models = unit.modelCount ?? 1;
   const entered = isUserEnteredUnit(unit);
-  const shownName = unit.nickname ? unit.nickname + ' · ' + (unit.instanceLabel || unit.name) : unit.instanceLabel || unit.name;
+  const shownName = unitChoiceLabel(unit, units);
   const pointsText = unit.points == null ? (entered ? 'costs unknown' : 'Unknown') : unit.points;
   const loadoutLabel = loadoutReadinessLabel(unit);
   const selectedEquipment=(unit.equippedWargear??[])
