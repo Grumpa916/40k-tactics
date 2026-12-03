@@ -34,6 +34,7 @@ export function recordChargeOutcome(state, {
   targetIds = [],
   measuredDistances = {}
 } = {}) {
+  if((state.history??[]).some(event=>event.type==='fight.heroic_intervention_recorded'&&event.payload?.endConfirmed===true&&event.payload?.round===state.battle?.round&&event.payload?.turn===state.turn)) throw new Error('The end-of-Charge window has been resolved; no further normal charges may be recorded.');
   if (!unitId) throw new TypeError("Charging unit id is required.");
   if (typeof succeeded !== "boolean") {
     throw new TypeError("Charge outcome must be successful or failed.");
@@ -95,6 +96,7 @@ export function recordChargeOutcome(state, {
 
 
 export function recordChargeDeclined(state, { unitId } = {}) {
+  if((state.history??[]).some(event=>event.type==='fight.heroic_intervention_recorded'&&event.payload?.endConfirmed===true&&event.payload?.round===state.battle?.round&&event.payload?.turn===state.turn)) throw new Error('The end-of-Charge window has been resolved; no further normal charges may be recorded.');
   if (!unitId) throw new TypeError("Charging unit id is required.");
   if (!state.battle || state.battle.status !== "active") throw new Error("Battle must be active.");
   if (state.phase !== "charge") throw new Error("Charge decisions may only be recorded in the Charge phase.");
