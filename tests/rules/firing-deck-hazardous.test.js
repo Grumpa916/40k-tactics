@@ -1,3 +1,4 @@
+import { getEmbarkedPassengers, firingDeckEligiblePassengers } from '../../src/rules/firing-deck.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
@@ -73,4 +74,31 @@ test('Impulsor Firing Deck 7 offers the embarked unit weapons and leaves the tra
     () => resolveFiringDeckHazardous(shot, { transportId: 'impulsor', bearerId: 'impulsor', mortalWounds: 3 }),
     /transport does not take the Hazardous test/
   );
+});
+
+test('Hazardous resolution requires a current recorded attack and rejects duplicate or unrelated results', () => {
+  const state = battle();
+  const args = {transportId:'impulsor',bearerId:'a-squad',mortalWounds:3};
+  assert.throws(()=>resolveFiringDeckHazardous(state,args),/No unresolved/);
+  const activated=recordShootingActivation(state,{unitId:'impulsor'});
+  const weapons=getShootingWeaponOptions(activated,{attackerId:'impulsor'});
+  const safe=weapons.find(w=>w.firingDeck && w.name.includes('Bolt Rifle'));
+  const safeShot=resolveUnitAttack(activated,{attackerId:'impulsor',targetId:'enemy',weapon:safe,actualDamage:0});
+  assert.throws(()=>resolveFiringDeckHazardous(safeShot,args),/No unresolved/);
+  const hazard=weapons.find(w=>w.firingDeck && /Plasma Pistol/.test(w.name));
+  const shot=resolveUnitAttack(safeShot,{attackerId:'impulsor',targetId:'enemy',weapon:hazard,actualDamage:0});
+  assert.throws(()=>resolveFiringDeckHazardous(shot,{...args,bearerId:'z-extra'}),/No unresolved/);
+  assert.throws(()=>resolveFiringDeckHazardous({...shot,turn:2},args),/No unresolved/);
+  assert.throws(()=>resolveFiringDeckHazardous({...shot,phase:'charge'},args),/active Shooting/);
+  const resolved=resolveFiringDeckHazardous(shot,{...args,mortalWounds:0});
+  assert.throws(()=>resolveFiringDeckHazardous(resolved,args),/No unresolved/);
+  assert.equal(shot.units.find(u=>u.id==='a-squad').wounds,10);
+});
+test('live passenger state overrides stale deployment formations and uses surviving model counts',()=>{
+  const state=battle();
+  const changed={...state,preparation:{...state.preparation,formations:{'a-squad':{kind:'embarked',transportId:'impulsor'}}},
+    units:state.units.map(u=>u.id==='a-squad'?{...u,status:'deployed',transportId:null}:u)};
+  assert.deepEqual(getEmbarkedPassengers(changed,changed.units[0]).map(u=>u.id),['z-extra']);
+  const casualties={...state,units:state.units.map(u=>u.id==='a-squad'?{...u,currentStrength:2,wounds:4}:u)};
+  assert.deepEqual(firingDeckEligiblePassengers(casualties,casualties.units[0]).map(u=>u.id),['a-squad','z-extra']);
 });
