@@ -20,6 +20,7 @@ import { renderCombatWorkspace, bindCombatMap, escapeHtml as esc } from './comba
 import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from './custodes-katah-panel.js';
 import { renderIncomingDamageForecast } from './incoming-damage-forecast-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
+import { liveUnitSymbolLabels } from './live-map-symbols.js';
 import { fightManeuverCommand, renderFightManeuvers } from './fight-maneuver-controls.js';
 import { renderCounteroffensiveInterrupt, counteroffensiveInterruptCommand } from './counteroffensive-interrupt-controls.js';
 
@@ -39,6 +40,8 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     if (inspectedId && !state.units.some(unit => unit.id === inspectedId && unit.status === 'deployed')) inspectedId = null;
     const displayNames = unitDisplayLabels(state.units ?? [], state);
     const displayName = unitId => displayNames.get(unitId) ?? state.units.find(unit => unit.id === unitId)?.name ?? unitId ?? 'Unknown unit';
+    const symbols = liveUnitSymbolLabels(state.units ?? [], state);
+    const fighterLabel = id => [symbols.get(id), displayName(id)].filter(Boolean).join(' · ');
     const model = getFightViewModel(state, { perspectivePlayerId });
     const viewingPlayerId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
     let options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
@@ -87,7 +90,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const attackControls = `${unit ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>
         <button type="button" data-fight-attack ${attackerId && weaponId && targetId && !pendingBlock ? '' : 'disabled'}>Record weapon attack →</button>${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !weaponId ? '<small>Select a melee weapon.</small>' : !targetId ? '<small>Select a target.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
-    const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? displayName(unit.id) : 'Select a fighter')}</h1>
+    const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? fighterLabel(unit.id) : 'Select a fighter')}</h1>
 
       ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}`;
     const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
@@ -101,15 +104,15 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${unit ? `        ${fightsFirstPending ? '<section class="combat-workspace__card" role="status"><strong>Fights First still pending</strong><p>Chargers and Fights First units are selected before other fights. Players alternate, and the non-active player chooses first when eligible. This is a tabletop reminder; confirmed results can be recorded out of order.</p></section>' : ''}
         ${selectedOption?.eligibilitySource === 'tabletop-confirmed' ? '<p><small>Tabletop-confirmed eligibility: this formation was not inferred as engaged by the saved app state. The physical table is authoritative.</small></p>' : ''}
         ${options.overrunAvailable ? '<section class="combat-workspace__card" role="status"><strong>Charged, no recorded engagement</strong><p>This formation charged this turn and has no remaining recorded engagement. Confirm the legal Pile In and the new target on the table. No universal distance is stored for that move.</p></section>' : ''}
-        ${renderFightManeuvers(state, attackerId)}
-        <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Choose target on map'}</button>
+        ${renderFightManeuvers(state, attackerId, { only: 'pile-in' })}
         <div class="combat-workspace__weapon-choice-set" role="group" aria-label="Melee weapon">
           <strong>Melee weapon</strong>
           <div class="combat-workspace__weapon-choices">${weapons.map(weapon => `<button type="button" data-fight-weapon-choice="${esc(weapon.id)}" aria-pressed="${String(weapon.id === weaponId)}">${esc(weapon.name)}${weapon.characteristics?.extraAttacks ? ' · Extra Attacks' : ''}</button>`).join('')}</div>
         </div>
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
-        <label>Target · confirm legal after Pile In<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(target.name)}</option>`).join('')}</select></label>
+        <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Choose target on map'}</button>
+        <label>Target · confirm legal after Pile In<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label>
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId })}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
@@ -139,7 +142,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${endPrompt}${endFightControl}`
+      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }) : ''}${finishUnitControl}${endPrompt}${endFightControl}`
     });
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');

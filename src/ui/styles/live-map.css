@@ -926,3 +926,20 @@
 .live-map .battlefield-map__unit.is-battle-shocked .battlefield-map__unit-oc {
   color:#ffce93;
 }
+
+/* iPad landscape: the enlarged board must overflow its bounded viewport in
+   both directions. Keep its left edge at the scroll origin, not centered. */
+.live-map__pan-controls { display:none; }
+.live-map[data-live-zoom="2"] .live-map__pan-controls { display:flex; flex:0 0 auto; justify-content:center; gap:8px; padding:2px 0; }
+.live-map__pan-controls button { min-width:44px; min-height:44px; touch-action:manipulation; }
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map[data-live-zoom="2"] .live-map__viewport {
+    display:block !important; width:100% !important; max-width:100% !important;
+    min-width:0 !important; overflow-x:scroll !important; overflow-y:auto !important;
+    touch-action:pan-x pan-y !important; overscroll-behavior:contain;
+  }
+  .battle-shell.is-tabletop-experiment .combat-workspace__map .live-map[data-live-zoom="2"] .live-map__canvas {
+    width:min(200cqw,272.727272cqh) !important; max-width:none !important;
+    flex:none !important; margin:0 !important;
+  }
+}

@@ -173,12 +173,12 @@ test('Fight map permits delayed entry despite Fights First reminder; roster swit
     assert.match(x.root.innerHTML,/Fights First still pending/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','fighter');
     assert.match(x.root.innerHTML,/Selected unit<\/strong><span>enemy/);
-    assert.match(x.root.innerHTML,/<h1>enemy<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>ENE · enemy<\/h1>/);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().history.find(e => e.type === 'fight.unit_activated').payload.unitId,'enemy');
     click(x,'data-fight-finish-entry');
     click(x,'data-select-phase-unit','fighter');
-    assert.match(x.root.innerHTML,/<h1>fighter<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','enemy');
     click(x,'data-fight-attack');
     const activations=x.session.getState().history.filter(e => e.type === 'fight.unit_activated');
@@ -195,7 +195,7 @@ test('Fight change fighter makes cross-army selection explicit without recording
     click(x,'data-fight-weapon-choice','blade');
     click(x,'data-fight-change-fighter');
     click(x,'data-map-unit-id','fighter');
-    assert.match(x.root.innerHTML,/<h1>fighter<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
     assert.match(x.root.innerHTML,/Selected unit<\/strong><span>fighter/);
     assert.equal(JSON.stringify(x.session.getState()),before);
   } finally { x.screen.destroy(); }
@@ -276,7 +276,7 @@ test('Fight map keeps unit coordinates and selected fighter without zoom control
     assert.equal(x.root.querySelector('[data-map-zoom]'),null);
     x.root.click('[data-fight-weapon-choice]','blade');
     assert.equal(JSON.stringify(x.session.getState().units.map(u=>u.position)),positions);
-    assert.match(x.root.innerHTML,/<h1>fighter<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
   } finally { x.screen.destroy(); }
 });
 
@@ -302,7 +302,7 @@ test('opponent Charge screen shows incoming threat, not the opponent offensive r
     click(x,'data-fight-weapon-choice','blade'); click(x,'data-map-unit-id','enemy');
     const html=x.root.innerHTML;
     const [reference,actions]=html.split('<footer>');
-    assert.match(reference,/combat-workspace__top-controls[\s\S]*<h1>fighter<\/h1>/);
+    assert.match(reference,/combat-workspace__top-controls[\s\S]*<h1>FIG · fighter<\/h1>/);
     assert.match(reference,/Selected unit<\/strong><span>fighter/);
     assert.match(reference,/value="enemy" selected/);
     assert.match(reference,/data-fight-weapon-choice/);

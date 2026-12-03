@@ -1,13 +1,16 @@
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { consolidateOffer, heroicInterventionOffer, pileInOffer } from '../rules/fight-maneuvers.js';
 
+import { unitDisplayLabels } from './map-unit-labels.js';
+import { liveUnitSymbolLabels } from './live-map-symbols.js';
+
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 function notes(items) {
   return items.length ? '<ul>' + items.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : '<p>No stored distance modifier. Confirm the current-rules distance on the table.</p>';
 }
 
-export function renderFightManeuvers(state, unitId) {
+export function renderFightManeuvers(state, unitId, { only = null } = {}) {
   const pile = pileInOffer(state, unitId);
   const consolidate = consolidateOffer(state, unitId);
   if (!pile && !consolidate) return '';
@@ -15,24 +18,55 @@ export function renderFightManeuvers(state, unitId) {
     (pile.recorded ? '<p>Pile In recorded. The map was not moved.</p>' : '<button type="button" data-fight-pile-in="' + esc(unitId) + '">Record Pile In</button>') + '</section>' : '';
   const consolidateCard = consolidate ? '<section data-fight-consolidate><strong>Consolidate</strong>' + notes(consolidate.consolidate) +
     (consolidate.recorded ? '<p>Consolidate recorded. The map was not moved.</p>' : '<button type="button" data-fight-consolidate="' + esc(unitId) + '">Record Consolidate</button>') + '</section>' : '';
-  return pileCard + consolidateCard;
+  return only === 'pile-in' ? pileCard : only === 'consolidate' ? consolidateCard : pileCard + consolidateCard;
 }
 
 export function renderHeroicIntervention(state,{endConfirmed=false}={}) {
  const offer=heroicInterventionOffer(state,{endConfirmed});
  if(!offer)return '';
- return '<section data-heroic-intervention data-heroic-key="'+esc(offer.triggerKey)+'"><strong>Heroic Intervention · End of Charge</strong>'+
- '<p>Choose the mode before rolling. Leap to Defend costs 1 CP and targets only enemies that charged. Into the Fray costs 2 CP, targets enemies within 6 inches, and caps the modified charge roll at 6.</p>'+
- '<label>Friendly unit<select data-heroic-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(unit.name??unit.id)+'</option>').join('')+'</select></label>'+
- '<label>Mode<select data-heroic-mode>'+(offer.canLeap?'<option value="leap-to-defend">Leap to Defend · 1 CP</option>':'')+(offer.canIntoFray?'<option value="into-the-fray">Into the Fray · 2 CP</option>':'')+'</select></label>'+
- '<label>Nearest enemy distance (inches)<input type="number" min="0" max="12" step="any" data-heroic-nearest></label>'+
- '<label>Modified charge roll<input type="number" min="0" step="1" data-heroic-roll></label>'+
- '<p>Select actual charge targets and their measured pre-move distances. On a failed charge, targets may be empty.</p>'+
- offer.enemies.map(enemy=>'<label><input type="checkbox" data-heroic-target="'+esc(enemy.id)+'"> '+esc(enemy.name)+(enemy.charged?' · charged':'')+' <input type="number" min="0" max="12" step="any" aria-label="Measured distance to '+esc(enemy.name)+'" data-heroic-distance="'+esc(enemy.id)+'"></label>').join('')+
- '<label>Outcome<select data-heroic-outcome><option value="successful">Successful</option><option value="failed">Failed</option></select></label>'+
- '<label><input type="checkbox" data-heroic-eligible> Eligibility, distances, end-of-Charge timing and legal move confirmed on the tabletop</label>'+
- '<label><input type="checkbox" data-heroic-mode-confirmed> Mode selected before rolling the charge</label>'+
+ const names=unitDisplayLabels(state.units ?? [],state);
+ const symbols=liveUnitSymbolLabels(state.units ?? [],state);
+ const label=unit=>[symbols.get(unit.id),names.get(unit.id)??unit.name??unit.id].filter(Boolean).join(' · ');
+ const field=(title,control)=>'<label class="heroic-field"><span>'+title+'</span>'+control+'</label>';
+ const check=(attr,caption)=>'<label class="heroic-check"><input type="checkbox" '+attr+'><span>'+caption+'</span></label>';
+ const targets=offer.enemies.map(enemy=>'<div class="heroic-target" data-heroic-target-row data-charged="'+String(enemy.charged)+'"'+(offer.canLeap&&!enemy.charged?' hidden':'')+'>'+
+   check('data-heroic-target="'+esc(enemy.id)+'"'+(offer.canLeap&&!enemy.charged?' disabled':''),esc(label(enemy))+(enemy.charged?' · charged':''))+
+   field('Distance to target (inches)','<input type="number" inputmode="decimal" min="0" max="12" step="any" aria-label="Measured distance to '+esc(label(enemy))+'" data-heroic-distance="'+esc(enemy.id)+'"'+(offer.canLeap&&!enemy.charged?' disabled':'')+'>')+'</div>').join('');
+ return '<section class="heroic-intervention-form" data-heroic-intervention data-heroic-key="'+esc(offer.triggerKey)+'"><strong>Heroic Intervention · End of Charge</strong>'+
+ '<p>Choose the mode before rolling. Select your intervening unit below; the map selection is separate.</p>'+
+ field('1. Friendly unit','<select data-heroic-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(label(unit))+'</option>').join('')+'</select>')+
+ field('2. Mode','<select data-heroic-mode>'+(offer.canLeap?'<option value="leap-to-defend">Leap to Defend · 1 CP</option>':'')+(offer.canIntoFray?'<option value="into-the-fray">Into the Fray · 2 CP</option>':'')+'</select>')+
+ '<p data-heroic-mode-help>'+ (offer.canLeap?'Only enemies that charged this phase are listed.':'Only targets measured within 6 inches qualify; modified roll is capped at 6.') +'</p>'+
+ field('3. Nearest enemy distance (inches)','<input type="number" inputmode="decimal" min="0" max="12" step="any" data-heroic-nearest>')+
+ '<small>Measure from the friendly unit to the closest enemy, even if it is not the charge target.</small>'+
+ '<strong>4. Charge target and distance</strong><small>Check the actual target and enter its measured pre-move distance. A failed charge can have no targets.</small>'+
+ '<div class="heroic-target-list">'+targets+'</div>'+
+ field('5. Modified charge roll','<input type="number" inputmode="numeric" min="0" step="1" data-heroic-roll>')+
+ field('6. Outcome','<select data-heroic-outcome><option value="successful">Successful</option><option value="failed">Failed</option></select>')+
+ check('data-heroic-eligible','Eligibility, distances, end-of-Charge timing and legal move confirmed on the tabletop')+
+ check('data-heroic-mode-confirmed','Mode selected before rolling the charge')+
  '<button type="button" data-heroic-record>Record Heroic Intervention and spend CP</button></section>';
+}
+
+export function bindHeroicInterventionControls(container) {
+ const root=container.querySelector('[data-heroic-intervention]');
+ if(!root)return;
+ const mode=root.querySelector('[data-heroic-mode]');
+ const sync=()=>{
+   const leap=mode.value==='leap-to-defend';
+   root.querySelector('[data-heroic-mode-help]').textContent=leap?'Only enemies that charged this phase are listed.':'Only targets measured within 6 inches qualify; modified roll is capped at 6.';
+   root.querySelectorAll('[data-heroic-target-row]').forEach(row=>{
+     const hidden=leap&&row.dataset.charged!=='true';
+     row.hidden=hidden;
+     const target=row.querySelector('[data-heroic-target]');
+     const distance=row.querySelector('[data-heroic-distance]');
+     target.disabled=distance.disabled=hidden;
+     if(hidden){target.checked=false;distance.value='';}
+     distance.max=leap?'12':'6';
+   });
+ };
+ mode.addEventListener('change',()=>{root.querySelector('[data-heroic-mode-confirmed]').checked=false;sync();});
+ sync();
 }
 export function fightManeuverCommand(event) {
   const pile = event.target?.closest?.('[data-fight-pile-in]');
