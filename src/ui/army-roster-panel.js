@@ -80,9 +80,93 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   const unitEditor=createArmyUnitEditorController(container,{
     getUnit:()=>current?.units?.find(unit=>unit.id===openUnitDetailId),getRoster:()=>current,render
   });
+  function paneKind(element) {
+    const className = String(element?.className ?? "");
+    if (className.includes("ab-detail-pane")) return "detail";
+    if (className.includes("ab-browser")) return "catalog";
+    if (className.includes("ab-roster")) return "roster";
+    return "";
+  }
+  function focusKey(element) {
+    if (!element?.tagName) return "";
+    const parts = [element.tagName];
+    for (const attr of element.attributes ?? []) {
+      if (attr.name.startsWith("data-") || attr.name === "aria-label" || attr.name === "name" || attr.name === "type") {
+        parts.push(attr.name + "=" + attr.value);
+      }
+    }
+    if (parts.length === 1) parts.push("text=" + String(element.textContent ?? "").trim().slice(0, 80));
+    return parts.join("\n");
+  }
+  function captureView() {
+    const doc = container.ownerDocument;
+    const view = { panes: [], windowX: 0, windowY: 0, docTop: 0, docLeft: 0, focus: null, selectionStart: null, selectionEnd: null };
+    const win = doc?.defaultView;
+    if (win) { view.windowX = win.scrollX || 0; view.windowY = win.scrollY || 0; }
+    const scrolling = doc?.scrollingElement;
+    if (scrolling) { view.docTop = scrolling.scrollTop || 0; view.docLeft = scrolling.scrollLeft || 0; }
+    if (typeof container.querySelectorAll === "function") {
+      for (const element of container.querySelectorAll(".ab-roster, .ab-browser, .ab-detail-pane")) {
+        const kind = paneKind(element);
+        if (kind) view.panes.push({ kind, scrollTop: element.scrollTop || 0, scrollLeft: element.scrollLeft || 0 });
+      }
+    }
+    const active = doc?.activeElement;
+    if (active && active !== doc.body && active !== doc.documentElement && container.contains?.(active)) {
+      view.focus = focusKey(active);
+      if (Number.isInteger(active.selectionStart)) {
+        view.selectionStart = active.selectionStart;
+        view.selectionEnd = active.selectionEnd;
+      }
+    }
+    return view;
+  }
+  function applyView(view) {
+    if (!view) return;
+    const doc = container.ownerDocument;
+    const win = doc?.defaultView;
+    if (win && (view.windowX || view.windowY)) win.scrollTo?.(view.windowX, view.windowY);
+    const scrolling = doc?.scrollingElement;
+    if (scrolling) {
+      if (view.docTop) scrolling.scrollTop = view.docTop;
+      if (view.docLeft) scrolling.scrollLeft = view.docLeft;
+    }
+    if (typeof container.querySelectorAll === "function") {
+      const panes = [...container.querySelectorAll(".ab-roster, .ab-browser, .ab-detail-pane")];
+      for (const saved of view.panes) {
+        const element = panes.find(item => paneKind(item) === saved.kind);
+        if (!element) continue;
+        element.scrollTop = saved.scrollTop;
+        element.scrollLeft = saved.scrollLeft;
+      }
+      if (view.focus) {
+        const match = [...container.querySelectorAll("button, input, select, textarea, summary")].find(element => focusKey(element) === view.focus);
+        if (match && doc?.activeElement !== match) {
+          try { match.focus?.({ preventScroll: true }); }
+          catch { match.focus?.(); }
+          if (Number.isInteger(view.selectionStart) && typeof match.setSelectionRange === "function") {
+            try { match.setSelectionRange(view.selectionStart, view.selectionEnd); } catch { /* Some number inputs reject a range. */ }
+          }
+        }
+      }
+    }
+  }
+  let restoreToken = 0;
   function render() {
     if (destroyed) return;
+    const view = captureView();
     container.innerHTML = renderArmyBuilder({records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster});
+    applyView(view);
+    // Edits replace the focused control. Safari then scrolls the pane to the
+    // top on the next frame. Re-apply whatever position the caller left after
+    // this turn, including an intentional jump when a unit is first opened.
+    const token = ++restoreToken;
+    const win = container.ownerDocument?.defaultView;
+    if (typeof queueMicrotask === "function") queueMicrotask(() => { if (token === restoreToken) view.after = captureView(); });
+    if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(() => {
+      if (destroyed || token !== restoreToken) return;
+      applyView(view.after || view);
+    });
   }
   async function openRoster(id) {
     if (!id || destroyed) return;
@@ -190,9 +274,19 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       current = updated;
     }, "Unit added and roster saved.");
   }
+  function nativeControlClick(event) {
+    // The editor section itself carries data-portrait-pane for layout. A click
+    // on a field, select, radio, or disclosure must not be treated as a tab
+    // press: replacing the pane on pointerup closes pickers, drops focus, and
+    // throws away <details open> before the browser can apply it.
+    const node = event.target?.closest?.("summary, input, select, textarea, option, label");
+    if (!node || !container.contains(node)) return false;
+    return !event.target?.closest?.("button, a");
+  }
   async function handleClick(event) {
+    if (nativeControlClick(event)) return;
     if(!busy&&unitEditor.handleClick(event))return;
-    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], [data-portrait-pane]");
+    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], button[data-portrait-pane]");
     if (!button || !container.contains(button) || busy) return;
     if (button.matches("[data-portrait-pane]")) { portraitPane = button.getAttribute("data-portrait-pane") || "roster"; render(); return; }
     if (button.matches("[data-builder-page]")) { page = button.getAttribute("data-builder-page"); render(); return; }

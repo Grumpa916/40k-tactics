@@ -27,6 +27,39 @@ function getPoints(line) {
 function headerName(line) {
  return normalize(displayHeaderName(line));
 }
+function findCatalogUnit(candidates, name) {
+ const key = normalize(name);
+ return candidates.find(unit => normalize(unit.name) === key ||
+  (unit.importAliases ?? []).some(alias => normalize(alias) === key)) ?? null;
+}
+function sanitizeNickname(value) {
+ return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 40).trim();
+}
+function customNameFromLine(line) {
+ const match = String(line ?? '').trim().replace(/^[•◦·*]\s*/, '')
+  .match(/^(?:custom name|unit nickname|nickname|unit name|named)\s*[:–-]\s*(.+)$/i);
+ const nickname = match ? sanitizeNickname(match[1]) : '';
+ return nickname || null;
+}
+function assignNickname(unit, nickname) {
+ const text = sanitizeNickname(nickname);
+ if (!unit || !text || normalize(text) === normalize(unit.name)) return;
+ unit.nickname = text;
+}
+// Warmind and some Warhammer App versions put a player's label in front of
+// the datasheet: "Anchor (Trajann Valoris) (265 Points)". Match the datasheet
+// inside the parentheses and keep the label as a display nickname.
+function splitCustomDatasheetTitle(displayName, candidates) {
+ const shown = String(displayName ?? '').trim();
+ if (!shown || findCatalogUnit(candidates, shown)) return { lookup: shown, nickname: '' };
+ const wrapped = shown.match(/^(.*)\(([^()]*)\)\s*$/);
+ if (!wrapped) return { lookup: shown, nickname: '' };
+ const nickname = sanitizeNickname(wrapped[1].replace(/^\d+\s*[x×]\s*/i, ''));
+ const inner = wrapped[2].replace(/^\d+\s*[x×]\s*/i, '').trim();
+ if (!nickname || !inner || !findCatalogUnit(candidates, inner)) return { lookup: shown, nickname: '' };
+ if (normalize(nickname) === normalize(inner)) return { lookup: inner, nickname: '' };
+ return { lookup: inner, nickname };
+}
 function displayHeaderName(line) {
  return String(line ?? '')
   .replace(/\(\s*\d[\d,]*\s*(?:pts?\.?|points?)\s*\)/gi, '')
@@ -340,6 +373,8 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    const role = line.match(/Attached as:\s*(Leader|Bodyguard)\b/i);
    if (role) current.importedAttachmentRole = role[1].toLowerCase();
    if (/^[•*]\s*Warlord$/i.test(line)) current.isWarlord = true;
+   const named = customNameFromLine(line);
+   if (named) { assignNickname(current, named); continue; }
    const upgrade=selectedFaction.toLowerCase()==='adeptus custodes'
      ? detectImportMoritoiUpgrade(line) : null;
    if(upgrade){
@@ -393,10 +428,16 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    factionTag = explicitFaction[1].replace(/\s*\([^)]*\)\s*$/, '').trim() || factionTag;
    current = null; continue;
   }
-  const importedName=headerName(line);
+  if (current) {
+   const named = customNameFromLine(line);
+   if (named) { current.notes += '\n' + line; assignNickname(current, named); continue; }
+  }
+  const displayed = displayHeaderName(line);
   // Match only explicitly reviewed aliases; never guess a different
   // armour variant or silently substitute a Gravis Calgar datasheet.
   const candidates = factionTag.toLowerCase() === 'deathwatch' ? matchable : available;
+  const titled = splitCustomDatasheetTitle(displayed, candidates);
+  const importedName = normalize(titled.lookup);
   const candidate = candidates.find(unit => normalize(unit.name) === importedName ||
     (unit.importAliases ?? []).some(alias => normalize(alias) === importedName));
   if (!candidate) {
@@ -414,6 +455,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
     dataSource: {status: 'manual-entry', origin: 'import-unmatched', label: 'User-entered', factionTag,
      rosterImport: importKind}};
    unrecognized.push(line);
+   if (titled.nickname) assignNickname(current, titled.nickname);
    units.push(current);
    if (group) groups.get(group).push(current);
    continue;
@@ -431,6 +473,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
     reviewedAt: candidate.reviewedAt ?? null, pointsSourceName: candidate.pointsSourceName ?? null,
     pointsSourceUrl: candidate.pointsSourceUrl ?? null, rulesDataRevisionId: candidate.rulesDataRevisionId ?? null,
     officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? 'pending', rosterImport: importKind, factionTag}};
+  if (titled.nickname) assignNickname(current, titled.nickname);
   units.push(current);
   if (group) groups.get(group).push(current);
  }

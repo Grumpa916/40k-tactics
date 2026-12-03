@@ -206,7 +206,9 @@
 .ab-weapon-group legend { padding:0 6px; font-weight:700; text-transform:capitalize; }
 .ab-model-wargear { border-left:3px solid var(--ab-model-line); padding-left:12px; margin-top:18px; }
 .army-builder .ab-weapon-choice { display:flex; align-items:center; gap:12px; margin:0; min-height:44px; }
-.army-builder .ab-weapon-choice input { width:24px; height:24px; min-height:24px; margin:0; flex-shrink:0; accent-color:var(--ab-accent); }
+.army-builder .ab-weapon-choice input { width:24px; height:24px; min-height:24px; margin:0; padding:0; flex-shrink:0; accent-color:var(--ab-accent); }
+.army-builder input[type="radio"],
+.army-builder input[type="checkbox"] { padding:0; pointer-events:auto; }
 .ab-weapon-choice>span { min-width:120px; }
 .ab-weapon-choice small { font-size:12px; font-weight:400; color:var(--ab-quiet); margin-top:4px; }
 .ab-choice-table { overflow:visible; }
@@ -270,7 +272,31 @@
 .ab-wargear--telemon .ab-telemon-combo { display:block; padding:12px; border:1px solid var(--ab-line); border-radius:10px; background:var(--ab-control); color:inherit; cursor:pointer; }
 .ab-wargear--telemon .ab-telemon-combo.is-selected { border-color:var(--ab-selected); box-shadow:inset 0 0 0 1px var(--ab-selected); background:var(--ab-selected-wash); }
 .ab-wargear--telemon .ab-telemon-combo__heading { display:flex; align-items:center; gap:10px; font-size:15px; line-height:1.35; }
-.ab-wargear--telemon .ab-telemon-combo__heading input { flex:0 0 auto; width:44px; height:44px; min-width:44px; min-height:44px; margin:0; accent-color:var(--ab-accent); }
+.ab-wargear--telemon .ab-telemon-combo__heading input {
+  appearance:none;
+  -webkit-appearance:none;
+  position:relative;
+  z-index:1;
+  flex:0 0 auto;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+  border:2px solid var(--ab-line);
+  border-radius:50%;
+  background:var(--ab-control);
+  box-shadow:inset 0 0 0 14px var(--ab-control);
+  accent-color:var(--ab-accent);
+  pointer-events:auto;
+}
+.ab-wargear--telemon .ab-telemon-combo__heading input:checked {
+  border-color:var(--ab-accent);
+  background:var(--ab-accent);
+  box-shadow:inset 0 0 0 6px var(--ab-control);
+}
+.ab-wargear--telemon .ab-telemon-combo__heading input:disabled { opacity:.45; }
 .ab-wargear--telemon .ab-telemon-combo__profiles { display:grid; gap:9px; margin:10px 0 0; }
 .ab-wargear--telemon .ab-telemon-weapon { min-width:0; }
 .ab-wargear--telemon .ab-telemon-weapon__title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 5px; color:var(--ab-accent); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
@@ -286,14 +312,13 @@
     --ab-sticky-top:70px;
   }
   .army-builder.is-editor .ab-workspace.has-detail {
-    grid-template-columns:minmax(200px,.9fr) minmax(220px,1fr) minmax(240px,1.15fr);
+    grid-template-columns:minmax(200px,.85fr) minmax(260px,1.2fr) minmax(220px,.95fr);
   }
   .army-builder.is-editor .ab-roster,
   .army-builder.is-editor .ab-browser,
   .army-builder.is-editor .ab-detail-pane {
     max-height:calc(100dvh - var(--ab-pane-offset));
     overflow:auto;
-    -webkit-overflow-scrolling:touch;
   }
 }
 @media (max-width:900px), (orientation:portrait) {

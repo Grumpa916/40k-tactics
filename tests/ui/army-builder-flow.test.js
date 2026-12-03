@@ -35,6 +35,11 @@ test('saved list cards offer delete and editor exposes explicit save controls',a
  const {renderArmyBuilder}=await import('../../src/ui/army-builder-view.js');
  const library=renderArmyBuilder({page:'library',records:[{id:'r',name:'Hive',roster:{...roster,faction:'Tyranids'}}],busy:false,players:[]});
  assert.match(library,/data-roster-delete="r"/);assert.match(library,/Delete list/);
+ assert.match(library, /<div class="ab-toolbar"><button class="ab-primary" data-builder-page="new"[^>]*>\+ New list<\/button><button class="ab-primary" data-builder-page="import"[^>]*>Import from other app<\/button><\/div>/);
+ assert.doesNotMatch(library, /Import from Warhammer App/);
+ const importPage=renderArmyBuilder({page:'import',records:[],players:[],busy:false});
+ assert.match(importPage, /<h3>Import from other app<\/h3>/);
+ assert.doesNotMatch(importPage, /Import from Warhammer App/);
  const editor=renderArmyBuilder({page:'editor',current:roster,records:[],busy:false,players:[]});
  assert.match(editor,/data-roster-save/);assert.match(editor,/data-save-points-limit/);
  const creation=renderArmyBuilder({page:'new',records:[],busy:false,players:[]});assert.match(creation,/Create &amp; Save List/);

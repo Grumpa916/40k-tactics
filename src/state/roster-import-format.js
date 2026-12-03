@@ -134,6 +134,7 @@ function emitUnit(unit, role) {
  if (unit.warlord) lines.push('  • Warlord');
  if (role === 'leader') lines.push('  • Attached as: Leader (Character)');
  if (role === 'bodyguard') lines.push('  • Attached as: Bodyguard');
+ if (unit.nickname) lines.push('  • Custom name: ' + unit.nickname);
  if (unit.enhancement) lines.push('Enhancement: ' + unit.enhancement);
  for (const gear of unit.wargear) lines.push('  • ' + gear.qty + 'x ' + gear.name);
  return lines.join('\n');
@@ -195,6 +196,11 @@ export function translateCompactRoster(text) {
     if (inline && !/^\d/.test(rest)) addWithLine(current, bullet[1] ? Number(bullet[1]) : 1, inline[2]);
     else addGearToken(current, rest, bullet[1] ? Number(bullet[1]) : 1);
    }
+   continue;
+  }
+  const named = line.match(/^(?:custom name|unit nickname|nickname|unit name|named)\s*[:–-]\s*(.+)$/i);
+  if (named && current) {
+   current.nickname = named[1].trim().replace(/\s+/g, ' ').slice(0, 40);
    continue;
   }
   const unit = line.match(UNIT_LINE);
