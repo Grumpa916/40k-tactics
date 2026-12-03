@@ -1,3 +1,5 @@
+import { getEffectiveMovementAction } from '../engine/movement-refinement-transitions.js';
+import { getActiveSpaceMarineUnitDoctrines } from './space-marine-doctrines.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getBattleUnitDatasheet } from './battle-unit-reference.js';
 import { getDatasheetWeaponOptions } from './saved-roster-combat-profile.js';
@@ -104,10 +106,15 @@ export function getFiringDeckWeaponOptions(state,transport){
     transport.ownerId!==(state.activePlayer??state.battle.activePlayerId)||firingDeckHazardsResolved(state,transport.id))return [];
  const capacity=getFiringDeckCapacity(state,transport);
  const attacks=firingDeckAttacks(state,transport.id);
+ const advanced=getEffectiveMovementAction(state,transport.id)?.movementType==='advance';
+ const devastator=getActiveSpaceMarineUnitDoctrines(state,transport).includes('devastator');
  if(!capacity||attacks.length>=capacity)return [];
  return firingDeckEligiblePassengers(state,transport).flatMap(unit=>{
    const used=attacks.filter(attack=>attack.firingDeckPassengerId===unit.id);
-   const weapons=getDatasheetWeaponOptions(state,unit,{type:'ranged',firingDeckSingleModel:true}).filter(weapon=>!isOneShot(weapon));
+   const weapons=getDatasheetWeaponOptions(state,unit,{type:'ranged',firingDeckSingleModel:true})
+     .filter(weapon=>!isOneShot(weapon))
+     .map(weapon=>devastator?{...weapon,characteristics:{...weapon.characteristics,assault:true}}:weapon)
+     .filter(weapon=>!advanced||weapon.characteristics?.assault===true||/\bassault\b/i.test(String(weapon.abilities??'')));
    return modelSlots(state,unit).filter(model=>!used.some(attack=>attack.firingDeckModelId===model.id)).flatMap(model=>
      weapons.filter(weapon=>{
        // Unknown model-specific ownership is confirmed on the tabletop; known
