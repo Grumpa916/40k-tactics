@@ -27,7 +27,9 @@ export function isGoldenLightActive(state,useOrEvent,unitId=null) {
   const usedRoot=rootId(state,use.unitId), targetRoot=rootId(state,unitId??use.unitId);
   if (!usedRoot || usedRoot!==targetRoot) return false;
   const activePlayer=state.activePlayer??state.battle?.activePlayerId;
-  return !(state.turn>use.turn && activePlayer===use.playerId);
+  // Turns are globally numbered and alternate between the two players.
+  // Once the owner's next turn begins, the effect must never reactivate.
+  return state.turn < use.turn + 2 && !(state.turn>use.turn && activePlayer===use.playerId);
 }
 
 export function getActiveCustodesDetachmentStratagemUse(state,{unitId,stratagemId}={}) {

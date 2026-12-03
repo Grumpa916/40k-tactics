@@ -67,7 +67,21 @@ export function getReversedCasualtyIndices(history = []) {
   return reversed;
 }
 
-export function getRecordedNonAttackLoss(event, state) {
+// Overwatch applies damage via the wound adjustment transition, then
+// immediately records the authoritative combat result. Older saves contain both
+// entries as well. Match the full adjacent transition rather than suppressing
+// independent wound corrections in the same phase.
+function isOverwatchDamageAdjustment(event,state,index) {
+  if(event?.type!=='unit.wounds_adjusted' || !Number.isInteger(index)) return false;
+  const next=state.history?.[index+1], p=event.payload ?? {}, attack=next?.payload ?? {}, delta=attack.stateDelta?.target;
+  return next?.type==='combat.attack_resolved' && attack.overwatch===true &&
+    attack.round===p.round && attack.turn===p.turn && attack.phase===p.phase &&
+    delta?.unitId===p.unitId && delta.woundsBefore===p.woundsBefore &&
+    delta.woundsAfter===p.woundsAfter && delta.statusBefore===p.statusBefore && delta.statusAfter===p.statusAfter;
+}
+
+export function getRecordedNonAttackLoss(event, state, index) {
+  if(isOverwatchDamageAdjustment(event,state,index)) return null;
   const p = event?.payload ?? {};
   const casualty = event?.type === 'unit.casualty_recorded';
   const disembark = ['unit.emergency_disembarked', 'unit.combat_disembarked'].includes(event?.type);
@@ -84,8 +98,8 @@ export function getRecordedNonAttackLoss(event, state) {
     modelsLost, destroyed, phase:p.phase ?? null, attackerId:null, source:event.type };
 }
 
-function destructionFromEvent(event, state) {
-  const loss = getRecordedNonAttackLoss(event, state);
+function destructionFromEvent(event, state, index) {
+  const loss = getRecordedNonAttackLoss(event, state, index);
   if (loss?.destroyed) return { unitId:loss.unitId, ownerId:loss.ownerId, source:loss.source, attackerId:null, phase:loss.phase };
   if (event?.type === "unit.destroyed") {
     return event.payload?.unitId
@@ -123,7 +137,7 @@ export function getReversedDestructionIndices(state) {
       return;
     }
     if (reversedCasualties.has(index)) return;
-    const destruction = destructionFromEvent(event,state);
+    const destruction = destructionFromEvent(event,state,index);
     if (!destruction) return;
     if (!pending.has(destruction.unitId)) pending.set(destruction.unitId,[]);
     pending.get(destruction.unitId).push(index);
@@ -138,7 +152,7 @@ export function getUnitDestructionsForTurn(state, turn) {
   const restored = getReversedDestructionIndices(state);
   return history.flatMap((event,index) => {
     if (event?.payload?.turn !== turn || reversed.has(index) || restored.has(index)) return [];
-    const destruction = destructionFromEvent(event,state);
+    const destruction = destructionFromEvent(event,state,index);
     return destruction ? [destruction] : [];
   });
 }

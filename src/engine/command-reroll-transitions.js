@@ -37,6 +37,12 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
   if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
+  if(['hit','wound','save','damage','attacks'].includes(rollType) &&
+    !['shooting','fight'].includes(state.phase) &&
+    !(state.phase==='movement' && rollType==='save' && snapShooting && unit.ownerId===(state.activePlayer??state.battle.activePlayerId)))
+    return 'Combat dice can only be re-rolled during Shooting or Fight, or a confirmed Overwatch defender save in Movement.';
+  if(rollType==='hazard'&&!passengerHazard&&!['movement','shooting','fight'].includes(state.phase))
+    return 'No supported Hazardous roll window in this phase.';
   if(rollType==='hazard'&&hazardContext==='desperate-escape') {
     if(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId)) return 'Desperate Escape occurs in your Movement phase.';
     if((state.history??[]).some(e=>['unit.normal_move_resolved','unit.fell_back','unit.advanced','unit.stationary_recorded'].includes(e.type)&&e.payload?.unitId===unitId&&e.payload?.turn===state.turn)) return 'Record the Desperate Escape hazard re-roll before moving the unit.';
