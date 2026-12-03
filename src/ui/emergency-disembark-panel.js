@@ -7,7 +7,7 @@ import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const field = (name, label, attrs = '') => '<label style="display:grid;gap:4px">' + label + '<input style="min-height:40px" type="number" data-emergency-field="' + name + '" ' + attrs + '></label>';
 
-function renderMemberFields(state,unit) {
+function renderMemberFields(state,unit,combat=false) {
   const {models,wounds} = getLiveUnitVitals(state,unit);
   const casualty = getEmergencyCasualtyDetails(state,unit);
   const casualtyMarkup = (casualty.models.length || casualty.selections.length)
@@ -23,7 +23,9 @@ function renderMemberFields(state,unit) {
         field('remainingWounds','Surviving wounds','min="0" max="' + wounds + '" step="1"') +
         field('x','Map X (inches)','min="0" max="60" step="any"') +
         field('y','Map Y (inches)','min="0" max="44" step="any"') + '</div>' +
-    casualtyMarkup;
+    casualtyMarkup+'<details><summary>Engaged placement (only when legal)</summary>'+
+    (state.units??[]).filter(enemy=>enemy.status==='deployed'&&enemy.ownerId!==unit.ownerId).map(enemy=>'<label><input type="checkbox" data-emergency-engaged-enemy="'+esc(enemy.id)+'"> '+esc(enemy.name??enemy.id)+'</label>').join('')+
+    '<label><input type="checkbox" data-emergency-engaged-confirmed> '+(combat?'Confirm these enemies were engaged with the transport.':'Confirm unengaged setup was impossible and engaged setup is legal.')+'</label></details>';
 }
 
 export function renderEmergencyDisembarkPanel(state) {
@@ -56,8 +58,8 @@ function renderHazardPassenger(state,unit,combat) {
           '<label><input type="checkbox" data-emergency-check="rerollConfirmed"> One failed die, not previously re-rolled</label>') +
         '</div>' + (members.length>1
           ? '<p>Enter one shared hazard roll above, then confirm the allocation for every attached member below.</p>' +
-            members.map(member=>'<section data-emergency-member="'+esc(member.id)+'"><h3>'+esc(member.name??member.id)+'</h3>'+renderMemberFields(state,member)+'</section>').join('')
-          : renderMemberFields(state,unit)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches and as close as possible to the destroyed transport. If unengaged placement is impossible, engaged placement is permitted by the current erratum. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>') +
+            members.map(member=>'<section data-emergency-member="'+esc(member.id)+'"><h3>'+esc(member.name??member.id)+'</h3>'+renderMemberFields(state,member,combat)+'</section>').join('')
+          : renderMemberFields(state,unit,combat)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches and as close as possible to the destroyed transport. If unengaged placement is impossible, engaged placement is permitted by the current erratum. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>') +
         '<label style="display:block"><input type="checkbox" data-emergency-check="timingConfirmed"> Correct timing and physical hazard results confirmed</label>' +
         '<label style="display:block"><input type="checkbox" data-emergency-check="placementConfirmed"> Legal placement or complete destruction confirmed</label>' +
         '<button style="min-height:44px" type="button" data-emergency-resolve>Record '+(combat?'Combat':'Emergency')+' Disembark</button><p role="alert" data-emergency-error></p></details>';
@@ -81,7 +83,9 @@ function readMember(root) {
   const survivingSelections=entries.some(input=>String(input.value??'').trim()!=='')
     ? Object.fromEntries(entries.map(input=>[input.getAttribute('data-emergency-surviving-selection'),String(input.value??'').trim()===''?null:Number(input.value)])):null;
   return {actualHazardDamage:readNumber(root,'actualHazardDamage'),remainingModels,remainingWounds:readNumber(root,'remainingWounds'),
-    position:remainingModels?{x:readNumber(root,'x'),y:readNumber(root,'y')}:null,removedModelIds,survivingSelections};
+    position:remainingModels?{x:readNumber(root,'x'),y:readNumber(root,'y')}:null,removedModelIds,survivingSelections,
+    engagedEnemyIds:Array.from(root.querySelectorAll?.('[data-emergency-engaged-enemy]:checked')??[],input=>input.getAttribute('data-emergency-engaged-enemy')),
+    engagedPlacementConfirmed:root.querySelector('[data-emergency-engaged-confirmed]')?.checked===true};
 }
 export function emergencyDisembarkControlCommand(root) {
   const check=name=>root.querySelector('[data-emergency-check="'+name+'"]')?.checked===true;
