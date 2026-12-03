@@ -1,10 +1,10 @@
-import { getReversedCasualtyIndices, getRecordedNonAttackLoss } from './scoring-evidence-state.js';
+import { getReversedCasualtyIndices, getRecordedNonAttackLoss, getReversedDestructionIndices } from './scoring-evidence-state.js';
 const finite=n=>typeof n==='number' && Number.isFinite(n);
 const timing=p=>({round:Number.isInteger(p.round)?p.round:null,turn:Number.isInteger(p.turn)?p.turn:null,phase:p.phase ?? null});
 export function getEndgameContext(state,unitLabels=new Map()) {
   const history=state.history ?? [],units=new Map((state.units ?? []).map(u=>[u.id,u]));
   const name=id=>unitLabels.get(id) ?? units.get(id)?.name ?? id ?? 'Unknown';
-  const reversed=getReversedCasualtyIndices(history);
+  const reversed=getReversedCasualtyIndices(history), restored=getReversedDestructionIndices(state);
   const objectives=[],snapshots=[],positions=[],losses=[],resources=[],forecasts=[];
   history.forEach((e,index)=>{
     const p=e?.payload ?? {},base={...timing(p),index};
@@ -12,13 +12,13 @@ export function getEndgameContext(state,unitLabels=new Map()) {
       after:{controlState:p.controlState,controllerId:p.controllerId,contestingPlayerIds:p.contestingPlayerIds ?? []}});
     if(p.reviewSnapshot?.version===1 && Array.isArray(p.reviewSnapshot.units))snapshots.push({...base,kind:e.type==='turn.phase_changed'?'Phase ending':'Scoring checkpoint',snapshot:p.reviewSnapshot});
     if(e?.type==='battlefield_map.position_adjusted' || ['unit.normal_move_resolved','unit.advanced'].includes(e?.type))positions.push({...base,unitId:p.unitId,unitName:name(p.unitId),kind:e.type==='battlefield_map.position_adjusted'?'Map correction':'Recorded movement',moves:p.moves ?? []});
-    const loss = !reversed.has(index) ? getRecordedNonAttackLoss(e,state) : null;
+    const loss = !reversed.has(index) && !restored.has(index) ? getRecordedNonAttackLoss(e,state) : null;
     if(loss) losses.push({...base,unitId:loss.unitId,unitName:name(loss.unitId),ownerId:loss.ownerId,
       modelsLost:loss.modelsLost,destroyed:loss.destroyed,
-      source:loss.source==='unit.casualty_recorded'?'Manual casualty':loss.source==='unit.emergency_disembarked'?'Emergency Disembark':'Combat Disembark',attackerId:null});
+      source:loss.source==='unit.casualty_recorded'?'Manual casualty':loss.source==='unit.emergency_disembarked'?'Emergency Disembark':loss.source==='unit.wounds_adjusted'?'Manual wound adjustment':'Combat Disembark',attackerId:null});
     if(e?.type==='combat.attack_resolved'){
       const d=p.stateDelta?.target,id=d?.unitId ?? p.allocationTargetId ?? p.targetId;
-      if(d?.statusAfter==='destroyed' && d.statusBefore && d.statusBefore!=='destroyed')losses.push({...base,unitId:id,unitName:name(id),ownerId:units.get(id)?.ownerId ?? null,modelsLost:null,destroyed:true,source:'Combat result',attackerId:p.sourceAttackerId ?? p.attackerId});
+      if(!restored.has(index) && d?.statusAfter==='destroyed' && d.statusBefore && d.statusBefore!=='destroyed')losses.push({...base,unitId:id,unitName:name(id),ownerId:units.get(id)?.ownerId ?? null,modelsLost:null,destroyed:true,source:'Combat result',attackerId:p.sourceAttackerId ?? p.attackerId});
       if(p.reviewSnapshot?.version===1 && p.reviewSnapshot.model==='aggregate-wound-pool')forecasts.push({...base,attackerName:name(p.sourceAttackerId ?? p.attackerId),targetName:name(p.reviewSnapshot.targetId),weaponName:p.weaponName ?? p.weaponId ?? 'Unknown',snapshot:p.reviewSnapshot});
     }
     if(e?.type==='command_points.changed' && finite(p.amount))resources.push({...base,playerId:p.playerId,kind:'CP',amount:p.amount,reason:p.reason,note:p.note ?? '',balanceBefore:p.balanceBefore ?? null,balanceAfter:p.balanceAfter ?? null});

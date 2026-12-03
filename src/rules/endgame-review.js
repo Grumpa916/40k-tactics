@@ -1,3 +1,4 @@
+import { getReversedDestructionIndices } from './scoring-evidence-state.js';
 import { getEndgameContext } from './endgame-context.js';
 import { getEndgameEvidence, getEvidenceLessons } from './endgame-evidence.js';
 // Read-only review of recorded evidence. Never reconstruct past choices from the final map.
@@ -6,6 +7,7 @@ const frame = p => ({ round: Number.isInteger(p.round) ? p.round : null, turn: N
 
 export function getEndgameReview(state, { playerId = state.players?.[0]?.id, unitLabels = new Map() } = {}) {
   const history = Array.isArray(state.history) ? state.history : [];
+  const restored = getReversedDestructionIndices(state);
   const roster = new Map((state.units ?? []).filter(Boolean).map(u => [u.id, {...u,name:unitLabels.get(u.id) ?? u.name}]));
   const reversedIds = new Set(), reversedIndices = new Set();
   for (const event of history) {
@@ -71,7 +73,7 @@ export function getEndgameReview(state, { playerId = state.players?.[0]?.id, uni
         }
       }
       if (target && number(p.actualDamage) && p.actualDamage >= 0) {target.damageReceived += p.actualDamage; target.receivedEntries++;}
-      if (delta?.statusAfter === 'destroyed' && delta.statusBefore && delta.statusBefore !== 'destroyed') {
+      if (!restored.has(index) && delta?.statusAfter === 'destroyed' && delta.statusBefore && delta.statusBefore !== 'destroyed') {
         if (attacker && target && attacker.ownerId && target.ownerId && attacker.ownerId !== target.ownerId) attacker.kills++;
         moments.push({...frame(p),index,text:`${target?.name ?? 'Unknown unit'} was destroyed by ${attacker?.name ?? 'an unrecorded attacker'} (${p.phase ?? 'combat'}).`});
       }

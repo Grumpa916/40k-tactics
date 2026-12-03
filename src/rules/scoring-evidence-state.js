@@ -71,12 +71,14 @@ export function getRecordedNonAttackLoss(event, state) {
   const p = event?.payload ?? {};
   const casualty = event?.type === 'unit.casualty_recorded';
   const disembark = ['unit.emergency_disembarked', 'unit.combat_disembarked'].includes(event?.type);
-  if ((!casualty && !disembark) || !p.unitId) return null;
-  const after = casualty ? p.modelsAfter : p.remainingModels;
+  const woundCorrection = event?.type === 'unit.wounds_adjusted' &&
+    p.statusBefore !== 'destroyed' && p.statusBefore != null && p.statusAfter === 'destroyed' && p.woundsAfter === 0;
+  if ((!casualty && !disembark && !woundCorrection) || !p.unitId) return null;
+  const after = casualty || woundCorrection ? p.modelsAfter : p.remainingModels;
   const modelsLost = Number.isInteger(p.modelsBefore) && Number.isInteger(after)
     ? Math.max(0, p.modelsBefore - after) : null;
-  const destroyed = casualty ? p.statusBefore === 'deployed' && p.statusAfter === 'destroyed'
-    : Number.isInteger(p.modelsBefore) && p.modelsBefore > 0 && after === 0 && p.remainingWounds === 0;
+  const destroyed = woundCorrection || (casualty ? p.statusBefore === 'deployed' && p.statusAfter === 'destroyed'
+    : Number.isInteger(p.modelsBefore) && p.modelsBefore > 0 && after === 0 && p.remainingWounds === 0);
   if (!destroyed && !(modelsLost > 0)) return null;
   return { unitId:p.unitId, ownerId:p.playerId ?? state.units?.find(unit=>unit.id===p.unitId)?.ownerId ?? null,
     modelsLost, destroyed, phase:p.phase ?? null, attackerId:null, source:event.type };
@@ -104,12 +106,38 @@ function destructionFromEvent(event, state) {
   };
 }
 
+// A manual restoration from zero wounds is a correction, not a new healing
+// ability. Cancel the preceding destruction episode without deleting recorded
+// damage, modifying historical VP awards, or inventing an attacker.
+export function getReversedDestructionIndices(state) {
+  const history = Array.isArray(state?.history) ? state.history : [];
+  const reversedCasualties = getReversedCasualtyIndices(history);
+  const reversed = new Set(), pending = new Map();
+  history.forEach((event,index) => {
+    const p = event?.payload ?? {};
+    if (event?.type === 'unit.wounds_adjusted' && p.unitId &&
+        p.statusBefore === 'destroyed' && ['deployed','reserves'].includes(p.statusAfter) &&
+        p.woundsBefore === 0 && Number.isFinite(p.woundsAfter) && p.woundsAfter > 0) {
+      for (const original of pending.get(p.unitId) ?? []) reversed.add(original);
+      pending.delete(p.unitId);
+      return;
+    }
+    if (reversedCasualties.has(index)) return;
+    const destruction = destructionFromEvent(event,state);
+    if (!destruction) return;
+    if (!pending.has(destruction.unitId)) pending.set(destruction.unitId,[]);
+    pending.get(destruction.unitId).push(index);
+  });
+  return reversed;
+}
+
 export function getUnitDestructionsForTurn(state, turn) {
   if (!Number.isInteger(turn) || turn < 0) throw new TypeError("turn must be a non-negative integer.");
   const history = Array.isArray(state?.history) ? state.history : [];
   const reversed = getReversedCasualtyIndices(history);
+  const restored = getReversedDestructionIndices(state);
   return history.flatMap((event,index) => {
-    if (event?.payload?.turn !== turn || reversed.has(index)) return [];
+    if (event?.payload?.turn !== turn || reversed.has(index) || restored.has(index)) return [];
     const destruction = destructionFromEvent(event,state);
     return destruction ? [destruction] : [];
   });
