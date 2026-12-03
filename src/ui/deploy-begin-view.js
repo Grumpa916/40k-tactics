@@ -4,6 +4,7 @@ import { deploymentWorkspaceSummary, deploymentWorkspaceIssues } from '../rules/
 import { getSecondaryMissionMode } from '../rules/secondary-mission-lifecycle.js';
 import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy } from '../rules/deployment-transport-eligibility.js';
 import { assessReserveEmbarkedPlacement } from '../rules/reserve-embarked-placement.js';
+import { unitChoiceLabel } from './army-unit-choice-label.js';
 export const escapeDeploymentText = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const esc=escapeDeploymentText;
 
@@ -15,16 +16,16 @@ function renderTransportAssignments(state,open) {
     (getDeploymentTransportChoices(state,unit).length || formationFor(state,unit).kind==='embarked'));
   const capacity=transports.map(t=>{
     const slots=getDeploymentTransportOccupancy(state,t);
-    return '<p>'+esc(t.name)+' · '+(slots?slots.used+' / '+slots.capacity+' spaces used':'capacity not yet verified — tabletop review required')+'</p>';
+    return '<p>'+esc(unitChoiceLabel(t, state.units))+ ' · '+(slots?slots.used+' / '+slots.capacity+' spaces used':'capacity not yet verified — tabletop review required')+'</p>';
   }).join('');
   const controls=passengers.map(unit=>{
     const selected=formationFor(state,unit).transportId??'';
     const choices=getDeploymentTransportChoices(state,unit);
     const current=selected && !choices.some(t=>t.id===selected)
       ? '<option value="'+esc(selected)+'" selected disabled>Current assignment invalid — select another</option>' : '';
-    return '<label>'+esc(unit.name)+'<select data-deploy-transport="'+esc(unit.id)+'">'+
+    return '<label>'+esc(unitChoiceLabel(unit, state.units))+'<select data-deploy-transport="'+esc(unit.id)+'">'+
       '<option value="">Not embarked</option>'+current+
-      choices.map(t=>'<option value="'+esc(t.id)+'"'+(selected===t.id?' selected':'')+'>'+esc(t.name)+'</option>').join('')+
+      choices.map(t=>'<option value="'+esc(t.id)+'"'+(selected===t.id?' selected':'')+'>'+esc(unitChoiceLabel(t, state.units))+'</option>').join('')+
       '</select></label>';
   }).join('');
   const confirmations = deploymentUnits(state)

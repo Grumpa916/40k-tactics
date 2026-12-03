@@ -9,6 +9,7 @@ import { summarizeRosterPoints } from '../state/army-roster-points-summary.js';
 import { renderUnitDetails } from './army-unit-details.js';
 import { renderRosterRows } from './army-roster-rows.js';
 import { compareCatalogRoleOrder, getCatalogRoleGroup, getCatalogRoleGroups } from './army-builder-catalog-order.js';
+import { unitChoiceLabel } from './army-unit-choice-label.js';
 import { validateArmyRoster } from '../rules/army-roster-validation.js';
 const factions=[...new Set(ARMY_UNIT_CATALOG.map(unit=>unit.faction))].sort((a,b)=>a.localeCompare(b));
 const categories=['Character','Battleline','Infantry','Beast','Monster','Vehicle','Transport','Swarm'];
@@ -103,7 +104,8 @@ function renderEditorNotices(roster) {
   : `<strong>${checks.status==='invalid'?'List checks need attention':'List checks ready for review'}</strong>`;
  const counts=!loadouts.battleReady?`<p>${pending?`${pending} unit${pending===1?' needs':'s need'} loadout confirmation. `:''}${invalid?`${invalid} unit${invalid===1?' has':'s have'} an invalid or unresolved loadout.`:''}</p>`:'';
  const loadoutItems=blocked.slice(0,6).map(unit=>{
-  const label=`<strong>${e(unit.name)}:</strong> ${e(unit.reason)}`;
+  const source=roster.units?.find(item=>item.id===unit.unitId);
+  const label=`<strong>${e(source ? unitChoiceLabel(source, roster.units) : unit.name)}:</strong> ${e(unit.reason)}`;
   return unit.unitId?`<li><button type="button" class="ab-validation-jump" data-view-unit-detail="${e(unit.unitId)}">${label}</button></li>`:`<li>${label}</li>`;
  }).join('');
  const more=blocked.length>6?`<p class="ab-muted">${blocked.length-6} additional unit(s) need attention.</p>`:'';
