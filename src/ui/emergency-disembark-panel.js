@@ -29,7 +29,7 @@ export function renderEmergencyDisembarkPanel(state) {
         field('remainingWounds','Surviving wounds','min="0" max="' + wounds + '" step="1"') +
         field('x','Map X (inches)','min="0" max="60" step="any"') +
         field('y','Map Y (inches)','min="0" max="44" step="any"') + '</div>' +
-        '<p>Position is the legal placement confirmed on the tabletop within 6 inches of the destroyed transport. Leave coordinates blank if no models survive.</p>' +
+        '<p>Place each surviving model wholly within 6 inches and as close as possible to the destroyed transport. If unengaged placement is impossible, engaged placement is permitted by the current erratum. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>' +
         '<label style="display:block"><input type="checkbox" data-emergency-check="timingConfirmed"> Immediate destruction window and physical hazard results confirmed</label>' +
         '<label style="display:block"><input type="checkbox" data-emergency-check="placementConfirmed"> Legal placement or complete destruction confirmed</label>' +
         '<button style="min-height:44px" type="button" data-emergency-resolve>Record Emergency Disembark</button><p role="alert" data-emergency-error></p></details>';
