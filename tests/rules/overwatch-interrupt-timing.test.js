@@ -39,3 +39,26 @@ test('Overwatch excludes units that already received a stratagem in this phase',
   state.history.push({type:'custodes.detachment_stratagem_used',payload:{playerId:'p1',unitId:'guard',stratagemId:'test',contextKey:key,round:state.battle.round,turn:state.turn,phase:'movement'}});
   assert.equal(getOverwatchOffer(state),null);
 });
+
+test('Overwatch rejects invalid confirmations and stale offers without CP changes; save/resume prevents duplicate use',()=>{
+  const state=battle(),offer=getOverwatchOffer(state);
+  const input={triggerKey:offer.triggerKey,firingUnitId:'guard',targetUnitId:'enemy',
+    timingConfirmed:true,inRangeConfirmed:true,visibilityConfirmed:true,unengagedConfirmed:true};
+  const original=JSON.stringify(state);
+  for(const field of ['timingConfirmed','inRangeConfirmed','visibilityConfirmed','unengagedConfirmed']){
+    assert.throws(()=>recordOverwatchUse(state,{...input,[field]:false}),/Confirm/);
+    assert.equal(JSON.stringify(state),original);
+  }
+  assert.throws(()=>recordOverwatchUse(state,{...input,triggerKey:'stale'}),/not available/);
+  const poor={...state,commandPoints:{...state.commandPoints,p1:0}};
+  const poorBefore=JSON.stringify(poor);
+  assert.throws(()=>recordOverwatchUse(poor,input),/needs 1 CP/);
+  assert.equal(JSON.stringify(poor),poorBefore);
+  const restored=JSON.parse(JSON.stringify(recordOverwatchUse(state,input)));
+  assert.equal(restored.commandPoints.p1,2);
+  assert.equal(getOverwatchOffer(restored),null);
+  assert.throws(()=>recordOverwatchUse(restored,input),/not available/);
+  assert.equal(restored.commandPoints.p1,2);
+  assert.ok(getOverwatchOffer({...restored,turn:3}));
+  assert.equal(JSON.stringify(state),original);
+});
