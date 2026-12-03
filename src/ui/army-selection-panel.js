@@ -1,8 +1,13 @@
 import { COMMAND_TYPES } from "../commands/game-commands.js";
+import { BATTLE_SIZE_RULES } from "../engine/battle-setup-transitions.js";
 import { importArmyRoster } from "../state/army-roster-import.js";
 import { importWarhammerAppRoster, inferWarhammerAppFaction } from "../state/warhammer-app-roster-import.js";
 import { isUserEnteredUnit } from "../rules/imported-roster-report.js";
 import { ARMY_UNIT_CATALOG } from "../data/army-unit-catalog.js";
+import { assessRosterLoadoutReadiness } from "../rules/roster-loadout-readiness.js";
+import { hydrateReviewedFixedCustodesRoster } from "../rules/custodes-fixed-wargear.js";
+import { hydrateLegacyCustodesUpgrades } from "../rules/custodes-unit-upgrades.js";
+import { getRosterDetachmentNames } from "../rules/roster-detachment-selection.js";
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -47,14 +52,75 @@ function rosterFaction(record) {
   return rosterValue(record)?.faction ?? null;
 }
 
-function rosterDetachmentLabel(record) {
+function resolvedRoster(record) {
   const roster = rosterValue(record);
-  const names = [...new Set([
-    ...(Array.isArray(roster?.detachments) ? roster.detachments : []),
-    roster?.detachment,
-    roster?.detachmentName
-  ].map((name) => String(name ?? "").trim()).filter(Boolean))];
-  return names.length ? names.join(" + ") : null;
+  if (!roster || typeof roster !== "object") return null;
+  return hydrateReviewedFixedCustodesRoster(hydrateLegacyCustodesUpgrades(roster));
+}
+
+/**
+ * Prefer the detachments list. Fall back to the single detachment field, and
+ * only then to detachmentName. Do not join those sources together.
+ */
+export function rosterDetachmentLabel(record) {
+  const roster = rosterValue(record);
+  const names = getRosterDetachmentNames(roster);
+  if (names.length) return names.join(" + ");
+  const named = String(roster?.detachmentName ?? "").trim();
+  return named || null;
+}
+
+function rosterNeedsLoadouts(record) {
+  const roster = resolvedRoster(record);
+  if (!roster || !Array.isArray(roster.units)) return false;
+  return !assessRosterLoadoutReadiness(roster).battleReady;
+}
+
+function blockingUnits(roster) {
+  const resolved = resolvedRoster(roster);
+  if (!resolved) return [];
+  return assessRosterLoadoutReadiness(resolved).units.filter((unit) => unit.blocking);
+}
+
+function formatPoints(value) {
+  return Number(value).toLocaleString("en-US");
+}
+
+function pointsPresentation(roster, battleSize) {
+  const units = Array.isArray(roster?.units) ? roster.units : [];
+  const used = units.reduce((sum, unit) => sum + (Number.isFinite(Number(unit.points)) ? Number(unit.points) : 0), 0);
+  const unset = units.filter((unit) => unit.points == null).length;
+  const limit = BATTLE_SIZE_RULES[battleSize]?.pointsLimit ?? null;
+  const note = unset ? unset + " unit(s) still need points checked." : "";
+  if (!units.length) return { text: "Not set", flag: "", className: "", note };
+  if (limit == null) return { text: formatPoints(used) + " / —", flag: "", className: "", note };
+  if (used > limit) return { text: formatPoints(used) + " / " + formatPoints(limit), flag: "Over limit", className: " is-over", note };
+  if (used < limit) return { text: formatPoints(used) + " / " + formatPoints(limit), flag: "Under limit", className: " is-under", note };
+  return { text: formatPoints(used) + " / " + formatPoints(limit), flag: "At limit", className: " is-met", note };
+}
+
+function sideLabel(player, index, count) {
+  if (count === 2 && index === 0) return "Your Army";
+  if (count === 2 && index === 1) return "Opponent Army";
+  return player?.name || player?.id || "A side";
+}
+
+export function armySelectionAdvanceBlockReason(state) {
+  const players = Array.isArray(state?.players) ? state.players : [];
+  if (players.length < 2) return "Both sides need an assigned roster before preparing the game.";
+  const missing = players.filter((player) => !state.armyRosters?.[player.id]?.id);
+  if (!missing.length) return "";
+  const names = missing.map((player) => sideLabel(player, players.indexOf(player), players.length));
+  const list = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+  return "Assign a roster to " + list + " before preparing the game.";
+}
+
+export function renderSignedOutArmySelection() {
+  return '<section class="army-selection army-selection--signed-out" aria-label="Army selection">' +
+    '<h2>Select Armies</h2>' +
+    '<p class="army-selection__message" role="status">Sign in to select saved army lists for this battle.</p>' +
+    '<button type="button" class="army-selection__primary" data-setup-workspace-tab="saves">Sign in</button>' +
+    '</section>';
 }
 
 /**
@@ -67,71 +133,105 @@ export function createArmySelectionPanel(container, { store, session, canApply =
   }
   let records = [];
   let message = "";
+  let messageTone = "";
+  let loadoutError = null;
   let busyPlayerId = null;
   let destroyed = false;
+  const pendingRosterIds = {};
+
+  function sidePhrase(playerId) {
+    const players = session.getState()?.players ?? [];
+    const index = players.findIndex((player) => player.id === playerId);
+    if (players.length === 2 && index === 0) return "your army";
+    if (players.length === 2 && index === 1) return "the opponent";
+    return "this side";
+  }
+
+  function disabledAttr() {
+    return !canApplyNow() || busyPlayerId ? " disabled" : "";
+  }
+
+  function canApplyNow() {
+    const state = session.getState();
+    return canApply && state.phase === "setup" && state.battle?.status === "setup";
+  }
+
+  function importControls(playerId) {
+    const disabled = disabledAttr();
+    return '<details class="army-selection-card__import-list"><summary>Import a list</summary>' +
+      '<label class="army-selection-card__field">Faction<select data-army-selection-warmind-faction="' + escapeHtml(playerId) + '"' + disabled + '>' +
+      '<option value="">Auto-detect</option>' +
+      IMPORT_FACTIONS.map((faction) => '<option value="' + escapeHtml(faction) + '">' + escapeHtml(faction) + '</option>').join("") +
+      '</select></label>' +
+      '<label class="army-selection-card__field">Or type a faction<input data-army-selection-warmind-faction-text="' + escapeHtml(playerId) + '"' +
+      disabled + ' maxlength="80" placeholder="Necrons, Orks, Aeldari…"></label>' +
+      '<label class="army-selection-card__file"><span>Choose list file</span><input type="file" accept=".json,.txt,application/json,text/plain" data-army-selection-import="' +
+      escapeHtml(playerId) + '"' + disabled + '></label>' +
+      '<p class="army-selection-card__hint">Use a 40K Tactics JSON export, Warmind Official App English text, or WTC compact text. Choose a faction above only if it is not detected automatically.</p>' +
+      '<details class="army-selection-card__warmind"><summary>Paste a Warmind list</summary>' +
+      '<p>In Warmind, share the list as Official App English text, or paste WTC compact text. Switch a non-English export to English first.</p>' +
+      '<label class="army-selection-card__field">Warmind list text<textarea rows="7" data-army-selection-warmind-text="' + escapeHtml(playerId) + '"' +
+      disabled + ' placeholder="Paste the shared list text here"></textarea></label>' +
+      '<button type="button" class="army-selection__primary" data-army-selection-warmind-import="' + escapeHtml(playerId) + '"' +
+      disabled + '>Import and assign list</button></details></details>';
+  }
 
   function render() {
     if (destroyed) return;
     const state = session.getState();
     const players = Array.isArray(state.players) ? state.players : [];
-    const currentCanApply = canApply && state.phase === "setup" && state.battle?.status === "setup";
+    const battleSize = state.battleSetup?.battleSize ?? "";
+    const emptyLibrary = records.length === 0;
     const sides = players.map((player, index) => {
       const roster = state.armyRosters?.[player.id] ?? null;
-      const label = players.length === 2 ? (index === 0 ? "Your Army" : "Opponent Army") : (player.name ?? player.id);
-      const rosterId = roster?.id ?? "";
-      const points = Array.isArray(roster?.units)
-        ? roster.units.reduce((sum, unit) => sum + (Number.isFinite(Number(unit.points)) ? Number(unit.points) : 0), 0)
-        : null;
-      const unsetPoints = (roster?.units ?? []).filter(unit => unit.points == null).length;
-      return '<article class="army-selection-card" data-army-selection-side="' + escapeHtml(player.id) + '">' +
+      const label = sideLabel(player, index, players.length);
+      const selectedId = Object.hasOwn(pendingRosterIds, player.id) ? pendingRosterIds[player.id] : (roster?.id ?? "");
+      const points = roster ? pointsPresentation(roster, battleSize) : null;
+      const affected = loadoutError?.playerId === player.id;
+      return '<article class="army-selection-card' + (affected ? " is-blocked" : "") + '" data-army-selection-side="' + escapeHtml(player.id) + '">' +
         '<h3>' + escapeHtml(label) + '</h3>' +
         (roster ? '<p class="army-selection-card__name"><strong>' + escapeHtml(roster.name ?? "Unnamed roster") + '</strong></p>' +
           '<dl><div><dt>Faction</dt><dd>' + escapeHtml(rosterFaction(roster) ?? "Not set") + '</dd></div>' +
           '<div><dt>Detachment</dt><dd>' + escapeHtml(rosterDetachmentLabel(roster) ?? "Not set") + '</dd></div>' +
           '<div><dt>Units</dt><dd>' + escapeHtml(roster.units?.length ?? 0) + '</dd></div>' +
-          '<div><dt>Unit points total</dt><dd>' + (points === null ? "Not set" : escapeHtml(points) + " pts") + '</dd></div></dl>' +
-          (unsetPoints ? '<p class="army-selection-card__note">' + unsetPoints + ' unit(s) still need points checked.</p>' : '') :
+          '<div class="army-selection-card__points' + points.className + '"><dt>Points</dt><dd>' + points.text +
+          (points.flag ? ' <span class="army-selection-card__points-flag">' + points.flag + '</span>' : '') + '</dd></div></dl>' +
+          (points.note ? '<p class="army-selection-card__note">' + escapeHtml(points.note) + '</p>' : '') :
           '<p class="army-selection-card__empty">No army assigned yet.</p>') +
-        '<label>Saved roster<select data-army-selection-roster="' + escapeHtml(player.id) + '"' +
-        (!currentCanApply || busyPlayerId ? " disabled" : "") + '><option value="">Choose a saved roster…</option>' +
-        records.map(record => '<option value="' + escapeHtml(record.id) + '"' + (record.id === rosterId ? " selected" : "") + '>' +
+        (affected ? '<p class="army-selection-card__alert">This list is not battle-ready.</p>' : '') +
+        (emptyLibrary ? '<button type="button" class="army-selection__primary" data-setup-workspace-tab="army-builder">Open Army Builder</button>' : '') +
+        '<div class="army-selection-card__roster"><label>Saved roster<select data-army-selection-roster="' + escapeHtml(player.id) + '"' +
+        disabledAttr() + '><option value="">Choose a saved roster…</option>' +
+        records.map((record) => '<option value="' + escapeHtml(record.id) + '"' + (record.id === selectedId ? " selected" : "") + '>' +
           escapeHtml(record.name) + ' · ' + escapeHtml(rosterFaction(record) ?? "Faction not set") + ' · ' +
-          escapeHtml(rosterDetachmentLabel(record) ?? "Detachment not set") + '</option>').join("") +
+          escapeHtml(rosterDetachmentLabel(record) ?? "Detachment not set") +
+          (rosterNeedsLoadouts(record) ? " — needs loadouts" : "") + '</option>').join("") +
         '</select></label>' +
-        (index === 1 && players.length === 2
-          ?             '<label>Text list faction (auto-detected when possible)<select data-army-selection-warmind-faction="' + escapeHtml(player.id) + '"' +
-            (!currentCanApply || busyPlayerId ? " disabled" : "") + '><option value="">Auto-detect</option>' +
-            IMPORT_FACTIONS.map(faction => '<option value="' + escapeHtml(faction) + '">' + escapeHtml(faction) + '</option>').join("") +
-            '</select></label>' +
-            '<label>Or type a faction with no catalog<input data-army-selection-warmind-faction-text="' + escapeHtml(player.id) + '"' +
-            (!currentCanApply || busyPlayerId ? " disabled" : "") + ' maxlength="80" placeholder="Necrons, Orks, Aeldari…"></label>' +
-            '<label class="army-selection-card__import">Import list file (.json or .txt)<input type="file" accept=".json,.txt,application/json,text/plain" data-army-selection-import="' + escapeHtml(player.id) + '"' +
-            (!currentCanApply || busyPlayerId ? " disabled" : "") + '></label>' +
-            '<p class="army-selection-card__hint">Use a 40K Tactics JSON export, Warmind Official App English text, or WTC compact text. Choose a faction above only if it is not detected automatically.</p>' +
-            '<details class="army-selection-card__warmind"><summary>Paste a Warmind list</summary>' +
-            '<p>In Warmind, share the list as Official App English text, or paste WTC compact text. Switch a non-English export to English first.</p>' +
-            '<label>Warmind list text<textarea rows="7" data-army-selection-warmind-text="' + escapeHtml(player.id) + '"' +
-            (!currentCanApply || busyPlayerId ? " disabled" : "") + ' placeholder="Paste the shared list text here"></textarea></label>' +
-            '<button type="button" data-army-selection-warmind-import="' + escapeHtml(player.id) + '"' +
-            (!currentCanApply || busyPlayerId ? " disabled" : "") + '>Import and assign opponent list</button></details>'
-          : '') +
-        '<button type="button" data-army-selection-apply="' + escapeHtml(player.id) + '"' +
-        (!currentCanApply || busyPlayerId ? " disabled" : "") + '>Use selected roster</button></article>';
+        (roster ? '<button type="button" data-army-selection-clear="' + escapeHtml(player.id) + '"' + disabledAttr() + '>Clear</button>' : '') +
+        '</div>' +
+        importControls(player.id) +
+        '</article>';
     }).join("");
-    const battleSetup = state.battleSetup ?? {};
-    const selectedSize = battleSetup.battleSize ?? "";
-    const sizeMarkup = '<section class="army-selection__battle-size"><h3>Battle size</h3>' +
-      '<label>Agreed game size<select data-battle-size' + (!currentCanApply ? " disabled" : "") + '>' +
+    const sizeMarkup = '<section class="army-selection__battle-size"><label>Battle size<select data-battle-size' + (!canApplyNow() ? " disabled" : "") + '>' +
       '<option value="">Choose battle size…</option>' +
-      '<option value="incursion"' + (selectedSize === "incursion" ? " selected" : "") + '>Incursion · 1,000 points</option>' +
-      '<option value="strike_force"' + (selectedSize === "strike_force" ? " selected" : "") + '>Strike Force · 2,000 points</option>' +
-      '</select></label>' +
-      '</section>';
-    container.innerHTML = '<style>.army-selection{display:grid;gap:14px;background:#101820;color:#edf4f7}.army-selection header h2{margin:0 0 8px}.army-selection{color:#edf4f7}.army-selection__battle-size,.army-selection-card{padding:14px;border:1px solid #43535c;border-radius:9px;background:#172129;color:#edf4f7}.army-selection__battle-size label,.army-selection-card label{display:grid;gap:7px;margin:10px 0;font-weight:700}.army-selection select{box-sizing:border-box;width:100%;min-height:44px;padding:9px 10px;font-size:14px;border:1px solid #536987;border-radius:6px;background:#101820;color:#edf4f7}.army-selection-card__import{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #536987;border-radius:6px;background:#202b33;color:#edf4f7;font-size:14px;font-weight:700}.army-selection-card__import input{display:block;box-sizing:border-box;width:100%;margin-top:8px;color:#edf4f7;font-size:13px}.army-selection-card__hint{margin:0 0 10px;color:#aebbc5;font-size:12px}.army-selection-card__warmind{margin:10px 0;padding:10px;border:1px solid #43535c;border-radius:7px;background:#131c22}.army-selection-card__warmind summary{cursor:pointer;font-weight:700}.army-selection-card__warmind p{font-size:13px;line-height:1.4;color:#c3cdd4}.army-selection-card__warmind textarea{box-sizing:border-box;width:100%;min-height:130px;padding:10px;border:1px solid #536987;border-radius:6px;background:#101820;color:#edf4f7;font:14px/1.4 sans-serif;resize:vertical}.army-selection button{width:100%;min-height:44px;padding:10px 12px;border:1px solid #536987;border-radius:6px;background:#202b33;color:#edf4f7;font-size:14px;font-weight:700;cursor:pointer}.army-selection__sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.army-selection-card h3{margin:0 0 8px}.army-selection-card dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.army-selection-card dl div{padding:8px;background:#202d36;border-radius:6px;min-width:0}.army-selection-card dt{font-size:11px;color:#aebbc5}.army-selection-card dd{margin:3px 0 0;font-weight:700;overflow-wrap:anywhere}.army-selection__message{margin:0;padding:8px 10px;border-radius:6px;background:#202d36;color:#edf4f7}@media(max-width:700px){.army-selection__sides{grid-template-columns:1fr}.army-selection__battle-size,.army-selection-card{padding:12px}}</style><section class="army-selection" aria-label="Army selection">' +
+      '<option value="incursion"' + (battleSize === "incursion" ? " selected" : "") + '>Incursion · 1,000 points</option>' +
+      '<option value="strike_force"' + (battleSize === "strike_force" ? " selected" : "") + '>Strike Force · 2,000 points</option>' +
+      '</select></label></section>';
+    const errorMarkup = loadoutError
+      ? '<div class="army-selection__error" role="alert" data-army-selection-error><p><span class="army-selection__error-icon" aria-hidden="true">!</span> <strong>' +
+        escapeHtml(loadoutError.rosterName) + '</strong> is not battle-ready. Resolve these units before assigning it.</p><ul>' +
+        loadoutError.units.map((unit) => '<li><strong>' + escapeHtml(unit.name) + '</strong> — ' + escapeHtml(unit.reason) + '</li>').join("") +
+        '</ul><button type="button" class="army-selection__primary" data-setup-workspace-tab="army-builder" data-army-builder-roster="' +
+        escapeHtml(loadoutError.rosterId) + '">Fix in Army Builder</button></div>'
+      : "";
+    container.innerHTML = '<section class="army-selection" aria-label="Army selection">' +
+      '<header class="army-selection__heading"><h2>Select Armies</h2>' +
+      '<button type="button" data-army-selection-refresh' + (busyPlayerId ? " disabled" : "") + '>Refresh saved lists</button></header>' +
       sizeMarkup +
-      '<div class="army-selection__sides">' + sides + '</div>' +
-      '<p class="army-selection__message" role="status">' + escapeHtml(message) + '</p>' +
-      '<button type="button" data-army-selection-refresh' + (busyPlayerId ? " disabled" : "") + '>Refresh saved lists</button></section>';
+      '<p class="army-selection__message' + (messageTone === "error" ? " is-error" : "") + '" role="' + (messageTone === "error" ? "alert" : "status") + '">' + escapeHtml(message) + '</p>' +
+      errorMarkup +
+      '<div class="army-selection__sides">' + sides + '</div></section>';
+    if (loadoutError) container.querySelector?.("[data-army-selection-error]")?.scrollIntoView?.({ block: "nearest" });
   }
 
   async function refresh() {
@@ -148,27 +248,50 @@ export function createArmySelectionPanel(container, { store, session, canApply =
         }
       }));
       message = records.length ? "" : "No saved lists found. Open Army Builder to create your first list.";
+      messageTone = "";
     } catch (error) {
       message = error?.message ?? String(error);
+      messageTone = "error";
     }
     render();
+  }
+
+  async function assignResolvedRoster(playerId, roster) {
+    pendingRosterIds[playerId] = roster.id;
+    const blockers = blockingUnits(roster);
+    if (blockers.length) {
+      loadoutError = {
+        playerId,
+        rosterId: roster.id,
+        rosterName: roster.name || "This list",
+        units: blockers.map((unit) => ({ name: unit.name || "Unit", reason: unit.reason }))
+      };
+      message = "";
+      messageTone = "";
+      return false;
+    }
+    session.dispatch({ type: COMMAND_TYPES.APPLY_ARMY_ROSTER_TO_BATTLE, payload: { roster, playerId } });
+    if (loadoutError?.playerId === playerId) loadoutError = null;
+    return true;
   }
 
   async function assignImportedRoster(playerId, buildRoster) {
     if (busyPlayerId) return;
     busyPlayerId = playerId;
-    message = "Importing opponent list…";
+    message = "Importing list…";
+    messageTone = "";
     render();
     try {
       if (!store || typeof store.save !== "function") throw new Error("Sign in to save and use imported lists.");
       const { roster, detail = "" } = await buildRoster();
       if (!roster?.id || !Array.isArray(roster.units)) throw new Error("The imported list did not produce a usable roster.");
       await store.save({ roster });
-      records = [{ id: roster.id, name: roster.name, roster }, ...records.filter(record => record.id !== roster.id)];
-      session.dispatch({ type: "battle.apply_army_roster", payload: { roster, playerId } });
-      message = detail || "Imported “" + roster.name + "”, saved it to your lists, and assigned it to the opponent.";
+      records = [{ id: roster.id, name: roster.name, roster }, ...records.filter((record) => record.id !== roster.id)];
+      const assigned = await assignResolvedRoster(playerId, roster);
+      if (assigned) message = detail || "Imported “" + roster.name + "”, saved it, and assigned it to " + sidePhrase(playerId) + ".";
     } catch (error) {
       message = error?.message ?? String(error);
+      messageTone = "error";
     } finally {
       busyPlayerId = null;
       render();
@@ -193,7 +316,7 @@ export function createArmySelectionPanel(container, { store, session, canApply =
     const warningCount = (parsed.warnings?.length ?? 0) + manual;
     const detail = warningCount
       ? "Imported " + roster.units.length + " units from Warmind (" + manual + " user-entered). Review the saved import report."
-      : "Imported " + roster.units.length + " units from Warmind, saved the list, and assigned it to the opponent.";
+      : "Imported " + roster.units.length + " units from Warmind, saved the list, and assigned it.";
     return { roster, detail };
   }
 
@@ -201,6 +324,7 @@ export function createArmySelectionPanel(container, { store, session, canApply =
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       message = "This file is over 5 MB. Choose a smaller roster export.";
+      messageTone = "error";
       render();
       return;
     }
@@ -211,11 +335,34 @@ export function createArmySelectionPanel(container, { store, session, canApply =
     await assignImportedRoster(playerId, async () => {
       if (isJson) {
         const roster = importArmyRoster(text, newId, timestamp);
-        if (!String(roster.name ?? "").trim()) roster.name = name || "Imported opponent list";
+        if (!String(roster.name ?? "").trim()) roster.name = name || "Imported list";
         return { roster };
       }
       return importTextRoster(text, faction, name ? "Warmind — " + name : "");
     });
+  }
+
+  async function applySavedRoster(playerId, rosterId) {
+    if (busyPlayerId) return;
+    busyPlayerId = playerId;
+    message = "Loading roster…";
+    messageTone = "";
+    render();
+    try {
+      const result = await store.load(rosterId);
+      if (!result?.roster) throw new Error("The selected saved roster could not be loaded.");
+      const assigned = await assignResolvedRoster(playerId, result.roster);
+      if (assigned) {
+        message = "Roster assigned to " + sidePhrase(playerId) + ".";
+        messageTone = "";
+      }
+    } catch (error) {
+      message = error?.message ?? String(error);
+      messageTone = "error";
+    } finally {
+      busyPlayerId = null;
+      render();
+    }
   }
 
   async function handleChange(event) {
@@ -230,23 +377,39 @@ export function createArmySelectionPanel(container, { store, session, canApply =
       fileInput.value = "";
       return;
     }
+    const rosterSelect = event.target?.closest?.("[data-army-selection-roster]");
+    if (rosterSelect && container.contains(rosterSelect)) {
+      const playerId = rosterSelect.getAttribute("data-army-selection-roster");
+      const rosterId = rosterSelect.value ?? "";
+      pendingRosterIds[playerId] = rosterId;
+      if (!rosterId) {
+        message = "Choose a saved roster for this side first.";
+        messageTone = "error";
+        render();
+        return;
+      }
+      await applySavedRoster(playerId, rosterId);
+      return;
+    }
     const select = event.target?.closest?.("[data-battle-size]");
     if (!select || !container.contains(select)) return;
     try {
       session.dispatch({ type: COMMAND_TYPES.SET_BATTLE_SIZE, payload: { battleSize: select.value || null } });
       message = select.value ? "Battle size saved for this battle." : "Choose the agreed battle size.";
+      messageTone = "";
     } catch (error) {
       message = error?.message ?? String(error);
+      messageTone = "error";
     }
     render();
   }
 
   async function handleClick(event) {
-    const applyButton = event.target?.closest?.("[data-army-selection-apply]");
+    const clearButton = event.target?.closest?.("[data-army-selection-clear]");
     const refreshButton = event.target?.closest?.("[data-army-selection-refresh]");
     const warmindButton = event.target?.closest?.("[data-army-selection-warmind-import]");
-    if (!applyButton && !refreshButton && !warmindButton) return;
-    if (!container.contains(applyButton ?? refreshButton ?? warmindButton)) return;
+    if (!clearButton && !refreshButton && !warmindButton) return;
+    if (!container.contains(clearButton ?? refreshButton ?? warmindButton)) return;
     if (warmindButton) {
       const playerId = warmindButton.getAttribute("data-army-selection-warmind-import");
       const text = container.querySelector('[data-army-selection-warmind-text="' + playerId + '"]')?.value ?? "";
@@ -255,6 +418,7 @@ export function createArmySelectionPanel(container, { store, session, canApply =
       const faction = typed || selected;
       if (!text.trim()) {
         message = "Paste the Warmind Official App text export first.";
+        messageTone = "error";
         render();
         return;
       }
@@ -265,28 +429,18 @@ export function createArmySelectionPanel(container, { store, session, canApply =
       await refresh();
       return;
     }
-    const playerId = applyButton.getAttribute("data-army-selection-apply");
-    const select = container.querySelector('[data-army-selection-roster="' + playerId + '"]');
-    const rosterId = select?.value ?? "";
-    if (!rosterId) {
-      message = "Choose a saved roster for this side first.";
-      render();
-      return;
-    }
-    busyPlayerId = playerId;
-    message = "Loading roster…";
-    render();
+    const playerId = clearButton.getAttribute("data-army-selection-clear");
     try {
-      const result = await store.load(rosterId);
-      if (!result?.roster) throw new Error("The selected saved roster could not be loaded.");
-      session.dispatch({ type: "battle.apply_army_roster", payload: { roster: result.roster, playerId } });
-      message = "Roster assigned to this battle side.";
+      session.dispatch({ type: COMMAND_TYPES.CLEAR_ARMY_ROSTER_FROM_BATTLE, payload: { playerId } });
+      delete pendingRosterIds[playerId];
+      if (loadoutError?.playerId === playerId) loadoutError = null;
+      message = "Roster cleared from this battle side.";
+      messageTone = "";
     } catch (error) {
       message = error?.message ?? String(error);
-    } finally {
-      busyPlayerId = null;
-      render();
+      messageTone = "error";
     }
+    render();
   }
 
   container.addEventListener?.("click", handleClick);

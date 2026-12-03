@@ -70,6 +70,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   let destroyed = false;
 
   let page = "library";
+  let openToken = 0;
   let category = "";
   let sort = "name";
   let fits = false;
@@ -83,6 +84,23 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     if (destroyed) return;
     container.innerHTML = renderArmyBuilder({records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster});
   }
+  async function openRoster(id) {
+    if (!id || destroyed) return;
+    const token = ++openToken;
+    try {
+      selectedId = id;
+      current = await loadRosterWithFixedWargear(id);
+      if (token !== openToken || destroyed) return;
+      page = "editor";
+      openUnitDetailId = "";
+      portraitPane = "roster";
+      message = "Opened this list in Army Builder.";
+    } catch (error) {
+      if (token !== openToken || destroyed) return;
+      message = error?.message ?? String(error);
+    }
+    render();
+  }
   async function loadRosterWithFixedWargear(id) {
     const original=(await store.load(id)).roster;
     const hydrated=hydrateReviewedFixedCustodesRoster(hydrateLegacyCustodesUpgrades(original));
@@ -92,8 +110,10 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     return hydrated;
   }
   async function refresh() {
+    const token = openToken;
     try {
       records = await store.list();
+      if (token !== openToken || destroyed) return;
       if (current) rosterCache.set(current.id, current);
       records = await Promise.all(records.map(async record => {
         if (!rosterCache.has(record.id)) {
@@ -101,8 +121,10 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
         }
         return {...record, roster:rosterCache.get(record.id)};
       }));
+      if (token !== openToken || destroyed) return;
       if (!records.some((r) => r.id === selectedId)) { selectedId = ""; current = null; }
-    } catch (error) { message = error?.message ?? String(error); }
+    } catch (error) { if (token === openToken) message = error?.message ?? String(error); }
+    if (token !== openToken || destroyed) return;
     render();
   }
   async function action(fn, success) {
@@ -454,6 +476,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   void refresh();
   return {
     refresh,
+    openRoster,
     destroy() {
       destroyed = true;
       container.removeEventListener("submit", handleSubmit);

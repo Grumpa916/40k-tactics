@@ -15,7 +15,7 @@ import { recordConsecrateReview } from "./consecrate-transitions.js";
 import { recordSmokeAndMirrorsMarkerRemoval } from "./smoke-and-mirrors-removal-transitions.js";
 import { recordLocateAndDenyMarkerSetup } from "./locate-and-deny-transitions.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
-import { applyArmyRosterToBattle } from "./army-roster-transitions.js";
+import { applyArmyRosterToBattle, clearArmyRosterFromBattle } from "./army-roster-transitions.js";
 import { setPreGameRoles, setBattleSize } from "./battle-setup-transitions.js";
 import { registerCommandHandler } from "./command-engine.js";
 import { recordUnitCasualty, undoUnitCasualty } from './unit-casualty-transitions.js';
@@ -81,6 +81,7 @@ export function registerCoreCommandHandlers() {
     [COMMAND_TYPES.UPDATE_PREPARATION, (state, command) => updatePreparation(state, command.payload)],
     [COMMAND_TYPES.START_BATTLE, (state, command) => startBattle(state, command.payload)],
     [COMMAND_TYPES.APPLY_ARMY_ROSTER_TO_BATTLE, (state, command) => applyArmyRosterToBattle(state, command.payload)],
+    [COMMAND_TYPES.CLEAR_ARMY_ROSTER_FROM_BATTLE, (state, command) => clearArmyRosterFromBattle(state, command.payload)],
     [COMMAND_TYPES.ENTER_DEPLOYMENT, (state) => enterDeployment(state)],
     [COMMAND_TYPES.DEPLOY_UNIT, (state, command) => deployUnit(state, command.payload)],
     [COMMAND_TYPES.SET_DEPLOYMENT_PLAN_POSITION, (state, command) => setDeploymentPlanPosition(state, command.payload)],
