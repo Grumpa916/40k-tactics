@@ -19,7 +19,12 @@ export function transferMapReserve(state, { unitId, destination, position } = {}
   if (state.battle?.status!=='active') throw new Error('Live reserve transfers require an active battle.');
   const swiftRuin = destination === 'battlefield' && getPendingVenatariIngress(state).some(item => item.id === unitId);
   if (destination==='battlefield' && !['reserves','embarked'].includes(unit.status)) throw new Error('Select a reserve or embarked unit before placing it on the map.');
-  if (unit.status==='embarked' && unit.ownerId!==(state.activePlayer??state.battle?.activePlayerId)) throw new Error('Disembark during the owning player’s Movement phase.');
+  if (unit.status==='embarked') {
+    const transport=state.units.find(item=>item.id===unit.transportId && item.ownerId===unit.ownerId);
+    if (transport?.status==='destroyed') throw new Error('Resolve Emergency Disembark for passengers of a destroyed transport before using ordinary map placement.');
+    if (!transport || transport.status!=='deployed') throw new Error('Ordinary Disembark requires a friendly transport on the battlefield.');
+    if (state.phase!=='movement' || unit.ownerId!==(state.activePlayer??state.battle?.activePlayerId)) throw new Error('Disembark during the owning player’s Movement phase.');
+  }
   if (destination==='reserves' && unit.status!=='deployed') throw new Error('Select a battlefield unit before moving it to reserves.');
   return applyReserveTransfer(state, {
     unit,
