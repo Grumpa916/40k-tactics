@@ -12,7 +12,7 @@ export function getEligibleBodyguards(roster, leaderId) {
   const leader = roster.units.find((unit) => unit.id === leaderId);
   if (!leader) throw new RangeError("Leader unit not found: " + leaderId);
   const leaderView = withResolvedUnitContent(leader, roster.units);
-  if (leaderView.datasheet?.leader?.isLeader !== true || leader.attachedToBodyguardId) return [];
+  if (leaderView.datasheet?.leader?.isLeader !== true || leader.attachedToBodyguardId || (leader.attachedLeaderIds ?? []).length || roster.units.some(unit => unit.attachedToBodyguardId === leaderId)) return [];
 
   const leaderMetadata = leaderView.datasheet?.leader;
   const allowedIds = leaderMetadata?.allowedBodyguardDatasheetIds;
@@ -25,7 +25,7 @@ export function getEligibleBodyguards(roster, leaderId) {
     const bodyguardId = view.datasheetId ?? view.datasheet?.id;
     const bodyguardMetadata = view.datasheet?.bodyguard;
     const bodyguardReviewStatus = bodyguardMetadata?.compatibilityReview?.status;
-    const attachedLeaderIds = unit.attachedLeaderIds ?? [];
+    const attachedLeaderIds = [...new Set([...(unit.attachedLeaderIds ?? []), ...roster.units.filter(candidate => candidate.attachedToBodyguardId === unit.id).map(candidate => candidate.id)])];
     const maxAttachedLeaders = bodyguardMetadata?.maxAttachedLeaders ?? 1;
     // A second attachment must be the opposite role: one Leader and one Support.
     // Cato's conditional Support with Calgar on Victrix is a reviewed exception.
