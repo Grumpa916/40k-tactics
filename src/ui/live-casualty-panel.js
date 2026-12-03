@@ -49,6 +49,9 @@ export function renderLiveCasualtyStatus(state, unit, { compact = false, include
     ? `<button type="button" data-undo-casualty data-unit-id="${esc(unit.id)}">Undo casualty</button>`
     : '';
   if (!casualty.canRecordCasualty) {
+    if(casualty.currentModels>0 && (unit?.metadata?.datasheetId??unit?.datasheetId)==='tyranids:hyperadapted-raveners' && unit.status==='deployed') {
+      return {meta,controls:globalControls+'<small>Ravener survivor identities unresolved; review the saved battle before recording another casualty.</small>'};
+    }
     const casualtyControls = undo ? `<div class="battle-context__test-controls" data-casualty-controls><div>${undo}</div><span data-casualty-message></span></div>` : '';
     return { meta, controls: globalControls + casualtyControls };
   }
