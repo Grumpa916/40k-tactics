@@ -75,3 +75,36 @@ test('separate Clear button and registered command cannot award VP even if a sta
     assert.equal(getVictoryPointScore(clearAlreadyRecordedSecondary(before,{...legacy.payload,alreadyRecorded:false}),'p1'),53);
   } finally { clearCommandHandlers(); }
 });
+
+
+test('saved battle retains effective historical secondary awards and already-recorded card clearance without duplicate VP',async()=>{
+  const {createGameState}=await import('../../src/state/game-state.js');
+  const {createGameSession}=await import('../../src/application/game-session.js');
+  const {saveCurrentBattle,restoreSavedBattle}=await import('../../src/application/battle-persistence.js');
+  const {getEndgameReview}=await import('../../src/rules/endgame-review.js');
+  const before=createGameState(state());
+  before.scoring.secondaryMissions.push({...card('active'),instanceId:'p1:cleanse:2',drawnRound:3,drawnTurn:5});
+  const scored=correctSecondaryMissionScore(before,{playerId:'p1',instanceId:'p1:cleanse:1',amount:5,round:2});
+  const awardIndex=scored.history.findIndex(event=>event.type==='victory_points.awarded');
+  const corrected=correctSecondaryMissionScore(scored,{playerId:'p1',instanceId:'p1:cleanse:1',amount:3,round:1,awardEventIndex:awardIndex});
+  const cleared=clearAlreadyRecordedSecondary(corrected,{playerId:'p1',instanceId:'p1:cleanse:2',amount:5,round:3});
+  const original=createGameSession(cleared), resumed=createGameSession(createGameState());
+  let saved;
+  const store={save:async record=>{saved=JSON.parse(JSON.stringify({id:'test',name:record.name,game_state:record.state}));return saved;},load:async()=>saved};
+  await saveCurrentBattle(store,original,{name:'Recovery regression'});
+  await restoreSavedBattle(store,resumed,'test');
+  const restored=resumed.getState();
+  assert.equal(getVictoryPointScore(restored,'p1'),13);
+  assert.equal(getCorrectableSecondaryAwards(restored,'p1').length,1);
+  assert.equal(getCorrectableSecondaryAwards(restored,'p1')[0].amount,3);
+  assert.equal(getCorrectableSecondaryAwards(restored,'p1')[0].round,1);
+  assert.equal(restored.scoring.secondaryMissions[1].status,'scored');
+  assert.throws(()=>clearAlreadyRecordedSecondary(restored,{playerId:'p1',instanceId:'p1:cleanse:2',amount:5,round:3}),/active Tactical/);
+  const review=getEndgameReview(restored);
+  assert.deepEqual(review,getEndgameReview(cleared));
+  assert.equal(review.players[0].categories.secondary,3);
+  assert.equal(review.players[0].unallocated,10);
+  assert.equal(review.scores.length,1);
+  assert.equal(review.scores[0].round,1);
+  assert.equal(review.players[0].total,13);
+});
