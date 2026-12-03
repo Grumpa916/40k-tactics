@@ -23,7 +23,9 @@ export function isEligibleTyranidEnhancementBearer(unit, enhancement,roster=null
   if(keys.includes('epic hero'))return false;
   if(roster && !getRosterDetachmentNames(roster).includes(def.detachment))return false;
   const root=unitId(unit);
-  if(!def.restriction.some(word=>word==='tyranids'||word===root||keys.includes(word)))return false;
+  const hasDeepStrike=(unit?.datasheet?.abilities??[]).some(ability=>norm(ability?.name)==='deep strike');
+  if(!def.restriction.some(word=>word==='tyranids'||word===root||
+    (word==='deep strike'?hasDeepStrike:keys.includes(word))))return false;
   if(def.name==='Regenerating Monstrosity'&&keys.includes('monster'))return false;
   if(def.upgrade)return true;
   return keys.includes('character')||

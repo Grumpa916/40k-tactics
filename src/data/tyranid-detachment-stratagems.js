@@ -41,12 +41,12 @@ export const TYRANID_DETACHMENT_STRATAGEM_DATA = Object.freeze({
     entry("Massive Impact", 1, "Epic Deed", "Your Charge phase, after a Monster ends a Charge move", ["charge"], "Choose an enemy unit in Engagement Range; roll six D6 and inflict one mortal wound for each 4+.")
   ]),
   "Invasion Fleet": catalog("invasion-fleet", [
-    entry("Rapid Regeneration", 1, "Battle Tactic", "Opponent's Shooting or Fight phase, after targets are selected", ["shooting", "fight"], "The targeted Tyranids unit gains Feel No Pain 6+, or 5+ while within Synapse Range."),
-    entry("Adrenal Surge", 2, "Battle Tactic", "Fight phase", ["fight"], "Eligible Tyranids units gain Critical Hits on unmodified Hit rolls of 5+ for the phase."),
+    entry("Rapid Regeneration", 1, "Battle Tactic", "Opponent's Shooting phase or either Fight phase, after an enemy selects targets", ["shooting", "fight"], "One targeted Tyranids unit gains Feel No Pain 6+ (5+ in Synapse Range) until the phase ends."),
+    entry("Adrenal Surge", 2, "Battle Tactic", "Fight phase", ["fight"], "Choose up to two fight-eligible Tyranids units in Synapse Range, or one other fight-eligible Tyranids unit. Their unmodified Hit rolls of 5+ are critical for this phase."),
     entry("Death Frenzy", 1, "Strategic Ploy", "Fight phase, after an enemy unit targets a Tyranids unit", ["fight"], "A model destroyed before fighting can, on a 4+, fight after the attacking unit finishes, then be removed."),
     entry("Overrun", 1, "Strategic Ploy", "Fight phase, just before a Tyranids unit Consolidates", ["fight"], "The unit can consolidate 3 inches farther while ending in Engagement Range; a Synapse-range unit not engaged can make a Normal move up to 6 inches instead."),
-    entry("Predatory Imperative", 1, "Strategic Ploy", "Your Command phase", ["command"], "Select a Hyper-adaptation for eligible units until your next Command phase; it must differ from the one chosen at battle start."),
-    entry("Endless Swarm", 1, "Strategic Ploy", "Your Command phase", ["command"], "Return up to D3+3 destroyed models to each selected Endless Multitude unit.")
+    entry("Predatory Imperative", 1, "Strategic Ploy", "Your Command phase", ["command"], "Choose up to two Tyranids units in Synapse Range, or one other Tyranids unit. Add a different Hyper-adaptation to those units until the start of your next Command phase."),
+    entry("Endless Swarm", 1, "Strategic Ploy", "Your Command phase", ["command"], "Choose up to two Endless Multitude units in Synapse Range, or one other Endless Multitude unit. Return up to D3+3 destroyed models to each selected unit.")
   ]),
   "Subterranean Assault": catalog("subterranean-assault", [
     entry("Adaptive Optimisation", 1, "Wargear", "Command phase", ["command"], "A Mawloc or Trygon gains the Synapse keyword until the start of your next Command phase."),

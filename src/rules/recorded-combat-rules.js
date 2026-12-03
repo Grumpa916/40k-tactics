@@ -1,3 +1,4 @@
+import { getRecordedHyperAdaptation } from './tyranid-decision-reminders.js';
 import { ADEPTUS_CUSTODES_DATASHEET_DETAILS } from '../data/adeptus-custodes-datasheet-details.js';
 import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
 import { getSpaceMarineEnhancementDefinitions } from './space-marines-enhancements.js';
@@ -91,6 +92,8 @@ export function getRecordedCombatRules(state, unit) {
     }
   }
   if(ownId.startsWith('tyranids:')){
+    const adaptation=getRecordedHyperAdaptation(state,unit.ownerId);
+    if(adaptation) effects.push('tyranid-hyper-adaptation-'+adaptation);
     if(selectedDetachments.has('Subterranean Assault'))
       effects.push('tyranid-surprise-assault');
     if(selectedDetachments.has('Ambush Predators') &&

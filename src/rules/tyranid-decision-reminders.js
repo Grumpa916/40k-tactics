@@ -1,3 +1,4 @@
+import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { getTyranidDatasheetDetails } from "../data/tyranid-datasheet-details.js";
 import { getFormationObjectiveContribution } from "./tactical-objective-swing.js";
 import { getTargetObjectiveImpact } from "./tactical-objective-impact.js";
@@ -71,7 +72,22 @@ export function isTyranidPlayer(state, playerId) {
 export function isInvasionFleetRoster(state, playerId) {
   const roster = state?.armyRosters?.[playerId];
   return normalize(roster?.faction) === "tyranids" &&
-    normalize(roster?.detachment ?? roster?.detachmentName) === "invasion fleet";
+    getRosterDetachmentNames({...roster,detachment:roster?.detachment ?? roster?.detachmentName}).some(name=>normalize(name)==="invasion fleet");
+}
+
+// The first Command phase is the app's recorded start-of-battle selection window.
+export function isHyperAdaptationSelectionWindow(state, playerId) {
+  return state?.battle?.status === "active" && state.battle.round === 1 &&
+    state.turn === 1 && state.phase === "command" && isInvasionFleetRoster(state,playerId);
+}
+
+export function getRecordedHyperAdaptation(state, playerId) {
+  if (!isInvasionFleetRoster(state,playerId) || state?.battle?.status!=="active") return null;
+  const roster=state.armyRosters[playerId];
+  const choice=roster.battleAbilitySelections?.[TYRANID_DECISION_IDS.HYPER_ADAPTATIONS] ??
+    (state.history??[]).find(event=>event?.type==="faction_ability.decision_recorded" &&
+      event.payload?.playerId===playerId && event.payload.decisionId===TYRANID_DECISION_IDS.HYPER_ADAPTATIONS)?.payload?.choice;
+  return TYRANID_HYPER_ADAPTATIONS.some(item=>item.id===choice)?choice:null;
 }
 
 function shadowTimingContext(state, playerId) {
@@ -128,9 +144,7 @@ export function getTyranidDecisionReminders(state, playerId) {
       !isTyranidPlayer(state, playerId)) return [];
 
   const reminders = [];
-  if (state.battle.round === 1 &&
-      state.phase === "command" &&
-      isInvasionFleetRoster(state, playerId) &&
+  if (isHyperAdaptationSelectionWindow(state, playerId) &&
       !hasRecordedDecision(state, playerId, TYRANID_DECISION_IDS.HYPER_ADAPTATIONS)) {
     reminders.push({
       id: TYRANID_DECISION_IDS.HYPER_ADAPTATIONS,
