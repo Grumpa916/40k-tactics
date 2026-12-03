@@ -1,3 +1,4 @@
+import { confirmEmergencyCasualties, applyEmergencyCasualtyDetails } from '../rules/emergency-disembark-casualties.js';
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
@@ -7,11 +8,11 @@ import { applyReserveTransfer } from './map-reserve-transitions.js';
 import { recordCommandReroll } from './command-reroll-transitions.js';
 import { setManualBattleShock } from './manual-battle-shock-transitions.js';
 
-// First increment: standalone passengers, physical dice and surviving totals.
-// No automatic allocation to named models or inferred casualties.
+// Standalone passengers: physical dice and explicitly confirmed surviving models/wargear.
 export function resolveEmergencyDisembark(state,{
   unitId,failedRolls,rerollResult=null,rerollConfirmed=false,timingConfirmed=false,
-  actualHazardDamage,remainingModels,remainingWounds,position=null,placementConfirmed=false
+  actualHazardDamage,remainingModels,remainingWounds,position=null,placementConfirmed=false,
+  removedModelIds=[],survivingSelections=null
 }={}) {
   const blocked=getEmergencyDisembarkBlock(state,unitId);
   if(blocked) throw new Error(blocked);
@@ -35,22 +36,28 @@ export function resolveEmergencyDisembark(state,{
     throw new Error('Enter consistent final surviving model and wound totals after hazards and placement.');
   const perModel=before.startingModels&&before.startingWounds?before.startingWounds/before.startingModels:null;
   if(Number.isInteger(perModel)&&remainingWounds>remainingModels*perModel) throw new Error('Remaining wounds exceed the surviving models’ capacity.');
-  if(remainingModels!==before.models&&(unit.models?.length||unit.liveWargear?.activeSelections)&&remainingModels!==0)
-    throw new Error('Explicit model or wargear casualty selection is required; no identities will be guessed.');
+  if(remainingModels===before.models && remainingWounds!==before.wounds-actualHazardDamage)
+    throw new Error('Wounds lost without model casualties must match the actual hazard damage.');
+  const casualties=confirmEmergencyCasualties(state,unit,before,remainingModels,{removedModelIds,survivingSelections});
   if(remainingModels&&(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.x>60||position.y<0||position.y>44))
     throw new Error('Choose a legal tabletop-confirmed map position within 6 inches of the destroyed transport.');
   let next=rerolled?recordCommandReroll(state,{unitId,rollType:'hazard',hazardContext:'emergency-disembark',timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true}):state;
+  next={...next,units:next.units.map(item=>item.id===unitId?applyEmergencyCasualtyDetails(item,casualties,remainingModels):item)};
   if(remainingModels) {
     next=applyReserveTransfer(next,{unit:next.units.find(item=>item.id===unitId),destination:'battlefield',position,reason:'Emergency Disembark'});
     next={...next,units:next.units.map(item=>item.id===unitId?{...item,wounds:remainingWounds,currentStrength:remainingModels}:item)};
     next=setManualBattleShock(next,{unitId,battleShocked:true});
   } else {
     const formations={...next.preparation?.formations}; delete formations[unitId];
-    next={...next,preparation:{...next.preparation,formations},units:next.units.map(item=>item.id===unitId?{...item,status:'destroyed',transportId:null,position:null,wounds:0,currentStrength:0}:item)};
+    const declaredReserves={...next.battlefieldMap?.declaredReserves}; delete declaredReserves[unitId];
+    const actualDeployment={...next.battlefieldMap?.actualDeployment}; delete actualDeployment[unitId];
+    next={...next,battlefieldMap:{...next.battlefieldMap,declaredReserves,actualDeployment},preparation:{...next.preparation,formations},units:next.units.map(item=>item.id===unitId?{...item,status:'destroyed',transportId:null,position:null,wounds:0,currentStrength:0}:item)};
   }
   return appendHistoryEntry(next,createEvent('unit.emergency_disembarked',{
     unitId,transportId,playerId:unit.ownerId,round:state.battle.round,turn:state.turn,phase:state.phase,
     failedRolls,rerollResult,finalFailures,mortalWoundsGenerated:generated,actualHazardDamage,
-    modelsBefore:before.models,woundsBefore:before.wounds,remainingModels,remainingWounds,position:remainingModels?position:null
+    modelsBefore:before.models,woundsBefore:before.wounds,remainingModels,remainingWounds,position:remainingModels?position:null,
+    removedModelIds:remainingModels?removedModelIds:(unit.models??[]).map(model=>model.id),
+    survivingSelections:casualties.selections
   }));
 }
