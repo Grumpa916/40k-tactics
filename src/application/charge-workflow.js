@@ -100,7 +100,7 @@ export function getChargeViewModel(
     round: state?.battle?.round ?? null,
     turn: state?.turn ?? null,
     activePlayerId: state?.activePlayer ?? state?.battle?.activePlayerId ?? null,
-    candidates: groupRecommendations(state, state?.activePlayer ?? state?.battle?.activePlayerId, perspectivePlayerId)
+    candidates: ((state.history??[]).some(event=>event.type==='fight.heroic_intervention_recorded'&&event.payload?.endConfirmed===true&&event.payload?.round===state.battle?.round&&event.payload?.turn===state.turn)?[]:groupRecommendations(state, state?.activePlayer ?? state?.battle?.activePlayerId, perspectivePlayerId))
       .filter(item => !currentTurnHistory.some(event => event.payload?.unitId === item.unit.unitId))
       .filter(item => !isFallBackActionRestricted(state, item.unit.unitId) && !isEmergencyDisembarkChargeRestricted(state,item.unit.unitId)),
     outcomes: currentTurnHistory.map((event) => ({
