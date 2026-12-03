@@ -45,7 +45,46 @@ export function getScoringEventsForTurn(state, turn) {
     .filter((event) => event?.payload?.turn === turn);
 }
 
+// Resolve recorded casualty reversals across the entire history, including a
+// later-turn correction. Prefer a stable event ID to a legacy array index.
+export function getReversedCasualtyIndices(history = []) {
+  const reversed = new Set(), stacks = new Map(), ids = new Map();
+  history.forEach((event, index) => {
+    const p = event?.payload ?? {};
+    if (event?.type === 'unit.casualty_recorded') {
+      if (!stacks.has(p.unitId)) stacks.set(p.unitId, []);
+      stacks.get(p.unitId).push(index);
+      if (event.id) ids.set(event.id, index);
+    }
+    if (event?.type !== 'unit.casualty_undone') return;
+    const stack = stacks.get(p.unitId) ?? [];
+    const original = p.originalCasualtyEventId ? ids.get(p.originalCasualtyEventId)
+      : Number.isInteger(p.originalCasualtyEventIndex) ? p.originalCasualtyEventIndex : stack.at(-1);
+    if (!stack.includes(original)) return;
+    reversed.add(original);
+    stack.splice(stack.indexOf(original), 1);
+  });
+  return reversed;
+}
+
+export function getRecordedNonAttackLoss(event, state) {
+  const p = event?.payload ?? {};
+  const casualty = event?.type === 'unit.casualty_recorded';
+  const disembark = ['unit.emergency_disembarked', 'unit.combat_disembarked'].includes(event?.type);
+  if ((!casualty && !disembark) || !p.unitId) return null;
+  const after = casualty ? p.modelsAfter : p.remainingModels;
+  const modelsLost = Number.isInteger(p.modelsBefore) && Number.isInteger(after)
+    ? Math.max(0, p.modelsBefore - after) : null;
+  const destroyed = casualty ? p.statusBefore === 'deployed' && p.statusAfter === 'destroyed'
+    : Number.isInteger(p.modelsBefore) && p.modelsBefore > 0 && after === 0 && p.remainingWounds === 0;
+  if (!destroyed && !(modelsLost > 0)) return null;
+  return { unitId:p.unitId, ownerId:p.playerId ?? state.units?.find(unit=>unit.id===p.unitId)?.ownerId ?? null,
+    modelsLost, destroyed, phase:p.phase ?? null, attackerId:null, source:event.type };
+}
+
 function destructionFromEvent(event, state) {
+  const loss = getRecordedNonAttackLoss(event, state);
+  if (loss?.destroyed) return { unitId:loss.unitId, ownerId:loss.ownerId, source:loss.source, attackerId:null, phase:loss.phase };
   if (event?.type === "unit.destroyed") {
     return event.payload?.unitId
       ? { unitId: event.payload.unitId, ownerId: event.payload.ownerId ?? null, source: event.type }
@@ -66,7 +105,14 @@ function destructionFromEvent(event, state) {
 }
 
 export function getUnitDestructionsForTurn(state, turn) {
-  return getScoringEventsForTurn(state, turn).map(event => destructionFromEvent(event, state)).filter(Boolean);
+  if (!Number.isInteger(turn) || turn < 0) throw new TypeError("turn must be a non-negative integer.");
+  const history = Array.isArray(state?.history) ? state.history : [];
+  const reversed = getReversedCasualtyIndices(history);
+  return history.flatMap((event,index) => {
+    if (event?.payload?.turn !== turn || reversed.has(index)) return [];
+    const destruction = destructionFromEvent(event,state);
+    return destruction ? [destruction] : [];
+  });
 }
 
 export function getFriendlyUnitDestructionsForTurn(state, playerId, turn) {

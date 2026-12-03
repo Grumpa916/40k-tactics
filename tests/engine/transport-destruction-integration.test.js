@@ -11,6 +11,7 @@ import { getPendingEmergencyDisembarks,isEmergencyDisembarkChargeRestricted } fr
 import { isDisembarkMovementRestricted } from '../../src/rules/disembark-modes.js';
 import { getOverwatchOffer,recordOverwatchUse } from '../../src/rules/overwatch-interrupt.js';
 import { transferMapReserve } from '../../src/engine/map-reserve-transitions.js';
+import { getEndgameContext } from '../../src/rules/endgame-context.js';
 import { getUnitDestructionsForTurn } from '../../src/rules/scoring-evidence-state.js';
 
 const unit=(id,ownerId,extra={})=>({id,name:id,ownerId,status:'deployed',wounds:6,
@@ -73,6 +74,15 @@ for(const phase of ['shooting','fight'])test(phase+' destruction interrupts atta
     remainingModels:0,remainingWounds:0,position:null
   })));
   assert.deepEqual(pending(last),[]);
+  const destructions=getUnitDestructionsForTurn(last,3);
+  assert.deepEqual(destructions.map(e=>e.unitId),['impulsor','second-passenger']);
+  assert.equal(destructions[1].attackerId,null);
+  const losses=getEndgameContext(last).losses;
+  assert.equal(losses.filter(e=>e.unitId==='second-passenger' && e.destroyed).length,1);
+  assert.equal(losses.find(e=>e.unitId==='second-passenger').source,'Emergency Disembark');
+  assert.equal(losses.find(e=>e.unitId==='second-passenger').modelsLost,3);
+  assert.equal(losses.find(e=>e.unitId==='second-passenger').attackerId,null);
+
   assert.equal(find(last,'second-passenger').status,'destroyed');
   assert.equal(find(last,'second-passenger').position,null);
   assert.equal(find(last,'unrelated').status,'embarked');

@@ -200,3 +200,24 @@ test('generic one-per-model weapon quantities and wound caps follow casualties',
   assert.equal(getLiveUnitVitals(next, unit).woundCap, 3);
   assert.equal(getLiveUnitVitals(next, unit).wounds, 3);
 });
+
+
+test('final casualty destruction evidence survives reload and disappears after a later-turn undo', async () => {
+  const { getUnitDestructionsForTurn } = await import('../../src/rules/scoring-evidence-state.js');
+  const { getEndgameContext } = await import('../../src/rules/endgame-context.js');
+  let state = termagantState();
+  state.history.push({type:'unrelated'});
+  for (let i=0;i<10;i++) state=recordUnitCasualty(state,{unitId:'p1:gants'});
+  const restored=JSON.parse(JSON.stringify(state));
+  assert.deepEqual(getUnitDestructionsForTurn(restored,1).map(e=>e.unitId),['p1:gants']);
+  assert.equal(getEndgameContext(restored).losses.filter(e=>e.destroyed).length,1);
+  assert.equal(getEndgameContext(restored).losses.reduce((sum,e)=>sum+e.modelsLost,0),10);
+  // An unrelated history entry can be removed; stable casualty IDs must win.
+  restored.history.shift();
+  restored.turn=2;
+  const undone=undoUnitCasualty(restored,{unitId:'p1:gants'});
+  assert.deepEqual(getUnitDestructionsForTurn(undone,1),[]);
+  assert.equal(getEndgameContext(undone).losses.filter(e=>e.destroyed).length,0);
+  assert.equal(getEndgameContext(undone).losses.reduce((sum,e)=>sum+e.modelsLost,0),9);
+  assert.equal(getLiveUnitVitals(undone,undone.units[0]).models,1);
+});
