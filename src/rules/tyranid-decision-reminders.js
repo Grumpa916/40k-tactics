@@ -1,3 +1,4 @@
+import {getRavenerModelState} from './ravener-model-state.js';
 import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { getTyranidDatasheetDetails } from "../data/tyranid-datasheet-details.js";
 import { getFormationObjectiveContribution } from "./tactical-objective-swing.js";
@@ -46,7 +47,9 @@ export function getTyranidShadowInTheWarpCarriers(state, playerId) {
   return (Array.isArray(state?.units) ? state.units : []).filter((unit) =>
     unit.ownerId === playerId &&
     unit.status === "deployed" &&
-    unitHasTyranidAbility(unit, "Shadow in the Warp")
+    unitHasTyranidAbility(unit, "Shadow in the Warp") &&
+    ((unit?.metadata?.datasheetId??unit?.datasheetId)!=="tyranids:hyperadapted-raveners" ||
+      (getRavenerModelState(state,unit)?.active?.["ravener prime"]??0)>0)
   );
 }
 
