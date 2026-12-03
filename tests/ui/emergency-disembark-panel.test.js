@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand } from '../../src/ui/emergency-disembark-panel.js';
+import { resolveEmergencyDisembark } from '../../src/engine/emergency-disembark-transitions.js';
+import { changePhase, endTurn, advanceBattleRound, completeBattle } from '../../src/engine/state-transitions.js';
+const battle=()=>({battle:{status:'active',round:2},turn:3,phase:'shooting',activePlayer:'p1',
+ players:[{id:'p1'},{id:'p2'}],commandPoints:{p1:2,p2:2},history:[],
+ units:[{id:'impulsor',name:'Impulsor',ownerId:'p2',status:'destroyed',position:{x:10,y:10}},
+ {id:'erad',name:'Eradicators',ownerId:'p2',status:'embarked',transportId:'impulsor',startingStrength:3,currentStrength:3,startingWounds:9,wounds:9,keywords:['INFANTRY']}]});
+function root(fields,checks={timingConfirmed:true,placementConfirmed:true,rerollConfirmed:true}) {
+ return {getAttribute:()=> 'erad',querySelector:s=>{
+ const m=s.match(/"([^"]+)"/);if(!m)return null;
+ return s.includes('data-emergency-field') ? {value:fields[m[1]]??''} : {checked:!!checks[m[1]]};
+ }};
+}
+const fields={failedRolls:'2',rerollResult:'4',actualHazardDamage:'1',remainingModels:'3',remainingWounds:'8',x:'12',y:'10'};
+test('pending emergency panel appears on both player turns and across all live phases, and clears after resolving',()=>{
+ const s=battle();
+ for(const phase of ['command','movement','shooting','charge','fight'])for(const activePlayer of ['p1','p2']){
+  const html=renderEmergencyDisembarkPanel({...s,phase,activePlayer});
+  assert.match(html,/Emergency Disembark required/);assert.match(html,/Eradicators/);assert.match(html,/Impulsor/);assert.match(html,/engaged placement is permitted/);
+ }
+ const cmd=emergencyDisembarkControlCommand(root(fields));
+ assert.equal(cmd.type,'unit.resolve_emergency_disembark');
+ const next=resolveEmergencyDisembark(s,cmd.payload);
+ assert.equal(next.units[1].status,'deployed');assert.equal(next.commandPoints.p2,1);
+ assert.equal(renderEmergencyDisembarkPanel(next),'');
+});
+test('empty dice input cannot be silently treated as zero; complete losses require no coordinates',()=>{
+ assert.throws(()=>emergencyDisembarkControlCommand(root({...fields,failedRolls:''})),/failedRolls/);
+ assert.throws(()=>emergencyDisembarkControlCommand(root({...fields,x:''})),/Enter x/);
+ const cmd=emergencyDisembarkControlCommand(root({...fields,remainingModels:'0',remainingWounds:'0',x:'',y:'',rerollResult:''}));
+ assert.equal(cmd.payload.position,null);assert.equal(cmd.payload.rerollResult,null);
+ const s=battle();assert.throws(()=>resolveEmergencyDisembark(s,emergencyDisembarkControlCommand(root(fields,{})).payload),/Confirm/);
+});
+test('unresolved passengers block phase, turn, round and battle completion even after reload',()=>{
+ const s=JSON.parse(JSON.stringify(battle()));
+ for(const action of [()=>changePhase(s,{phase:'charge'}),()=>endTurn(s),()=>advanceBattleRound(s),()=>completeBattle(s)])assert.throws(action,/Emergency Disembark/);
+});
