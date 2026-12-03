@@ -247,10 +247,11 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
   const loadout = explicitWeaponLoadout(state, unit) ??
     (ruleSet?.coverageSource === 'local-datasheet-default-weapons'
       ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
-  if (!loadout || !loadout.size) return [];
+  const raveners=getRavenerModelState(state,unit);
+  if ((!loadout || !loadout.size) && !raveners) return [];
   return profiles.flatMap(weapon => {
-    const selection = loadout.get(normalizeWeaponName(weapon?.name));
-    if (!selection) return [];
+    const selection = loadout?.get(normalizeWeaponName(weapon?.name));
+    if (!selection && !ravenerWeaponQuantity(state,unit,weapon?.name)) return [];
     const quantity = resolveEquippedQuantity(state, unit, weapon.name, selection);
     const upgradedWeapon=memento && String(weapon?.range??'').toLowerCase()==='melee'
       ? {...weapon,attacks:plusOne(weapon.attacks),strength:plusOne(weapon.strength),
