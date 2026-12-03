@@ -49,7 +49,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
 // Tabletop mode keeps the battlefield as the dominant surface. Phase-specific
 // guidance belongs in the context panel instead of consuming map height.
 export function renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId = null, mapView = createLiveMapView(), mapExtra = '' }) {
-  const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-1', import.meta.url).href;
+  const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-2', import.meta.url).href;
   const mapKeyStyles = new URL('./styles/live-map-key.css?v=overlay-legend-2', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
   const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? [], state).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
@@ -91,8 +91,8 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${showIdentity ? renderSelectedUnitIdentity(state, selectedUnitId) : ''}
-      ${topControls ? `<div class="combat-workspace__top-controls">${topControls}</div>` : ''}
-      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
+      ${topControls ? `<div class="combat-workspace__top-controls">${topControls}${phase === 'fight' ? renderSelectedUnitActiveStatus(state, selectedUnitId) : ''}</div>` : ''}
+      <div class="combat-workspace__scroll">${leadControls}${state.phase === phase ? renderStratagemOpportunityReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, livePanel:true}) : ''}${phase === 'fight' && topControls ? '' : renderSelectedUnitActiveStatus(state, selectedUnitId)}${state.phase === phase ? renderEarlyTurnPlanPanel(state, {selectedUnitId, playerId:perspectivePlayerId, includeLimitations:phase !== 'movement'}) : ''}${phase !== 'fight' ? adaptiveExecution : ''}${controls}${phase === 'fight' ? adaptiveExecution : ''}${state.phase === phase ? renderUnitRulesReminders(state, {perspectivePlayerId, selectedUnitId:reminderUnitId, includeStratagems:false, livePanel:true, suppressFightKatah:phase==='fight'}) : ''}${afterRuleReminders}${phase === 'movement' && state.phase === phase ? renderMovementEstimateLimitations(state, perspectivePlayerId, renderEarlyTurnPlanLimitations(state,{selectedUnitId,playerId:perspectivePlayerId})) : ''}</div>${footer ? `<footer>${footer}</footer>` : ''}
     </section></main>`;
 }
 
