@@ -1,0 +1,39 @@
++++++++++++++++++++++++++++++++++++++++++++++++
++ FACTION KEYWORD: Imperium - Adeptus Custodes
++ DETACHMENT: Lions of the Emperor
++ DETACHMENT: Might of the Moritoi
++ DETACHMENT: Emperor's Chosen
++ FORCE DISPOSITION: Priority Assets
++ TOTAL ARMY POINTS: 2000pts
++
++ WARLORD: Char1: Trajann Valoris
++ ENHANCEMENT: Augury Uplink (on Telemon Heavy Dreadnought)
+& Memento Moritoi (on Contemptor-Galatus Dreadnought)
++ NUMBER OF UNITS: 10
++++++++++++++++++++++++++++++++++++++++++++++++
+
+Char1: 1x Trajann Valoris (265 pts): Warlord, Watcher's Axe
+
+3x Allarus Custodians (270 pts)
+Led by: Char1
+3 with Castellan Axe, Balistus grenade launcher, Vexilla
+
+3x Allarus Custodians (270 pts)
+3 with Castellan Axe, Balistus grenade launcher
+
+1x Telemon Heavy Dreadnought (310 pts)
+Enhancement: Augury Uplink (+30 pts)
+1 with Spiculus Bolt Launcher, Dual Caestus Fists
+
+1x Contemptor-Galatus Dreadnought (250 pts)
+Enhancement: Memento Moritoi (+30 pts)
+1 with Warblade
+
+4x Prosecutor Squad (45 pts)
+4x Prosecutor Squad (45 pts)
+5x Witchseeker Squad (60 pts)
+1x Caladius Grav-Tank (230 pts)
+3x Venatari with Kinetic Destroyers (255 pts)
+3 with Kinetic Destroyer
+
+bring spare dice

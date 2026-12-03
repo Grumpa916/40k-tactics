@@ -107,9 +107,9 @@ export function createArmySelectionPanel(container, { store, session, canApply =
             (!currentCanApply || busyPlayerId ? " disabled" : "") + ' maxlength="80" placeholder="Necrons, Orks, Aeldari…"></label>' +
             '<label class="army-selection-card__import">Import list file (.json or .txt)<input type="file" accept=".json,.txt,application/json,text/plain" data-army-selection-import="' + escapeHtml(player.id) + '"' +
             (!currentCanApply || busyPlayerId ? " disabled" : "") + '></label>' +
-            '<p class="army-selection-card__hint">Use a 40K Tactics JSON export or a Warmind Official App text export. Choose a faction above only if it is not detected automatically.</p>' +
+            '<p class="army-selection-card__hint">Use a 40K Tactics JSON export, Warmind Official App English text, or WTC compact text. Choose a faction above only if it is not detected automatically.</p>' +
             '<details class="army-selection-card__warmind"><summary>Paste a Warmind list</summary>' +
-            '<p>In Warmind, share the list as Official App text in English, then paste it below.</p>' +
+            '<p>In Warmind, share the list as Official App English text, or paste WTC compact text. Switch a non-English export to English first.</p>' +
             '<label>Warmind list text<textarea rows="7" data-army-selection-warmind-text="' + escapeHtml(player.id) + '"' +
             (!currentCanApply || busyPlayerId ? " disabled" : "") + ' placeholder="Paste the shared list text here"></textarea></label>' +
             '<button type="button" data-army-selection-warmind-import="' + escapeHtml(player.id) + '"' +
@@ -183,6 +183,7 @@ export function createArmySelectionPanel(container, { store, session, canApply =
       text, faction: selectedFaction, name: name || "Warmind — " + selectedFaction,
       id: newId(), createdAt: timestamp, updatedAt: timestamp
     });
+    if (parsed.commitBlocked) throw new Error(parsed.commitBlockReason);
     const roster = parsed.roster;
     roster.notes = "Imported from Warmind's Official App text export. Original text is preserved below for review.\n\n" + text;
     for (const unit of roster.units) {

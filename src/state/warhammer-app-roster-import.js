@@ -10,6 +10,9 @@ import { getFactionDetachments } from '../data/faction-detachments.js';
 import { assessSavedUnitCost } from '../rules/roster-rules-data-validation.js';
 import { buildImportedRosterReport, foldDuplicateUnitContent, isUserEnteredUnit } from '../rules/imported-roster-report.js';
 import { assessAlliedDetachments, classifyImportedAlliedUnit } from '../rules/allied-detachments.js';
+import { importArmyRoster } from './army-roster-import.js';
+import { assessImportCommitBlock, detectArmyListFormat, factionHintFromKeyword, matchKnownDetachmentNames, translateCompactRoster, unsupportedFormatMessage } from './roster-import-format.js';
+export { detectArmyListFormat };
 
 const pointsPattern = /\b(\d[\d,]*)\s*(?:pts?\.?|points?)\b/i;
 const sections = /^(?:ATTACHED UNITS|CHARACTERS|BATTLELINE|OTHER DATASHEETS|DEDICATED TRANSPORTS|ALLIED UNITS)$/i;
@@ -178,6 +181,19 @@ function hydrateReviewedFixedEquipment(unit) {
  unit.equippedWeapons=built.equippedWeapons;
  unit.loadoutValidation={...built.loadoutValidation,source:'reviewed-fixed-equipment-import'};
 }
+function applyEnhancementLine(unit, line) {
+ const match = String(line ?? '').trim().replace(/^[•◦·*]\s*/, '').match(/^Enhancement:\s*(.+)$/i);
+ if (!match || !unit) return false;
+ const name = match[1].replace(/\s*\(\+?\s*\d[\d,]*\s*(?:pts?\.?|points?)\s*\)\s*$/i, '').trim();
+ if (!name) return false;
+ unit.importedEnhancement = name;
+ if (!String(unit.notes ?? '').includes(line.trim())) unit.notes += '\n' + line.trim();
+ const upgrade = detectImportMoritoiUpgrade(name);
+ if (upgrade && !(unit.unitUpgrades ?? []).some(item => item.name === upgrade.name)) {
+  unit.unitUpgrades = [...(unit.unitUpgrades ?? []), {id: upgrade.id, name: upgrade.name, points: upgrade.points, detachment: upgrade.detachment}];
+ }
+ return true;
+}
 function finalizeLoadoutValidation(unit) {
  const reviewed = validateWargearLoadout(unit);
  const unmatched = unit.unmatchedWargear ?? [];
@@ -205,6 +221,19 @@ const NON_FACTION_LINE = /^(?:strike force|incursion|onslaught|battle size|take 
 /** Best-effort faction for an opponent paste when the player did not choose one. */
 export function inferWarhammerAppFaction(text) {
  const factions = [...new Set(ARMY_UNIT_CATALOG.map(unit => unit.faction).filter(Boolean))];
+ const keyword = String(text ?? '').match(/^\+\s*FACTION KEYWORD:\s*(.+)$/im);
+ if (keyword) {
+  const raw = keyword[1];
+  const ranked = factions.filter(faction => raw.toLowerCase().includes(faction.toLowerCase()))
+   .sort((a, b) => b.length - a.length);
+  if (ranked.length) return ranked[0];
+  if (/adeptus astartes/i.test(raw)) {
+   const marines = factions.find(faction => faction.toLowerCase() === 'space marines');
+   if (marines) return marines;
+  }
+  const hint = factionHintFromKeyword(raw);
+  if (hint) return hint;
+ }
  const sample = String(text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 12);
  let best = null, bestScore = 0;
  for (const rawLine of sample) {
@@ -223,26 +252,58 @@ export function inferWarhammerAppFaction(text) {
  return null;
 }
 
+/** Route a paste to JSON, Official App text, or compact text without asking the user to pick. */
+export function importDetectedArmyList({text, faction, name, pointsLimit = null, id, createdAt = null, updatedAt = createdAt, createId = null} = {}) {
+ const format = detectArmyListFormat(text);
+ if (format === 'app-json' || format === 'json-invalid' || format === 'json-other') {
+  if (format !== 'app-json') {
+   const message = unsupportedFormatMessage(format);
+   if (format === 'json-invalid') throw new Error(message);
+   if (format === 'json-other') throw new Error(message);
+  }
+  const roster = importArmyRoster(text, createId ?? (() => id), createdAt);
+  const totalPoints = roster.units.reduce((sum, unit) => sum + (Number(unit.points) || 0), 0);
+  return {format: 'app-json', roster, unrecognized: [], warnings: [], skippedLines: [], sourceErrors: [],
+   declaredPoints: null, totalPoints, commitBlocked: false, commitBlockReason: null, importReport: roster.importReport};
+ }
+ return importWarhammerAppRoster({text, faction, name, pointsLimit, id, createdAt, updatedAt});
+}
+
 /** Read unit blocks so model, weapon and attachment lines never become extra units. */
 export function importWarhammerAppRoster({text, faction, name, pointsLimit = null, id, createdAt = null, updatedAt = createdAt} = {}) {
  if (typeof text !== 'string' || !text.trim()) throw new TypeError('Paste a Warhammer App army list first.');
+ const detected = detectArmyListFormat(text);
+ if (detected === 'app-json') throw new Error('This paste is a 40K Tactics JSON list. Paste it in the JSON import box, or use the Warhammer import box which accepts JSON automatically.');
+ const blockedFormat = unsupportedFormatMessage(detected);
+ if (blockedFormat && detected !== 'official-app' && detected !== 'compact') throw new Error(blockedFormat);
+ const sourceText = text;
+ let format = detected === 'compact' ? 'compact' : 'official-app';
+ let compactSkipped = [];
+ if (detected === 'compact') {
+  const translated = translateCompactRoster(text);
+  if (!translated.unitCount) throw new Error('Compact format detected, but no unit lines were recognized. Re-share from Warmind or the Warhammer App as Official App English text.');
+  compactSkipped = translated.skipped;
+  text = translated.text;
+ }
  const selectedFaction = String(faction ?? '').trim();
  if (!selectedFaction) throw new TypeError('Choose the roster faction before importing.');
+ const importKind = format === 'compact' ? 'compact-text' : 'warhammer-app-text';
  const available = ARMY_UNIT_CATALOG.filter(unit => unit.faction.toLowerCase() === selectedFaction.toLowerCase());
  const deathwatchAllies = selectedFaction.toLowerCase() === 'space marines'
   ? ARMY_UNIT_CATALOG.filter(unit => unit.faction === 'Deathwatch' || unit.id === 'space-marines:deathwatch-terminator-squad') : [];
  const matchable = [...available, ...deathwatchAllies];
  const lines = text.split(/\r?\n/);
  const firstLine = lines.find(line => line.trim())?.trim() ?? '';
- const units = [], unrecognized = [], warnings = [], sourceErrors = [];
+ const units = [], unrecognized = [], skippedLines = [], warnings = [], sourceErrors = [];
  const groups = new Map();
  const modelGroupTotals = new Map();
  let current = null, group = null, detachment = null, inErrors = false, inUnitSection = false;
  let factionTag = selectedFaction;
  let inAlliedSection = false;
  const selectedDetachments = [];
- const knownSpaceMarineDetachments = selectedFaction.toLowerCase() === 'space marines'
-  ? new Set(getFactionDetachments(selectedFaction).map(item => item.name)) : null;
+ const knownDetachmentNames = getFactionDetachments(selectedFaction).map(item => item.name);
+ let detachmentLineCount = 0;
+ const fullySplitLabels = [];
  for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
   const raw = lines[lineIndex];
   const line = raw.trim();
@@ -267,8 +328,9 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    continue;
   }
  if (/^[•◦·*]/.test(line) || /^\s+/.test(raw)) {
-   if (!current) continue;
+   if (!current) { skippedLines.push(line); continue; }
    current.notes += '\n' + raw;
+   if (applyEnhancementLine(current, line)) continue;
    const factionBullet = line.match(/^[•◦·*]\s*Faction\s*[:–-]\s*(.+)$/i);
    if (factionBullet) {
     current.factionTag = factionBullet[1].trim();
@@ -299,12 +361,18 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   }
   if (/\(\d+\s+Detachment Points?\)/i.test(line) || /^(?:army )?detachment\s*[:–-]/i.test(line)) {
    const parsed = line.replace(/^(?:army )?detachment\s*[:–-]\s*/i, '').replace(/\s*\(\d+\s+Detachment Points?\)/i, '').trim();
-   if (knownSpaceMarineDetachments) {
-    const names = parsed.split(/\s*(?:\/|,|&)\s*|\s+and\s+/i).map(name => name.trim()).filter(Boolean);
-    for (const name of names) if (knownSpaceMarineDetachments.has(name) && !selectedDetachments.includes(name)) selectedDetachments.push(name);
+   const matched = matchKnownDetachmentNames(parsed, knownDetachmentNames);
+   detachmentLineCount += 1;
+   if (matched.names.length) {
+    for (const name of matched.names) if (!selectedDetachments.includes(name)) selectedDetachments.push(name);
+    if (matched.fullySplit) fullySplitLabels.push(parsed);
     detachment = selectedDetachments[0] ?? parsed;
    } else detachment = parsed;
    current = null; continue;
+  }
+  if (/^Enhancement:\s*\S/i.test(line)) {
+   if (!applyEnhancementLine(current, line)) skippedLines.push(line);
+   continue;
   }
   if (metadataLine.test(line) || /^(?:warlord|enhancements?)$/i.test(line)) { current = null; continue; }
   if (isRoleHeading(line)) {
@@ -336,6 +404,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    const counted = explicitModelCount(line);
    if (!shaped || (counted != null && (!Number.isInteger(counted) || counted < 1 || counted > 500))) {
     if (getPoints(line) != null && line !== firstLine) unrecognized.push(line);
+    else if (!shaped) skippedLines.push(line);
     current = null; continue;
    }
    current = {id: id + '-unit-' + (units.length + 1), name: displayHeaderName(line),
@@ -343,7 +412,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
     datasheet: null, datasheetId: null, factionTag, importedFromAlliedSection: inAlliedSection,
     equippedWargear: [], equippedWeapons: [], unmatchedWargear: [],
     dataSource: {status: 'manual-entry', origin: 'import-unmatched', label: 'User-entered', factionTag,
-     rosterImport: 'warhammer-app-text'}};
+     rosterImport: importKind}};
    unrecognized.push(line);
    units.push(current);
    if (group) groups.get(group).push(current);
@@ -361,7 +430,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    dataSource: {status: candidate.verificationStatus, sourceName: candidate.sourceName, sourceUrl: candidate.sourceUrl,
     reviewedAt: candidate.reviewedAt ?? null, pointsSourceName: candidate.pointsSourceName ?? null,
     pointsSourceUrl: candidate.pointsSourceUrl ?? null, rulesDataRevisionId: candidate.rulesDataRevisionId ?? null,
-    officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? 'pending', rosterImport: 'warhammer-app-text', factionTag}};
+    officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? 'pending', rosterImport: importKind, factionTag}};
   units.push(current);
   if (group) groups.get(group).push(current);
  }
@@ -392,6 +461,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  const declaredPoints = getPoints(firstLine);
  const totalPoints = units.reduce((sum, unit) => sum + (unit.points ?? 0), 0);
  if (declaredPoints != null && (totalPoints !== declaredPoints || units.some(u => u.points == null))) warnings.push('Imported unit costs total ' + totalPoints + ' points; export declares ' + declaredPoints + '. Review missing units and costs.');
+ const commitBlockReason = assessImportCommitBlock({declaredPoints, totalPoints, format});
  for (let index = 0; index < units.length; index += 1) units[index] = classifyImportedAlliedUnit(units[index], selectedFaction);
  const alliedAssessment = assessAlliedDetachments({ faction: selectedFaction, units });
  for (const issue of alliedAssessment.issues) warnings.push(issue.message);
@@ -400,7 +470,10 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  const roster = createArmyRoster({id, name, faction: selectedFaction, pointsLimit, detachment,
   detachments: selectedDetachments.length ? selectedDetachments : null,
   alliedDetachments: alliedAssessment.detachments.length ? alliedAssessment.detachments : null, units,
-  notes: 'Imported from pasted Warhammer App text. Original export is preserved below for review.\n\n' + text,
+  notes: (format === 'compact'
+   ? 'Imported from compact army-list text. Original paste is preserved below for review.\n\n'
+   : 'Imported from pasted Warhammer App text. Original export is preserved below for review.\n\n') + sourceText,
   rulesDataRevision: createRulesDataRevisionStamp(selectedFaction), sharedUnitContent, importReport, createdAt, updatedAt});
- return {roster, unrecognized, warnings, sourceErrors, wargearAudit: summarizeWargearAudit(roster), declaredPoints, totalPoints, importReport: roster.importReport};
+ if (detachmentLineCount === 1 && fullySplitLabels.length === 1) roster.detachment = fullySplitLabels[0];
+ return {format, roster, unrecognized, skippedLines: [...compactSkipped, ...skippedLines], warnings, sourceErrors, wargearAudit: summarizeWargearAudit(roster), declaredPoints, totalPoints, commitBlocked: Boolean(commitBlockReason), commitBlockReason, importReport: roster.importReport};
 }

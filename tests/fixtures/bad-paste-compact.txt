@@ -1,0 +1,20 @@
++++++++++++++++++++++++++++++++++++++++++++++++
++ FACTION KEYWORD: Imperium - Adeptus Custodes
++ DETACHMENT: Lions of the Emperor
++ TOTAL ARMY POINTS: 2000pts
++++++++++++++++++++++++++++++++++++++++++++++++
+Castellan Axe (120 pts)
+Balistus grenade launcher (80 pts)
+Vexilla (40 pts)
+Warblade (250 pts)
+Augury Uplink (310 pts)
+Kinetic Destroyer (255 pts)
+Watcher's Axe (265 pts)
+Bellicatus Missile Array (70 pts)
+Thunder hammer (195 pts)
+Storm shield (180 pts)
+Melta rifle (100 pts)
+Multi-melta (100 pts)
+Heavy bolt rifle (115 pts)
+Hand of Dominion (415 pts)
+Gauntlets of Ultramar (180 pts)
