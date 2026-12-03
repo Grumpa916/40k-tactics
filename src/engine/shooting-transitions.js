@@ -1,3 +1,4 @@
+import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getLiveMissionActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
 import { getDeathTrapTerrainOptions } from "../rules/death-trap-state.js";
 import { getSmokeAndMirrorsObjectiveOptions } from "../rules/smoke-and-mirrors-state.js";
@@ -43,6 +44,7 @@ export function recordShootingActivation(state, {
   extractRelicSetupOnly = false,
   extractRelicMarkerSetupTerrainAreaIds = null
 } = {}) {
+  if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before recording another combat activation.');
   if (!unitId) throw new TypeError("Shooting activation unit id is required.");
   if (!SHOOTING_ACTION_TYPES.has(actionType)) {
     throw new TypeError("Shooting activation action type is invalid.");
