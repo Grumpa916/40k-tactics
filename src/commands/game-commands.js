@@ -79,6 +79,7 @@ export const COMMAND_TYPES = Object.freeze({
   RECORD_CONSOLIDATE: "fight.record_consolidate",
   RECORD_HEROIC_INTERVENTION: "fight.record_heroic_intervention",
   RESOLVE_EMERGENCY_DISEMBARK: "unit.resolve_emergency_disembark",
+  RESOLVE_COMBAT_DISEMBARK: "unit.resolve_combat_disembark",
   RECORD_COMMAND_REROLL: "core.record_command_reroll",
   UNDO_COMMAND_REROLL: "core.undo_command_reroll",
   RECORD_COUNTEROFFENSIVE: "fight.record_counteroffensive",
