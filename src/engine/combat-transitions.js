@@ -1,3 +1,4 @@
+import { getReviewedWeaponMode, getAlternateWeaponModeBlock } from '../rules/alternate-weapon-mode.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
 import { getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
@@ -102,6 +103,10 @@ export function resolveUnitAttack(state, {
     }
   }
 
+  const mode = firingDeckShot ? null : getReviewedWeaponMode(state,sourceAttacker,weapon);
+  const modeBlock = firingDeckShot ? null : getAlternateWeaponModeBlock(state,sourceAttacker,weapon);
+  if(modeBlock) throw new Error(modeBlock);
+
   // Fight target legality is confirmed on the physical tabletop. Recorded Charge
   // engagements remain tactical/history context and must not hard-lock execution.
   const allocationTarget = validatePrecisionAllocation(state, { targetId, allocationTargetId, weapon });
@@ -154,6 +159,7 @@ export function resolveUnitAttack(state, {
     allocationTargetName: allocationTarget ? (allocationTarget.name ?? allocationTarget.id) : null,
     weaponId: weapon.id,
     weaponName: weapon.name ?? weapon.id,
+    ...(mode ? {weaponModeKey:mode.key,weaponModeProfile:mode.profile}:{}),
     phase: state.phase,
     round: state.battle.round,
     turn: state.turn,
