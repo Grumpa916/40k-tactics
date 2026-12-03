@@ -194,8 +194,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
                 <div class="advance-roll-buttons">${advanceRollButtons}</div>
             ${state.phase==='movement' && advanceReady ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['advance']}) : ''}
                 <button type="button" data-move-advance${advanceReady ? "" : " disabled"}>${advanceReady ? `Advance +${advanceRoll}"` : "Select Advance roll"}</button>
-                ${state.phase==='movement' ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['hazard'],label:'Desperate Escape · before moving',hazardContext:'desperate-escape'}) : ''}
               </div>
+              ${state.phase==='movement' ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['hazard'],label:'Desperate Escape · before moving',hazardContext:'desperate-escape'}) : ''}
             </div>`}
         ${renderCalistus(state, selected, action)}
       </div>`;
