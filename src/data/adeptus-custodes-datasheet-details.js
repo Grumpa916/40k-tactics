@@ -100,7 +100,7 @@ export const ADEPTUS_CUSTODES_DATASHEET_DETAILS = freeze({
     characteristics:C('7"',8,'2+',6,'5+',2,'4+'), keywords:['Infantry','Imperium','Terminator','Adeptus Custodes'],
     weapons:[W('Balistus Grenade Launcher','18"',3,'2+',5,-1,1,'Assault, Blast 1'),W('Castellan Axe (ranged)','24"',2,'2+',5,-1,2,'Assault, Rapid Fire 2','Wargear option'),W('Guardian Spear (ranged)','24"',2,'2+',5,-1,2,'Assault, Rapid Fire 2'),W('Castellan Axe','Melee',3,'2+',10,-2,4,'','Wargear option'),W('Guardian Spear','Melee',6,'2+',8,-2,2)],
     abilities:[A('Deep Strike','This unit can enter using Deep Strike.'),...custodesCore,A('Slayer of Tyrants','Melee attacks against a target with Toughness greater than this unit gain +1 to Wound.'),A('Vexilla','If equipped, the unit gains +1 OC and can ignore Leadership modifiers.')],
-    defaultModelCount:2,defaultPoints:180,pointsOptions:[P(2,180),P(3,270)]
+    defaultModelCount:2,defaultPoints:180,pointsOptions:[P(2,180,'1st–2nd unit'),P(3,270,'1st–2nd unit'),P(2,210,'3rd+ unit'),P(3,300,'3rd+ unit')]
   }),
   'adeptus-custodes:aquilon-terminators-with-solarite-power-gauntlets': unit({
     characteristics:C('7"',8,'2+',6,'5+',2,'4+'), keywords:['Infantry','Imperium','Terminator','Adeptus Custodes'],
