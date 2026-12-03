@@ -10,7 +10,7 @@ import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getChargeOpportunity, getChargeTargetPriorities } from '../rules/tactical-charge-opportunity.js';
 import { getCombatFormationMembers } from '../rules/battle-unit-reference.js';
 import { isOpponentTurnFor } from '../rules/tactical-opponent-turn.js';
-import { fightManeuverCommand, renderHeroicIntervention } from './fight-maneuver-controls.js';
+import { bindHeroicInterventionControls, fightManeuverCommand, renderHeroicIntervention } from './fight-maneuver-controls.js';
 import { renderOverwatchInterrupt, overwatchInterruptCommand } from './overwatch-interrupt-controls.js';
 
 function modelsFor(unit) {
@@ -209,6 +209,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     });
+    bindHeroicInterventionControls(container);
     container.querySelector('[data-heroic-record]')?.addEventListener('click', event => {
       const command = fightManeuverCommand(event);
       if (!command) return;
