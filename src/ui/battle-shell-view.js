@@ -101,7 +101,7 @@ export function renderShell(container, state, viewedPhase, scoringReminder = nul
   if (secondaryPlanner && viewedPhase === "setup") secondaryPlanner.open = false;
   const missionReviewMarkup = renderMissionReviewPanel(persistentMissionSummary, { open: missionReviewOpen, openStates: missionOpenStates });
   container.innerHTML = '<main class="battle-shell' + (isReviewView ? ' is-review-view' : '') + (tabletopExperiment ? ' is-tabletop-experiment' : '') + (state.preparation?.mode === 'combined' && state.battle?.status === 'deployment' ? ' is-deploy-begin' : '') + ((isScrollablePreparationView || isScrollableLiveView) ? ' is-scrollable-preparation' : '') + '" data-app-theme="' + appTheme + '">' + reminderMarkup +
-    '<div data-decision-reminder-host>' + decisionReminderMarkup + '</div><div data-rules-reminder-host></div>' +
+    '<div data-emergency-disembark-host></div><div data-decision-reminder-host>' + decisionReminderMarkup + '</div><div data-rules-reminder-host></div>' +
     shellLiveHeader + (secondaryPlanner && viewedPhase !== "setup" ? renderSecondaryPlanner(secondaryPlanner) : "") + missionReviewMarkup + (tabletopExperiment ? renderPrototypeWorkspaceTools({ missionReviewOpen, appTheme, secondaryPlannerOpen: Boolean(secondaryPlanner?.open) }) : "") +
     clockPanel + '<div data-phase-progression-host>' + renderPhaseProgressionPanel(state, viewedPhase, '', phaseProgressionOwned) + '</div>' +
     (viewedPhase === "setup"
