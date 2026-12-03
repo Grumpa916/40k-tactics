@@ -1,3 +1,4 @@
+import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { finishCombatActivation } from "./combat-activation-transitions.js";
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
@@ -60,6 +61,7 @@ export function recordFightActivation(state, {
   actionType = "fight",
   tabletopConfirmed = false
 } = {}) {
+  if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before recording another combat activation.');
   if (!unitId) throw new TypeError("Fight activation unit id is required.");
   if (!new Set(["fight", "not_fight"]).has(actionType)) {
     throw new RangeError("Fight activation action type must be fight or not_fight.");

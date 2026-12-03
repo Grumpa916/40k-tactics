@@ -106,6 +106,10 @@ export function getFightEngagementState(state, { throughHistoryIndex = null } = 
       continue;
     }
 
+    if (['unit.emergency_disembarked','unit.combat_disembarked'].includes(event.type)) {
+      for(const targetId of event.payload?.engagedEnemyIds??[]) addPair(relationships,event.payload.unitId,targetId,'disembark',index);
+      continue;
+    }
     if (event.type === CHARGE_EVENT && event.payload?.outcome === "successful") {
       const chargerId = event.payload.unitId;
       const targets = Array.isArray(event.payload.targetIds) ? event.payload.targetIds : [];
@@ -216,6 +220,7 @@ export function hasFightEngagementHistory(state) {
   return eventSequence(state).some((event) =>
     event?.type === FALL_BACK_EVENT || event?.type === "unit.engagement_cleared" ||
     (event?.type === FIGHT_ATTACK_EVENT && event?.payload?.phase === "fight") ||
+    (['unit.emergency_disembarked','unit.combat_disembarked'].includes(event?.type) && Array.isArray(event?.payload?.engagedEnemyIds)) ||
     (event?.type === CHARGE_EVENT && Array.isArray(event?.payload?.targetIds))
   );
 }

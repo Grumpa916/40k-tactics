@@ -1,3 +1,11 @@
+import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
+
+function requireEmergencyPassengersResolved(state) {
+  if (getPendingEmergencyDisembarks(state).length) {
+    throw new Error('Resolve all pending Emergency Disembark passengers before advancing the battle.');
+  }
+}
+import { getPendingFiringDeckHazardous } from '../rules/firing-deck.js';
 import { getReviewContextSnapshot } from '../rules/review-context-snapshot.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
 import { requirePreparationComplete } from "./event-preparation-transitions.js";
@@ -171,6 +179,7 @@ export function startFirstTurn(state, { activePlayerId, nowMs = Date.now() } = {
 }
 
 export function changePhase(state, { phase } = {}) {
+  requireEmergencyPassengersResolved(state);
   if (![...TURN_STEPS, "end_battle_round", "start_battle_round"].includes(phase)) {
     throw new RangeError("Unknown turn step or phase: " + phase);
   }
@@ -210,6 +219,7 @@ export function changePhase(state, { phase } = {}) {
 
   const isShootingCompletion = state.phase === "shooting" && phase === "charge";
   if (isShootingCompletion) {
+    if(getPendingFiringDeckHazardous(state).length) throw new Error('Resolve pending Firing Deck Hazardous results before ending Shooting.');
     const candidates = getShootingCandidates(state);
     if (candidates.available.length > 0) {
       throw new Error("Shooting phase cannot be completed while eligible units remain.");
@@ -263,6 +273,7 @@ export function changePhase(state, { phase } = {}) {
 }
 
 export function endTurn(state, { nextActivePlayerId, nowMs = Date.now() } = {}) {
+  requireEmergencyPassengersResolved(state);
   if (!state.battle || state.battle.status !== BATTLE_STATUS.ACTIVE) {
     throw new Error("Battle must be active.");
   }
@@ -314,6 +325,7 @@ export function endTurn(state, { nextActivePlayerId, nowMs = Date.now() } = {}) 
 }
 
 export function advanceBattleRound(state, { nowMs = Date.now() } = {}) {
+  requireEmergencyPassengersResolved(state);
   if (!state.battle || state.battle.status !== BATTLE_STATUS.ACTIVE) {
     throw new Error("Battle must be active.");
   }
@@ -362,6 +374,7 @@ export function advanceBattleRound(state, { nowMs = Date.now() } = {}) {
 }
 
 export function completeBattle(state, { nowMs = Date.now() } = {}) {
+  requireEmergencyPassengersResolved(state);
   if (!state.battle || state.battle.status !== BATTLE_STATUS.ACTIVE) {
     throw new Error("Battle must be active before completion.");
   }

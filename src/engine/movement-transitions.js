@@ -1,3 +1,4 @@
+import { isDisembarkMovementRestricted } from '../rules/disembark-modes.js';
 import { getBattleUnitMovement } from "../rules/battle-unit-reference.js";
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
@@ -43,6 +44,7 @@ export function resolveNormalMove(state, { unitId, moves } = {}) {
   if (!unit) throw new Error("Unit not found: " + unitId);
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may move.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can move.");
+  if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can make only one Normal Move per turn.");
   }
@@ -112,6 +114,7 @@ export function recordFallBack(state, { unitId } = {}) {
   if (!unit) throw new Error("Unit not found: " + unitId);
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Fall Back.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Fall Back.");
+  if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can Fall Back only once per turn.");
   }
@@ -134,6 +137,7 @@ export function resolveAdvance(state, { unitId, moves, advanceRoll } = {}) {
   if (!unit) throw new Error("Unit not found: " + unitId);
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Advance.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Advance.");
+  if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   const models = getModels(unit);
   if (!Array.isArray(moves) || moves.length !== models.length) throw new Error("An Advance must include a destination for every model.");
@@ -165,6 +169,7 @@ export function recordStationary(state, { unitId } = {}) {
   if (!unit) throw new Error("Unit not found: " + unitId);
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may be recorded stationary.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed.");
+  if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   return appendHistoryEntry(state, createEvent("unit.stationary_recorded", {
     unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn

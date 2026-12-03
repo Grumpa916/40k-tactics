@@ -63,12 +63,13 @@ export function renderShootingWeaponChoices(weapons, selectedWeaponId, {disabled
   const deck=options.filter(weapon=>weapon.firingDeck);
   return `<div class="shoot-weapon-picker" role="group" aria-label="Ranged weapon">
     <strong>Ranged weapon</strong>
-    ${deck.length ? '<p role="note" data-firing-deck-guide>Firing Deck: select the Impulsor as shooter, then choose an embarked unit’s weapon below. The transport makes the attack; the passenger remains embarked. Confirm the number of contributing models and weapon profiles on the tabletop.</p>' : ''}
+    ${deck.length ? '<p role="note" data-firing-deck-guide>Firing Deck: choose a specific surviving embarked model and its one ranged weapon. Confirm the models and weapons selected before attacking at the tabletop. The transport uses the weapon; the passenger stays embarked.</p>' : ''}
     <div class="shoot-weapon-picker__choices">${options.map(weapon =>
       `<button type="button" data-shoot-weapon-choice="${escapeHtml(weapon.id)}" aria-pressed="${String(weapon.id === selectedWeaponId)}" ${disabled ? 'disabled' : ''}>${escapeHtml(weapon.name)}</button>`
     ).join('')}</div>
     ${!options.length ? '<small>No confirmed ranged weapon profiles available for this unit.</small>' : ''}
-    ${selected?.firingDeck && selected?.hazardousBearerId ? `<p data-firing-deck-hazardous>Hazardous test and any resulting damage are taken by ${escapeHtml(selected.sourceUnitName)}, the embarked unit that fired. The transport does not take this test.</p>` : ''}
+    ${selected?.firingDeck ? `<label><input type="checkbox" data-firing-deck-selection-confirmed> Confirm model ${selected.firingDeckModelNumber} of ${escapeHtml(selected.firingDeckPassengerName)} carries this selected weapon. ${selected.firingDeckRemaining} of ${selected.firingDeckCapacity} firing slots remain.</label>` : ''}
+    ${selected?.firingDeck && selected?.hazardousBearerId ? `<p data-firing-deck-hazardous>Resolve Hazardous on ${escapeHtml(selected.sourceUnitName)}, the transport, after all attacks.</p>` : ''}
     ${selected ? `<div class="shoot-weapon-picker__effects" role="note" aria-label="Selected weapon special effects">
       <strong>Selected weapon · ${escapeHtml(selected.name)}</strong>
       ${effects.length ? '<ul>'+effects.map(({label,description}) =>

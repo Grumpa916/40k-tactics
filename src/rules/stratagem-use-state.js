@@ -10,6 +10,7 @@ export function getRecordedStratagemUses(state) {
       const contextKey=p.contextKey ?? (p.round===state.battle?.round && p.turn===state.turn && p.phase===state.phase ? rulesContextKey(state):null);
       return [{...p,unitId:p.firingUnitId,stratagemId:'fire-overwatch',contextKey}];
     }
+    if (event.type === 'fight.heroic_intervention_recorded' && p.stratagemId === 'heroic-intervention') return [p];
     if (event.type === 'custodes.guardians_stratagem_used') return [p];
     if (event.type === 'custodes.detachment_stratagem_used') return [p];
     if (event.type === 'rules.reminder_used' && ['superhuman-focus','swift-ruin'].includes(p.ruleId)) {

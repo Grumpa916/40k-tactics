@@ -1,3 +1,4 @@
+import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand } from './emergency-disembark-panel.js';
 import { isManualScoringEnabled } from '../config/feature-flags.js';
 import { scoreboardAdjustmentCommand } from './scoreboard-transactions.js';
 import { secondaryCorrectionCommand } from './secondary-score-correction-control.js';
@@ -179,6 +180,11 @@ export function createBattleShell(container, {
     const phaseHost = container.querySelector?.("[data-phase-progression-host]");
     if (phaseHost) phaseHost.innerHTML = renderPhaseProgressionPanel(session.getState(), viewedPhase, phaseProgressionMessage, screenOwnsPhaseProgression(session.getState(), viewedPhase, screenFactories));
     const state = session.getState();
+    const emergencyHost = container.querySelector?.('[data-emergency-disembark-host]');
+    if (emergencyHost && emergencyHost.emergencyState !== state) {
+      emergencyHost.innerHTML = renderEmergencyDisembarkPanel(state);
+      emergencyHost.emergencyState = state;
+    }
     refreshScoringCheckpointDialog(container, state, scoringReminder, session);
     const decisionHost = container.querySelector?.("[data-decision-reminder-host]");
     if (decisionHost) {
@@ -724,6 +730,19 @@ export function createBattleShell(container, {
     render();
   }
 
+  function handleEmergencyDisembark(event) {
+    const button = event.target?.closest?.('[data-emergency-resolve]');
+    if (!button || !container.contains(button)) return;
+    const root = button.closest('[data-emergency-passenger]');
+    if (!root) return;
+    event.preventDefault?.();
+    try { session.dispatch(emergencyDisembarkControlCommand(root)); }
+    catch (error) {
+      const message = root.querySelector('[data-emergency-error]');
+      if (message) message.textContent = error?.message ?? String(error);
+    }
+  }
+
   function handleAppThemeToggle(event) {
     const button = event.target?.closest?.('[data-app-theme-toggle]');
     if (!button || !container.contains(button)) return;
@@ -733,6 +752,7 @@ export function createBattleShell(container, {
     // map selections, scroll the right panel, or dispatch a game command.
   }
 
+  container.addEventListener?.("click", handleEmergencyDisembark);
   container.addEventListener?.("click", handleAppThemeToggle);
   container.addEventListener?.("click", handleMissionSummaryToggle);
   container.addEventListener?.("click", handleScoreAdjust);
@@ -773,6 +793,7 @@ export function createBattleShell(container, {
       rulesReminders.destroy();
       if (clockTickInterval != null) clearInterval(clockTickInterval);
       clockTickInterval = null;
+      container.removeEventListener?.("click", handleEmergencyDisembark);
       container.removeEventListener?.("click", handleMissionSummaryToggle);
       disposeMissionReviewPanel();
       disposeSecondaryPlanner();

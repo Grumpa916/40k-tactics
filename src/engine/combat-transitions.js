@@ -1,3 +1,4 @@
+import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
 import { getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
@@ -12,7 +13,7 @@ import { resolveAttack } from "../rules/attack-resolution.js";
 import { buildAttackProfile } from "../rules/combat-profile.js";
 import { getDamageOutcomeDistribution } from "../rules/damage-outcome-distribution.js";
 import { isFallBackActionRestricted } from "../rules/fall-back-permissions.js";
-import { weaponIsHazardous } from "../rules/firing-deck.js";
+import { weaponIsHazardous, getFiringDeckWeaponOptions, getPendingFiringDeckHazardous, firingDeckHazardsResolved, isFiringDeckPassengerShootingRestricted } from "../rules/firing-deck.js";
 
 function wasActivatedToShootThisTurn(state, unitId) {
   const history = Array.isArray(state?.history) ? state.history : [];
@@ -42,16 +43,21 @@ export function resolveUnitAttack(state, {
   allocationTargetId = null,
   weapon,
   actualDamage = null,
+  firingDeckSelectionConfirmed=false,
   random
 } = {}) {
+  if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
   if (!weapon) throw new TypeError("A weapon profile is required.");
+  if(state.phase==='shooting'&&getPendingFiringDeckHazardous(state).some(pending=>pending.transportId!==attackerId)) throw new Error('Resolve the previous transport’s Firing Deck Hazardous results first.');
+  if(state.phase==='shooting'&&firingDeckHazardsResolved(state,attackerId)) throw new Error('All attacks must precede Firing Deck Hazardous resolution. Finish this unit.');
   if (isCombatActivationFinished(state, attackerId)) throw new Error("This unit has finished its activation for this phase and turn.");
   if (attackerId === targetId) throw new Error("Attacker and target must be different units.");
   if (!state.battle || state.battle.status !== "active") throw new Error("Battle must be active.");
   if (state.phase !== "shooting" && state.phase !== "fight") {
     throw new Error("Attacks may only be resolved in shooting or fight.");
   }
+  if(state.phase==='shooting'&&isFiringDeckPassengerShootingRestricted(state,attackerId)) throw new Error('Passenger cannot shoot independently this turn after Firing Deck.');
   if (state.phase === "shooting" && isFallBackActionRestricted(state, attackerId)) {
     throw new Error("A unit that Fell Back cannot shoot this turn.");
   }
@@ -76,19 +82,17 @@ export function resolveUnitAttack(state, {
   }
 
   const firingDeckShot = state.phase === "shooting" && weapon?.firingDeck === true;
-  const sourceAttacker = weapon?.sourceUnitId
+  const sourceAttacker = firingDeckShot ? attacker : weapon?.sourceUnitId
     ? state.units.find((unit) => unit.id === weapon.sourceUnitId)
     : attacker;
   if (firingDeckShot) {
-    if (!sourceAttacker || sourceAttacker.status !== UNIT_STATUS.EMBARKED || sourceAttacker.transportId !== attacker.id) {
-      throw new Error("A Firing Deck weapon must come from a unit embarked in this transport.");
-    }
-    if (sourceAttacker.ownerId !== attacker.ownerId) {
-      throw new Error("A Firing Deck weapon must belong to the transport's army.");
-    }
-    if (weaponIsHazardous(weapon) && weapon.hazardousBearerId && weapon.hazardousBearerId !== sourceAttacker.id) {
-      throw new Error("Firing Deck Hazardous damage is assigned to the embarked unit that fired.");
-    }
+    if(firingDeckSelectionConfirmed!==true) throw new Error('Confirm this model and its selected weapon on the tabletop.');
+    const selected = getFiringDeckWeaponOptions(state,attacker).find(option=>option.id===weapon.id&&
+      option.firingDeckPassengerId===weapon.firingDeckPassengerId&&option.firingDeckModelId===weapon.firingDeckModelId);
+    if(!selected) throw new Error("Choose an eligible unused Firing Deck model and weapon within capacity.");
+    if(weapon.hazardousBearerId && weapon.hazardousBearerId!==attacker.id) throw new Error("Firing Deck Hazardous damage belongs to the transport.");
+    // Rebuild from the current legal option rather than trust supplied statistics.
+    weapon=selected;
   } else {
     if (!sourceAttacker || sourceAttacker.status !== UNIT_STATUS.DEPLOYED) {
       throw new Error("The selected weapon source must be deployed.");
@@ -160,7 +164,8 @@ export function resolveUnitAttack(state, {
     actualDamage: recordedDamage,
     firingDeck: firingDeckShot,
     hazardousWeapon: weaponIsHazardous(weapon),
-    hazardousBearerId: firingDeckShot && weaponIsHazardous(weapon) ? sourceAttacker.id : null,
+    hazardousBearerId: firingDeckShot && weaponIsHazardous(weapon) ? attacker.id : null,
+    ...(firingDeckShot?{firingDeckPassengerId:weapon.firingDeckPassengerId,firingDeckModelId:weapon.firingDeckModelId,firingDeckSelectionKey:weapon.firingDeckSelectionKey,firingDeckSelectionConfirmed:true}:{}),
     stateDelta: {
       target: {
         unitId: damageTarget.id,
