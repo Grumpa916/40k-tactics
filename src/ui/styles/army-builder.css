@@ -79,26 +79,34 @@
 .army-builder label select,
 .army-builder textarea { display:block; width:100%; margin-top:6px; }
 .army-builder .ab-primary { background:var(--ab-primary-bg); color:var(--ab-primary-text); font-weight:700; }
-.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields { display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:100%; min-width:0; }
+.ab-roster-heading > div,.ab-roster-heading h3,.ab-roster-heading p,.ab-heading-points { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .army-builder.is-editor { padding:4px 12px 8px; }
 .army-builder.is-editor h3,
 .army-builder.is-editor h4,
 .army-builder.is-editor .ab-roster-heading p { margin:0; }
 .army-builder.is-editor > p { margin:4px 0; }
 .army-builder.is-editor .ab-roster-heading {
-  position:sticky;
-  top:var(--ab-sticky-top);
-  z-index:6;
+  position:static;
   justify-content:space-between;
   border-bottom:1px solid var(--ab-line);
-  margin:0 0 6px;
+  margin:0 0 8px;
   padding:2px 0 6px;
   background:var(--ab-bg);
 }
 .army-builder details.ab-status-banner,
 .army-builder details.ab-validation { padding:0; margin:0 0 6px; }
 .army-builder .ab-status-banner > summary,
-.army-builder .ab-validation > summary { min-height:44px; padding:8px 12px; }
+.army-builder .ab-validation > summary {
+  display:block;
+  box-sizing:border-box;
+  height:auto;
+  min-height:44px;
+  padding:10px 12px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
 .ab-roster-heading { justify-content:space-between; border-bottom:1px solid var(--ab-line); margin-bottom:12px; }
 .ab-roster-heading strong { font-size:24px; }
 .ab-heading-points { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
@@ -106,6 +114,7 @@
 .ab-fields>label { flex:1; min-width:100px; }
 .ab-workspace { display:grid; grid-template-columns:minmax(260px,.85fr) minmax(320px,1.15fr); gap:16px; align-items:start; }
 .ab-roster,.ab-browser,.ab-detail-pane,.ab-list-card {
+  box-sizing:border-box;
   background:var(--ab-panel);
   border:1px solid var(--ab-panel-line);
   border-radius:14px;
@@ -206,7 +215,32 @@
 .ab-weapon-group legend { padding:0 6px; font-weight:700; text-transform:capitalize; }
 .ab-model-wargear { border-left:3px solid var(--ab-model-line); padding-left:12px; margin-top:18px; }
 .army-builder .ab-weapon-choice { display:flex; align-items:center; gap:12px; margin:0; min-height:44px; }
-.army-builder .ab-weapon-choice input { width:24px; height:24px; min-height:24px; margin:0; padding:0; flex-shrink:0; accent-color:var(--ab-accent); }
+.army-builder .ab-weapon-choice input[type="radio"],
+.army-builder .ab-weapon-choice input[type="checkbox"],
+.army-builder .ab-detachment-select input {
+  appearance:none;
+  -webkit-appearance:none;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+  flex-shrink:0;
+  border:2px solid var(--ab-line);
+  border-radius:50%;
+  background:var(--ab-control);
+  box-shadow:inset 0 0 0 14px var(--ab-control);
+  accent-color:var(--ab-accent);
+}
+.army-builder .ab-weapon-choice input[type="checkbox"],
+.army-builder .ab-detachment-select input { border-radius:10px; }
+.army-builder .ab-weapon-choice input:checked,
+.army-builder .ab-detachment-select input:checked {
+  border-color:var(--ab-accent);
+  background:var(--ab-accent);
+  box-shadow:inset 0 0 0 6px var(--ab-control);
+}
 .army-builder input[type="radio"],
 .army-builder input[type="checkbox"] { padding:0; pointer-events:auto; }
 .ab-weapon-choice>span { min-width:120px; }
@@ -258,7 +292,7 @@
   margin:0;
   padding:0;
 }
-.army-builder .ab-detachment-select input { width:22px; height:22px; min-width:22px; min-height:22px; margin:0; accent-color:var(--ab-accent); }
+.army-builder .ab-detachment-choice { grid-template-columns:52px minmax(0,1fr); }
 .army-builder .ab-detachment-details { padding:0; border:0; min-width:0; }
 .army-builder .ab-detachment-details summary { min-height:54px; padding:10px 12px 10px 2px; display:flex; align-items:center; }
 .ab-detachment-details summary>span { display:block; min-width:0; }
@@ -306,14 +340,129 @@
 .ab-wargear--telemon .ab-telemon-metrics b { margin-top:3px; font-size:13px; overflow-wrap:anywhere; color:var(--ab-text); }
 .ab-wargear--telemon .ab-telemon-traits { margin:6px 0 0; color:var(--ab-accent); font-size:10px; text-transform:uppercase; }
 
+.ab-editor-chrome { flex:none; }
+.ab-unsaved { margin:0 0 6px; padding:8px 12px; border-radius:10px; background:var(--ab-warn-bg); color:var(--ab-warn-text); border:1px solid var(--ab-warn-line); font-weight:700; }
+.ab-catalog-rail { display:none; }
+.ab-roster-badge {
+  display:inline-grid;
+  place-items:center;
+  min-width:22px;
+  height:22px;
+  margin-left:6px;
+  padding:0 6px;
+  border-radius:999px;
+  background:var(--ab-accent);
+  color:var(--ab-accent-ink);
+  font-size:12px;
+  font-weight:800;
+  animation:ab-roster-pulse 1.2s ease-in-out 3;
+}
+@keyframes ab-roster-pulse { 50% { transform:scale(1.12); } }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) {
+  display:flex;
+  flex-direction:column;
+  box-sizing:border-box;
+  height:100dvh;
+  max-height:100dvh;
+  overflow:hidden;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) > :not(.battle-shell__setup-tools) { flex:none; }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__setup-tools {
+  flex:1 1 0%;
+  min-height:0;
+  overflow:hidden;
+  display:grid;
+  grid-template-rows:minmax(0,1fr);
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) [data-setup-workspace-panel="army-builder"] {
+  min-height:0;
+  overflow:hidden;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) [data-army-roster-panel] {
+  grid-row:2;
+  height:auto;
+  max-height:none;
+  min-height:0;
+}
+/* margin:auto on .army-builder centers it in the tall setup column and leaves
+   a blank band under the setup tabs. Pin the editor to the top of that column. */
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
+  margin:0;
+  height:auto;
+  max-height:none;
+  align-self:start;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__builder-nav {
+  margin:0 0 4px;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__builder-nav .ab-setup-exit {
+  min-height:32px;
+  padding:2px 0;
+}
+.battle-shell__phases { max-width:100%; overflow-x:auto; overflow-y:hidden; }
+.battle-phase { flex:0 0 auto; }
+.battle-phase__button { width:auto; white-space:nowrap; }
+.battle-phase__button span { display:none; }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor,
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor > fieldset {
+  display:grid;
+  min-height:0;
+  overflow:hidden;
+  grid-template-rows:auto minmax(0,1fr);
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-workspace { min-height:0; }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-editor-chrome { min-height:0; }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-workspace {
+  min-height:0;
+  overflow:hidden;
+  align-items:stretch;
+  grid-template-rows:minmax(0,1fr);
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-roster,
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-browser,
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-detail-pane {
+  min-height:0;
+  max-height:none;
+  height:auto;
+  overflow:auto;
+}
+.army-builder.is-editor .ab-toolbar button { min-height:44px; padding:8px 12px; }
+.army-builder.is-editor .ab-roster-heading strong { font-size:20px; }
 @media (min-width:901px) and (orientation:landscape) {
   .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
     --ab-pane-offset:340px;
     --ab-sticky-top:70px;
   }
   .army-builder.is-editor .ab-workspace.has-detail {
-    grid-template-columns:minmax(200px,.85fr) minmax(260px,1.2fr) minmax(220px,.95fr);
+    position:relative;
+    grid-template-columns:minmax(280px,1fr) minmax(380px,1.7fr) 56px;
   }
+  .army-builder.is-editor .ab-workspace.is-catalog-collapsed .ab-catalog-rail {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    writing-mode:vertical-rl;
+    width:44px;
+    min-width:44px;
+    min-height:44px;
+    height:100%;
+    margin:0 auto;
+    padding:12px 0;
+  }
+  .army-builder.is-editor .ab-workspace.is-catalog-collapsed:not(.is-catalog-open) .ab-catalog-body { display:none; }
+  .army-builder.is-editor .ab-workspace.is-catalog-open .ab-browser {
+    position:absolute;
+    top:0;
+    right:0;
+    bottom:0;
+    width:min(440px,46%);
+    z-index:7;
+    overflow:auto;
+    box-shadow:-12px 0 32px #0008;
+  }
+  .army-builder.is-editor .ab-workspace.is-catalog-open .ab-catalog-rail { display:none; }
   .army-builder.is-editor .ab-roster,
   .army-builder.is-editor .ab-browser,
   .army-builder.is-editor .ab-detail-pane {
@@ -325,7 +474,23 @@
   .ab-workspace { grid-template-columns:1fr; }
   .army-builder { padding:8px; }
   .ab-roster-heading strong { font-size:20px; }
-  .ab-portrait-tabs { display:flex; gap:8px; margin:0 0 8px; }
+  .ab-catalog-rail { display:none !important; }
+  .ab-catalog-body { display:block !important; }
+  .ab-portrait-tabs {
+    display:flex;
+    gap:8px;
+    margin:0 0 8px;
+    position:sticky;
+    top:0;
+    z-index:6;
+    background:var(--ab-bg);
+  }
+  .army-builder.is-editor .ab-editor-chrome {
+    position:sticky;
+    top:0;
+    z-index:5;
+    background:var(--ab-bg);
+  }
   .army-builder .ab-portrait-tabs button { flex:1; min-height:44px; padding:8px; }
   .army-builder .ab-portrait-tabs button[aria-pressed="true"] {
     background:var(--ab-selected-bg);

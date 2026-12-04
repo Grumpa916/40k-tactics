@@ -68,7 +68,7 @@ function renderIndividualModelStats(unit) {
    headers.map(header=>'<th>'+e(header)+'</th>').join('')+
    '</tr></thead><tbody>'+rows+'</tbody></table></div></section>';
 }
-export function renderUnitDetails(unit, {current=null,busy=false,editable=false}={}) {
+export function renderUnitDetails(unit, {current=null,busy=false,editable=false,dirty=false}={}) {
  if(!unit) return '';
  unit = withResolvedUnitContent(unit, current?.units ?? []);
  const entered = isUserEnteredUnit(unit);
@@ -88,7 +88,8 @@ export function renderUnitDetails(unit, {current=null,busy=false,editable=false}
  const weapons=unit.datasheet?.weapons ?? [];
  const abilities=orderAbilitiesForDisplay(unit.datasheet?.abilities ?? []);
  const choiceLabel=unitChoiceLabel(unit, current?.units ?? []);
- return `<section class="ab-detail"><button type="button" data-builder-browse>← Unit browser</button>${editable?`<button data-remove-unit="${e(unit.id)}" ${d}>Remove unit from list</button>`:''}<h3>${e(choiceLabel)}</h3>${entered?'<p class="ab-muted">User-entered · unverified</p>':''}${unitStats(unit)}
+ const close=editable?'<button type="button" data-close-unit-detail>Close</button>':'<button type="button" data-builder-browse>Close</button>';
+ return `<section class="ab-detail">${close}${editable?`<button data-remove-unit="${e(unit.id)}" ${d}>Remove unit from list</button>`:''}<h3>${e(choiceLabel)}</h3>${dirty?'<p class="ab-unsaved" data-unit-dirty role="status">Unsaved changes. Save unit changes before leaving this unit.</p>':''}${entered?'<p class="ab-muted">User-entered · unverified</p>':''}${unitStats(unit)}
  ${physicalBase ? `<p class="ab-muted" data-unit-physical-base="${e(physicalBase.shape)}"><strong>Model base:</strong> ${e(modelBaseSizeLabel(physicalBase))} · ${e(baseSource)}${showBaseLink ? ` · <a href="${e(baseSourceUrl)}" target="_blank" rel="noopener noreferrer">Base source</a>` : ''}</p>` : ''}
  ${renderIndividualModelStats(unit)}
  ${editable?`<label>Unit nickname (optional)<input data-unit-nickname="${e(unit.id)}" maxlength="40" value="${e(unit.nickname??'')}" placeholder="e.g. Left flank"></label><p class="ab-muted">Display only. Clear to restore the generated name; datasheet and rules are unchanged.</p>${renderUnitSizeControls(unit,current)}${renderWargearEditor(unit)}${renderUnitUpgradeEditor(unit,current)}<label>Notes<textarea data-unit-notes="${e(unit.id)}" maxlength="2000">${e(unit.notes ?? '')}</textarea></label><button data-save-unit="${e(unit.id)}" ${d}>Save unit changes</button>${renderAttachmentControls(unit,current,busy)}`:`<button class="ab-primary" data-add-catalog-unit="${e(unit.id)}" ${d}>+ Add to list · ${e(unit.defaultPoints ?? 'Unknown')} pts</button>`}

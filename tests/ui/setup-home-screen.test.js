@@ -36,7 +36,8 @@ test('setup screen uses one Account & Saves label and hides the view note', () =
   assert.doesNotMatch(view, /Account &amp; Cloud Saves|Setup &amp; Saves/);
   assert.match(view, /viewedPhase === "setup" \? "" : '<p class="battle-shell__view-note">/);
   assert.match(header, /label: "Account & Saves"/);
-  assert.match(header, /phase\.id === "setup" \? "Account & Saves"/);
+  assert.match(header, /'<strong>' \+ phase\.label \+ '<\/strong><\/button>/);
+  assert.doesNotMatch(header, /phase\.id === "setup" \? "Account & Saves"/);
   assert.doesNotMatch(header, /Setup & Saves|Pre-game & cloud saves/);
 });
 

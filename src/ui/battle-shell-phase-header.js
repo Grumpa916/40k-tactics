@@ -16,13 +16,10 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
     : PHASES), { id: "review", label: "Game review", status: "live" }];
   let phaseItems = visiblePhases.map((phase) => {
     const active = phase.id === viewedPhase ? " is-active" : "";
-    const status = phase.status === "live" ? "Ready" : "Planned";
     return '<li class="battle-phase' + active + '">' +
       '<button type="button" class="battle-phase__button" data-battle-phase-button="' + phase.id +
       '" aria-pressed="' + String(phase.id === viewedPhase) + '">' +
-      '<strong>' + phase.label + '</strong><span>' +
-      (phase.id === "setup" ? "Account & Saves" : status) +
-      '</span></button></li>';
+      '<strong>' + phase.label + '</strong></button></li>';
   }).join("") + renderMissionReviewToggle({
     visible: layoutMode !== "tabletop" && PHASES.some(phase => phase.id === viewedPhase),
     open: missionReviewOpen

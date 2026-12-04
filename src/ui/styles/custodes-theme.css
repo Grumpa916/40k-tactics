@@ -465,15 +465,20 @@
   --ab-warn-bg:#3a2d14;
   --ab-warn-text:#ffe7b8;
   --ab-warn-line:#e2b15a;
-  --ab-error-bg:#4a2228;
-  --ab-error-text:#ffe4e4;
-  --ab-error-line:#e08a8a;
+  --ab-error-bg:#3c141c;
+  --ab-error-text:#ffe9e9;
+  --ab-error-line:#f0b4b4;
   --ab-flag-invalid:#ffb4b4;
   --ab-flag-pending:#f5dda3;
   color:var(--ab-text);
 }
 .battle-shell[data-app-theme="custodes"] .battle-shell__builder-nav .ab-setup-exit {
   color:var(--custodes-gold-light);
+}
+.battle-shell[data-app-theme="custodes"] .ab-validation--error,
+.battle-shell[data-app-theme="custodes"] .ab-validation--error > summary {
+  background:#3c141c;
+  color:#ffe9e9;
 }
 .battle-shell[data-app-theme="custodes"] .ab-wargear--telemon .ab-telemon-combo,
 .battle-shell[data-app-theme="custodes"] .ab-wargear--telemon .ab-telemon-metrics span,

@@ -36,11 +36,11 @@
   min-height: 44px;
 }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__setup-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  background: var(--ab-sticky-bg, #101013);
-  padding-bottom: 8px;
+  position: static;
+  top: auto;
+  z-index: auto;
+  background: transparent;
+  padding-bottom: 0;
 }
 @media (max-width: 900px), (orientation: portrait) {
   .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__setup-bottom-nav {

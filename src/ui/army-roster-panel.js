@@ -2,6 +2,7 @@ import { importDetectedArmyList, detectArmyListFormat, inferWarhammerAppFaction 
 import { formatWarhammerImportPreview } from "./warhammer-import-preview.js";
 import { isUserEnteredUnit } from "../rules/imported-roster-report.js";
 import { renderArmyBuilder, renderCatalogResults } from "./army-builder-view.js";
+import { renderUnitDetails } from "./army-unit-details.js";
 import { detachmentOptions } from "./army-builder-options.js";
 import { createArmyRoster, duplicateArmyRoster, remapRosterUnitIds, removeUnitFromRoster } from "../state/army-roster-library.js";
 import { findArmyUnitCandidates } from "../data/army-unit-catalog.js";
@@ -84,8 +85,11 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   let includeLegends = false;
   let previewId = "";
   let portraitPane = "roster";
+  let unitDirty = false;
+  let catalogExpanded = false;
+  let rosterBadge = false;
   const unitEditor=createArmyUnitEditorController(container,{
-    getUnit:()=>current?.units?.find(unit=>unit.id===openUnitDetailId),getRoster:()=>current,render
+    getUnit:()=>current?.units?.find(unit=>unit.id===openUnitDetailId),getRoster:()=>current,render:()=>render({scope:"detail"})
   });
   function paneKind(element) {
     const className = String(element?.className ?? "");
@@ -159,21 +163,60 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     }
   }
   let restoreToken = 0;
-  function render() {
-    if (destroyed) return;
-    const view = captureView();
-    container.innerHTML = renderArmyBuilder({records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster});
-    applyView(view);
-    // Edits replace the focused control. Safari then scrolls the pane to the
-    // top on the next frame. Re-apply whatever position the caller left after
-    // this turn, including an intentional jump when a unit is first opened.
-    const token = ++restoreToken;
+  function detailsKey(element, index) {
+    const summary = element.querySelector?.("summary");
+    const text = String(summary?.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+    return index + ":" + text;
+  }
+  function captureOpenDetails(root = container) {
+    if (typeof root?.querySelectorAll !== "function") return [];
+    return [...root.querySelectorAll("details")].map((element, index) => ({
+      key: detailsKey(element, index), open: Boolean(element.open)
+    })).filter((item) => item.open);
+  }
+  function restoreOpenDetails(root, saved) {
+    if (!saved?.length || typeof root?.querySelectorAll !== "function") return;
+    const wanted = new Set(saved.map((item) => item.key));
+    [...root.querySelectorAll("details")].forEach((element, index) => {
+      if (wanted.has(detailsKey(element, index))) element.open = true;
+    });
+  }
+  function builderState() {
+    return {records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster, unitDirty, catalogExpanded, rosterBadge};
+  }
+  function scheduleViewRestore(view, token) {
     const win = container.ownerDocument?.defaultView;
     if (typeof queueMicrotask === "function") queueMicrotask(() => { if (token === restoreToken) view.after = captureView(); });
     if (typeof win?.requestAnimationFrame === "function") win.requestAnimationFrame(() => {
       if (destroyed || token !== restoreToken) return;
       applyView(view.after || view);
     });
+  }
+  function patchDetailPane(view, openDetails) {
+    const host = container.querySelector?.(".ab-detail-pane");
+    const draft = unitEditor.getDraft(current?.units?.find(unit => unit.id === openUnitDetailId));
+    if (!host || !draft || !("innerHTML" in host)) return false;
+    const paneDetails = captureOpenDetails(host);
+    host.innerHTML = renderUnitDetails(draft, { current, busy, editable: true, dirty: unitDirty });
+    restoreOpenDetails(host, paneDetails.length ? paneDetails : openDetails);
+    applyView(view);
+    scheduleViewRestore(view, restoreToken);
+    return true;
+  }
+  function render(options = {}) {
+    if (destroyed) return;
+    if (options.scope === "detail") unitDirty = true;
+    const view = captureView();
+    const openDetails = captureOpenDetails();
+    const token = ++restoreToken;
+    if (options.scope === "detail" && patchDetailPane(view, openDetails)) return;
+    container.innerHTML = renderArmyBuilder(builderState());
+    restoreOpenDetails(container, openDetails);
+    applyView(view);
+    // Edits replace the focused control. Safari then scrolls the pane to the
+    // top on the next frame. Re-apply whatever position the caller left after
+    // this turn, including an intentional jump when a unit is first opened.
+    scheduleViewRestore(view, token);
   }
   async function openRoster(id) {
     if (!id || destroyed) return;
@@ -281,6 +324,12 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       current = updated;
     }, "Unit added and roster saved.");
   }
+  function confirmLeaveDirty() {
+    if (!unitDirty) return true;
+    const ask = container.ownerDocument?.defaultView?.confirm;
+    if (typeof ask !== "function") return true;
+    return ask("This unit has unsaved changes. Leave without saving them?");
+  }
   function nativeControlClick(event) {
     // The editor section itself carries data-portrait-pane for layout. A click
     // on a field, select, radio, or disclosure must not be treated as a tab
@@ -293,12 +342,23 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   async function handleClick(event) {
     if (nativeControlClick(event)) return;
     if(!busy&&unitEditor.handleClick(event))return;
-    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], button[data-portrait-pane]");
+    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-toggle-catalog], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], button[data-portrait-pane]");
     if (!button || !container.contains(button) || busy) return;
-    if (button.matches("[data-portrait-pane]")) { portraitPane = button.getAttribute("data-portrait-pane") || "roster"; render(); return; }
-    if (button.matches("[data-builder-page]")) { page = button.getAttribute("data-builder-page"); render(); return; }
-    if (button.matches("[data-preview-unit]")) { previewId = button.getAttribute("data-preview-unit"); openUnitDetailId = ""; portraitPane = "detail"; render(); return; }
-    if (button.matches("[data-builder-browse]")) { previewId = ""; openUnitDetailId = ""; portraitPane = "catalog"; render(); return; }
+    if (button.matches("[data-toggle-catalog]")) { catalogExpanded = !catalogExpanded; render(); return; }
+    if (button.matches("[data-portrait-pane]")) {
+      const nextPane = button.getAttribute("data-portrait-pane") || "roster";
+      if (nextPane !== "detail" && openUnitDetailId && !confirmLeaveDirty()) return;
+      portraitPane = nextPane;
+      if (portraitPane === "roster") rosterBadge = false;
+      render();
+      return;
+    }
+    if (button.matches("[data-builder-page]")) { if (!confirmLeaveDirty()) return; page = button.getAttribute("data-builder-page"); unitDirty = false; render(); return; }
+    if (button.matches("[data-preview-unit]")) { if (openUnitDetailId && !confirmLeaveDirty()) return; previewId = button.getAttribute("data-preview-unit"); openUnitDetailId = ""; unitDirty = false; catalogExpanded = false; portraitPane = "detail"; render(); return; }
+    if (button.matches("[data-builder-browse]")) {
+      if (openUnitDetailId) { catalogExpanded = true; portraitPane = "catalog"; render(); return; }
+      previewId = ""; openUnitDetailId = ""; portraitPane = "catalog"; render(); return;
+    }
     if (button.matches("[data-points-preset]")) { container.querySelector('[name="pointsLimit"]').value = button.getAttribute("data-points-preset"); return; }
     if (button.matches("[data-revalidate-rules], [data-refresh-roster-data]")) {
       await action(async () => {
@@ -353,13 +413,17 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
           ...(ruleSet ? { loadoutValidation: pendingManualWargearValidation(ruleSet) } : {})
         };
         const updated = { ...current, units: [...current.units, hydrateReviewedFixedCustodesLoadout(rosterUnit)], updatedAt: now() };
-        await store.save({ id: updated.id, roster: updated }); current = updated;
+        await store.save({ id: updated.id, roster: updated }); current = updated; rosterBadge = true;
       }, "Catalog candidate added. Fixed loadouts are ready; selectable wargear still requires your confirmation.");
       return;
     }
     if (button.matches("[data-view-unit-detail]")) {
-      openUnitDetailId = button.getAttribute("data-view-unit-detail") || "";
+      const nextId = button.getAttribute("data-view-unit-detail") || "";
+      if (openUnitDetailId && nextId !== openUnitDetailId && !confirmLeaveDirty()) return;
+      openUnitDetailId = nextId;
+      unitDirty = false;
       previewId = "";
+      catalogExpanded = false;
       portraitPane = "detail";
       render();
       if (typeof container.querySelectorAll === "function") {
@@ -371,7 +435,10 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       return;
     }
     if (button.matches("[data-close-unit-detail]")) {
+      if (!confirmLeaveDirty()) return;
       openUnitDetailId = "";
+      unitDirty = false;
+      catalogExpanded = false;
       portraitPane = "roster";
       render();
       return;
@@ -458,6 +525,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
           blocked=errors.join(" ");
         }
         await store.save({id:updated.id,roster:updated});current=updated;unitEditor.reset(unitId);
+        if(!blocked) unitDirty = false;
         if(blocked)throw new Error(blocked);
       },"Unit size, points, wargear and upgrades saved.");return;
     }
@@ -574,6 +642,18 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   }
   function handleInput(event) {
     if(event.target?.matches?.("[data-warhammer-import-text], [data-warhammer-other-faction], [data-warhammer-import] input[name='rosterName'], [data-warhammer-import] input[name='pointsLimit']")) updateWarhammerImportPreview();
+    if(event.target?.matches?.("[data-unit-nickname], [data-unit-notes], [data-unit-models], [data-unit-points]")) {
+      unitDirty = true;
+      const host = container.querySelector?.(".ab-detail");
+      if (host && !host.querySelector?.("[data-unit-dirty]") && container.ownerDocument?.createElement) {
+        const note = container.ownerDocument.createElement("p");
+        note.className = "ab-unsaved";
+        note.setAttribute("data-unit-dirty", "");
+        note.setAttribute("role", "status");
+        note.textContent = "Unsaved changes. Save unit changes before leaving this unit.";
+        host.querySelector("h3")?.insertAdjacentElement?.("afterend", note);
+      }
+    }
     if(event.target?.matches?.("[data-unit-search]")) { unitSearch=event.target.value; updateCatalog(); }
   }
   function handleChange(event) {
@@ -601,6 +681,12 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       if (candidate?.defaultModelCount && modelCountInput) modelCountInput.value = String(candidate.defaultModelCount);
     }
   }
+  const leaveGuard = (event) => {
+    if (!unitDirty) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  container.ownerDocument?.defaultView?.addEventListener?.("beforeunload", leaveGuard);
   container.addEventListener("submit", handleSubmit);
   container.addEventListener("input", handleInput);
   container.addEventListener("click", handleClick);
@@ -611,6 +697,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     openRoster,
     destroy() {
       destroyed = true;
+      container.ownerDocument?.defaultView?.removeEventListener?.("beforeunload", leaveGuard);
       container.removeEventListener("submit", handleSubmit);
       container.removeEventListener("input", handleInput);
       container.removeEventListener("click", handleClick);

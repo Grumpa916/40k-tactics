@@ -227,7 +227,28 @@ function applyEnhancementLine(unit, line) {
  }
  return true;
 }
+function fillOmittedFixedEquipment(unit) {
+ const rules = getTyranidWargearRuleSet(unit?.datasheetId);
+ if (!rules?.fixed?.length || !unit || isUserEnteredUnit(unit)) return;
+ if (unit.loadoutValidation?.status === 'source-invalid') return;
+ const modelCount = Number.isInteger(unit.modelCount) && unit.modelCount > 0 ? unit.modelCount : 1;
+ for (const item of rules.fixed) {
+  const expected = (item.count ?? 0) + (item.perModel ?? 0) * modelCount;
+  if (expected <= 0) continue;
+  const actual = (unit.equippedWargear ?? []).reduce((sum, gear) =>
+    normalize(gear?.name) === normalize(item.name) ? sum + (Number.isInteger(gear.quantity) ? gear.quantity : 1) : sum, 0);
+  if (actual >= expected) continue;
+  addSelection(unit, {
+   name: item.name,
+   profileNames: [...(item.profiles ?? [item.name])],
+   match: 'reviewed-rule'
+  }, expected - actual, 'Reviewed fixed datasheet equipment');
+ }
+}
 function finalizeLoadoutValidation(unit) {
+ // App exports omit weapons that are always equipped (bolt pistols, fists, hulls).
+ // Fill only those reviewed fixed quantities. Selectable slots stay for the player.
+ if (unit?.equippedWargear?.length || unit?.unmatchedWargear?.length) fillOmittedFixedEquipment(unit);
  const reviewed = validateWargearLoadout(unit);
  const unmatched = unit.unmatchedWargear ?? [];
  if (unit.loadoutValidation?.status === 'source-invalid') {
@@ -236,11 +257,12 @@ function finalizeLoadoutValidation(unit) {
   return;
  }
  if (!unit.equippedWargear?.length && !unmatched.length) return;
- if (unmatched.length && reviewed.status !== 'rules-invalid') {
+ if (unmatched.length) {
+  const unmatchedErrors = unmatched.map(item => `No combat profile matched imported wargear: ${item.quantity}x ${item.sourceName}.`);
   unit.loadoutValidation = {
    ...reviewed,
-   status: 'unverified',
-   errors: [...(reviewed.errors ?? []), ...unmatched.map(item => `No combat profile matched imported wargear: ${item.quantity}x ${item.sourceName}.`)]
+   status: reviewed.status === 'rules-reviewed-valid' ? 'unverified' : reviewed.status,
+   errors: [...(reviewed.errors ?? []), ...unmatchedErrors]
   };
   return;
  }

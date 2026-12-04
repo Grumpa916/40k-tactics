@@ -51,9 +51,19 @@ export function matchWargearSelection({ datasheetId, datasheet, sourceName } = {
   }
 
   const reviewedSelections = getTyranidWargearSelections(datasheetId);
-  const reviewed = reviewedSelections.find((item) => normalizeWargearName(item.name) === sourceKey)
+  const reviewedKey = (name) => pluralFlexibleKey(name).replace(/^the\s+/, "");
+  const sourceReviewedKey = reviewedKey(sourceName);
+  const reviewed = reviewedSelections.find((item) => reviewedKey(item.name) === sourceReviewedKey)
     ?? uniqueFlexibleMatch(reviewedSelections, sourceName);
   if (reviewed) return { name: reviewed.name, profileNames: [...reviewed.profiles], match: "reviewed-rule" };
+  // Official exports often name one profile of a reviewed combined option,
+  // such as "Thunder Hammer" for "Thunder Hammer and Storm Shield".
+  // Use that option only when exactly one reviewed selection owns the profile.
+  const profileHits = reviewedSelections.filter((item) =>
+    (item.profiles ?? []).some((profile) => reviewedKey(profile) === sourceReviewedKey));
+  if (profileHits.length === 1) {
+    return { name: profileHits[0].name, profileNames: [...profileHits[0].profiles], match: "reviewed-rule" };
+  }
 
   const weapons = Array.isArray(datasheet?.weapons) ? datasheet.weapons : [];
   const exact = weapons.find((weapon) => normalizeWargearName(weapon?.name) === sourceKey);
