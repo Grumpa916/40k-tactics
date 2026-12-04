@@ -1,6 +1,6 @@
-// Source: player-supplied Warmind 11th-edition screenshots, 25 November 2026.
-// Distinct from the ordinary Terminator Squad: up to three heavy weapons per
-// five models, plasma cannon, Terminatus Assault, and different melee swaps.
+// Weapon profiles from the Warmind 11e card, 25 November 2026.
+// Loadout limits were corrected 4 December 2026: up to 3 heavy weapons per
+// unit, and a heavy weapon keeps the Power Fist. See deathwatch-terminator-wargear-rules.js.
 const weapon = (name, range, attacks, skill, strength, ap, damage, abilities = '') =>
   Object.freeze({ name, range, attacks, skill, strength, ap, damage, abilities });
 const melee = (name, attacks, skill, strength, ap, damage, abilities = '') =>

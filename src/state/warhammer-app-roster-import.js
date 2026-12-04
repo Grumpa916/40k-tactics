@@ -2,10 +2,10 @@ import { createArmyRoster } from './army-roster-library.js';
 import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
 import { createRulesDataRevisionStamp } from '../data/rules-data-revisions.js';
 import { resolveInitialUnitPoints } from './army-roster-unit-costs.js';
-import { matchWargearSelection, summarizeWargearAudit, validateWargearLoadout, buildManualWargearLoadout } from '../rules/wargear-loadout-validation.js';
+import { matchWargearSelection, summarizeWargearAudit, validateWargearLoadout, buildManualWargearLoadout, normalizeWargearName, wargearNamesEquivalent } from '../rules/wargear-loadout-validation.js';
 import { hydrateReviewedFixedCustodesLoadout } from '../rules/custodes-fixed-wargear.js';
 import { detectImportMoritoiUpgrade, reconcileUpgradePoints } from '../rules/custodes-unit-upgrades.js';
-import { getTyranidWargearRuleSet } from '../data/tyranid-wargear-rules.js';
+import { getTyranidWargearRuleSet, getTyranidWargearSelections } from '../data/tyranid-wargear-rules.js';
 import { getFactionDetachments } from '../data/faction-detachments.js';
 import { assessSavedUnitCost } from '../rules/roster-rules-data-validation.js';
 import { buildImportedRosterReport, foldDuplicateUnitContent, isUserEnteredUnit } from '../rules/imported-roster-report.js';
@@ -18,7 +18,7 @@ const pointsPattern = /\b(\d[\d,]*)\s*(?:pts?\.?|points?)\b/i;
 const sections = /^(?:ATTACHED UNITS|CHARACTERS|BATTLELINE|OTHER DATASHEETS|DEDICATED TRANSPORTS|ALLIED UNITS)$/i;
 const metadataLine = /^(?:army roster|army list|warhammer|battle forge|battle size|strike force|incursion|onslaught|total|grand total|points limit|force disposition|exported (?:from|with)|configuration|game type|primary mission|secondary|deployment|show\b|hide\b|take and hold|search and destroy|purge the foe|priority assets|linchpin|scorched earth|supply drop|hidden supplies|the ritual)\b/i;
 function normalize(value) {
- return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+ return normalizeWargearName(value);
 }
 function getPoints(line) {
  const match = line.match(pointsPattern);
@@ -161,7 +161,11 @@ function captureEquipmentLine(unit, line) {
  }
  // Multi-model App exports use a top-level bullet for model groups and nested
  // circles for their equipment. Single-model top-level bullets are equipment.
- if (marker === '◦' || marker === '·' || unit.modelCount === 1) addUnmatched(unit, sourceName, quantity);
+ // A top-level bullet on a multi-model unit is usually a model group, which
+ // is handled before this. Keep a bullet that names one half of a combined
+ // option, such as "Storm shield" next to "Thunder hammer", so the pair can
+ // be folded into the datasheet choice instead of being dropped.
+ if (marker === '◦' || marker === '·' || unit.modelCount === 1 || isCombinedOptionPart(unit, sourceName)) addUnmatched(unit, sourceName, quantity);
 }
 function attachSourceValidationErrors(units, sourceErrors) {
  for (const unit of units) {
@@ -227,6 +231,178 @@ function applyEnhancementLine(unit, line) {
  }
  return true;
 }
+function combinedOptions(datasheetId) {
+ return getTyranidWargearSelections(datasheetId)
+  .map(selection => ({
+   selection,
+   parts: String(selection.name).split(/\s+and\s+/i).map(part => part.trim()).filter(Boolean)
+  }))
+  .filter(item => item.parts.length >= 2)
+  .sort((a, b) => b.parts.length - a.parts.length || b.selection.name.length - a.selection.name.length);
+}
+function isCombinedOptionPart(unit, sourceName) {
+ return combinedOptions(unit?.datasheetId).some(option =>
+  option.parts.some(part => wargearNamesEquivalent(part, sourceName)));
+}
+function poolQuantity(pool, part) {
+ return pool.filter(entry => entry.quantity > 0 && wargearNamesEquivalent(entry.key, part))
+  .reduce((sum, entry) => sum + entry.quantity, 0);
+}
+function consumePool(pool, part, quantity) {
+ let remaining = quantity;
+ for (const entry of pool) {
+  if (remaining <= 0) return;
+  if (entry.quantity <= 0 || !wargearNamesEquivalent(entry.key, part)) continue;
+  const used = Math.min(entry.quantity, remaining);
+  entry.quantity -= used;
+  remaining -= used;
+ }
+}
+// Official App lines often split one datasheet choice across two bullets,
+// for example "Thunder hammer" and "Storm shield". Fold those into the
+// combined reviewed option. A line that already resolved to that option
+// still consumes the sibling bullet so it is not left unmatched.
+function foldSplitWargearLines(unit) {
+ const options = combinedOptions(unit?.datasheetId);
+ if (!options.length || !unit) return;
+ const pool = (unit.unmatchedWargear ?? []).map(item => ({
+  key: item.sourceName, quantity: item.quantity, sourceName: item.sourceName
+ }));
+ for (const gear of unit.equippedWargear ?? []) {
+  const alreadyCombined = options.some(option => wargearNamesEquivalent(option.selection.name, gear.name));
+  if (alreadyCombined) continue;
+  const fragment = gear.sourceName || gear.name;
+  if (!options.some(option => option.parts.some(part => wargearNamesEquivalent(part, fragment) || wargearNamesEquivalent(part, gear.name)))) continue;
+  pool.push({ key: fragment, quantity: gear.quantity, sourceName: fragment, gear });
+ }
+ const namedParts = text => String(text ?? '').split(/\s+and\s+/i).map(part => part.trim()).filter(Boolean);
+  const coversPart = (text, part) => namedParts(text).some(piece => wargearNamesEquivalent(piece, part));
+ for (const option of options) {
+  for (const gear of unit.equippedWargear ?? []) {
+   if (!wargearNamesEquivalent(gear.name, option.selection.name)) continue;
+   const missing = option.parts.filter(part => !coversPart(gear.sourceName, part));
+   if (!missing.length || missing.length === option.parts.length) continue;
+   if (missing.every(part => poolQuantity(pool, part) >= gear.quantity)) {
+    for (const part of missing) consumePool(pool, part, gear.quantity);
+   }
+  }
+  const available = option.parts.map(part => poolQuantity(pool, part));
+  const quantity = available.length ? Math.min(...available) : 0;
+  if (quantity < 1) continue;
+  for (const part of option.parts) consumePool(pool, part, quantity);
+  addSelection(unit, {
+   name: option.selection.name,
+   profileNames: [...(option.selection.profiles ?? [option.selection.name])],
+   match: 'reviewed-rule'
+  }, quantity, option.parts.join(' + '));
+ }
+ if (unit.equippedWargear) {
+  unit.equippedWargear = unit.equippedWargear.filter(gear => {
+   const entry = pool.find(item => item.gear === gear);
+   if (!entry) return true;
+   if (entry.quantity <= 0) return false;
+   gear.quantity = entry.quantity;
+   return true;
+  });
+ }
+ const left = pool.filter(entry => !entry.gear && entry.quantity > 0);
+ unit.unmatchedWargear = left.map(entry => ({ sourceName: entry.sourceName, quantity: entry.quantity }));
+ const weapons = [];
+ for (const gear of unit.equippedWargear ?? []) {
+  const profiles = gear.profileNames?.length ? gear.profileNames : [gear.name];
+  for (const profileName of profiles) {
+   const existing = weapons.find(item => normalize(item.name) === normalize(profileName));
+   if (existing) existing.quantity += gear.quantity;
+   else weapons.push({ name: profileName, quantity: gear.quantity, sourceName: gear.sourceName, selectionName: gear.name });
+  }
+ }
+ unit.equippedWeapons = weapons;
+}
+function equippedQuantity(unit, name) {
+ return (unit.equippedWargear ?? []).reduce((sum, gear) =>
+  wargearNamesEquivalent(gear?.name, name) ? sum + (Number.isInteger(gear.quantity) ? gear.quantity : 1) : sum, 0);
+}
+function slotCapacity(slot, modelCount) {
+ return (slot.count ?? 0) + (slot.perModel ?? 0) * modelCount;
+}
+function fixedOverlap(rules, slot, modelCount) {
+ const names = new Set((slot.choices ?? []).map(choice => normalize(choice.name)));
+ return (rules.fixed ?? []).reduce((sum, item) => {
+  if (!names.has(normalize(item.name))) return sum;
+  return sum + (item.count ?? 0) + (item.perModel ?? 0) * modelCount;
+ }, 0);
+}
+// A slot's defaultChoice is the weapon the datasheet says the model is
+// equipped with, when that weapon can be replaced. Fill it only when the
+// export did not name a choice for the slot and did not leave an unmatched
+// line that might have been that choice.
+function fillDatasheetSlotDefaults(unit) {
+ if ((unit.unmatchedWargear ?? []).length) return;
+ const rules = getTyranidWargearRuleSet(unit?.datasheetId);
+ if (!rules?.slots?.length) return;
+ const modelCount = Number.isInteger(unit.modelCount) && unit.modelCount > 0 ? unit.modelCount : 1;
+ for (const slot of rules.slots) {
+  if (!slot.defaultChoice) continue;
+  const choice = (slot.choices ?? []).find(item => item.name === slot.defaultChoice);
+  const capacity = slotCapacity(slot, modelCount);
+  if (!choice || capacity <= 0) continue;
+  const selected = (slot.choices ?? []).reduce((sum, item) => sum + equippedQuantity(unit, item.name), 0);
+  if (selected - fixedOverlap(rules, slot, modelCount) > 0) continue;
+  addSelection(unit, {
+   name: choice.name,
+   profileNames: [...(choice.profiles ?? [choice.name])],
+   match: 'reviewed-rule'
+  }, capacity, 'Datasheet default');
+ }
+}
+// An export that lists only storm bolters omitted the Power Fist every model
+// is equipped with. Replace that partial line with the legal default pair.
+function applyDeathwatchImportedDefaults(unit) {
+ if (unit?.datasheetId !== 'space-marines:deathwatch-terminator-squad') return;
+ if ((unit.unmatchedWargear ?? []).length) return;
+ const gear = unit.equippedWargear ?? [];
+ if (!gear.length) return;
+ const onlyBolters = gear.every(item =>
+  wargearNamesEquivalent(item.name, 'Storm Bolter') || wargearNamesEquivalent(item.sourceName, 'Storm Bolter'));
+ if (!onlyBolters) return;
+ const quantity = gear.reduce((sum, item) => sum + (Number.isInteger(item.quantity) ? item.quantity : 1), 0);
+ // Compact lists name the weapon once ("Storm bolter") instead of once per model.
+ const wholeSquad = quantity === unit.modelCount || (quantity === 1 && unit.modelCount > 1);
+ if (!wholeSquad) return;
+ const built = buildManualWargearLoadout(unit, [{ name: 'Storm Bolter and Power Fist', quantity: unit.modelCount }]);
+ if (built.loadoutValidation.status !== 'rules-reviewed-valid') return;
+ unit.equippedWargear = built.equippedWargear;
+ unit.equippedWeapons = built.equippedWeapons;
+ unit.unmatchedWargear = [];
+ unit.loadoutValidation = { ...built.loadoutValidation, source: 'datasheet-default-import' };
+}
+function openChoiceSlots(unit) {
+ const rules = getTyranidWargearRuleSet(unit?.datasheetId);
+ if (!rules?.slots?.length) return [];
+ const modelCount = Number.isInteger(unit.modelCount) && unit.modelCount > 0 ? unit.modelCount : 1;
+ return rules.slots.filter(slot => {
+  const capacity = slotCapacity(slot, modelCount);
+  if (capacity <= 0) return false;
+  const selected = (slot.choices ?? []).reduce((sum, item) => sum + equippedQuantity(unit, item.name), 0);
+  return selected - fixedOverlap(rules, slot, modelCount) < capacity;
+ });
+}
+function singleChoicePrompt(unit) {
+ const unmatched = unit.unmatchedWargear ?? [];
+ if (unmatched.length !== 1) return null;
+ const open = openChoiceSlots(unit);
+ if (open.length !== 1) return null;
+ const slot = open[0];
+ const options = (slot.choices ?? []).map(choice => choice.name);
+ if (options.length < 2) return null;
+ const rejected = unmatched[0].sourceName;
+ return {
+  slotId: slot.id,
+  rejected,
+  options,
+  message: `${rejected} is not an 11th-edition option. Choose ${options.join(' or ')}.`
+ };
+}
 function fillOmittedFixedEquipment(unit) {
  const rules = getTyranidWargearRuleSet(unit?.datasheetId);
  if (!rules?.fixed?.length || !unit || isUserEnteredUnit(unit)) return;
@@ -246,9 +422,13 @@ function fillOmittedFixedEquipment(unit) {
  }
 }
 function finalizeLoadoutValidation(unit) {
- // App exports omit weapons that are always equipped (bolt pistols, fists, hulls).
- // Fill only those reviewed fixed quantities. Selectable slots stay for the player.
- if (unit?.equippedWargear?.length || unit?.unmatchedWargear?.length) fillOmittedFixedEquipment(unit);
+ // App exports omit weapons the datasheet always equips, and sometimes the
+ // printed default of a replacement slot. Fill those. Do not guess a slot
+ // when the export named something that is not a legal option.
+ if (unit?.equippedWargear?.length || unit?.unmatchedWargear?.length) {
+  fillOmittedFixedEquipment(unit);
+  fillDatasheetSlotDefaults(unit);
+ }
  const reviewed = validateWargearLoadout(unit);
  const unmatched = unit.unmatchedWargear ?? [];
  if (unit.loadoutValidation?.status === 'source-invalid') {
@@ -258,6 +438,15 @@ function finalizeLoadoutValidation(unit) {
  }
  if (!unit.equippedWargear?.length && !unmatched.length) return;
  if (unmatched.length) {
+  const prompt = singleChoicePrompt(unit);
+  if (prompt) {
+   unit.loadoutValidation = {
+    status: 'manual-selection-required',
+    errors: [prompt.message],
+    choicePrompt: { slotId: prompt.slotId, rejected: prompt.rejected, options: prompt.options }
+   };
+   return;
+  }
   const unmatchedErrors = unmatched.map(item => `No combat profile matched imported wargear: ${item.quantity}x ${item.sourceName}.`);
   unit.loadoutValidation = {
    ...reviewed,
@@ -514,7 +703,12 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  attachSourceValidationErrors(units, sourceErrors);
  units.forEach(hydrateReviewedFixedEquipment);
  units.forEach((unit,index)=>{units[index]=hydrateReviewedFixedCustodesLoadout(unit);});
- units.forEach(unit => { if (!isUserEnteredUnit(unit)) finalizeLoadoutValidation(unit); });
+ units.forEach(unit => {
+  if (isUserEnteredUnit(unit)) return;
+  foldSplitWargearLines(unit);
+  applyDeathwatchImportedDefaults(unit);
+  finalizeLoadoutValidation(unit);
+ });
  for(let index=0;index<units.length;index++){
    if(units[index].unitUpgrades?.length)units[index]=reconcileUpgradePoints(units[index]);
  }

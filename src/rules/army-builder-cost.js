@@ -52,21 +52,24 @@ export function resolveBuilderUnitCost(unit, roster, selections = unit?.equipped
   });
   return option ? { points: option.points, reason: option.condition } : { points: null, reason: 'No matching reviewed weapon price.' };
  }
- // Deathwatch Terminators have their own size prices and two per-model upgrades.
- // A cyclone includes its storm bolter; its Frag/Krak profiles are one gun.
+ // Deathwatch Terminators: 190/380 for the 1st–2nd unit, 230/420 for the 3rd+.
+ // Heavy weapons are capped at 3 per unit. Only the cyclone and the storm
+ // shield add points. A cyclone includes its storm bolter; Frag/Krak are one gun.
  if (unit.datasheetId === 'space-marines:deathwatch-terminator-squad') {
   const quantity = predicate => selections.filter(item => predicate(item.name))
     .reduce((sum, item) => sum + Number(item.quantity ?? 0), 0);
+  const heavyNames = ['Assault Cannon and Power Fist', 'Heavy Flamer and Power Fist', 'Plasma Cannon and Power Fist'];
   const launchers = quantity(name => String(name).startsWith('Cyclone Missile Launcher'));
+  const otherHeavies = quantity(name => heavyNames.includes(String(name)));
   const shields = quantity(name => String(name) === 'Thunder Hammer and Storm Shield');
-  if (!Number.isInteger(launchers) || launchers < 0 || launchers > 3 * Math.floor(unit.modelCount / 5))
-   return { points: null, reason: 'Deathwatch Cyclone limit: up to three per five models.' };
+  if (!Number.isInteger(launchers) || !Number.isInteger(otherHeavies) || launchers < 0 || otherHeavies < 0 || launchers + otherHeavies > 3)
+   return { points: null, reason: 'Deathwatch heavy weapons: up to three per unit.' };
   if (!Number.isInteger(shields) || shields < 0 || shields > unit.modelCount)
    return { points: null, reason: 'Storm Shield quantity exceeds the unit model count.' };
-  const base = options.find(option => !option.condition);
+  const base = resolveReviewedOrdinalOption(options, ordinal) ?? options.find(option => !option.condition);
   if (!base) return { points: null, reason: 'No reviewed Deathwatch Terminator base price.' };
   return { points: base.points + 10 * launchers + 5 * shields,
-   reason: `${unit.modelCount} models; ${launchers} Cyclone Launcher(s) at 10 pts; ${shields} shield(s) at 5 pts` };
+   reason: `${base.condition ?? unit.modelCount + ' models'}; ${launchers} Cyclone Launcher(s) at 10 pts; ${shields} shield(s) at 5 pts` };
  }
  // Assault Terminators have a per-model Storm Shield upgrade. Apply it on
  // top of the applicable 1st/2nd or 3rd+ base size price; never assume all

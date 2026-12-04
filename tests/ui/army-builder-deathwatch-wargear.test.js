@@ -64,7 +64,8 @@ test('Space Marines fixture: Deathwatch Terminator weapon taps update a legal lo
   });
   const terminators = imported.roster.units.filter(unit => unit.datasheetId === 'space-marines:deathwatch-terminator-squad');
   assert.equal(terminators.length, 2);
-  assert.equal(terminators[0].loadoutValidation.status, 'manual-selection-required');
+  assert.equal(terminators[0].loadoutValidation.status, 'rules-reviewed-valid');
+  assert.equal(terminators[0].equippedWargear.find(item => item.name === 'Storm Bolter and Power Fist')?.quantity, 5);
   const store = memoryStore(imported.roster);
   const root = createContainer();
   const panel = createArmyRosterPanel(root, { store, players: [], canApply: false });
@@ -76,18 +77,18 @@ test('Space Marines fixture: Deathwatch Terminator weapon taps update a legal lo
   const adds = [...root.innerHTML.matchAll(/<button type="button" data-wargear-step="1"[^>]*>/g)].map(match => match[0]);
   assert.ok(adds.length >= 5);
   assert.ok(adds.some(button => !button.includes('disabled')), 'weapon steppers must accept a tap');
-  const add = control('button', {
+  root.emit('click', { preventDefault() {}, target: control('button', {
     'data-wargear-step': '1',
     'data-wargear-slot': 'model-loadout',
-    'data-wargear-name': 'Storm Bolter and Power Fist'
-  });
-  for (let step = 0; step < 5; step += 1) root.emit('click', { preventDefault() {}, target: add });
-  assert.match(root.innerHTML, /aria-label="Storm Bolter and Power Fist quantity">5</);
+    'data-wargear-name': 'Thunder Hammer and Storm Shield'
+  }) });
+  assert.match(root.innerHTML, /aria-label="Thunder Hammer and Storm Shield quantity">1</);
   root.emit('click', { target: control('button', { 'data-save-unit': terminators[0].id }) });
   await new Promise(resolve => setImmediate(resolve));
   const saved = store.saved().units.find(unit => unit.id === terminators[0].id);
   assert.equal(saved.loadoutValidation.status, 'rules-reviewed-valid');
-  assert.equal(saved.equippedWargear.find(item => item.name === 'Storm Bolter and Power Fist')?.quantity, 5);
+  assert.equal(saved.equippedWargear.find(item => item.name === 'Storm Bolter and Power Fist')?.quantity, 4);
+  assert.equal(saved.equippedWargear.find(item => item.name === 'Thunder Hammer and Storm Shield')?.quantity, 1);
 
   const eradicator = imported.roster.units.find(unit => unit.name.startsWith('Eradicator'));
   root.emit('click', { target: control('button', { 'data-view-unit-detail': eradicator.id }) });

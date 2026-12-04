@@ -102,7 +102,7 @@ export function assessUnitLoadoutReadiness(unit) {
       status: 'needs-confirmation',
       blocking: true,
       reviewedRules: true,
-      reason: 'Choose and save this unit’s actual combat-relevant wargear before battle use.'
+      reason: issueText(unit, 'Choose and save this unit’s actual combat-relevant wargear before battle use.')
     });
   }
 

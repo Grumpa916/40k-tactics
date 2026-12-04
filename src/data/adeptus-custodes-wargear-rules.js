@@ -2,7 +2,7 @@ const REVIEWED_AT='2026-10-23';
 const SOURCE='https://orpheax.github.io/custobuilder/datasheets.html';
 const selection=(name,profiles=[name])=>Object.freeze({name,profiles:Object.freeze(profiles)});
 const fixed=(name,{perModel=0,count=0,profiles=[name]}={})=>Object.freeze({...selection(name,profiles),perModel,count});
-const slot=(id,{count=0,perModel=0,choices=[]}={})=>Object.freeze({id,count,perModel,choices:Object.freeze(choices.map(choice=>typeof choice==='string'?selection(choice):selection(choice.name,choice.profiles)))});
+const slot=(id,{count=0,perModel=0,choices=[],defaultChoice}={})=>Object.freeze({id,count,perModel,...(defaultChoice?{defaultChoice}:{}),choices:Object.freeze(choices.map(choice=>typeof choice==='string'?selection(choice):selection(choice.name,choice.profiles)))});
 const optional=(name,{perModel=1,allOrNone=false,profiles=[name]}={})=>Object.freeze({...selection(name,profiles),perModel,allOrNone});
 const rule=(body)=>Object.freeze({reviewedAt:REVIEWED_AT,sourceName:'October 2026 Adeptus Custodes codex/app-derived wargear options',sourceUrl:SOURCE,...body});
 const pair=(name,ranged,melee)=>({name,profiles:[ranged,melee]});
@@ -156,15 +156,15 @@ export const ADEPTUS_CUSTODES_WARGEAR_RULES=Object.freeze({
  'adeptus-custodes:pallas-grav-attack':rule({fixed:Object.freeze([fixed('Armoured Hull',{count:1})]),slots:Object.freeze([slot('main-gun',{count:1,choices:['Twin Arachnus Blaze Cannon','Twin Iliastus Accelerator Fusil']})])}),
  'adeptus-custodes:caladius-grav-tank':rule({
   fixed:Object.freeze([fixed('Armoured Hull',{count:1}),fixed('Iliastus Accelerator Cannon',{count:1})]),
-  slots:Object.freeze([slot('secondary-gun',{count:1,choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
+  slots:Object.freeze([slot('secondary-gun',{count:1,defaultChoice:'Twin Lastrum Bolt Cannon',choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
  }),
  'adeptus-custodes:caladius-annihilator-grav-tank':rule({
   fixed:Object.freeze([fixed('Armoured Hull',{count:1}),fixed('Arachnus Blaze Carronade',{count:1})]),
-  slots:Object.freeze([slot('secondary-gun',{count:1,choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
+  slots:Object.freeze([slot('secondary-gun',{count:1,defaultChoice:'Twin Lastrum Bolt Cannon',choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
  }),
  'adeptus-custodes:coronus-grav-carrier':rule({
   fixed:Object.freeze([fixed('Armoured Hull',{count:1}),fixed('Twin Arachnus Blaze Cannon',{count:1})]),
-  slots:Object.freeze([slot('secondary-gun',{count:1,choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
+  slots:Object.freeze([slot('secondary-gun',{count:1,defaultChoice:'Twin Lastrum Bolt Cannon',choices:['Twin Lastrum Bolt Cannon','Twin Neutronium Cascade Projectors']})])
  }),
  'adeptus-custodes:knight-centura':rule({
   optional:Object.freeze([
