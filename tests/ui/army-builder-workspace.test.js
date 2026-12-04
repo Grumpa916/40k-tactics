@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { renderArmyBuilder } from '../../src/ui/army-builder-view.js';
+import { renderShellHeader } from '../../src/ui/battle-shell-phase-header.js';
 import { renderUnitDetails } from '../../src/ui/army-unit-details.js';
 import { renderWargearEditor } from '../../src/ui/army-wargear-editor.js';
 import { importWarhammerAppRoster } from '../../src/state/warhammer-app-roster-import.js';
@@ -87,6 +88,20 @@ test('every blocking loadout is a jump link, including lists longer than six', (
   }
   assert.doesNotMatch(html, /additional unit/);
   assert.match(html, /8 units/);
+});
+
+test('narrow Army Builder keeps one phase label, a wrapping banner, and no centered gap', () => {
+  const header = renderShellHeader({ battle: { status: 'setup' } }, {
+    viewedPhase: 'setup', layoutMode: 'tabletop', missionReviewOpen: false, appTheme: 'custodes', statusSummary: '', tabletopExperiment: false
+  });
+  const setupButton = header.match(/data-battle-phase-button="setup"[\s\S]*?<\/button>/)?.[0] ?? '';
+  assert.equal((setupButton.match(/Account &amp; Saves|Account & Saves/g) ?? []).length, 1);
+  assert.doesNotMatch(setupButton, /<span>/);
+  assert.match(css, /\.battle-phase \{ flex:0 0 auto; \}/);
+  assert.match(css, /\.ab-validation > summary[\s\S]*overflow-wrap:anywhere/);
+  assert.match(css, /\.army-builder\.is-editor \{\s*margin:0;/);
+  const theme = fs.readFileSync(new URL('../../src/ui/styles/custodes-theme.css', import.meta.url), 'utf8');
+  assert.match(theme, /\.ab-validation--error > summary \{[^}]*color:#ffe9e9/);
 });
 
 test('official fixtures keep reviewed controls and only list real unresolved choices', async () => {

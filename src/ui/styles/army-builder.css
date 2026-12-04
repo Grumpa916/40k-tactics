@@ -79,26 +79,34 @@
 .army-builder label select,
 .army-builder textarea { display:block; width:100%; margin-top:6px; }
 .army-builder .ab-primary { background:var(--ab-primary-bg); color:var(--ab-primary-text); font-weight:700; }
-.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.ab-toolbar,.ab-presets,.ab-roster-heading,.ab-fields { display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:100%; min-width:0; }
+.ab-roster-heading > div,.ab-roster-heading h3,.ab-roster-heading p,.ab-heading-points { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .army-builder.is-editor { padding:4px 12px 8px; }
 .army-builder.is-editor h3,
 .army-builder.is-editor h4,
 .army-builder.is-editor .ab-roster-heading p { margin:0; }
 .army-builder.is-editor > p { margin:4px 0; }
 .army-builder.is-editor .ab-roster-heading {
-  position:sticky;
-  top:var(--ab-sticky-top);
-  z-index:6;
+  position:static;
   justify-content:space-between;
   border-bottom:1px solid var(--ab-line);
-  margin:0 0 6px;
+  margin:0 0 8px;
   padding:2px 0 6px;
   background:var(--ab-bg);
 }
 .army-builder details.ab-status-banner,
 .army-builder details.ab-validation { padding:0; margin:0 0 6px; }
 .army-builder .ab-status-banner > summary,
-.army-builder .ab-validation > summary { min-height:44px; padding:8px 12px; }
+.army-builder .ab-validation > summary {
+  display:block;
+  box-sizing:border-box;
+  height:auto;
+  min-height:44px;
+  padding:10px 12px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
 .ab-roster-heading { justify-content:space-between; border-bottom:1px solid var(--ab-line); margin-bottom:12px; }
 .ab-roster-heading strong { font-size:24px; }
 .ab-heading-points { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
@@ -374,31 +382,35 @@
 }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) [data-army-roster-panel] {
   grid-row:2;
-  height:100%;
-  max-height:100%;
+  height:auto;
+  max-height:none;
   min-height:0;
-  overflow:hidden;
-  display:grid;
-  grid-template-rows:minmax(0,1fr);
 }
-/* The editor starts below the phase row and setup tabs. A definite height
-   lets the workspace row fill what remains so only the panes scroll. */
+/* margin:auto on .army-builder centers it in the tall setup column and leaves
+   a blank band under the setup tabs. Pin the editor to the top of that column. */
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
-  height:calc(100dvh - 210px);
-  max-height:calc(100dvh - 210px);
+  margin:0;
+  height:auto;
+  max-height:none;
+  align-self:start;
 }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__builder-nav {
+  margin:0 0 4px;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__builder-nav .ab-setup-exit {
+  min-height:32px;
+  padding:2px 0;
+}
+.battle-shell__phases { max-width:100%; overflow-x:auto; overflow-y:hidden; }
+.battle-phase { flex:0 0 auto; }
+.battle-phase__button { width:auto; white-space:nowrap; }
+.battle-phase__button span { display:none; }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor,
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor > fieldset {
   display:grid;
   min-height:0;
   overflow:hidden;
   grid-template-rows:auto minmax(0,1fr);
-}
-@media (max-width:900px), (orientation:portrait) {
-  .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
-    height:calc(100dvh - 320px);
-    max-height:calc(100dvh - 320px);
-  }
 }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-workspace { min-height:0; }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-editor-chrome { min-height:0; }

@@ -29,13 +29,15 @@ test('Army Builder exposes Classic and Custodes theme hooks with readable contra
   assert.match(theme, /--ab-selected-bg:#f2d99c/);
   assert.match(theme, /--ab-text:#f8f0de/);
   assert.match(theme, /--ab-focus:#f5dda3/);
+  assert.match(theme, /--ab-error-bg:#3c141c/);
+  assert.match(theme, /--ab-error-text:#ffe9e9/);
   const pairs = [
     ['#e9eee7', '#1a2b33'],
     ['#172119', '#c8e99c'],
     ['#f8f0de', '#1c1a1a'],
     ['#fff1d8', '#64212a'],
     ['#2d2017', '#f2d99c'],
-    ['#ffe4e4', '#4a2228'],
+    ['#ffe9e9', '#3c141c'],
     ['#ffe7b8', '#3a2d14'],
     ['#d5c3a5', '#1c1a1a'],
     ['#ffb4b4', '#1c1a1a'],
