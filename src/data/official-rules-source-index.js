@@ -56,6 +56,12 @@ export const OFFICIAL_RULES_SOURCE_INDEX = Object.freeze({
       notes:"October PDF over direct fetch size limit; MFM current site returns 403. June primary source checked six datasheets; October enhancements checked against current secondary reference only."
     }),
     spaceMarines: Object.freeze({ name:"Space Marines", updatedAt:"2026-10-14", status:"publication-listed" }),
+    imperialAgents: Object.freeze({
+      name:"Faction Pack: Imperial Agents", updatedAt:"2026-10-14", version:"1.3",
+      status:"publication-listed-pdf-not-retrieved",
+      secondaryCrossCheck:"https://wahapedia.ru/wh40k11ed/factions/imperial-agents/datasheets.html",
+      secondaryCrossCheckAt:"2026-12-04"
+    }),
     worldChampionships2026: Object.freeze({
       name:"World Championships Rules Updates - November 2026",
       url:"https://warcomprod2024productionstorage.s3.eu-west-2.amazonaws.com/worldchamps2026faqs/wcw2026_40k_update-z28qslftvl-ooradhsjdb.pdf",

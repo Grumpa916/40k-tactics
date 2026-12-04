@@ -1,5 +1,6 @@
 import { SPACE_MARINES_DETACHMENTS } from './space-marines-rules.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS } from './adeptus-custodes-faction-rules.js';
+import { IMPERIAL_AGENTS_DETACHMENTS } from './imperial-agents-faction-rules.js';
 
 export const DETACHMENT_POINT_BUDGET = 3;
 
@@ -41,6 +42,7 @@ export function getFactionDetachments(faction) {
     case 'tyranids': return TYRANID_DETACHMENTS;
     case 'space marines': return SPACE_MARINES_DETACHMENTS;
     case 'adeptus custodes': return ADEPTUS_CUSTODES_DETACHMENTS;
+    case 'imperial agents': return IMPERIAL_AGENTS_DETACHMENTS;
     default: return Object.freeze([]);
   }
 }

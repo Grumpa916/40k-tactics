@@ -1,5 +1,6 @@
 import { SPACE_MARINES_RULES_DATA } from "./space-marines-rules.js";
 import { ADEPTUS_CUSTODES_RULES_DATA } from "./adeptus-custodes-faction-rules.js";
+import { IMPERIAL_AGENTS_RULES_DATA } from "./imperial-agents-faction-rules.js";
 import { TYRANID_DETACHMENTS } from "./faction-detachments.js";
 import { TYRANID_DETACHMENT_STRATAGEM_DATA } from "./tyranid-detachment-stratagems.js";
 
@@ -74,6 +75,26 @@ const BY_FACTION = Object.freeze({
     catalog: Object.freeze({
       revision: "2026-12-03.1",
       description: "October 2026 Custodes profiles and reviewed loadouts; 2026-12-03 Allarus copy-price correction corroborated by secondary MFM v1.6 references; direct numeric certification pending"
+    })
+  }),
+  "imperial agents": Object.freeze({
+    schemaVersion: 1,
+    faction: "Imperial Agents",
+    edition: "11th",
+    revisionId: "imperial-agents-11e-fp1.3-mfm-2026-10-14-catalog-2026-12-04.1",
+    reviewedAt: "2026-12-04",
+    factionRules: IMPERIAL_AGENTS_RULES_DATA,
+    points: Object.freeze({
+      name: "Games Workshop Munitorum Field Manual",
+      revision: "2026-10-14",
+      revisionLabel: "updated 14/10/2026 (official date; Agents of the Imperium prices secondary-source reviewed)",
+      officialOctoberPriceRowsCertified: 0,
+      verificationStatus: "secondary-price-reviewed-official-mfm-numeric-rows-pending",
+      sourceUrl: "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/"
+    }),
+    catalog: Object.freeze({
+      revision: "2026-12-04.1",
+      description: "29 current Imperial Agents profiles cross-checked against Wahapedia and 40k.app on 4 Dec 2026, plus 18 Legends names. Faction Pack v1.3 is indexed as legal from 14 Oct 2026; the PDF and official MFM numeric rows were not directly retrieved."
     })
   }),
   "space marines": Object.freeze({

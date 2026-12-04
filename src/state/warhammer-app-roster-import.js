@@ -471,6 +471,10 @@ export function inferWarhammerAppFaction(text) {
   const ranked = factions.filter(faction => raw.toLowerCase().includes(faction.toLowerCase()))
    .sort((a, b) => b.length - a.length);
   if (ranked.length) return ranked[0];
+  if (/agents of the imperium|imperial agents/i.test(raw)) {
+   const agents = factions.find(faction => faction.toLowerCase() === 'imperial agents');
+   if (agents) return agents;
+  }
   if (/adeptus astartes/i.test(raw)) {
    const marines = factions.find(faction => faction.toLowerCase() === 'space marines');
    if (marines) return marines;
@@ -482,6 +486,10 @@ export function inferWarhammerAppFaction(text) {
  let best = null, bestScore = 0;
  for (const rawLine of sample) {
   const line = normalize(rawLine);
+  if (line === 'agents of the imperium' || line.startsWith('agents of the imperium ')) {
+   const agents = factions.find(faction => faction.toLowerCase() === 'imperial agents');
+   if (agents) return agents;
+  }
   for (const faction of factions) {
    const key = normalize(faction);
    const score = line === key ? 3 : line.startsWith(key + ' ') ? 2 : line.includes(' ' + key + ' ') ? 1 : 0;

@@ -141,6 +141,7 @@ function detachmentSummary(roster){const names=getRosterDetachmentNames(roster);
 function searchPlaceholder(faction) {
  if(faction==='Space Marines') return 'Search e.g. Calgar, Victrix, Guilliman';
  if(faction==='Adeptus Custodes') return 'Search e.g. Trajann, Allarus, Caladius';
+ if(faction==='Imperial Agents') return 'Search e.g. Draxus, Breachers, Vindicare';
  return 'Search by unit name';
 }
 function renderCatalogSection(s, c, d, detailOpen) {

@@ -188,6 +188,7 @@ test('every catalog datasheet accepts a nickname by tap and keeps it after reloa
   assert.deepEqual(failures, [], failures.join('\n'));
   assert.deepEqual(counts, {
     'Adeptus Custodes': byFaction.get('Adeptus Custodes').length,
+    'Imperial Agents': byFaction.get('Imperial Agents').length,
     Tyranids: byFaction.get('Tyranids').length,
     'Space Marines': byFaction.get('Space Marines').length
   });

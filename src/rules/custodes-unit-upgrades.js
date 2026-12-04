@@ -1,6 +1,7 @@
 import { ADEPTUS_CUSTODES_DETACHMENTS } from '../data/adeptus-custodes-faction-rules.js';
 import { getTyranidEnhancementNames, getTyranidEnhancementCost, validateTyranidRosterEnhancements } from './tyranid-enhancements.js';
 import { getSpaceMarineEnhancementNames, getSpaceMarineEnhancementCost, validateSpaceMarineEnhancements } from './space-marines-enhancements.js';
+import { getImperialAgentsEnhancementNames, getImperialAgentsEnhancementCost, validateImperialAgentsRosterEnhancements } from './imperial-agents-enhancements.js';
 import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { validateWargearLoadout } from './wargear-loadout-validation.js';
 
@@ -27,6 +28,8 @@ export function getUnitUpgradeNames(unit) {
     return getTyranidEnhancementNames(unit);
   if (String(unit?.datasheetId??'').startsWith('space-marines:'))
     return getSpaceMarineEnhancementNames(unit);
+  if (String(unit?.datasheetId??'').startsWith('imperial-agents:'))
+    return getImperialAgentsEnhancementNames(unit);
   return (Array.isArray(unit?.unitUpgrades)?unit.unitUpgrades:[])
     .map(item=>typeof item==='string'?item:item?.name??item?.id)
     .filter(Boolean).map(value=>getUnitUpgradeDefinition(value)?.name??String(value));
@@ -36,6 +39,8 @@ export function getUnitUpgradeCost(unit) {
     return getTyranidEnhancementCost(unit);
   if (String(unit?.datasheetId??'').startsWith('space-marines:'))
     return getSpaceMarineEnhancementCost(unit);
+  if (String(unit?.datasheetId??'').startsWith('imperial-agents:'))
+    return getImperialAgentsEnhancementCost(unit);
   return getUnitUpgradeNames(unit).reduce((sum,name)=>sum+(getUnitUpgradeDefinition(name)?.points??0),0);
 }
 export function isEligibleMoritoiDreadnought(unit) {
@@ -50,6 +55,8 @@ export function validateRosterUnitUpgrades(roster) {
     return validateTyranidRosterEnhancements(roster);
   if (String(roster?.faction??'').trim().toLowerCase()==='space marines')
     return validateSpaceMarineEnhancements(roster);
+  if (String(roster?.faction??'').trim().toLowerCase()==='imperial agents')
+    return validateImperialAgentsRosterEnhancements(roster);
   const errors=[],units=Array.isArray(roster?.units)?roster.units:[];
   const allowed=lower(roster?.faction)==='adeptus custodes' &&
     getRosterDetachmentNames(roster).includes(DETACHMENT);

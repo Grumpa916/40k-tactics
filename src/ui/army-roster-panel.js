@@ -18,6 +18,7 @@ import { setMoritoiUpgrade, validateRosterUnitUpgrades, hydrateLegacyCustodesUpg
 import { createArmyUnitEditorController } from "./army-unit-editor-controller.js";
 import { setTyranidEnhancement } from '../rules/tyranid-enhancements.js';
 import { setSpaceMarineEnhancement } from '../rules/space-marines-enhancements.js';
+import { setImperialAgentsEnhancement } from '../rules/imperial-agents-enhancements.js';
 
 function inferFactionForText(text) {
   const faction = inferWarhammerAppFaction(text);
@@ -507,6 +508,10 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
               });
             } else if(nextUnit.datasheetId?.startsWith('space-marines:')){
               updated=setSpaceMarineEnhancement(updated,unitId,prepared.upgradeName,{
+                basePoints:prepared.unit.points
+              });
+            } else if(nextUnit.datasheetId?.startsWith('imperial-agents:')){
+              updated=setImperialAgentsEnhancement(updated,unitId,prepared.upgradeName,{
                 basePoints:prepared.unit.points
               });
             }

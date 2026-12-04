@@ -30,6 +30,10 @@
     {
       "name": "Tyranids",
       "status": "local curated and secondary-source reviewed; current official numeric certification pending"
+    },
+    {
+      "name": "Imperial Agents",
+      "status": "local curated from Wahapedia and 40k.app cross-check on 2026-12-04; Faction Pack v1.3 PDF and official MFM numeric rows not directly retrieved"
     }
   ],
   "files": [
@@ -59,7 +63,7 @@
     },
     {
       "path": "src/data/army-unit-catalog.js",
-      "gitBlobSha1": "59a43a790a9d6c8f50d45c0a7049092a330ae810"
+      "gitBlobSha1": "0ac7543ade45174a9f27fb46660f0723920281bb"
     },
     {
       "path": "src/data/deathwatch-terminator-catalog.js",
@@ -75,7 +79,7 @@
     },
     {
       "path": "src/data/faction-detachments.js",
-      "gitBlobSha1": "819621d910b27e2d180207403641a397d00ecc4d"
+      "gitBlobSha1": "2a0513050f2f47d4f45a7f89a70a74e8b6d59669"
     },
     {
       "path": "src/data/mfm-points-independent-reconciliation-20261112.js",
@@ -83,11 +87,11 @@
     },
     {
       "path": "src/data/official-rules-source-index.js",
-      "gitBlobSha1": "75b6f6a71396677b19db7a39775363260e07546b"
+      "gitBlobSha1": "c251a1566c9835d8c1ba61a3ff4f192fe5629f31"
     },
     {
       "path": "src/data/rules-data-revisions.js",
-      "gitBlobSha1": "1bd413b9d78d3007480840846eaed2f5c801494e"
+      "gitBlobSha1": "5af2a52fdc2c8750532ce60be1ee22ea16b32a35"
     },
     {
       "path": "src/data/space-marines-army-catalog.js",
@@ -187,7 +191,7 @@
     },
     {
       "path": "src/data/tyranid-wargear-rules.js",
-      "gitBlobSha1": "f2b28e9fb54480d4ddd8ece8572fef8a8311d06a"
+      "gitBlobSha1": "c608e366014fffd11643de35abd660f40b22e8c7"
     }
   ]
 }

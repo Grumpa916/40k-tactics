@@ -25,7 +25,7 @@ test('Local baseline integrity must not be confused with current official rules 
  assert.equal(manifest.sourcePolicy.automaticRefresh,false);
  assert.equal(manifest.sourcePolicy.upstreamCommitKnown,false);
  assert.equal(manifest.sourcePolicy.officialCurrentNumericCertification,'pending');
- assert.deepEqual(manifest.factions.map(f=>f.name).sort(),['Adeptus Custodes','Space Marines','Tyranids'].sort());
+ assert.deepEqual(manifest.factions.map(f=>f.name).sort(),['Adeptus Custodes','Imperial Agents','Space Marines','Tyranids'].sort());
  for(const {name} of manifest.factions){
   const revision=getRulesDataRevisionForFaction(name);
   assert.equal(revision.edition,'11th');
