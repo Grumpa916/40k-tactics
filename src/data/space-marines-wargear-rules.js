@@ -17,8 +17,8 @@ const source={
 };
 const pick=(name,profiles=[name])=>Object.freeze({name,profiles:Object.freeze(profiles)});
 const fixed=(name,perModel=1,profiles=[name])=>Object.freeze({...pick(name,profiles),perModel});
-const slot=(id,choices)=>Object.freeze({id,perModel:1,choices:Object.freeze(choices.map(c=>typeof c==="string"?pick(c):pick(c.name,c.profiles)))});
-const sergeantSlot=(id,choices)=>Object.freeze({id,count:1,choices:Object.freeze(choices.map(c=>typeof c==="string"?pick(c):pick(c.name,c.profiles)))});
+const slot=(id,choices,extra)=>Object.freeze({id,perModel:1,...(extra??{}),choices:Object.freeze(choices.map(c=>typeof c==="string"?pick(c):pick(c.name,c.profiles)))});
+const sergeantSlot=(id,choices,extra)=>Object.freeze({id,count:1,...(extra??{}),choices:Object.freeze(choices.map(c=>typeof c==="string"?pick(c):pick(c.name,c.profiles)))});
 const nonSergeantFixed=(name,profiles=[name])=>Object.freeze({...fixed(name,1,profiles),count:-1});
 const trooperSlot=(id,choices)=>Object.freeze({id,perModel:1,count:-1,choices:Object.freeze(choices.map(c=>typeof c==="string"?pick(c):pick(c.name,c.profiles)))});
 const sergeantFixed=(name,profiles=[name])=>Object.freeze({...pick(name,profiles),count:1});
@@ -490,7 +490,7 @@ export const SPACE_MARINES_WARGEAR_RULES=Object.freeze({
     reviewedAt:"2026-11-04",sourceName:"Current 11e independent datasheet cross-check; official Codex/Forge World text verification pending",
     sourceUrl:"https://wahapedia.ru/wh40k11ed/factions/space-marines/Impulsor",
     fixed:Object.freeze([fixed("Armoured Hull")]),
-    slots:Object.freeze([slot("impulsor-side-guns",["Storm Bolters","Fragstorm Grenade Launchers"])]),
+    slots:Object.freeze([slot("impulsor-side-guns",["Storm Bolters","Fragstorm Grenade Launchers"],{defaultChoice:"Storm Bolters"})]),
     optional:Object.freeze([Object.freeze({...pick("Bellicatus Missile Array",["Bellicatus Missile Array - Frag","Bellicatus Missile Array - Icarus","Bellicatus Missile Array - Krak"]),maxTotal:1}),Object.freeze({...pick("Orbital Comms Array",[]),maxTotal:1}),Object.freeze({...pick("Ironhail Skytalon Array",["Ironhail Skytalon Array"]),maxTotal:1}),Object.freeze({...pick("Shield Dome",[]),maxTotal:1}),Object.freeze({...pick("Ironhail Heavy Stubber",["Ironhail Heavy Stubber"]),maxTotal:1})]),
     constraints:Object.freeze([{"type":"max-combined-per-models","selections":["Bellicatus Missile Array","Orbital Comms Array","Ironhail Skytalon Array","Shield Dome"],"models":1,"maxEach":1}]),
     manualWargearNotes:Object.freeze(["Select at most ONE Bellicatus Missile Array, Orbital Comms Array, Ironhail Skytalon Array or Shield Dome; no selection is also legal. Orbital Comms adds 10 points and grants Scouts 6 inches; Shield Dome grants 5+ invulnerable and is not an attack.","Storm Bolters can be replaced with Fragstorm Grenade Launchers; Ironhail Heavy Stubber is a separate optional addition. Bellicatus Frag/Icarus/Krak modes represent one array, not three equipped weapons.","Rapid Disembarkation permits shock disembark after an advance. Firing Deck 7; capacity 7 ADEPTUS ASTARTES INFANTRY excluding TERMINATOR/JUMP PACK, GRAVIS counts double. No automatic map/CP/scoring changes."])
@@ -880,7 +880,7 @@ export const SPACE_MARINES_WARGEAR_RULES=Object.freeze({
     fixed:Object.freeze([fixed("Bolt Pistol"),nonSergeantFixed("Combat Knife")]),
     slots:Object.freeze([
       sergeantSlot("scout-sergeant-ranged",["Boltgun","Shotgun"]),
-      sergeantSlot("scout-sergeant-melee",["Combat Knife","Chainsword"]),
+      sergeantSlot("scout-sergeant-melee",["Combat Knife","Chainsword"],{defaultChoice:"Combat Knife"}),
       trooperSlot("scout-ranged",[
         "Boltgun","Shotgun","Sniper Rifle","Heavy Bolter",
         {name:"Missile Launcher",profiles:["Missile Launcher - Frag","Missile Launcher - Krak"]}

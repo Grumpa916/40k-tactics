@@ -111,8 +111,11 @@ test('official fixtures keep reviewed controls and only list real unresolved cho
   const marines = importWarhammerAppRoster({ text: marineText, faction: 'Space Marines', name: 'Jared', pointsLimit: 2000, id: 'jared' }).roster;
   const custodesReady = assessRosterLoadoutReadiness(custodes);
   const marineReady = assessRosterLoadoutReadiness(marines);
-  assert.equal(custodesReady.totals.blocking, 1);
-  assert.equal(custodesReady.units.find(unit => unit.blocking).name, 'Caladius Grav-Tank');
+  assert.equal(custodesReady.totals.blocking, 0);
+  assert.equal(custodesReady.battleReady, true);
+  const tank = custodes.units.find(unit => unit.name === 'Caladius Grav-Tank');
+  assert.equal(tank.loadoutValidation.status, 'rules-reviewed-valid');
+  assert.equal(tank.equippedWargear.some(item => item.name === 'Twin Lastrum Bolt Cannon'), true);
   const marineHtml = editor(marines);
   for (const unit of marineReady.units.filter(unit => unit.blocking)) {
     assert.match(marineHtml, new RegExp('data-view-unit-detail="' + unit.unitId + '"'));
@@ -121,11 +124,8 @@ test('official fixtures keep reviewed controls and only list real unresolved cho
     assert.match(editorHtml, /data-wargear-(choice|baseline|step|special|combination|toggle)/);
     assert.doesNotMatch(editorHtml, /wargear review pending/);
   }
-  const unresolved = marineReady.units.filter(unit => unit.blocking).map(unit => unit.name);
-  assert.deepEqual([...new Set(unresolved)].sort(), [
-    'Deathwatch Terminator Squad',
-    'Impulsor',
-    'Land Speeder',
-    'Scout Squad'
-  ]);
+  const unresolved = marineReady.units.filter(unit => unit.blocking);
+  assert.deepEqual(unresolved.map(unit => unit.name), ['Land Speeder']);
+  assert.match(unresolved[0].reason, /Heavy bolter is not an 11th-edition option/);
+  assert.match(unresolved[0].reason, /Onslaught Gatling Cannon or Pyrecannon/);
 });

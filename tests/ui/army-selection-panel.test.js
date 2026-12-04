@@ -171,9 +171,9 @@ test("over-limit points use the selected battle size", async () => {
 });
 
 test("a failed loadout gate names the list, lists units, keeps the choice, and offers Army Builder", async () => {
-  const text = fs.readFileSync(new URL("../fixtures/custodes-official-app.txt", import.meta.url), "utf8");
+  const text = fs.readFileSync(new URL("../fixtures/space-marines-official-app.txt", import.meta.url), "utf8");
   const parsed = importWarhammerAppRoster({
-    text, faction: "Adeptus Custodes", name: "Official Custodes", id: "official-custodes", pointsLimit: 2000
+    text, faction: "Space Marines", name: "Jared", id: "official-custodes", pointsLimit: 2000
   });
   const roster = parsed.roster;
   const session = sessionFor({
@@ -190,15 +190,16 @@ test("a failed loadout gate names the list, lists units, keeps the choice, and o
     session
   });
   await panel.refresh();
-  assert.match(root.innerHTML, /Official Custodes[\s\S]*— needs loadouts/);
+  assert.match(root.innerHTML, /Jared[\s\S]*— needs loadouts/);
   root.chooseRoster("p1", roster.id);
   root.changeRoster("p1");
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(session.dispatched.length, 0);
   assert.match(root.innerHTML, /data-army-selection-error/);
-  assert.match(root.innerHTML, /Official Custodes/);
+  assert.match(root.innerHTML, /Jared/);
   assert.match(root.innerHTML, /is not battle-ready/);
-  assert.match(root.innerHTML, /<li><strong>Caladius Grav-Tank<\/strong>/);
+  assert.match(root.innerHTML, /<li><strong>Land Speeder<\/strong>/);
+  assert.match(root.innerHTML, /Heavy bolter is not an 11th-edition option/);
   assert.match(root.innerHTML, /Fix in Army Builder/);
   assert.match(root.innerHTML, /data-setup-workspace-tab="army-builder"/);
   assert.match(root.innerHTML, /data-army-builder-roster="official-custodes"/);

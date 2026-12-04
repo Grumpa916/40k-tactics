@@ -2,9 +2,17 @@ import { getTyranidWargearRuleSet, getTyranidWargearSelections } from "../data/t
 import { getOptionalWargearLimit } from "./wargear-quantity-limits.js";
 import { isUserEnteredUnit } from "./imported-roster-report.js";
 
+// Apostrophes are ignored, not turned into a word break, so curly (’), straight ('),
+// and omitted apostrophes in "The Emperor's Sword" / "Emperors Sword" compare equal.
+const APOSTROPHE_CHARS = /['\u2018\u2019\u201A\u201B\u2032\u02BC\uFF07]/g;
+
 export function normalizeWargearName(value) {
-  return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  return String(value ?? "").replace(APOSTROPHE_CHARS, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function wargearNamesEquivalent(left, right) {
+  return pluralFlexibleKey(left) === pluralFlexibleKey(right);
 }
 
 function singularToken(token) {
@@ -31,23 +39,29 @@ export function matchWargearSelection({ datasheetId, datasheet, sourceName } = {
   const sourceKey = normalizeWargearName(sourceName);
   if (!sourceKey) return null;
 
-  // The Deathwatch card has paired weapons and alternate firing modes.
-  // Imported text names the equipment, not each mode shown on the card.
+  // Deathwatch heavies replace the storm bolter and keep the Power Fist.
+  // Alternate firing modes are one weapon. A lone storm bolter stays a storm
+  // bolter so an all-bolter export can be completed with the datasheet default
+  // pair instead of being guessed model-by-model here.
   if (datasheetId === 'space-marines:deathwatch-terminator-squad') {
-    const modes = {
-      'cyclone missile launcher': ['Cyclone Missile Launcher - Frag','Cyclone Missile Launcher - Krak'],
-      'cyclone missile launcher and storm bolter': ['Cyclone Missile Launcher - Frag','Cyclone Missile Launcher - Krak','Storm Bolter'],
-      'plasma cannon': ['Plasma Cannon - Standard','Plasma Cannon - Supercharge'],
-      'chainfist': ['Chainfist - Standard','Chainfist - Hunter'],
-      'thunder hammer and storm shield': ['Thunder Hammer'],
-      'storm bolter': ['Storm Bolter'],
-      'power fist': ['Power Fist'],
-      'storm bolter and power fist': ['Storm Bolter','Power Fist'],
-      'storm shield': []
+    const paired = {
+      'assault cannon': ['Assault Cannon and Power Fist', ['Assault Cannon', 'Power Fist']],
+      'heavy flamer': ['Heavy Flamer and Power Fist', ['Heavy Flamer', 'Power Fist']],
+      'plasma cannon': ['Plasma Cannon and Power Fist', ['Plasma Cannon - Standard', 'Plasma Cannon - Supercharge', 'Power Fist']],
+      'cyclone missile launcher': ['Cyclone Missile Launcher and Storm Bolter and Power Fist', ['Cyclone Missile Launcher - Frag', 'Cyclone Missile Launcher - Krak', 'Storm Bolter', 'Power Fist']],
+      'cyclone missile launcher and storm bolter': ['Cyclone Missile Launcher and Storm Bolter and Power Fist', ['Cyclone Missile Launcher - Frag', 'Cyclone Missile Launcher - Krak', 'Storm Bolter', 'Power Fist']],
+      'chainfist': ['Storm Bolter and Chainfist', ['Storm Bolter', 'Chainfist - Standard', 'Chainfist - Hunter']],
+      'storm bolter and chainfist': ['Storm Bolter and Chainfist', ['Storm Bolter', 'Chainfist - Standard', 'Chainfist - Hunter']],
+      'power weapon': ['Storm Bolter and Power Weapon', ['Storm Bolter', 'Power Weapon']],
+      'storm bolter and power weapon': ['Storm Bolter and Power Weapon', ['Storm Bolter', 'Power Weapon']],
+      'twin lightning claws': ['Twin Lightning Claws', ['Twin Lightning Claws']],
+      'thunder hammer and storm shield': ['Thunder Hammer and Storm Shield', ['Thunder Hammer']],
+      'storm bolter and power fist': ['Storm Bolter and Power Fist', ['Storm Bolter', 'Power Fist']]
     };
-    if (Object.hasOwn(modes, sourceKey)) return {
-      name: String(sourceName).trim(), profileNames: modes[sourceKey], match: 'reviewed-deathwatch-equipment'
-    };
+    if (Object.hasOwn(paired, sourceKey)) {
+      const [name, profileNames] = paired[sourceKey];
+      return { name, profileNames, match: 'reviewed-rule' };
+    }
   }
 
   const reviewedSelections = getTyranidWargearSelections(datasheetId);
@@ -169,7 +183,7 @@ export function validateWargearLoadout(unit) {
       count('Cyclone Missile Launcher and Storm Bolter');
     const complete = Number.isInteger(n) && n >= 5 && n <= 10 &&
       melee === n && ranged + unarmedRanged === n &&
-      heavy <= 3 * Math.floor(n / 5);
+      heavy <= 3;
     return {
       status: complete ? 'profile-matched' : 'manual-selection-required',
       reviewedRules: false,
@@ -210,6 +224,10 @@ export function validateWargearLoadout(unit) {
       const actual = quantity(counts, constraint.selection);
       const max = Math.floor(modelCount / constraint.models) * (constraint.maxEach ?? 1);
       if (actual > max) addError(errors, `${constraint.selection}: selected ${actual}, maximum ${max} for ${modelCount} models.`);
+    } else if (constraint.type === "max-combined") {
+      const actual = constraint.selections.reduce((total, name) => total + quantity(counts, name), 0);
+      if (actual > constraint.max) addError(errors,
+        `${constraint.selections.join(" / ")}: selected ${actual}, maximum ${constraint.max} per unit.`);
     } else if (constraint.type === "max-combined-per-models") {
       const actual = constraint.selections.reduce((total,name)=>total+quantity(counts,name),0);
       const maximum = Math.floor(modelCount/constraint.models)*(constraint.maxEach??1);

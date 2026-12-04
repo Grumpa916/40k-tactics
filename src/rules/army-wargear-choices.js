@@ -39,7 +39,11 @@ export function createWargearChoiceState(unit) {
  }
  const hasExplicit=!!unit.equippedWargear?.length;
  const restored=place(0);
- if (!restored) for(const slot of slots) assignments[slot.id]=slot.choices[0]?.name;
+ const promptedSlot=unit.loadoutValidation?.choicePrompt?.slotId;
+ if (!restored) for(const slot of slots) {
+  if (promptedSlot && slot.slotId===promptedSlot) continue;
+  assignments[slot.id]=slot.choices[0]?.name;
+ }
  const optional={};
  for(const item of rules.optional ?? []) optional[item.name]=Math.min(getOptionalWargearLimit(unit.modelCount,item), unit.equippedWargear?.filter(x=>x.name===item.name).reduce((sum,x)=>sum+x.quantity,0) ?? 0);
  const baselines={};

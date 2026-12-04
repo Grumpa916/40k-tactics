@@ -76,7 +76,10 @@ export function renderWargearEditor(unit) {
    const groupSlots=slots.filter(slot=>slot.slotId===spec.id && (!perModelCards||slot.model===model));
    if(!groupSlots.length) continue;
    const title=spec.id==='extra-talons-slot'?'Extra scything talons — choose one':spec.id==='scything-talons-slot'?'Scything talons — choose one':spec.id.replaceAll('-',' ');
-   html+=`<fieldset class="ab-weapon-group"><legend>${e(title)}</legend>`;
+   const prompt=unit.loadoutValidation?.choicePrompt;
+   const prompted=prompt?.slotId===spec.id;
+   html+=`<fieldset class="ab-weapon-group"><legend>${e(prompted?'One choice':title)}</legend>`;
+   if(prompted) html+=`<p class="ab-choice-prompt" role="status">${e(prompt.message)} One tap selects it.</p>`;
    if(groupSlots.length===1) {
     const slot=groupSlots[0];
     html+=table(slot.choices.map(choice=>{
