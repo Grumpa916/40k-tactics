@@ -9,3 +9,6 @@ Invalid/legacy assignments remain visible for correction but prevent deployment 
 The physical event rules remain authoritative for unusual passenger exceptions, special attachments, and transport-specific deployment/disembarkation abilities. This change affects only pre-game assignment/validation, not live-phase embark/disembark commands or mission/scoring rules.
 
 Sources: https://www.40k.app/995/factions/space-marines/units/impulsor and https://www.40k.app/995/factions/space-marines/units/rhino; current reviewed profiles in the repository.
+
+## Draft Imperial Agents extension — 4 December 2026
+Batch C1 adds the exact reviewed Immolator and Imperial Rhino catalog profiles to the shared deployment eligibility engine. Immolator holds six Ordo Hereticus Infantry; Imperial Rhino holds twelve Agents of the Imperium Infantry, excluding Terminator and Officio Assassinorum. Check the datasheet keywords of each formation member, including attached characters, rather than army faction. Existing Marine checks remain unchanged. No generic allied splitting or battle access is enabled yet. See [staged allied integration](imperial-agents-sisters-import-2026-12-04.md).

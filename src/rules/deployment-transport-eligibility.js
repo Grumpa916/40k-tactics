@@ -1,9 +1,11 @@
 /**
- * Deployment-only transport declarations. Unknown or uncertified transport profiles
- * cannot silently accept passengers. The 11e Space Marine profiles below reflect the
- * locally reviewed October Codex transcription; official datasheets still govern play.
+ * Shared deployment transport declarations. Unknown transport profiles cannot
+ * silently accept passengers. Space Marine capacity rules retain their existing
+ * reviewed October Codex transcription; Imperial Agents use the reviewed catalog.
+ * Official datasheets govern play; this is not a live embarkation engine.
  */
 import { getBattleRosterUnit, getBattleUnitDatasheet } from './battle-unit-reference.js';
+import { IMPERIAL_AGENTS_SISTERS_CATALOG } from '../data/imperial-agents-sisters-catalog.js';
 
 const MARINE_TRANSPORTS = Object.freeze({
   'land-raider': {capacity:14, denied:['JUMP PACK','CENTURION','WULFEN'], double:['GRAVIS','TERMINATOR']},
@@ -16,6 +18,14 @@ const MARINE_TRANSPORTS = Object.freeze({
   'drop-pod': {capacity:12, denied:['GRAVIS','JUMP PACK','TERMINATOR','CENTURION','WULFEN']},
   'thunderhawk-gunship': {capacity:30, denied:['CENTURION','WULFEN'], double:['GRAVIS','JUMP PACK','TERMINATOR'], mounted:4}
 });
+// Read capacity and keyword rules directly from the reviewed catalog, not a
+// duplicate matrix or army faction. Future carriers need explicit reviewed rows.
+const AGENT_TRANSPORTS = new Map(IMPERIAL_AGENTS_SISTERS_CATALOG.filter(row=>row.transport).map(row=>[row.id,Object.freeze({
+  capacity:row.transport.capacity,
+  requiredKeywords:row.transport.requiredKeywords,
+  denied:row.transport.excludedKeywords??[],
+  passengerRules:'datasheet-keywords'
+})]));
 const norm = value => String(value??'').toUpperCase().replace(/[_–-]/g,' ').replace(/\s+/g,' ').trim();
 const tags = (state,unit) => new Set([
   ...(unit?.keywords??[]),...(unit?.profile?.keywords??[]),
@@ -52,6 +62,8 @@ export function isDeploymentTransport(state,unit) {
 }
 export function getDeploymentTransportProfile(state,unit) {
   if(!isDeploymentTransport(state,unit))return null;
+  const id=String(roster(state,unit)?.datasheetId??unit.metadata?.datasheetId??'').toLowerCase();
+  if(id.startsWith('imperial-agents:'))return AGENT_TRANSPORTS.get(id)??null;
   const key=marineKey(state,unit);
   return key?MARINE_TRANSPORTS[key]:null;
 }
@@ -62,24 +74,34 @@ function footprint(state,passenger,profile) {
   if(isDeploymentTransport(state,passenger))return {reason:'A Transport cannot embark within another Transport.'};
   let space=0;
   for(const modelUnit of members(state,passenger)) {
-    const k=tags(state,modelUnit);
-    const marine=has(k,'ADEPTUS ASTARTES') || has(k,'FACTION: ADEPTUS ASTARTES');
-    const infantry=has(k,'INFANTRY');
+    // Allied eligibility must be on every member's datasheet, never inferred
+    // from the army faction or loose runtime tags. Retain the established
+    // Marine path for older Marine saves and fixtures.
+    const k=profile.passengerRules==='datasheet-keywords'
+      ? new Set((getBattleUnitDatasheet(state,modelUnit)?.keywords??[]).map(norm).map(word=>word.replace(/^FACTION:\s*/,'')))
+      : tags(state,modelUnit);
     const mounted=has(k,'MOUNTED');
-    if(!marine || (!infantry && !(profile.mounted&&mounted)))
-      return {reason:modelUnit.name+' is not an eligible Adeptus Astartes Infantry'+(profile.mounted?' or Mounted':'')+' unit.'};
-    const disallowed=profile.denied.find(word=>has(k,word));
+    if(profile.passengerRules==='datasheet-keywords'){
+      const missing=(profile.requiredKeywords??[]).map(norm).filter(word=>!has(k,word));
+      if(missing.length)return {reason:modelUnit.name+' lacks required datasheet keyword(s): '+missing.join(', ')+'.'};
+    } else {
+      const marine=has(k,'ADEPTUS ASTARTES') || has(k,'FACTION: ADEPTUS ASTARTES');
+      const infantry=has(k,'INFANTRY');
+      if(!marine || (!infantry && !(profile.mounted&&mounted)))
+        return {reason:modelUnit.name+' is not an eligible Adeptus Astartes Infantry'+(profile.mounted?' or Mounted':'')+' unit.'};
+    }
+    const disallowed=(profile.denied??[]).map(norm).find(word=>has(k,word));
     if(disallowed)return {reason:modelUnit.name+' has excluded keyword '+disallowed+'.'};
     const n=count(state,modelUnit);
     if(n===null)return {reason:'Model count is unknown for '+modelUnit.name+'; verify its datasheet before embarking.'};
-    const cost=mounted ? profile.mounted : (profile.double??[]).some(word=>has(k,word))?2:1;
+    const cost=mounted&&profile.mounted ? profile.mounted : (profile.double??[]).some(word=>has(k,word))?2:1;
     space+=n*cost;
   }
   return {space};
 }
 export function assessDeploymentEmbarkation(state,passenger,transport) {
   if(!passenger || !transport || passenger.id===transport.id ||
-     passenger.ownerId!==transport.ownerId || transport.status==='destroyed')
+     passenger.ownerId!==transport.ownerId || passenger.status==='destroyed' || transport.status==='destroyed')
     return {ok:false,reason:'Choose a friendly Transport and a different passenger unit.'};
   if(rootId(state,passenger)!==passenger.id)
     return {ok:false,reason:'Attached Leaders embark with their Bodyguard.'};

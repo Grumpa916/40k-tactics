@@ -10,6 +10,7 @@ import { reserveSummary } from '../../src/rules/event-preparation.js';
 import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy, assessDeploymentEmbarkation } from '../../src/rules/deployment-transport-eligibility.js';
 import { renderDeployBeginView } from '../../src/ui/deploy-begin-view.js';
 import { renderBattlefieldMap } from '../../src/ui/battlefield-map.js';
+import { IMPERIAL_AGENTS_SISTERS_CATALOG } from '../../src/data/imperial-agents-sisters-catalog.js';
 clearCommandHandlers();registerCoreCommandHandlers();
 export function fixture(overrides={}) {
   const initial=createGameState({battle:{id:'test',status:'setup',round:0},battleSetup:{battleSize:'strike_force'},players:[{id:'p1',name:'Mine'},{id:'p2',name:'Other'}],
@@ -153,4 +154,71 @@ test('attached Leader models occupy passenger capacity alongside the Bodyguard',
   const state=x.session.getState(),troops=state.units.find(u=>u.id==='troops'),bus=state.units.find(u=>u.id==='bus');
   assert.equal(assessDeploymentEmbarkation(state,troops,bus).spaces,8);
   assert.match(assessDeploymentEmbarkation(state,troops,bus).reason,/needs 8/);
+});
+
+function agentTransportFixture({models=10,priest=false,transport='imperial-rhino',extra=[]}={}){
+ const x=fixture(),old=x.session.getState();
+ const row=(id,slug,n,more={})=>{
+  const c=IMPERIAL_AGENTS_SISTERS_CATALOG.find(u=>u.id==='imperial-agents:'+slug);
+  return {id,name:c.name,datasheetId:c.id,modelCount:n,points:c.defaultPoints,datasheet:structuredClone(c.datasheet),...more};
+ };
+ const roster=[row('sisters','sisters-of-battle-squad',models,priest?{attachedLeaderIds:['priest']}:{}),row('bus',transport,1)];
+ if(priest)roster.push(row('priest','ministorum-priest',1,{attachedToBodyguardId:'sisters'}));
+ roster.push(...extra);
+ const units=roster.map(u=>({id:u.id,name:u.name,ownerId:'p1',status:'reserves',metadata:{rosterUnitId:u.id,datasheetId:u.datasheetId}}));
+ x.session.replaceState({...old,armyRosters:{p1:{faction:'Adeptus Custodes',units:roster}},units:[...units,old.units[1]],battlefieldMap:{...old.battlefieldMap,deploymentPlan:{sisters:{x:12,y:8},bus:{x:14,y:9},b:{x:15,y:32}}}});
+ x.ready();return x;
+}
+test('Agents Rhino accepts ten Sisters plus Priest and counts all eleven; saved occupancy and reserve points persist',()=>{
+ const x=agentTransportFixture({priest:true});
+ let s=x.session.getState();const find=id=>s.units.find(u=>u.id===id);
+ assert.deepEqual(getDeploymentTransportChoices(s,find('sisters')).map(u=>u.id),['bus']);
+ assert.equal(assessDeploymentEmbarkation(s,find('priest'),find('bus')).ok,false);
+ x.send({action:'location',unitId:'sisters',kind:'embarked',transportId:'bus'});
+ s=x.session.getState();assert.deepEqual(getDeploymentTransportOccupancy(s,find('bus')),{used:11,capacity:12});
+ assert.equal(find('priest').status,'embarked');
+ assert.doesNotMatch(renderBattlefieldMap(s,{mode:'deployment'}),/data-map-unit-id="(?:sisters|priest)"/);
+ x.send({action:'location',unitId:'bus',kind:'reserve'});
+ x.session.replaceState(JSON.parse(JSON.stringify(x.session.getState())));
+ s=x.session.getState();assert.equal(reserveSummary(s,'p1').points,215);
+ assert.deepEqual(getDeploymentTransportOccupancy(s,find('bus')),{used:11,capacity:12});
+});
+test('Immolator rejects unsplit ten Sisters and empty Dedicated Transport blocks Begin',()=>{
+ const x=agentTransportFixture({transport:'sisters-of-battle-immolator'});
+ const s=x.session.getState();const a=s.units.find(u=>u.id==='sisters'),b=s.units.find(u=>u.id==='bus');
+ assert.equal(assessDeploymentEmbarkation(s,a,b).ok,false);
+ assert.match(assessDeploymentEmbarkation(s,a,b).reason,/needs 10/);
+ assert.ok(deploymentWorkspaceIssues(s).some(i=>/Dedicated Transport/.test(i)));
+ assert.throws(()=>x.send({action:'location',unitId:'sisters',kind:'embarked',transportId:'bus'}),/spaces remaining/);
+});
+// Synthetic five-model battle formation for C1 capacity only. Creation of this
+// formation from a legal ten-model roster is expressly deferred to C2.
+test('Immolator capacity accommodates a five-model battle group plus Priest; a seventh model is rejected',()=>{
+ const x=agentTransportFixture({models:5,priest:true,transport:'sisters-of-battle-immolator'});
+ let s=x.session.getState();const find=id=>s.units.find(u=>u.id===id);
+ assert.equal(assessDeploymentEmbarkation(s,find('sisters'),find('bus')).spaces,6);
+ x.send({action:'location',unitId:'sisters',kind:'embarked',transportId:'bus'});
+ s=x.session.getState();assert.deepEqual(getDeploymentTransportOccupancy(s,find('bus')),{used:6,capacity:6});
+ const y=agentTransportFixture({models:6,priest:true,transport:'sisters-of-battle-immolator'});
+ const t=y.session.getState();assert.match(assessDeploymentEmbarkation(t,t.units.find(u=>u.id==='sisters'),t.units.find(u=>u.id==='bus')).reason,/needs 7/);
+});
+test('allied transport rejects Custodes, Sisters of Silence, enemy, and wrong keywords even if runtime tags claim eligibility',()=>{
+ const extra=[
+ {id:'pro',name:'Prosecutors',datasheetId:'adeptus-custodes:prosecutor-squad',modelCount:5,datasheet:{keywords:['Infantry','Imperium','Anathema Psykana']}},
+ {id:'guard',name:'Custodian Guard',datasheetId:'adeptus-custodes:custodian-guard-sodality',modelCount:3,datasheet:{keywords:['Infantry','Imperium','Adeptus Custodes']}},
+ {id:'term',name:'Test Terminator',modelCount:1,datasheet:{keywords:['Infantry','Agents of the Imperium','Terminator']}},
+ {id:'assassin',name:'Test Assassin',modelCount:1,datasheet:{keywords:['Infantry','Agents of the Imperium','Officio Assassinorum']}}
+ ];
+ const x=agentTransportFixture({extra});let s=x.session.getState();s={...s,units:s.units.map(u=>u.id==='pro'?{...u,keywords:['Agents of the Imperium','Ordo Hereticus','Infantry']}:u)};
+ const find=id=>s.units.find(u=>u.id===id);
+ for(const id of ['pro','guard','term','assassin','b'])assert.equal(assessDeploymentEmbarkation(s,find(id),find('bus')).ok,false,id);
+ assert.match(assessDeploymentEmbarkation(s,find('term'),find('bus')).reason,/TERMINATOR/);
+ assert.match(assessDeploymentEmbarkation(s,find('assassin'),find('bus')).reason,/OFFICIO ASSASSINORUM/);
+});
+test('exact allied datasheet ID restores transport and passenger metadata; unknown carrier fails closed',()=>{
+ const x=agentTransportFixture(),s=x.session.getState();
+ const stripped={...s,armyRosters:{p1:{...s.armyRosters.p1,units:s.armyRosters.p1.units.map(({datasheet,...u})=>u)}}};
+ assert.equal(assessDeploymentEmbarkation(stripped,stripped.units.find(u=>u.id==='sisters'),stripped.units.find(u=>u.id==='bus')).ok,true);
+ const unknown={...s,armyRosters:{p1:{...s.armyRosters.p1,units:s.armyRosters.p1.units.map(u=>u.id==='bus'?{...u,datasheetId:'imperial-agents:unknown-carrier'}:u)}}};
+ assert.match(assessDeploymentEmbarkation(unknown,unknown.units.find(u=>u.id==='sisters'),unknown.units.find(u=>u.id==='bus')).reason,/not yet verified/);
 });

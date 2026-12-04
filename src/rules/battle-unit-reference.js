@@ -1,4 +1,5 @@
 import { ARMY_UNIT_CATALOG } from "../data/army-unit-catalog.js";
+import { IMPERIAL_AGENTS_SISTERS_CATALOG } from "../data/imperial-agents-sisters-catalog.js";
 import { isUserEnteredUnit, withResolvedUnitContent } from "./imported-roster-report.js";
 
 function normalizeWeaponName(value) {
@@ -8,7 +9,8 @@ function normalizeWeaponName(value) {
 
 function catalogDatasheetFor({ datasheetId = null, name = null, faction = null } = {}) {
   if (datasheetId) {
-    const catalogUnit = ARMY_UNIT_CATALOG.find(item => item?.id === datasheetId);
+    const catalogUnit = ARMY_UNIT_CATALOG.find(item => item?.id === datasheetId) ??
+      IMPERIAL_AGENTS_SISTERS_CATALOG.find(item => item.id === datasheetId);
     if (catalogUnit?.datasheet) return catalogUnit.datasheet;
   }
   const unitName = String(name ?? "").trim().toLowerCase();
