@@ -380,8 +380,8 @@ export function createBattleSetupScreen(container, {
           '<button type="button" class="event-companion-layout-select" data-event-companion-layout="' + item.layout + '" aria-pressed="' +
           (item.layout === missionSetup.layout ? 'true' : 'false') + '"' +
           (state.battle && state.battle.status !== "setup" ? " disabled" : "") + '>Layout ' + item.layout + ' · p. ' + item.page +
-          (item.layout === missionSetup.layout ? ' — Selected' : '') + '</button>'
-        ).join("") + '</div>' + layoutNavigationMarkup +
+          '</button>'
+        ).join("") + '</div>' +
         '<div class="event-companion-layout-diagrams" aria-label="Battlefield layout diagrams">' +
         layoutOptions.layouts.map((item) => {
           const previewState = { ...state, battlefieldMap: { ...(state.battlefieldMap ?? {}), missionSetup: { ...missionSetup, layout: item.layout } } };
@@ -391,6 +391,7 @@ export function createBattleSetupScreen(container, {
             '</div></figure>';
         }).join("") +
         '</div><p>Source pages refer to the official Event Companion. These diagrams are intentionally reduced for quick comparison.</p>' +
+        layoutNavigationMarkup +
         '</div>' :
         '<p>Choose both dispositions to reveal the two Primary Missions and three available layouts.</p>' + layoutNavigationMarkup) +
       '</section>';

@@ -44,10 +44,10 @@ export function preparationIssues(state, step = preparationStep(state)) {
   const issues = [];
   const readiness = evaluatePreGameReadiness(state);
   if (step === 'mission') {
-    issues.push(...readiness.missing.filter(x => x.id !== 'battle-roles').map(x => x.label));
+    issues.push(...readiness.missing.filter(x => x.id !== 'battle-roles' && x.id !== 'mission').map(x => x.todo || x.label));
     const setup = state.battlefieldMap?.missionSetup;
     const missions = setup?.myDisposition && setup?.opponentDisposition ? getBattlePrimaryMissions(setup.myDisposition, setup.opponentDisposition) : null;
-    if (!missions || !getEventCompanionMapLayout(missions.myMission, missions.opponentMission, setup.layout)?.verified) issues.push('Confirm both Force Dispositions and a supported event layout');
+    if (!missions || !getEventCompanionMapLayout(missions.myMission, missions.opponentMission, setup.layout)?.verified) issues.push('Select a mission and a battlefield layout');
   }
   if (step === 'roles') issues.push(...readiness.missing.filter(x => x.id === 'battle-roles').map(x => x.label));
   if (step === 'secondaries') for (const p of state.players ?? []) {

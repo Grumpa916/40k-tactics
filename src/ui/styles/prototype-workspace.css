@@ -113,7 +113,10 @@
 .event-companion-layout-previews { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start; margin:8px 0 14px; }
 .event-companion-layout-preview { min-width:0; padding:8px; border:1px solid #43535c; border-radius:10px; background:#121d23; }
 .event-companion-layout-preview.is-selected { border-color:#c4e99b; box-shadow:0 0 0 1px #c4e99b inset; }
-.event-companion-layout-select { width:100%; min-height:42px; margin-bottom:7px; }
+.event-companion-layout-select { box-sizing:border-box; width:100%; min-height:48px; margin-bottom:7px; padding:10px 12px; border:1px solid #666; border-radius:8px; background:#292929; color:inherit; font:inherit; font-weight:700; text-align:center; cursor:pointer; touch-action:manipulation; }
+.event-companion-layout-select[aria-pressed="true"] { border-color:#c9e4c8; background:#25452b; color:#f4fff2; box-shadow:inset 0 0 0 1px #c9e4c8; }
+.event-companion-layout-select:disabled { opacity:.45; cursor:not-allowed; }
+.event-companion-layout-select:focus-visible { outline:2px solid #c9e4c8; outline-offset:2px; }
 .event-companion-layout-thumbnail { pointer-events:none; overflow:hidden; }
 .event-companion-layout-thumbnail [data-battlefield-map] { width:100%; margin:0; }
 .event-companion-layout-thumbnail .battlefield-map__toolbar,.event-companion-layout-thumbnail .battlefield-map__legend,.event-companion-layout-thumbnail .battlefield-map__notice,.event-companion-layout-thumbnail [data-map-unit-list] { display:none !important; }
@@ -211,6 +214,28 @@
 .event-companion-layout-diagrams .event-companion-layout-thumbnail .battlefield-map__board {
   width:100% !important;
   max-width:100% !important;
+}
+.event-companion-layout-diagrams .battlefield-map__objective {
+  font-size:11px; line-height:1.15; max-width:46%; padding:1px 4px; overflow:hidden; text-overflow:ellipsis;
+}
+
+/* The later three-column !important rules above beat the older narrow query.
+   Phones stack one map per row so objective names stay readable. */
+@media (max-width:759px) {
+  .event-companion-layout-buttons,
+  .event-companion-layout-diagrams { grid-template-columns:minmax(0,1fr) !important; }
+  .event-companion-layout-diagrams .battlefield-map__objective { font-size:13px; min-height:22px; max-width:42%; padding:2px 6px; }
+}
+
+/* iPad portrait keeps three maps, with less chrome and labels that still fit. */
+@media (orientation:portrait) and (min-width:760px) and (max-width:1100px) {
+  .event-companion-layout-buttons,
+  .event-companion-layout-diagrams { gap:6px !important; }
+  .event-companion-layout-diagrams .event-companion-layout-preview { padding:4px; }
+  .event-companion-layout-diagrams figcaption { font-size:12px; margin-bottom:3px; }
+  .battle-setup-screen .event-companion-mission-setup,
+  .battle-setup-screen .battlefield-map-section { padding:10px; }
+  .event-companion-layout-diagrams .battlefield-map__objective { font-size:11px; max-width:48%; }
 }
 
 

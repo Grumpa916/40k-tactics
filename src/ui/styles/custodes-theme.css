@@ -149,6 +149,55 @@
 .battle-shell[data-app-theme="custodes"] .battle-shell__setup-tabs button[aria-pressed="true"] {
   background:#f4dfac;border-color:#d6a852;color:var(--custodes-ink);
 }
+/* Prepare Game uses the same warm panels, ivory text and gold selection as Army Builder. */
+.battle-shell[data-app-theme="custodes"] .battle-setup-screen .event-companion-mission-setup,
+.battle-shell[data-app-theme="custodes"] .battle-setup-screen .battlefield-map-section,
+.battle-shell[data-app-theme="custodes"] .battle-setup-screen .event-companion-disposition-group,
+.battle-shell[data-app-theme="custodes"] .deploy-reference-overlay > section,
+.battle-shell[data-app-theme="custodes"] .deploy-reference-overlay > section > header {
+  background:linear-gradient(160deg,#292021,var(--custodes-panel) 64%);
+  border-color:var(--custodes-line);
+  color:var(--custodes-text);
+}
+.battle-shell[data-app-theme="custodes"] .event-companion-layout-preview {
+  background:#161311;
+  border-color:var(--custodes-line);
+  color:var(--custodes-text);
+}
+.battle-shell[data-app-theme="custodes"] .event-companion-layout-preview.is-selected {
+  border-color:var(--custodes-gold);
+  box-shadow:0 0 0 2px var(--custodes-gold) inset;
+}
+.battle-shell[data-app-theme="custodes"] .event-companion-disposition-options button,
+.battle-shell[data-app-theme="custodes"] .event-companion-layout-select,
+.battle-shell[data-app-theme="custodes"] .live-preparation__actions button,
+.battle-shell[data-app-theme="custodes"] .deploy-reference-overlay button,
+.battle-shell[data-app-theme="custodes"] .terrain-focus-controls button,
+.battle-shell[data-app-theme="custodes"] .battle-setup-screen .battlefield-map-section__heading button {
+  background:#251e1d;
+  border-color:var(--custodes-line);
+  color:var(--custodes-ivory);
+}
+.battle-shell[data-app-theme="custodes"] .event-companion-disposition-options button[aria-pressed="true"],
+.battle-shell[data-app-theme="custodes"] .event-companion-layout-select[aria-pressed="true"] {
+  background:var(--custodes-selected-bg);
+  border-color:var(--custodes-selected-border);
+  color:var(--custodes-selected-ink);
+  box-shadow:inset 0 0 0 1px var(--custodes-selected-border);
+}
+.battle-shell[data-app-theme="custodes"] .live-preparation__actions [data-prep-next]:not(:disabled) {
+  background:var(--custodes-gold);
+  border-color:var(--custodes-gold-light);
+  color:var(--custodes-ink);
+  font-weight:800;
+}
+.battle-shell[data-app-theme="custodes"] .battle-setup-screen .battlefield-map-section__heading button,
+.battle-shell[data-app-theme="custodes"] .deploy-reference-overlay > section > header button,
+.battle-shell[data-app-theme="custodes"] .terrain-focus-controls button {
+  background:#64212a;
+  border-color:var(--custodes-gold);
+  color:#fff1d8;
+}
 .battle-shell[data-app-theme="custodes"] .battle-shell__setup-bottom-nav button:not(:disabled) {
   background:#64212a;border-color:#e0b673;color:#fff1d8;
 }
