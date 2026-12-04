@@ -12,7 +12,7 @@ import { getSpaceMarineStratagemOpportunities } from '../engine/space-marine-str
 import { renderCustodesDetachmentStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-const stylesheet=new URL('./styles/rules-reminders.css',import.meta.url).href;
+const stylesheet=new URL('./styles/rules-reminders.css?v=defense-stack-dec03',import.meta.url).href;
 const style=()=>'<link rel="stylesheet" href="'+esc(stylesheet)+'">';
 const perspective=(state,id)=>id??state.players?.[0]?.id??state.activePlayer;
 
@@ -131,11 +131,15 @@ export function renderTargetDefenseReminders(state,options={}) {
   const ownDefense=options.viewingPlayerId==null || (target?.ownerId===options.viewingPlayerId &&
     (state.activePlayer??state.battle?.activePlayerId)!==options.viewingPlayerId);
   const guardians=target&&ownDefense?['in-auramite-clad','vigil-unending'].map(stratagemId=>renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId,enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null})).join(''):'';
-  if(!entries.length&&!detachmentEntries.length&&!note)return guardians?style()+guardians:'';
-  return style()+'<section class="rules-target-defense" aria-label="Target defensive rules" data-target-defense-reminders><h2>Target defenses · '+esc(target?.name??'Selected unit')+'</h2><ul>'+
-    entries.map(entry=>'<li'+(entry.conditional?' class="is-conditional"':'')+'><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+
-    detachmentEntries.map(entry=>'<li class="is-conditional"><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+'</ul>'+
-    (note?'<div class="rules-personal-note"><strong>Unit notes</strong><p>'+esc(note)+'</p></div>':'')+'</section>'+guardians;
+  if(!entries.length&&!detachmentEntries.length&&!note&&!guardians)return '';
+  const passive=entries.length||detachmentEntries.length||note
+    ? '<details class="rules-target-defense" data-view-key="target-defensive-abilities" aria-label="Target defensive rules" data-target-defense-reminders><summary>Target defenses · '+esc(target?.name??'Selected unit')+' · abilities &amp; notes</summary><ul>'+
+      entries.map(entry=>'<li'+(entry.conditional?' class="is-conditional"':'')+'><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+
+      detachmentEntries.map(entry=>'<li class="is-conditional"><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+'</ul>'+
+      (note?'<div class="rules-personal-note"><strong>Unit notes</strong><p>'+esc(note)+'</p></div>':'')+'</details>' : '';
+  return style()+'<section class="target-defense-stack" aria-label="Defensive review">'+
+    (guardians?'<div class="target-defense-actions"><strong>Defensive stratagems</strong>'+guardians+'</div>':'')+
+    passive+'</section>';
 }
 
 export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message='',canUndo=false}={}) {

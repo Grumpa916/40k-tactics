@@ -17,15 +17,17 @@ test('tabletop toolbar keeps compact tools and shooting damage controls are larg
   assert.match(combat, /\.combat-workspace__damage \* \{[^}]*touch-action:manipulation/);
 });
 
-test('Active landscape Shooting dedicates a right action rail without shrinking touch controls or covering reference content', () => {
+test('Active landscape Shooting gives the reference panel full width and preserves touch controls', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=stacked-phase-controls-1'));
+  assert.ok(source.includes('shooting-panel.css?v=full-width-combat-dec03'));
   assert.match(rail,/grid-template-columns:minmax\(0,1fr\) clamp\(460px,56%,720px\) !important/);
-  assert.match(rail,/grid-template-columns:minmax\(0,1fr\) 196px/);
-  assert.match(rail,/\.shoot-tabletop__footer \{[\s\S]*?flex-direction:column/);
+  const fullWidth = css.slice(css.indexOf('/* iPad landscape: keep the entire reference panel readable.'));
+  assert.match(fullWidth,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
+  assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(fullWidth,/padding:6px calc\(var\(--live-phase-action-width,184px\) \+ 16px\)/);
   assert.match(rail,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
   assert.match(rail,/\.shoot-tabletop__record \{ order:1; \}/);
   assert.match(rail,/\.shoot-tabletop__finish \{ order:2; \}/);
@@ -35,7 +37,7 @@ test('Active landscape Shooting dedicates a right action rail without shrinking 
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
 });
 
-test('Shooting stacks Close Panel above phase progression within the 196px action rail', () => {
+test('Shooting keeps Close Panel above phase progression in the reserved navigation area', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
   const compact = css.slice(css.indexOf('/* Stack Shooting navigation'));
   assert.match(compact,/--live-phase-action-width:184px !important/);

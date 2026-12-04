@@ -1,3 +1,4 @@
+import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
@@ -95,7 +96,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}`;
     const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
-      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId})}
       ${renderCounteroffensiveInterrupt(state)}
       <p><small>Record either army in any order; on the tabletop, alternate eligible fighters and resolve Fights First before normal fights. Estimates use recorded wounds, engagements and activations; delayed entry can affect retaliation and timing reminders.</small></p>
       ${unit ? `<button type="button" data-fight-change-fighter>Change fighter</button>` : ''}
@@ -105,15 +105,17 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${selectedOption?.eligibilitySource === 'tabletop-confirmed' ? '<p><small>Tabletop-confirmed eligibility: this formation was not inferred as engaged by the saved app state. The physical table is authoritative.</small></p>' : ''}
         ${options.overrunAvailable ? '<section class="combat-workspace__card" role="status"><strong>Charged, no recorded engagement</strong><p>This formation charged this turn and has no remaining recorded engagement. Confirm the legal Pile In and the new target on the table. No universal distance is stored for that move.</p></section>' : ''}
         ${renderFightManeuvers(state, attackerId, { only: 'pile-in' })}
+        <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Choose target on map'}</button>
+        <label>Target · confirm legal after Pile In<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label>
+        ${targetId && !areUnitsEngaged(state, attackerId, targetId) ? '<p class="combat-workspace__card" role="status" data-fight-engagement-advisory><strong>Check Engagement Range</strong> · No engagement with this target is recorded. Confirm the legal target after Pile In on the tabletop; you can still record the fight.</p>' : ''}
         <div class="combat-workspace__weapon-choice-set" role="group" aria-label="Melee weapon">
           <strong>Melee weapon</strong>
           <div class="combat-workspace__weapon-choices">${weapons.map(weapon => `<button type="button" data-fight-weapon-choice="${esc(weapon.id)}" aria-pressed="${String(weapon.id === weaponId)}">${esc(weapon.name)}${weapon.characteristics?.extraAttacks ? ' · Extra Attacks' : ''}</button>`).join('')}</div>
         </div>
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
-        <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Choose target on map'}</button>
-        <label>Target · confirm legal after Pile In<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label>
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId })}
+      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
         ${renderFightTargetRuleStatus(state, { attackerId, targetId })}
@@ -136,7 +138,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    const fightStyles = new URL('./styles/fight-panel.css?v=reference-action-1', import.meta.url).href;
+    const fightStyles = new URL('./styles/fight-panel.css?v=full-width-combat-dec03', import.meta.url).href;
     container.innerHTML = `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
       state, mapView, phase:'fight', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,

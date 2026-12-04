@@ -97,7 +97,13 @@ test('opponent Fight target selection also displays the Warden defensive reminde
   const session=createGameSession(state),root=fakeDom();
   const screen=createFightTabletopScreen(root,{session,perspectivePlayerId:'p1',gameData:{weapons:[{id:'sword',name:'Sword',type:'melee',characteristics:{attacks:2,skill:3,strength:8,ap:-2,damage:2}}]}});
   root.click('[data-select-phase-unit]','marine');root.change('[data-fight-target]','wardens');
-  assert.match(root.innerHTML,/Target defenses · wardens/);assert.match(root.innerHTML,/AP −2 becomes AP −1/);screen.destroy();
+  assert.match(root.innerHTML,/Target defenses · wardens/);assert.match(root.innerHTML,/AP −2 becomes AP −1/);
+  assert.ok(root.innerHTML.indexOf('data-fight-target') < root.innerHTML.indexOf('data-fight-weapon-choice'), 'target precedes weapon');
+  assert.doesNotMatch(root.innerHTML,/data-fight-engagement-advisory/);
+  root.change('[data-fight-target]','telemon');
+  assert.match(root.innerHTML,/data-fight-engagement-advisory/);
+  assert.match(root.innerHTML,/you can still record the fight/);
+  screen.destroy();
 });
 
 test('a tracked reminder use and its CP transaction can be undone together',()=>{

@@ -313,3 +313,20 @@
     padding-bottom:12px;
   }
 }
+
+/* iPad landscape: keep the entire reference panel readable. The footer is
+   a separate bottom row; reserve space for the fixed navigation buttons. */
+@media (orientation:landscape) and (min-width:900px) {
+  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:36dvh;
+    padding:6px calc(var(--live-phase-action-width,184px) + 16px) 6px 8px;
+    border-left:0; border-top:1px solid #465840;
+  }
+  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .live-action-receipt--compact { grid-column:1/-1; }
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls > .shoot-tabletop__defensive-controls { order:3; width:100%; min-width:0; }

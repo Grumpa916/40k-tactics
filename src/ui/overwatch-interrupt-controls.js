@@ -19,7 +19,7 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
     '<label>Firing unit<select data-overwatch-unit>'+offer.firingUnits.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
     (mapPick ? '<button type="button" data-overwatch-pick-role="unit">Pick firing unit on map</button>' : '')+
     '<label>Target<select data-overwatch-target>'+offer.targets.map(unit=>'<option value="'+esc(unit.id)+'">'+label(unit)+'</option>').join('')+'</select></label>'+
-    (mapPick ? '<button type="button" data-overwatch-pick-role="target">Pick target on map</button><button type="button" data-overwatch-close>Close without recording</button>' : '')+
+    (mapPick ? '<button type="button" data-overwatch-pick-role="target">Pick target on map</button><button type="button" data-overwatch-close>Close — Decide Later</button>' : '')+
     (offer.targets.some(unit=>!getCommandRerollBlock(state,{unitId:unit.id,rollType:'save',snapShooting:true})) ? '<label><input type="checkbox" data-overwatch-defender-reroll> Defender used Command Re-roll · 1 CP. Confirm the selected target just made a legal save roll and it had not already been re-rolled. Record final damage after the new roll.</label>' : '<small>Command Re-roll unavailable for the eligible defending units.</small>')+
     '<label>Actual wounds lost by target<input type="number" min="0" step="1" value="0" inputmode="numeric" data-overwatch-damage></label>'+
     '<label><input type="checkbox" data-overwatch-timing> Opponent has finished Movement</label>'+
