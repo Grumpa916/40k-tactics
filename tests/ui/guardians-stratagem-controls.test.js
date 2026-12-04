@@ -103,6 +103,10 @@ test('actual opponent Shooting target changes keep the correct defensive opportu
   root.click('[data-select-phase-unit]','marine');root.click('[data-choice-shoot]');root.click('[data-shoot-target-choice]','sentinel');
   await new Promise(resolve=>setTimeout(()=>setTimeout(resolve,0),0));
   assert.match(root.innerHTML,/data-guardians-stratagem-form/);assert.match(root.innerHTML,/value="marine" selected/);
+  const defense = root.innerHTML.indexOf('class="shoot-tabletop__defensive-controls"');
+  const reroll = root.innerHTML.indexOf('data-command-reroll-root', defense);
+  assert.ok(defense >= 0 && reroll > defense, 'defensive controls precede rerolls');
+  assert.match(root.innerHTML, /class="target-defense-actions"><strong>Defensive stratagems/);
   root.click('[data-shoot-target-choice]','wardens');await new Promise(resolve=>setTimeout(()=>setTimeout(resolve,0),0));
   assert.doesNotMatch(root.innerHTML,/data-guardians-id="in-auramite-clad"/);screen.destroy();
 });
