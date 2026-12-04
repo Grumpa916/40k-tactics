@@ -1,4 +1,4 @@
-import { findArmyUnitCandidates } from '../data/army-unit-catalog.js';
+import { findRosterUnitCandidates } from '../data/army-unit-catalog.js';
 
 /**
  * One catalog cross-check for an imported roster.
@@ -150,7 +150,7 @@ function wargearDetail(unit) {
 export function buildImportedRosterReport(roster, { source = 'import', assessCost = null, generatedAt = null } = {}) {
   validationPasses += 1;
   const faction = roster?.faction ?? null;
-  const catalog = findArmyUnitCandidates({ faction });
+  const catalog = findRosterUnitCandidates({ faction });
   const byId = new Map(catalog.map(candidate => [candidate.id, candidate]));
   const units = Array.isArray(roster?.units) ? roster.units : [];
   const entries = [];

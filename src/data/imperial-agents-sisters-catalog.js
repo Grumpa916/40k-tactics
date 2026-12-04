@@ -1,4 +1,4 @@
-// Staged 11e Assigned Agents data; not yet published in Army Builder.
+// 11e Assigned Agents data available for draft Custodes roster building only.
  // Independent current faction-pack v1.3 transcription, reviewed 2026-12-04.
  // Direct current official MFM numeric cross-check pending.
 const root='https://www.wahapedia.ru/wh40k11ed/factions/imperial-agents/';
@@ -11,6 +11,8 @@ function entry(slug,name,category,models,points,characteristics,keywords,weapons
     allyCategory:category,defaultModelCount:models,defaultPoints:points,
     pointsOptions:[{models,points}],...(baseSize?{baseSize}:{}),
     sourceName:'11e Imperial Agents faction pack v1.3 (independent transcription)',
+    pointsSourceName:'Assigned Agents price, independently reviewed 4 December 2026; official MFM confirmation pending',
+    pointsSourceUrl:root+sourceSlug,
     sourceUrl:root+sourceSlug,reviewedAt:'2026-12-04',
     officialRulesCrossCheck:'pending-direct-current-pack',officialPointsCrossCheck:'pending-direct-current-mfm-read',
     verificationStatus:'source-reviewed-staged',...metadata,
@@ -42,7 +44,7 @@ export const IMPERIAL_AGENTS_SISTERS_CATALOG=Object.freeze([
       ability('Defenders of the Faith','At the end of own Command phase, retain control of a controlled objective in range until enemy control exceeds yours at a phase end.'),
       ability('Incensor Cherub','Once per battle, free Command Re-roll for this unit, including if another unit already used it this phase.'),
       ability('Simulacrum Imperialis','Bearer improves unit Leadership by 1.')
-    ],['Bolt pistol','Boltgun','Close combat weapon'],{sourceSlug:'Sisters-of-Battle-Squad',baseSize:{shape:'circle',diameterMm:32},
+    ],['Bolt pistol','Boltgun','Close combat weapon'],{sourceSlug:'Sisters-of-Battle-Squad',importAliases:['Battle Sisters Squad'],baseSize:{shape:'circle',diameterMm:32},
       loadoutReview:{superiorRanged:['Boltgun','Bolt pistol','Combi-weapon','Condemnor boltgun','Inferno pistol','Ministorum hand flamer','Plasma pistol'],superiorAdditionalMelee:['Chainsword','Power weapon'],special:['Artificer-crafted storm bolter','Meltagun','Ministorum flamer'],heavyOrSpecial:['Artificer-crafted storm bolter','Heavy bolter','Meltagun','Ministorum flamer','Ministorum heavy flamer','Multi-melta'],simulacrumRequiresBoltgun:true,composition:{superior:1,sisters:9}}}),
   entry('sisters-of-battle-immolator','Sisters of Battle Immolator','dedicated-transport',1,105,
     {Move:'12"',Toughness:'10',Save:'3+',Wounds:'11',Leadership:'7+','Objective Control':'2','Invulnerable save':'6+'},
@@ -52,13 +54,13 @@ export const IMPERIAL_AGENTS_SISTERS_CATALOG=Object.freeze([
       weapon('Twin heavy bolter','36"','3','3+','5','-1','2','Sustained Hits 2, Twin-linked'),
       weapon('Twin multi-melta','18"','2','3+','9','-4','D6','Melta 2, Twin-linked'),tracks
     ],[ability('Deadly Demise D3','Resolve on destruction.'),ability('Purge and Cleanse','After shooting, one enemy unit hit loses Benefit of Cover for the phase.')],
-    ['Heavy bolter','Immolation flamers','Armoured tracks'],{sourceSlug:'Sisters-of-Battle-Immolator',transport:{capacity:6,requiredKeywords:['Ordo Hereticus','Infantry'],splitDatasheetId:'imperial-agents:sisters-of-battle-squad',splitRequiresEmbarkation:true},loadoutReview:{replace:'Immolation flamers',choices:['Twin heavy bolter','Twin multi-melta'],optional:['Hunter-killer missile'],pointsByChoice:{'Twin multi-melta':15}}}),
+    ['Heavy bolter','Immolation flamers','Armoured tracks'],{sourceSlug:'Sisters-of-Battle-Immolator',importAliases:['Immolator'],pointsOptions:[{models:1,points:105,condition:'1st–3rd units'},{models:1,points:115,condition:'4th+ units'}],transport:{capacity:6,requiredKeywords:['Ordo Hereticus','Infantry'],splitDatasheetId:'imperial-agents:sisters-of-battle-squad',splitRequiresEmbarkation:true},loadoutReview:{replace:'Immolation flamers',choices:['Twin heavy bolter','Twin multi-melta'],optional:['Hunter-killer missile'],pointsByChoice:{'Twin multi-melta':15}}}),
   entry('imperial-rhino','Imperial Rhino','dedicated-transport',1,65,
     {Move:'12"',Toughness:'9',Save:'3+',Wounds:'10',Leadership:'6+','Objective Control':'2'},
     ['Vehicle','Smoke','Transport','Frame','Dedicated Transport'],[
       missile,weapon('Storm bolter','24"','2','3+','5','-1','1','Rapid Fire 2'),tracks
     ],[ability('Deadly Demise D3','Resolve on destruction.'),ability('Firing Deck 2','Use eligible embarked weapons.'),ability('Self Repair','Recover one lost wound at start of own Command phase.')],
-    ['Storm bolter','Armoured tracks'],{sourceSlug:'Imperial-Rhino-1',transport:{capacity:12,requiredKeywords:['Agents of the Imperium','Infantry'],excludedKeywords:['Terminator','Officio Assassinorum']},loadoutReview:{optional:['Hunter-killer missile']}}),
+    ['Storm bolter','Armoured tracks'],{sourceSlug:'Imperial-Rhino-1',pointsOptions:[{models:1,points:65,condition:'1st–3rd units'},{models:1,points:75,condition:'4th+ units'}],transport:{capacity:12,requiredKeywords:['Agents of the Imperium','Infantry'],excludedKeywords:['Terminator','Officio Assassinorum']},loadoutReview:{optional:['Hunter-killer missile']}}),
   entry('ministorum-priest','Ministorum Priest','character',1,40,
     {Move:'6"',Toughness:'3',Save:'6+',Wounds:'3',Leadership:'7+','Objective Control':'1','Invulnerable save':'4+'},
     ['Infantry','Character','Ordo Hereticus'],[

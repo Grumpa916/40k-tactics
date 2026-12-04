@@ -1,5 +1,5 @@
 import { createArmyRoster } from './army-roster-library.js';
-import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
+import { ARMY_UNIT_CATALOG, findRosterUnitCandidates } from '../data/army-unit-catalog.js';
 import { createRulesDataRevisionStamp } from '../data/rules-data-revisions.js';
 import { resolveInitialUnitPoints } from './army-roster-unit-costs.js';
 import { matchWargearSelection, summarizeWargearAudit, validateWargearLoadout, buildManualWargearLoadout, normalizeWargearName, wargearNamesEquivalent } from '../rules/wargear-loadout-validation.js';
@@ -10,6 +10,7 @@ import { getFactionDetachments } from '../data/faction-detachments.js';
 import { assessSavedUnitCost } from '../rules/roster-rules-data-validation.js';
 import { buildImportedRosterReport, foldDuplicateUnitContent, isUserEnteredUnit } from '../rules/imported-roster-report.js';
 import { assessAlliedDetachments, classifyImportedAlliedUnit } from '../rules/allied-detachments.js';
+import { assignedAgentIdentity, isAssignedAgentUnit, assessAssignedAgents, resolveAssignedAgentCost } from '../rules/assigned-agents.js';
 import { importArmyRoster } from './army-roster-import.js';
 import { assessImportCommitBlock, detectArmyListFormat, factionHintFromKeyword, matchKnownDetachmentNames, translateCompactRoster, unsupportedFormatMessage } from './roster-import-format.js';
 export { detectArmyListFormat };
@@ -532,7 +533,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  const selectedFaction = String(faction ?? '').trim();
  if (!selectedFaction) throw new TypeError('Choose the roster faction before importing.');
  const importKind = format === 'compact' ? 'compact-text' : 'warhammer-app-text';
- const available = ARMY_UNIT_CATALOG.filter(unit => unit.faction.toLowerCase() === selectedFaction.toLowerCase());
+ const available = findRosterUnitCandidates({faction:selectedFaction});
  const deathwatchAllies = selectedFaction.toLowerCase() === 'space marines'
   ? ARMY_UNIT_CATALOG.filter(unit => unit.faction === 'Deathwatch' || unit.id === 'space-marines:deathwatch-terminator-squad') : [];
  const matchable = [...available, ...deathwatchAllies];
@@ -676,21 +677,23 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   const usedVariantAlias=normalize(candidate.name)!==importedName &&
     (candidate.importAliases ?? []).some(alias => normalize(alias) === importedName);
   current = {id: id + '-unit-' + (units.length + 1),
-   name: usedVariantAlias ? candidate.officialDatasheetName : candidate.name, modelCount: models,
+   name: usedVariantAlias ? (candidate.officialDatasheetName ?? candidate.name) : candidate.name, modelCount: models,
    points: getPoints(line), pointsOptions: candidate.pointsOptions ?? [], notes: line, factionTag,
    importedFromAlliedSection: inAlliedSection,
    datasheet: candidate.datasheet ? structuredClone(candidate.datasheet) : null, datasheetId: candidate.id,
+   ...assignedAgentIdentity(candidate),
    dataSource: {status: candidate.verificationStatus, sourceName: candidate.sourceName, sourceUrl: candidate.sourceUrl,
     reviewedAt: candidate.reviewedAt ?? null, pointsSourceName: candidate.pointsSourceName ?? null,
     pointsSourceUrl: candidate.pointsSourceUrl ?? null, rulesDataRevisionId: candidate.rulesDataRevisionId ?? null,
-    officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? 'pending', rosterImport: importKind, factionTag}};
+    officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? 'pending', rosterImport: importKind, factionTag: candidate.allyCategory ? 'Imperial Agents' : factionTag}};
   if (titled.nickname) assignNickname(current, titled.nickname);
   units.push(current);
   if (group) groups.get(group).push(current);
  }
  if (!units.length) throw new Error('No unit lines found in the export. Check the faction and pasted text.');
+ const missingAgentCosts=new Set(units.filter(u=>isAssignedAgentUnit(u)&&u.points==null).map(u=>u.id));
  for (const unit of units) {
-  if (unit.points == null && unit.datasheetId) unit.points = resolveInitialUnitPoints(matchable.find(c => c.id === unit.datasheetId), unit.modelCount);
+  if (unit.points == null && unit.datasheetId && !isAssignedAgentUnit(unit)) unit.points = resolveInitialUnitPoints(matchable.find(c => c.id === unit.datasheetId), unit.modelCount);
  }
  for (const [number, members] of groups) {
   const leaders = members.filter(u => u.importedAttachmentRole === 'leader');
@@ -712,6 +715,17 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  for(let index=0;index<units.length;index++){
    if(units[index].unitUpgrades?.length)units[index]=reconcileUpgradePoints(units[index]);
  }
+ for(const unit of units.filter(isAssignedAgentUnit)){
+  if(unit.datasheetId?.startsWith('imperial-agents:')){
+   const candidate=matchable.find(c=>c.id===unit.datasheetId);
+   if(candidate)Object.assign(unit,assignedAgentIdentity(candidate));
+   if(unit.dataSource)unit.dataSource.factionTag='Imperial Agents';
+   if(missingAgentCosts.has(unit.id))unit.points=resolveAssignedAgentCost(unit,{units}).points;
+  }
+ }
+ const battleSize=lines.map(line=>line.trim().match(/^(?:Battle Size\s*[:–-]\s*)?(Incursion|Strike Force|Onslaught)\b/i)?.[1]).find(Boolean)??null;
+ const assigned=assessAssignedAgents({faction:selectedFaction,units,pointsLimit,battleSize});
+ warnings.push(...assigned.issues,...assigned.warnings);
  const manualUnits = units.filter(isUserEnteredUnit);
  if (!available.length) warnings.push(selectedFaction + ' has no reviewed catalog. Every imported unit is user-entered and unverified.');
  else if (manualUnits.length && manualUnits.length === units.length) warnings.push('No unit names matched the ' + selectedFaction + ' catalog. The list was imported as user-entered units.');
@@ -720,13 +734,13 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  const declaredPoints = getPoints(firstLine);
  const totalPoints = units.reduce((sum, unit) => sum + (unit.points ?? 0), 0);
  if (declaredPoints != null && (totalPoints !== declaredPoints || units.some(u => u.points == null))) warnings.push('Imported unit costs total ' + totalPoints + ' points; export declares ' + declaredPoints + '. Review missing units and costs.');
- const commitBlockReason = assessImportCommitBlock({declaredPoints, totalPoints, format});
+ const commitBlockReason = assessImportCommitBlock({declaredPoints, totalPoints, format}) ?? (assigned.issues.length?assigned.issues.join(' '):null);
  for (let index = 0; index < units.length; index += 1) units[index] = classifyImportedAlliedUnit(units[index], selectedFaction);
  const alliedAssessment = assessAlliedDetachments({ faction: selectedFaction, units });
  for (const issue of alliedAssessment.issues) warnings.push(issue.message);
  const sharedUnitContent = foldDuplicateUnitContent(units);
- const importReport = buildImportedRosterReport({faction: selectedFaction, units}, {source: 'import', assessCost: assessSavedUnitCost, generatedAt: createdAt});
- const roster = createArmyRoster({id, name, faction: selectedFaction, pointsLimit, detachment,
+ const importReport = buildImportedRosterReport({faction: selectedFaction, units, pointsLimit, battleSize}, {source: 'import', assessCost: assessSavedUnitCost, generatedAt: createdAt});
+ const roster = createArmyRoster({id, name, faction: selectedFaction, pointsLimit, ...(battleSize?{battleSize}:{}), detachment,
   detachments: selectedDetachments.length ? selectedDetachments : null,
   alliedDetachments: alliedAssessment.detachments.length ? alliedAssessment.detachments : null, units,
   notes: (format === 'compact'

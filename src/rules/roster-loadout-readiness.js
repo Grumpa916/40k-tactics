@@ -3,6 +3,8 @@ import { validateWargearLoadout } from './wargear-loadout-validation.js';
 import { hydrateReviewedFixedCustodesLoadout } from './custodes-fixed-wargear.js';
 import { isUserEnteredUnit } from './imported-roster-report.js';
 
+import { isAssignedAgentUnit } from './assigned-agents.js';
+
 const INVALID_STATUSES = new Set(['source-invalid', 'rules-invalid', 'unverified']);
 
 function issueText(unit, fallback) {
@@ -22,6 +24,12 @@ function invalidAssessment(unit, { reviewedRules, fallback }) {
 }
 
 export function assessUnitLoadoutReadiness(unit) {
+  // Explicit draft-stage gate, independent of saved/imported loadout status.
+  // Remove only when the complete allied gameplay integration passes acceptance.
+  if (isAssignedAgentUnit(unit)) return Object.freeze({
+    unitId:unit?.id??null,name:unit?.name??'Unit',status:'needs-confirmation',
+    blocking:true,reviewedRules:false,reason:'Imperial Agents integration is in roster-only preview; battle use is not enabled.'
+  });
   if (isUserEnteredUnit(unit)) {
     return Object.freeze({
       unitId: unit?.id ?? null,

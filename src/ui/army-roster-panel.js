@@ -5,11 +5,12 @@ import { renderArmyBuilder, renderCatalogResults } from "./army-builder-view.js"
 import { renderUnitDetails } from "./army-unit-details.js";
 import { detachmentOptions } from "./army-builder-options.js";
 import { createArmyRoster, duplicateArmyRoster, remapRosterUnitIds, removeUnitFromRoster } from "../state/army-roster-library.js";
-import { findArmyUnitCandidates } from "../data/army-unit-catalog.js";
+import { findRosterUnitCandidates } from "../data/army-unit-catalog.js";
 import { createRulesDataRevisionStamp } from "../data/rules-data-revisions.js";
 import { getTyranidWargearRuleSet } from "../data/tyranid-wargear-rules.js";
 import { assessRosterRulesData, revalidateRosterRulesData } from "../rules/roster-rules-data-validation.js";
 import { attachLeaderToBodyguard, detachLeaderFromBodyguard } from "../state/leader-bodyguard-attachments.js";
+import { assignedAgentIdentity, resolveAssignedAgentCost, assessAssignedAgents } from '../rules/assigned-agents.js';
 import { resolveInitialUnitPoints } from "../state/army-roster-unit-costs.js";
 import { buildManualWargearLoadout } from "../rules/wargear-loadout-validation.js";
 import { hydrateReviewedFixedCustodesLoadout, hydrateReviewedFixedCustodesRoster } from "../rules/custodes-fixed-wargear.js";
@@ -398,7 +399,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       const modelCount = button.getAttribute("data-add-catalog-unit") ? 1 : Math.max(1, Number(container.querySelector('[name="modelCount"]')?.value) || 1);
       await action(async () => {
         if (!current) throw new Error("Open a roster first.");
-        const candidate = findArmyUnitCandidates({ faction: current.faction }).find((unit) => unit.id === catalogId);
+        const candidate = findRosterUnitCandidates({ faction: current.faction }).find((unit) => unit.id === catalogId);
         if (!candidate) throw new Error("Choose a unit from the catalog first.");
         const resolvedModelCount = modelCount > 1 ? modelCount : (candidate.defaultModelCount ?? modelCount);
         const ruleSet = getTyranidWargearRuleSet(candidate.id);
@@ -406,12 +407,18 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
           id: newId(), name: candidate.name, modelCount: resolvedModelCount,
           points: resolveInitialUnitPoints(candidate, resolvedModelCount), pointsOptions: candidate.pointsOptions ?? [], notes: "",
           datasheet: candidate.datasheet ?? null, datasheetId: candidate.id,
+          ...assignedAgentIdentity(candidate),
           dataSource: { status: candidate.verificationStatus, sourceName: candidate.sourceName, sourceUrl: candidate.sourceUrl,
             reviewedAt: candidate.reviewedAt ?? null, pointsSourceName: candidate.pointsSourceName ?? null,
             pointsSourceUrl: candidate.pointsSourceUrl ?? null, rulesDataRevisionId: candidate.rulesDataRevisionId ?? null,
             officialRulesCrossCheck: candidate.officialRulesCrossCheck ?? "pending" },
           ...(ruleSet ? { loadoutValidation: pendingManualWargearValidation(ruleSet) } : {})
         };
+        if(candidate.allyCategory){
+          rosterUnit.points=resolveAssignedAgentCost(rosterUnit,current).points;
+          const assessment=assessAssignedAgents({...current,units:[...current.units,rosterUnit]});
+          if(assessment.issues.length)throw new Error(assessment.issues.join(' '));
+        }
         const updated = { ...current, units: [...current.units, hydrateReviewedFixedCustodesLoadout(rosterUnit)], updatedAt: now() };
         await store.save({ id: updated.id, roster: updated }); current = updated; rosterBadge = true;
       }, "Catalog candidate added. Fixed loadouts are ready; selectable wargear still requires your confirmation.");
@@ -675,7 +682,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       return;
     }
     if (event.target?.matches?.("[data-catalog-unit]")) {
-      const candidate = findArmyUnitCandidates({ faction: current?.faction })
+      const candidate = findRosterUnitCandidates({ faction: current?.faction })
         .find((unit) => unit.id === event.target.value);
       const modelCountInput = container.querySelector('[name="modelCount"]');
       if (candidate?.defaultModelCount && modelCountInput) modelCountInput.value = String(candidate.defaultModelCount);
