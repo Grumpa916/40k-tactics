@@ -5,7 +5,7 @@ import { renderScoringCheckpointDialog } from './scoring-checkpoint-dialog.js';
 import { renderPersistentMissionSummary } from './mission-summary-panel.js';
 import { renderUnitStatusPanel, renderEventLogPanel, renderReferencePanel, renderArmyRosterOverlay } from './battle-context-panels.js';
 import { renderSelectedUnitStatePanel } from './selected-unit-state-panel.js';
-import { renderShellHeader } from './battle-shell-phase-header.js';
+import { renderShellHeader, showsPersistentStatusSummary } from './battle-shell-phase-header.js';
 import { renderMissionReviewPanel } from './mission-review-panel.js';
 import { renderSecondaryPlanner } from './secondary-planner-panel.js';
 import { renderPrototypeWorkspaceTools } from './prototype-workspace.js';
@@ -48,8 +48,10 @@ export function renderShell(container, state, viewedPhase, scoringReminder = nul
   appTheme = "custodes",
   secondaryPlanner = null
 } = {}) {
-  const statusSummary = '<section class="battle-shell__status-summary" data-battle-status-summary aria-label="Persistent score and Command Points">' +
-    renderStatusSummaryContent(state, viewedPhase, clockPanelOpen) + '</section>';
+  const statusSummary = showsPersistentStatusSummary(viewedPhase)
+    ? '<section class="battle-shell__status-summary" data-battle-status-summary aria-label="Persistent score and Command Points">' +
+      renderStatusSummaryContent(state, viewedPhase, clockPanelOpen) + '</section>'
+    : '';
   const activePlayerId = state.activePlayer ?? state.battle?.activePlayerId ?? null;
   const players = Array.isArray(state.players) ? state.players : [];
   const clockPanel = '<div data-turn-clock-panel-host>' +
