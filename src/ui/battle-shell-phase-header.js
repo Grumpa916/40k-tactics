@@ -2,6 +2,13 @@ import { PHASES } from './battle-screen-registry.js';
 import { renderMissionReviewToggle } from './mission-review-panel.js';
 import { renderAppThemeToggle } from './app-theme-preference.js';
 
+const LIVE_STATUS_PHASES = new Set(['command', 'movement', 'shooting', 'charge', 'fight', 'end_turn', 'review']);
+
+/** Round / VP / CP stays off Account & Saves, Army Builder, Select Armies, and Prepare Game. */
+export function showsPersistentStatusSummary(viewedPhase) {
+  return LIVE_STATUS_PHASES.has(viewedPhase);
+}
+
 export function renderShellHeader(state, { viewedPhase, layoutMode, missionReviewOpen, appTheme, statusSummary, tabletopExperiment }) {
   const setupTab = { id: "setup", label: "Account & Saves", status: "live" };
   const visiblePhases = [setupTab, ...(state.battle?.status === "deployment"
@@ -25,13 +32,15 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
     '<li class="battle-phase battle-phase--theme">' + renderAppThemeToggle(appTheme) + '</li>';
 
   const layoutSwitch = "";
+  const summary = statusSummary || '';
+  const topline = summary ? '<div class="battle-shell__tabletop-topline">' + summary + '</div>' : '';
   return tabletopExperiment
     ? '<header class="battle-shell__tabletop-header">' +
-      '<div class="battle-shell__tabletop-topline">' + statusSummary + '</div>' +
+      topline +
       '<details class="battle-shell__live-menu"><summary aria-label="More battle views">⋯</summary><div>' +
       '<button type="button" data-battle-phase-button="setup">Account &amp; Saves</button>' +
       '<button type="button" data-battle-phase-button="review">Game review</button></div></details>' +
       layoutSwitch + '</header>'
     : '<ol class="battle-shell__phases" aria-label="Battle phase navigation">' + phaseItems + '</ol>' +
-      statusSummary + layoutSwitch;
+      summary + layoutSwitch;
 }

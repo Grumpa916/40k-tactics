@@ -566,6 +566,7 @@
 }
 
 /* Command and Movement retain the scoreboard and a small review/setup menu. */
+.battle-shell.is-tabletop-experiment .battle-shell__tabletop-header:not(:has(.battle-shell__status-summary)) { min-height:52px; }
 .battle-shell.is-tabletop-experiment .battle-shell__tabletop-topline { grid-template-columns:minmax(0,1fr); }
 .battle-shell.is-tabletop-experiment .battle-shell__live-menu { position:absolute; top:4px; right:4px; z-index:120; }
 .battle-shell.is-tabletop-experiment .battle-shell__live-menu > summary { display:grid; place-items:center; width:44px; min-height:44px; border:1px solid #53676a; border-radius:9px; background:#19262d; list-style:none; cursor:pointer; }
