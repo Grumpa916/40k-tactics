@@ -204,7 +204,10 @@ const AUTO_FIXED_REVIEWED_SPACE_MARINES=new Set([
  'space-marines:adrax-agatone','space-marines:vulkan-hestan','space-marines:lieutenant-with-combi-weapon','space-marines:aethon-shaan','space-marines:caanok-var','space-marines:captain-titus','space-marines:chief-librarian-tigurius','space-marines:darnath-lysander','space-marines:iron-father-feirros','space-marines:kaius-konorius','space-marines:kayvaan-shrike','space-marines:korsarro-khan','space-marines:roboute-guilliman','space-marines:suboden-khan','space-marines:tor-garadon'
 ]);
 function hydrateReviewedFixedEquipment(unit) {
- if(!AUTO_FIXED_REVIEWED_SPACE_MARINES.has(unit?.datasheetId))return;
+ // Imperial Agents reuse the same fixed-only fill. Selectable squads are
+ // excluded by the slots/optional check below, matching the Space Marine rule.
+ const imperialAgentsFixed = String(unit?.datasheetId ?? '').startsWith('imperial-agents:');
+ if(!AUTO_FIXED_REVIEWED_SPACE_MARINES.has(unit?.datasheetId) && !imperialAgentsFixed)return;
  if(unit.equippedWargear?.length||unit.unmatchedWargear?.length||
     unit.loadoutValidation?.status==='source-invalid')return;
  const rules=getTyranidWargearRuleSet(unit.datasheetId);

@@ -154,3 +154,38 @@ test('an Official App Imperial Agents list imports, validates at 2000, and reach
   const shell = renderArmyBuilder({ page: 'new', records: [], busy: false });
   assert.match(shell, /Imperial Agents/);
 });
+
+test('Imperial Agents imports reuse omitted-default fill, split-line combining, and apostrophe matching', () => {
+  const bare = importWarhammerAppRoster({
+    text: 'Imperial Agents\nCHARACTERS\nCallidus Assassin (100 Points)',
+    faction: 'Imperial Agents', id: 'bare-callidus', name: 'Bare Callidus'
+  }).roster.units[0];
+  assert.equal(bare.loadoutValidation.status, 'rules-reviewed-valid');
+  assert.equal(bare.loadoutValidation.source, 'reviewed-fixed-equipment-import');
+  assert.ok(bare.equippedWeapons.some(weapon => weapon.name === 'Neural shredder'));
+  assert.ok(bare.equippedWeapons.some(weapon => weapon.name === 'Phase sword and poison blades'));
+
+  const split = importWarhammerAppRoster({
+    text: 'Imperial Agents\nCHARACTERS\nEversor Assassin (100 Points)\n  • 1x Power sword\n  • 1x neuro gauntlet',
+    faction: 'Imperial Agents', id: 'split-eversor', name: 'Split Eversor'
+  }).roster.units[0];
+  assert.equal(split.unmatchedWargear?.length ?? 0, 0);
+  assert.equal(split.loadoutValidation.status, 'rules-reviewed-valid', (split.loadoutValidation.errors ?? []).join(' '));
+  assert.ok(split.equippedWargear.some(item => item.name === 'Power sword and neuro gauntlet'));
+  assert.ok(split.equippedWeapons.some(weapon => weapon.name === 'Executioner pistol'));
+
+  const curly = importWarhammerAppRoster({
+    text: 'Imperial Agents\nCHARACTERS\nMinistorum Priest (40 Points)\n  • 1x Zealot’s vindictor',
+    faction: 'Imperial Agents', id: 'curly-priest', name: 'Curly Priest'
+  }).roster.units[0];
+  assert.equal(curly.unmatchedWargear?.length ?? 0, 0, JSON.stringify(curly.unmatchedWargear));
+  assert.equal(curly.loadoutValidation.status, 'rules-reviewed-valid', (curly.loadoutValidation.errors ?? []).join(' '));
+  assert.equal(curly.equippedWargear[0].name, "Zealot's vindictor");
+
+  const knights = importWarhammerAppRoster({
+    text: 'Imperial Agents\nOTHER DATASHEETS\nGrey Knights Terminator Squad (175 Points)\n  • 5x Nemesis force weapon',
+    faction: 'Imperial Agents', id: 'gk-default', name: 'Grey Knights'
+  }).roster.units[0];
+  assert.equal(knights.loadoutValidation.status, 'rules-reviewed-valid', (knights.loadoutValidation.errors ?? []).join(' '));
+  assert.equal(knights.equippedWargear.find(item => item.name === 'Storm bolter')?.quantity, 5);
+});

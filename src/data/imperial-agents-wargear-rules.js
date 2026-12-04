@@ -2,8 +2,9 @@ const REVIEWED_AT = '2026-12-04';
 const SOURCE = 'https://wahapedia.ru/wh40k11ed/factions/imperial-agents/datasheets.html';
 const selection = (name, profiles = [name]) => Object.freeze({ name, profiles: Object.freeze(profiles) });
 const fixed = (name, { perModel = 0, count = 0, profiles = [name] } = {}) => Object.freeze({ ...selection(name, profiles), perModel, count });
-const slot = (id, { count = 0, perModel = 0, choices = [] } = {}) => Object.freeze({
-  id, count, perModel, choices: Object.freeze(choices.map(choice => selection(choice.name, choice.profiles)))
+const slot = (id, { count = 0, perModel = 0, choices = [], defaultChoice = null } = {}) => Object.freeze({
+  id, count, perModel, ...(defaultChoice ? { defaultChoice } : {}),
+  choices: Object.freeze(choices.map(choice => selection(choice.name, choice.profiles)))
 });
 const optional = (name, { perModel = 1, maxTotal, profiles = [name] } = {}) => Object.freeze({
   ...selection(name, profiles), perModel, ...(maxTotal != null ? { maxTotal } : {})
@@ -132,8 +133,8 @@ export const IMPERIAL_AGENTS_WARGEAR_RULES = Object.freeze({
       fixed("Armoured tracks", { count: 1, perModel: 0, profiles: ["Armoured tracks"] }),
     ]),
     slots: Object.freeze([
-      slot("hull-weapon", { count: 1, perModel: 0, choices: [{"name":"Heavy bolter","profiles":["Heavy bolter"]},{"name":"Heavy flamer","profiles":["Heavy flamer"]}] }),
-      slot("turret", { count: 1, perModel: 0, choices: [{"name":"Multi-laser","profiles":["Multi-laser"]},{"name":"Heavy bolter","profiles":["Heavy bolter"]},{"name":"Heavy flamer","profiles":["Heavy flamer"]}] }),
+      slot("hull-weapon", { count: 1, perModel: 0, defaultChoice: "Heavy bolter", choices: [{"name":"Heavy bolter","profiles":["Heavy bolter"]},{"name":"Heavy flamer","profiles":["Heavy flamer"]}] }),
+      slot("turret", { count: 1, perModel: 0, defaultChoice: "Multi-laser", choices: [{"name":"Multi-laser","profiles":["Multi-laser"]},{"name":"Heavy bolter","profiles":["Heavy bolter"]},{"name":"Heavy flamer","profiles":["Heavy flamer"]}] }),
     ]),
     optional: Object.freeze([
       optional("Heavy stubber", { perModel: 1, profiles: ["Heavy stubber"] }),
@@ -149,7 +150,7 @@ export const IMPERIAL_AGENTS_WARGEAR_RULES = Object.freeze({
       fixed("Armoured tracks", { count: 1, perModel: 0, profiles: ["Armoured tracks"] }),
     ]),
     slots: Object.freeze([
-      slot("main-flamers", { count: 1, perModel: 0, choices: [{"name":"Immolation flamers","profiles":["Immolation flamers"]},{"name":"Twin heavy bolter","profiles":["Twin heavy bolter"]},{"name":"Twin multi-melta","profiles":["Twin multi-melta"]}] }),
+      slot("main-flamers", { count: 1, perModel: 0, defaultChoice: "Immolation flamers", choices: [{"name":"Immolation flamers","profiles":["Immolation flamers"]},{"name":"Twin heavy bolter","profiles":["Twin heavy bolter"]},{"name":"Twin multi-melta","profiles":["Twin multi-melta"]}] }),
     ]),
     optional: Object.freeze([
       optional("Hunter-killer missile", { perModel: 1, maxTotal: 1, profiles: ["Hunter-killer missile"] }),
@@ -161,7 +162,7 @@ export const IMPERIAL_AGENTS_WARGEAR_RULES = Object.freeze({
       fixed("Nemesis force weapon", { count: 0, perModel: 1, profiles: ["Nemesis force weapon"] }),
     ]),
     slots: Object.freeze([
-      slot("ranged", { count: 0, perModel: 1, choices: [{"name":"Storm bolter","profiles":["Storm bolter"]},{"name":"Incinerator","profiles":["Incinerator"]},{"name":"Psilencer","profiles":["Psilencer"]},{"name":"Psycannon","profiles":["Psycannon"]}] }),
+      slot("ranged", { count: 0, perModel: 1, defaultChoice: "Storm bolter", choices: [{"name":"Storm bolter","profiles":["Storm bolter"]},{"name":"Incinerator","profiles":["Incinerator"]},{"name":"Psilencer","profiles":["Psilencer"]},{"name":"Psycannon","profiles":["Psycannon"]}] }),
     ]),
     constraints: Object.freeze([{"type":"max-combined-per-models","selections":["Incinerator","Psilencer","Psycannon"],"models":5,"maxEach":1}]),
     manualWargearNotes: Object.freeze(["One storm bolter can be replaced by an Ancient’s banner, or one storm bolter by a narthecium, but not both on the same model. Those items have no weapon profile. 40k.app lists Psycannon at +5 points; add that surcharge when selected."]),
@@ -197,8 +198,8 @@ export const IMPERIAL_AGENTS_WARGEAR_RULES = Object.freeze({
       fixed("Armoured Hull", { count: 1, perModel: 0, profiles: ["Armoured Hull"] }),
     ]),
     slots: Object.freeze([
-      slot("cannon", { count: 1, perModel: 0, choices: [{"name":"Twin Assault Cannon","profiles":["Twin Assault Cannon"]},{"name":"Twin Lascannon","profiles":["Twin Lascannon"]}] }),
-      slot("rockets", { count: 2, perModel: 0, choices: [{"name":"Blackstar Rocket Launcher","profiles":["Blackstar Rocket Launcher"]},{"name":"Stormstrike Missile Launcher","profiles":["Stormstrike Missile Launcher"]}] }),
+      slot("cannon", { count: 1, perModel: 0, defaultChoice: "Twin Assault Cannon", choices: [{"name":"Twin Assault Cannon","profiles":["Twin Assault Cannon"]},{"name":"Twin Lascannon","profiles":["Twin Lascannon"]}] }),
+      slot("rockets", { count: 2, perModel: 0, defaultChoice: "Blackstar Rocket Launcher", choices: [{"name":"Blackstar Rocket Launcher","profiles":["Blackstar Rocket Launcher"]},{"name":"Stormstrike Missile Launcher","profiles":["Stormstrike Missile Launcher"]}] }),
     ]),
     optional: Object.freeze([
       optional("Hurricane Bolter", { perModel: 1, maxTotal: 1, profiles: ["Hurricane Bolter"] }),
