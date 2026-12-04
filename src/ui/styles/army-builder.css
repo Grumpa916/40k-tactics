@@ -401,7 +401,7 @@
   min-height:32px;
   padding:2px 0;
 }
-.battle-shell__phases { max-width:100%; overflow-x:auto; overflow-y:hidden; }
+.battle-shell__phases { width:100%; max-width:100%; min-width:0; overflow-x:auto; overflow-y:visible; -webkit-overflow-scrolling:touch; }
 .battle-phase { flex:0 0 auto; }
 .battle-phase__button { width:auto; white-space:nowrap; }
 .battle-phase__button span { display:none; }

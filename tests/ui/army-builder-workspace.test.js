@@ -94,9 +94,15 @@ test('narrow Army Builder keeps one phase label, a wrapping banner, and no cente
   const header = renderShellHeader({ battle: { status: 'setup' } }, {
     viewedPhase: 'setup', layoutMode: 'tabletop', missionReviewOpen: false, appTheme: 'custodes', statusSummary: '', tabletopExperiment: false
   });
-  const setupButton = header.match(/data-battle-phase-button="setup"[\s\S]*?<\/button>/)?.[0] ?? '';
+  assert.doesNotMatch(header, /class="battle-shell__phases"/);
+  const live = renderShellHeader({ battle: { status: 'active' } }, {
+    viewedPhase: 'command', layoutMode: 'classic', missionReviewOpen: false, appTheme: 'custodes', statusSummary: '', tabletopExperiment: false
+  });
+  const setupButton = live.match(/data-battle-phase-button="setup"[\s\S]*?<\/button>/)?.[0] ?? '';
   assert.equal((setupButton.match(/Account &amp; Saves|Account & Saves/g) ?? []).length, 1);
   assert.doesNotMatch(setupButton, /<span>/);
+  assert.match(live, /data-battle-phase-button="command"/);
+  assert.match(live, /data-battle-phase-button="movement"/);
   assert.match(css, /\.battle-phase \{ flex:0 0 auto; \}/);
   assert.match(css, /\.ab-validation > summary[\s\S]*overflow-wrap:anywhere/);
   assert.match(css, /\.army-builder\.is-editor \{\s*margin:0;/);

@@ -31,6 +31,9 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
   const layoutSwitch = "";
   const summary = statusSummary || '';
   const topline = summary ? '<div class="battle-shell__tabletop-topline">' + summary + '</div>' : '';
+  const phaseNavigation = viewedPhase === 'setup'
+    ? ''
+    : '<ol class="battle-shell__phases" aria-label="Battle phase navigation">' + phaseItems + '</ol>';
   return tabletopExperiment
     ? '<header class="battle-shell__tabletop-header">' +
       topline +
@@ -38,6 +41,5 @@ export function renderShellHeader(state, { viewedPhase, layoutMode, missionRevie
       '<button type="button" data-battle-phase-button="setup">Account &amp; Saves</button>' +
       '<button type="button" data-battle-phase-button="review">Game review</button></div></details>' +
       layoutSwitch + '</header>'
-    : '<ol class="battle-shell__phases" aria-label="Battle phase navigation">' + phaseItems + '</ol>' +
-      summary + layoutSwitch;
+    : phaseNavigation + summary + layoutSwitch;
 }

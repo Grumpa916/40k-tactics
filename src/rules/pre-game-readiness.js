@@ -15,6 +15,7 @@ export function evaluatePreGameReadiness(state = {}) {
   checks.push({
     id: "players",
     label: "Two players configured",
+    todo: "Add both players",
     status: players.length === 2 && players.every((player) => player?.id)
       ? "complete" : "incomplete",
     detail: players.length === 2 && players.every((player) => player?.id)
@@ -38,6 +39,7 @@ export function evaluatePreGameReadiness(state = {}) {
   checks.push({
     id: "armies",
     label: "Both armies represented",
+    todo: "Add at least one unit for each army",
     status: players.length === 2 && players.every((player) => (unitsByPlayer.get(player.id) ?? 0) > 0)
       ? "complete" : "incomplete",
     detail: players.length === 2 && players.every((player) => (unitsByPlayer.get(player.id) ?? 0) > 0)
@@ -48,6 +50,7 @@ export function evaluatePreGameReadiness(state = {}) {
   checks.push({
     id: "unit-ownership",
     label: "Unit ownership is valid",
+    todo: "Give every unit a player",
     status: invalidOwnerUnits.length === 0 && units.length > 0 ? "complete" : "incomplete",
     detail: invalidOwnerUnits.length === 0 && units.length > 0
       ? "All non-destroyed units belong to a configured player."
@@ -69,12 +72,13 @@ export function evaluatePreGameReadiness(state = {}) {
   checks.push({
     id: "mission",
     label: "Mission selected",
+    todo: "Select a mission and a battlefield layout",
     status: missionSelected ? "complete" : "incomplete",
     detail: missionId
       ? "A mission identifier is recorded."
       : verifiedEventCompanionSetup
         ? "Both Primary Missions and a verified Event Companion battlefield layout are selected."
-        : "Select a mission and valid battlefield layout before deployment."
+        : "Select a mission and a battlefield layout."
   });
 
   const roleSetup = state.preGameSetup ?? {};
@@ -96,6 +100,6 @@ export function evaluatePreGameReadiness(state = {}) {
   return {
     ready: missing.length === 0,
     checks,
-    missing: missing.map((check) => ({ id: check.id, label: check.label, detail: check.detail }))
+    missing: missing.map((check) => ({ id: check.id, label: check.label, detail: check.detail, todo: check.todo }))
   };
 }

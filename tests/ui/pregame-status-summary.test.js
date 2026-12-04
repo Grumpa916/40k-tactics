@@ -38,6 +38,7 @@ test('the round VP CP bar is absent on every pre-game tab and present once the b
     const html = render('setup', { tab });
     assert.match(html, new RegExp('data-setup-workspace-tab="' + tab + '"'));
     assert.doesNotMatch(html, /data-battle-status-summary/, tab);
+    assert.doesNotMatch(html, /class="battle-shell__phases"/, tab);
     assert.match(html, /data-turn-clock-panel-host/);
     assert.match(html, /data-score-adjust-host/);
   }
