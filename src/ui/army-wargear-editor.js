@@ -56,8 +56,10 @@ export function renderWargearEditor(unit) {
  const count=name=>selections.find(item=>item.name===name)?.quantity??0;
  const telemon=unit.datasheetId===TELEMON_DATASHEET_ID;
  let html=`<section class="ab-wargear ${unit.datasheetId===TELEMON_DATASHEET_ID?'ab-wargear--telemon':''}" data-wargear-editor="${e(unit.id)}"><h4>Selected wargear</h4><p>${unit.datasheetId===TELEMON_DATASHEET_ID?'Choose one complete arm loadout below. Switching cards replaces the entire arm combination.':'Choose one weapon in each replacement group. Switching a choice replaces the previous weapon.'} Save unit changes to apply this loadout in battle.</p>${state.needsReview?'<p role="alert">Saved equipment needs review. Check the choices below before saving.</p>':''}`;
- if(String(unit?.datasheetId??'').startsWith('space-marines:')){
-  html+='<p class="ab-muted" role="note">Reviewed 11th-edition loadout subset; complete October Codex and weapon-effect verification remains outstanding.</p>';
+ if(String(unit?.datasheetId??'').startsWith('space-marines:')||String(unit?.datasheetId??'').startsWith('imperial-agents:')){
+  html+=String(unit?.datasheetId??'').startsWith('space-marines:')
+   ? '<p class="ab-muted" role="note">Reviewed 11th-edition loadout subset; complete October Codex and weapon-effect verification remains outstanding.</p>'
+   : '<p class="ab-muted" role="note">Reviewed 11th-edition loadout subset; direct official source and weapon-effect verification remain outstanding.</p>';
   for(const detail of rules.modelSpecificWargear??[])
    html+=`<p role="note" class="ab-muted"><strong>${e(detail.selection)}:</strong> ${e(detail.effect)} The app does not automatically adjust mixed-model wounds.</p>`;
   for(const note of rules.manualWargearNotes??[]) html+=`<p class="ab-muted" role="note">${e(note)}</p>`;
@@ -114,7 +116,8 @@ export function renderWargearEditor(unit) {
   html+='<fieldset class="ab-weapon-group"><legend>Additional equipment</legend><p>These choices add equipment; they do not replace a weapon.</p>';
   html+=table(rules.optional.map(item=>{
    const max=getOptionalWargearLimit(unit.modelCount,item),quantity=state.optional[item.name]??0;
-   const control=item.allOrNone||max===1?`<input type="checkbox" data-wargear-toggle="${e(item.name)}" aria-label="${e(item.name)}" ${quantity?'checked':''}>`:quantityControl(item.name,quantity,quantity>0,quantity<max,`data-wargear-optional="${e(item.name)}"`);
+   const exclusiveBlocked=!quantity&&(rules.constraints??[]).some(c=>c.type==='max-combined'&&c.selections.includes(item.name)&&c.selections.reduce((n,name)=>n+count(name),0)>=c.max);
+   const control=item.allOrNone||max===1?`<input type="checkbox" data-wargear-toggle="${e(item.name)}" aria-label="${e(item.name)}" ${quantity?'checked':''} ${exclusiveBlocked?'disabled':''}>`:quantityControl(item.name,quantity,quantity>0,quantity<max,`data-wargear-optional="${e(item.name)}"`);
    return row(unit,item.name,control,item.allOrNone?`All ${unit.modelCount} models or none.`:item.maxTotal!=null?`Up to ${max} per unit.`:item.perModels?`Up to ${max}; one per ${item.perModels} models.`:`Up to ${max}; one per model.`);
   }).join(''))+'</fieldset>';
  }

@@ -4,6 +4,7 @@ import { TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES } from "./tyranid-official-field-c
 import { getAdeptusCustodesWargearRuleSet, getAdeptusCustodesWargearSelections } from './adeptus-custodes-wargear-rules.js';
 import { getSpaceMarinesWargearRuleSet, getSpaceMarinesWargearSelections } from './space-marines-wargear-rules.js';
 import { getDeathwatchTerminatorWargearRuleSet, getDeathwatchTerminatorWargearSelections } from './deathwatch-terminator-wargear-rules.js';
+import { getImperialAgentsWargearRuleSet, getImperialAgentsWargearSelections } from './imperial-agents-wargear-rules.js';
 
 const REVIEWED_AT = "2026-10-22";
 
@@ -148,10 +149,11 @@ export const TYRANID_WARGEAR_RULES = Object.freeze({
  * Army Builder / import / casualty pipeline can safely consume Custodes data.
  */
 export function getTyranidWargearRuleSet(datasheetId) {
-  return TYRANID_WARGEAR_RULES[datasheetId] ?? TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] ?? TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] ?? TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId] ?? getAdeptusCustodesWargearRuleSet(datasheetId) ?? getDeathwatchTerminatorWargearRuleSet(datasheetId) ?? getSpaceMarinesWargearRuleSet(datasheetId) ?? null;
+  return TYRANID_WARGEAR_RULES[datasheetId] ?? TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] ?? TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] ?? TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId] ?? getAdeptusCustodesWargearRuleSet(datasheetId) ?? getDeathwatchTerminatorWargearRuleSet(datasheetId) ?? getSpaceMarinesWargearRuleSet(datasheetId) ?? getImperialAgentsWargearRuleSet(datasheetId) ?? null;
 }
 
 export function getTyranidWargearSelections(datasheetId) {
+  if (getImperialAgentsWargearRuleSet(datasheetId)) return getImperialAgentsWargearSelections(datasheetId);
   if (!TYRANID_WARGEAR_RULES[datasheetId] && !TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] && !TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] && !TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId]) {
     return getAdeptusCustodesWargearRuleSet(datasheetId)
       ? getAdeptusCustodesWargearSelections(datasheetId)

@@ -7,6 +7,8 @@ import { SPACE_MARINES_ARMY_CATALOG } from "./space-marines-army-catalog.js";
 import { DEATHWATCH_TERMINATOR_CATALOG } from "./deathwatch-terminator-catalog.js";
 import { SPACE_MARINES_ADDITIONAL_CURRENT_CANDIDATES, SPACE_MARINES_LEGENDS_CANDIDATES } from "./space-marines-catalog-coverage.js";
 
+import { IMPERIAL_AGENTS_SISTERS_CATALOG } from './imperial-agents-sisters-catalog.js';
+
 const TYRANID_RULES_REVISION = getRulesDataRevisionForFaction("Tyranids");
 
 function applyReviewedTyranidCorrections(id, details) {
@@ -154,4 +156,14 @@ export function findArmyUnitCandidates({ faction, query = "" } = {}) {
     (!normalizedQuery || unit.name.toLowerCase().includes(normalizedQuery) ||
       (unit.importAliases ?? []).some(alias => alias.toLowerCase().includes(normalizedQuery)))
   );
+}
+
+// Keep the faction-only inventory unchanged: Assigned Agents are roster options,
+// not a separate supported army or native Custodes datasheets.
+export function findRosterUnitCandidates({ faction, query = '' } = {}) {
+  const native = findArmyUnitCandidates({ faction, query });
+  if (String(faction ?? '').trim().toLowerCase() !== 'adeptus custodes') return native;
+  const q = String(query ?? '').trim().toLowerCase();
+  return [...native, ...IMPERIAL_AGENTS_SISTERS_CATALOG.filter(unit => !q ||
+    [unit.name, ...(unit.importAliases ?? [])].some(name => name.toLowerCase().includes(q)))];
 }

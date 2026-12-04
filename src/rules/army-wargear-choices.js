@@ -23,6 +23,12 @@ export function createWargearChoiceState(unit) {
  if (!rules) return null;
  const slots = getWargearSlots(unit), counts = countsOf(unit.equippedWargear);
  const assignments = {};
+ // Remove mandatory fixed equipment before assigning saved selectable counts.
+ // The same name can appear in a fixed group and a replacement group.
+ for(const item of rules.fixed??[]){
+  const n=(item.count??0)+(item.perModel??0)*unit.modelCount;
+  counts.set(item.name,Math.max(0,(counts.get(item.name)??0)-n));
+ }
  const ordered = [...slots].sort((a,b)=>a.choices.length-b.choices.length);
  function place(index) {
   if (index===ordered.length) return true;
