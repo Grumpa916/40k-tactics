@@ -34,3 +34,16 @@
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.combat-workspace[data-combat-phase="fight"].is-recording-fight) { --live-phase-action-width:172px !important; }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.combat-workspace[data-combat-phase="fight"].is-recording-fight) .prototype-workspace-tools > [data-workspace-panel] { width:var(--live-phase-action-width); right:calc(10px + env(safe-area-inset-right,0px)); }
 }
+
+/* Full-width fight reference and defensive controls, with bottom actions. */
+@media (orientation:landscape) and (min-width:900px) {
+  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .combat-workspace[data-combat-phase="fight"].is-recording-fight > .combat-workspace__panel {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .combat-workspace[data-combat-phase="fight"].is-recording-fight .combat-workspace__panel > footer {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:36dvh;
+    padding:6px calc(var(--live-phase-action-width,172px) + 16px) 6px 8px;
+    border-top:1px solid #465840; border-left:0;
+  }
+  .combat-workspace[data-combat-phase="fight"].is-recording-fight footer :is(.combat-workspace__damage,.live-action-receipt--compact,[data-fight-consolidate],.combat-end-review) { grid-column:1/-1; }
+}
