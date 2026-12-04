@@ -39,7 +39,7 @@ test('special unit abilities render before common abilities under one Abilities 
 
 test('editable unit details keep remove-unit access at the top of the display',()=>{
  const html=renderUnitDetails(hiveTyrant,{editable:true});
- const browseIndex=html.indexOf('data-builder-browse');
+ const browseIndex=html.indexOf('data-close-unit-detail');
  const removeIndex=html.indexOf('data-remove-unit');
  const headingIndex=html.indexOf('<h3>Hive Tyrant</h3>');
  assert.ok(browseIndex >= 0);

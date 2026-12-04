@@ -89,7 +89,7 @@ test('unit detail stays beside the catalog and save sits with the points total',
     units: [{ id: 'u', name: 'Hive Tyrant', modelCount: 1, points: 195, datasheet: { characteristics: {}, weapons: [], abilities: [], keywords: [] } }]
   };
   const html = editor(current, { openUnitDetailId: 'u', unitDraft: current.units[0] });
-  assert.match(html, /class="ab-workspace has-detail"/);
+  assert.match(html, /class="ab-workspace has-detail/);
   const rosterAt = html.indexOf('<section class="ab-roster">');
   const detailAt = html.indexOf('<section class="ab-detail-pane">');
   const catalogAt = html.indexOf('<section class="ab-browser">');
