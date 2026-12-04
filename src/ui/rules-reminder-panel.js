@@ -12,7 +12,7 @@ import { getSpaceMarineStratagemOpportunities } from '../engine/space-marine-str
 import { renderCustodesDetachmentStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-const stylesheet=new URL('./styles/rules-reminders.css',import.meta.url).href;
+const stylesheet=new URL('./styles/rules-reminders.css?v=defense-stack-dec03',import.meta.url).href;
 const style=()=>'<link rel="stylesheet" href="'+esc(stylesheet)+'">';
 const perspective=(state,id)=>id??state.players?.[0]?.id??state.activePlayer;
 
