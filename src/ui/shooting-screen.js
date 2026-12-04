@@ -300,7 +300,7 @@ export function createShootingScreen(container, {
       const beforeAttackPrompt = activeActivation && selectedTargetId && selectedWeapon
         ? renderContextualUnitPrompts(state, {playerId:model.activePlayerId,window:'before-attack',
           unitId:selectedAttackerId,targetId:selectedTargetId}) : '';
-      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=stacked-phase-controls-1', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
+      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=full-width-combat-dec03', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
         <aside class="combat-workspace__rail" id="live-units" aria-label="Shooting units and targets">
           ${renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId: activeUnitId })}
           ${renderPhaseArmyRoster(state, perspectivePlayerId, { selectedUnitId:activeUnitId, selectableIds, targetIds:[selectedTargetId], sections, enableAdjust:state.phase === 'shooting' })}
@@ -340,6 +340,7 @@ export function createShootingScreen(container, {
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets })}
               ${renderShootingWeaponChoices(weapons, selectedWeaponId)}
               ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId })}</div>` : ''}
+              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId})}</div>` : ''}
               ${activeActivation && selectedTargetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Shooter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? selectedTargetId,rollTypes:['save'],label:'Defender'}) : ''}
               ${activeActivation ? renderCombatHazardRerollControl(state,attackerId) + renderFiringDeckHazardControls(state,attackerId) : ''}
               ${beforeAttackPrompt}
@@ -347,7 +348,6 @@ export function createShootingScreen(container, {
 
             </div>` : ""}
 
-            ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId})}</div>` : ''}
 
             <section class="shoot-tabletop__advisor" aria-label="${incomingAttackMode ? 'Incoming damage estimate' : 'Tactical Advisor'}">
               <div class="shoot-tabletop__advisor-heading"><div><span class="kicker">${incomingAttackMode ? 'DEFENSIVE REVIEW' : 'TACTICAL ADVISOR'}</span><h2>${incomingAttackMode ? 'Incoming attack' : 'Compare your targets'}</h2></div><span>${selectedTargetId ? "Selected target" : "Choose target"}</span></div>
