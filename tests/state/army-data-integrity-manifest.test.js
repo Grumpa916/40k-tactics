@@ -6,7 +6,7 @@ import {getRulesDataRevisionForFaction} from '../../src/data/rules-data-revision
 
 const root=new URL('../../',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('docs/army-data-integrity-manifest.json',root),'utf8'));
-const scope=/^(adeptus-custodes|space-marine|tyranid|deathwatch)|army-unit-catalog|rules-data-revisions|official-rules-source-index|mfm-points|faction-detachments/;
+const scope=/^(adeptus-custodes|space-marine|tyranid|deathwatch|imperial-agents)|army-unit-catalog|rules-data-revisions|official-rules-source-index|mfm-points|faction-detachments/;
 const blobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 
 test('All tracked army source files are pinned and unreviewed local data drift fails CI',()=>{

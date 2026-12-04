@@ -5,8 +5,15 @@ const root='https://www.wahapedia.ru/wh40k11ed/factions/imperial-agents/';
 const weapon=(name,range,attacks,skill,strength,ap,damage,abilities='')=>({name,range,attacks,skill,strength,ap,damage,abilities});
 const melee=(name,a,ws,s,ap,d)=>weapon(name,'Melee',a,ws,s,ap,d);
 const ability=(name,description)=>({name,description});
+const sistersId='imperial-agents:sisters-of-battle-squad';
+const attachmentReview=Object.freeze({status:'source-reviewed',reviewedAt:'2026-12-04',
+  officialRulesCrossCheck:'pending-direct-current-pack',
+  rulesVersion:'11e Imperial Agents faction pack v1.3 independent transcription; Leader/Support 24.22/24.34',
+  sources:[root+'Ministorum-Priest',root+'Sisters-of-Battle-Squad']});
+const sistersBodyguard=Object.freeze({bodyguard:{canReceiveLeader:true,maxAttachedLeaders:2,compatibilityReview:attachmentReview}});
+const priestSupport=Object.freeze({leader:{isLeader:true,support:true,allowedBodyguardDatasheetIds:[sistersId],compatibilityReview:attachmentReview}});
 function entry(slug,name,category,models,points,characteristics,keywords,weapons,abilities,defaultEquipment,extra={}){
-  const {sourceSlug=slug,baseSize,...metadata}=extra;
+  const {sourceSlug=slug,baseSize,attachmentMetadata,...metadata}=extra;
   return Object.freeze({id:'imperial-agents:'+slug,name,faction:'Imperial Agents',
     allyCategory:category,defaultModelCount:models,defaultPoints:points,
     pointsOptions:[{models,points}],...(baseSize?{baseSize}:{}),
@@ -16,7 +23,7 @@ function entry(slug,name,category,models,points,characteristics,keywords,weapons
     sourceUrl:root+sourceSlug,reviewedAt:'2026-12-04',
     officialRulesCrossCheck:'pending-direct-current-pack',officialPointsCrossCheck:'pending-direct-current-mfm-read',
     verificationStatus:'source-reviewed-staged',...metadata,
-    datasheet:{name,characteristics,keywords:['Imperium','Agents of the Imperium',...keywords],weapons,abilities,defaultEquipment}
+    datasheet:{name,characteristics,keywords:['Imperium','Agents of the Imperium',...keywords],weapons,abilities,defaultEquipment,...(attachmentMetadata??{})}
   });
 }
 const tracks=melee('Armoured tracks','3','4+','6','0','1');
@@ -44,7 +51,7 @@ export const IMPERIAL_AGENTS_SISTERS_CATALOG=Object.freeze([
       ability('Defenders of the Faith','At the end of own Command phase, retain control of a controlled objective in range until enemy control exceeds yours at a phase end.'),
       ability('Incensor Cherub','Once per battle, free Command Re-roll for this unit, including if another unit already used it this phase.'),
       ability('Simulacrum Imperialis','Bearer improves unit Leadership by 1.')
-    ],['Bolt pistol','Boltgun','Close combat weapon'],{sourceSlug:'Sisters-of-Battle-Squad',importAliases:['Battle Sisters Squad'],baseSize:{shape:'circle',diameterMm:32},
+    ],['Bolt pistol','Boltgun','Close combat weapon'],{sourceSlug:'Sisters-of-Battle-Squad',importAliases:['Battle Sisters Squad'],attachmentMetadata:sistersBodyguard,baseSize:{shape:'circle',diameterMm:32},
       loadoutReview:{superiorRanged:['Boltgun','Bolt pistol','Combi-weapon','Condemnor boltgun','Inferno pistol','Ministorum hand flamer','Plasma pistol'],superiorAdditionalMelee:['Chainsword','Power weapon'],special:['Artificer-crafted storm bolter','Meltagun','Ministorum flamer'],heavyOrSpecial:['Artificer-crafted storm bolter','Heavy bolter','Meltagun','Ministorum flamer','Ministorum heavy flamer','Multi-melta'],simulacrumRequiresBoltgun:true,composition:{superior:1,sisters:9}}}),
   entry('sisters-of-battle-immolator','Sisters of Battle Immolator','dedicated-transport',1,105,
     {Move:'12"',Toughness:'10',Save:'3+',Wounds:'11',Leadership:'7+','Objective Control':'2','Invulnerable save':'6+'},
@@ -69,5 +76,5 @@ export const IMPERIAL_AGENTS_SISTERS_CATALOG=Object.freeze([
       melee('Power weapon','3','4+','4','-2','1'),
       melee("Zealot’s vindictor - melee",'3','4+','5','-1','2')
     ],[ability('Support','May support an eligible bodyguard.'),ability('Holy Hatred','Led unit melee weapons gain Sustained Hits 1.'),ability('Zealot','Once per battle in Fight, add 3 to bearer melee Strength and Attacks for the phase.')],
-    ["Zealot’s vindictor"],{sourceSlug:'Ministorum-Priest',baseSize:{shape:'circle',diameterMm:32},supportReview:['imperial-agents:sisters-of-battle-squad'],loadoutReview:{replace:"Zealot’s vindictor",replacement:['Holy pistol','Power weapon']}})
+    ["Zealot’s vindictor"],{sourceSlug:'Ministorum-Priest',attachmentMetadata:priestSupport,baseSize:{shape:'circle',diameterMm:32},supportReview:['imperial-agents:sisters-of-battle-squad'],loadoutReview:{replace:"Zealot’s vindictor",replacement:['Holy pistol','Power weapon']}})
 ]);

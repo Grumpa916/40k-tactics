@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "edition": "11th",
   "baselineDate": "2026-12-04",
-  "baselineTree": "6907e93cbd09ba3675b4c392892eebc782f99e0b",
+  "baselineTree": "d76cfa61e1951a22ad7e53fb81afb3c2c0d6963d",
   "integrityAlgorithm": "git-blob-sha1",
-  "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
+  "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance. Includes draft roster-only Imperial Agents data; official certification remains pending.",
   "sourcePolicy": {
     "automaticRefresh": false,
     "upstreamCommitKnown": false,
@@ -59,7 +59,7 @@
     },
     {
       "path": "src/data/army-unit-catalog.js",
-      "gitBlobSha1": "59a43a790a9d6c8f50d45c0a7049092a330ae810"
+      "gitBlobSha1": "387f4c874ae65a4f691eb572067e0c06e803e47f"
     },
     {
       "path": "src/data/deathwatch-terminator-catalog.js",
@@ -76,6 +76,10 @@
     {
       "path": "src/data/faction-detachments.js",
       "gitBlobSha1": "819621d910b27e2d180207403641a397d00ecc4d"
+    },
+    {
+      "path": "src/data/imperial-agents-sisters-catalog.js",
+      "gitBlobSha1": "f50330e718b9793f8ece99bc155a561e9af50c2b"
     },
     {
       "path": "src/data/mfm-points-independent-reconciliation-20261112.js",
