@@ -161,7 +161,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls,
       leadControls:heroicEndOpen?renderHeroicIntervention(state,{endConfirmed:true})+'<button type="button" data-heroic-cancel>Return to Charge</button>':leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Skip / End Charge · Fight →":"End Charge · Fight →"}</button>`
+      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Decline Heroic Intervention · Fight →":"End Charge · Fight →"}</button>`
     });
 
     restoreView();
