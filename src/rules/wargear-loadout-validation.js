@@ -196,6 +196,11 @@ export function validateWargearLoadout(unit) {
   const modelCount = Number.isInteger(unit?.modelCount) && unit.modelCount > 0 ? unit.modelCount : 1;
   const counts = selectionCounts(unit);
   const errors = [];
+  if(String(unit?.datasheetId??'').startsWith('imperial-agents:')){
+    const required=unit.datasheetId==='imperial-agents:sisters-of-battle-squad'?10:1;
+    if(unit.modelCount!==required)addError(errors,'Select the published '+required+'-model roster size.');
+    for(const item of unit.equippedWargear??[])if(!Number.isInteger(item.quantity)||item.quantity<1)addError(errors,(item.name??'Wargear')+': quantity must be a positive whole number.');
+  }
 
   for (const item of ruleSet.fixed ?? []) {
     const expected = (item.count ?? 0) + (item.perModel ?? 0) * modelCount;

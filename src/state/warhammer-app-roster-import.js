@@ -144,6 +144,11 @@ function captureEquipmentLine(unit, line) {
  if (/^(?:Attached as:|Warlord\b)/i.test(sourceName)) return;
  const quantity = match[2] ? Number(match[2]) : 1;
  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 500) return;
+ // Do not map each component of the Priest's paired loadout to a full pair.
+ // The shared combined-option folder consumes one of each component.
+ if(unit.datasheetId==='imperial-agents:ministorum-priest'&&['holy pistol','power weapon'].includes(normalize(sourceName))){
+  addUnmatched(unit,sourceName,quantity);return;
+ }
  const resolved = matchWargearSelection({ datasheetId: unit.datasheetId, datasheet: unit.datasheet, sourceName });
  if (resolved) { addSelection(unit, resolved, quantity, sourceName); return; }
  // Some roster exports put a weapon and its shield on one line, e.g.
@@ -415,6 +420,9 @@ function fillOmittedFixedEquipment(unit) {
   const actual = (unit.equippedWargear ?? []).reduce((sum, gear) =>
     normalize(gear?.name) === normalize(item.name) ? sum + (Number.isInteger(gear.quantity) ? gear.quantity : 1) : sum, 0);
   if (actual >= expected) continue;
+  // A nonzero but short Sisters count may be a partial model list, not an
+  // omission. Keep explicit quantities and require review rather than inflate them.
+  if(unit.datasheetId==='imperial-agents:sisters-of-battle-squad' && actual>0)continue;
   addSelection(unit, {
    name: item.name,
    profileNames: [...(item.profiles ?? [item.name])],
@@ -437,7 +445,10 @@ function finalizeLoadoutValidation(unit) {
   if (unmatched.length) unit.loadoutValidation.unmatchedWargear = unmatched.slice();
   return;
  }
- if (!unit.equippedWargear?.length && !unmatched.length) return;
+ if (!unit.equippedWargear?.length && !unmatched.length) {
+  if(String(unit.datasheetId??'').startsWith('imperial-agents:'))unit.loadoutValidation={status:'manual-selection-required',errors:['Confirm actual allied wargear in Army Builder; export did not specify equipment.']};
+  return;
+ }
  if (unmatched.length) {
   const prompt = singleChoicePrompt(unit);
   if (prompt) {

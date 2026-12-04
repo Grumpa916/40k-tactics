@@ -64,7 +64,7 @@ export function resolveAssignedAgentCost(unit,roster,selections=unit?.equippedWa
   if(row.allyCategory==='dedicated-transport'&&ordinal>=4)points+=10;
   if(row.id==='imperial-agents:sisters-of-battle-immolator'){
     const isMelta=name=>normalize(name).replace(/[-–—]/g,' ').replace(/\s+/g,' ')==='twin multi melta';
-    if((unit.unmatchedWargear??[]).some(w=>isMelta(w.sourceName)))return {points:null,reason:'Resolve imported twin multi-melta before confirming price.'};
+    if(selections===(unit.equippedWargear??selections)&&(unit.unmatchedWargear??[]).some(w=>isMelta(w.sourceName)))return {points:null,reason:'Resolve imported twin multi-melta before confirming price.'};
     const count=selections.filter(s=>isMelta(s.name)).reduce((sum,s)=>sum+Number(s.quantity??1),0);
     if(!Number.isInteger(count)||count<0||count>1)return {points:null,reason:'Immolator may equip at most one twin multi-melta.'};
     points+=15*count;

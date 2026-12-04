@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "edition": "11th",
   "baselineDate": "2026-12-04",
-  "baselineTree": "d76cfa61e1951a22ad7e53fb81afb3c2c0d6963d",
+  "baselineTree": "15e439f04328167f31728d9b4298bf37d6d0027e",
   "integrityAlgorithm": "git-blob-sha1",
   "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance. Includes draft roster-only Imperial Agents data; official certification remains pending.",
   "sourcePolicy": {
@@ -80,6 +80,10 @@
     {
       "path": "src/data/imperial-agents-sisters-catalog.js",
       "gitBlobSha1": "f50330e718b9793f8ece99bc155a561e9af50c2b"
+    },
+    {
+      "path": "src/data/imperial-agents-wargear-rules.js",
+      "gitBlobSha1": "04667e018d0de8c129cb2e1d998d3b7a0aabe242"
     },
     {
       "path": "src/data/mfm-points-independent-reconciliation-20261112.js",
@@ -191,7 +195,7 @@
     },
     {
       "path": "src/data/tyranid-wargear-rules.js",
-      "gitBlobSha1": "f2b28e9fb54480d4ddd8ece8572fef8a8311d06a"
+      "gitBlobSha1": "d47eeb53efc6b8d405061868f24ca87cea6c6219"
     }
   ]
 }
