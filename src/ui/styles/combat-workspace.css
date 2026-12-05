@@ -147,3 +147,16 @@
 .heroic-intervention-form [data-heroic-record] { min-height:48px; width:100%; white-space:normal; }
 .combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls .combat-workspace__active-status { margin:6px 0 0; padding:4px 6px; }
 .combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls .combat-workspace__active-status > strong { display:none; }
+
+/* Heroic Intervention: the common decline path remains above the scrolling form.
+   Separate from the fixed bottom phase-end controls and their clearance rules. */
+.combat-workspace[data-combat-phase="charge"] .combat-workspace__top-controls [data-heroic-decline] {
+  width:100%; min-height:48px; font-weight:750; white-space:normal;
+  background:#c4e99b; border-color:#c4e99b; color:#17212b;
+}
+.combat-workspace[data-combat-phase="charge"] .combat-workspace__top-controls [data-heroic-decline]:disabled {
+  background:#233037; border-color:#586b72; color:#91a0a7;
+}
+.combat-workspace[data-combat-phase="charge"] .combat-workspace__scroll > [data-heroic-cancel] {
+  width:100%; min-height:44px; margin-bottom:10px;
+}

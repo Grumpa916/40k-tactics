@@ -3,7 +3,9 @@ import { renderCommandSecondaries } from '../../src/ui/command-secondary-view.js
 import { setManualScoringEnabledForTests } from '../../src/config/feature-flags.js';
 setManualScoringEnabledForTests(true);
 import assert from 'node:assert/strict';
-import { getLiveMissionActionOptions } from '../../src/rules/mission-action-state.js';
+import { getLiveMissionActionOptions, getManualSecondaryActionOptions, getMissionActionReviews } from '../../src/rules/mission-action-state.js';
+import { recordShootingActivation } from '../../src/engine/shooting-transitions.js';
+import { getShootingCandidates } from '../../src/rules/shooting-candidates.js';
 import { createMissionActionPicker } from '../../src/ui/mission-action-picker.js';
 import { renderPersistentMissionSummary } from '../../src/ui/mission-summary-panel.js';
 import { getScoringCheckpointReminder } from '../../src/application/scoring-checkpoint-reminders.js';
@@ -136,4 +138,24 @@ test('New Orders is a closed one-line disclosure with the existing redraw form i
   assert.match(render(), /New Orders · Replacement pending/);
   state.phase = 'movement';
   assert.equal(render(), '');
+});
+
+test('manual Secondary record is distinct from skipping and cannot create a scoring review',()=>{
+  const state=baseState();
+  assert.deepEqual(getManualSecondaryActionOptions(state,'p1'),[{id:'secondary-cleanse',name:'Cleanse'}]);
+  const before=JSON.stringify(state);
+  const next=recordShootingActivation(state,{unitId:'u1',actionType:'mission_action',actionId:'secondary-cleanse'});
+  assert.equal(JSON.stringify(state),before);
+  assert.equal(next.history.at(-1).payload.manualSecondaryAction,true);
+  assert.equal(next.history.at(-1).payload.missionInstanceId,undefined);
+  assert.equal(next.history.at(-1).payload.missionDefinitionId,undefined);
+  assert.deepEqual(getMissionActionReviews(next,{playerId:'p1',checkpoint:'end-of-turn'}),[]);
+  assert.deepEqual(getShootingCandidates(next).available,[]);
+  assert.throws(()=>recordShootingActivation(next,{unitId:'u1',actionType:'shoot'}),/available/);
+  const loaded=JSON.parse(JSON.stringify(next));
+  assert.deepEqual(getShootingCandidates(loaded).available,[]);
+  assert.equal(loaded.scoring.secondaryMissions[0].status,'active');
+  const inactive=baseState();inactive.scoring.secondaryMissions[0].status='discarded';
+  assert.deepEqual(getManualSecondaryActionOptions(inactive,'p1'),[]);
+  assert.throws(()=>recordShootingActivation(inactive,{unitId:'u1',actionType:'mission_action',actionId:'secondary-cleanse'}),/not currently active/);
 });

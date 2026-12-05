@@ -146,6 +146,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       });
       return;
     }
+    if (target?.closest?.('[data-workspace-panel-close]')) { collapsed = true; refresh(); return; }
     if (target?.closest?.('[data-workspace-panel]')) { collapsed = !collapsed; refresh(); }
     const detail = target?.closest?.('[data-open-unit-details]');
     if (detail) {

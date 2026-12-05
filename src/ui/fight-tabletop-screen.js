@@ -138,13 +138,13 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    const fightStyles = new URL('./styles/fight-panel.css?v=full-width-combat-dec03', import.meta.url).href;
+    const fightStyles = new URL('./styles/fight-panel.css?v=stacked-actions-dec04', import.meta.url).href;
     container.innerHTML = `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
       state, mapView, phase:'fight', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }) : ''}${finishUnitControl}${endPrompt}${endFightControl}`
+      footer:`${renderActionReceipt(session, { compact:true })}${attackControls}${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }) : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endPrompt}${endFightControl}`
     });
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');
