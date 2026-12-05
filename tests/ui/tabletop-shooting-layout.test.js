@@ -512,6 +512,45 @@ test('active Cleanse uses shared Mission Action and resolves the unit without sc
   } finally {screen.destroy();}
 });
 
+test('compact Shooting shows damage only for a valid attack and records zero damage without ending the unit', () => {
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const initial = testState();
+  initial.units[0].profile.weaponIds.push('sidearm');
+  const session = createGameSession(initial), root = fakeDom();
+  const screen = createShootingScreen(root, {
+    session, perspectivePlayerId:'p1',
+    gameData:{weapons:[...gameData.weapons,{...gameData.weapons[0],id:'sidearm',name:'Sidearm'}]}
+  });
+  try {
+    root.click('[data-map-unit-id]','exo');
+    root.click('[data-choice-shoot]');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    assert.equal(root.node('[data-attack]').disabled,true);
+    root.click('[data-shoot-target-choice]','marine');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    root.click('[data-shoot-weapon-choice]','bio');
+    assert.ok(root.node('[data-shoot-damage-plus]'));
+    assert.equal(root.node('[data-attack]').disabled,false);
+    const footer = root.innerHTML.split('<footer class="shoot-tabletop__footer">')[1].split('</footer>')[0];
+    assert.doesNotMatch(footer,/data-phase-end-disabled/);
+    assert.match(footer,/data-finish-unit/);
+    assert.match(footer,/data-workspace-panel-close/);
+    assert.equal(root.node('[data-phase-end-disabled]').disabled,true);
+    root.click('[data-shoot-target-clear]');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    assert.equal(root.node('[data-attack]').disabled,true);
+    root.click('[data-shoot-target-choice]','marine');
+    root.click('[data-attack]');
+    assert.equal(session.getState().units.find(u=>u.id==='marine').wounds,10);
+    assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,1);
+    assert.equal(session.getState().history.some(e=>e.type==='combat.activation_finished'),false);
+    assert.equal(session.getState().phase,'shooting');
+    root.click('[data-finish-unit]');
+    assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
+    assert.ok(root.node('[data-complete]'));
+  } finally { screen.destroy(); }
+});
+
 test('Shoot remains revisable in both layouts; changing to Do not shoot records only one choice',()=>{
   for(const layoutMode of ['tabletop','classic']){
     clearCommandHandlers();registerCoreCommandHandlers();

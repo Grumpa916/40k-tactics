@@ -17,27 +17,34 @@ test('tabletop toolbar keeps compact tools and shooting damage controls are larg
   assert.match(combat, /\.combat-workspace__damage \* \{[^}]*touch-action:manipulation/);
 });
 
-test('Active landscape Shooting gives the reference panel full width and preserves touch controls', () => {
+test('Active landscape Shooting protects the reading area and preserves touch controls', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
-  const rail = css.slice(css.indexOf('/* Landscape recording:'));
+  const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=stacked-actions-dec04'));
-  assert.match(rail,/grid-template-columns:minmax\(0,1fr\) clamp\(460px,56%,720px\) !important/);
-  const fullWidth = css.slice(css.indexOf('/* Active combat: navigation lives in the panel'));
-  assert.match(fullWidth,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
-  assert.match(fullWidth,/display:grid; grid-template-columns:minmax\(0,1fr\); align-content:start/);
-  assert.match(fullWidth,/padding:8px; overflow-y:auto; overscroll-behavior:contain/);
-  assert.doesNotMatch(fullWidth,/padding:[^;]*var\(--live-phase-action-width/);
-  assert.match(fullWidth,/footer > button \{\s*box-sizing:border-box; width:100% !important; min-height:44px/);
-  assert.match(fullWidth,/footer > \[data-phase-end-disabled\] \{\s*position:static; inset:auto/);
-  assert.match(rail,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
-  assert.match(rail,/\.shoot-tabletop__record \{ order:1; \}/);
-  assert.match(rail,/\.shoot-tabletop__finish \{ order:2; \}/);
-  assert.match(rail,/--live-phase-action-width:184px !important/);
-  assert.match(rail,/\.shoot-tabletop__control-scroll \{\s*padding-bottom:12px;/);
-  assert.match(rail,/data-controls-collapsed=true\][^{]+\{\s*grid-template-columns:minmax\(0,1fr\) !important/);
+  assert.ok(source.includes('shooting-panel.css?v=readable-workspace-abcd'));
+  const rail = css.slice(css.indexOf('/* Landscape recording:'));
+  assert.match(rail,/--live-controls-track:clamp\(300px,36vw,460px\)/);
+  assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
+  assert.match(rail,/grid-template-areas:"roster map controls"/);
+  assert.match(rail,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
+  assert.match(roster,/data-controls-collapsed=true[^{]+\{\s*--live-controls-track:0px/);
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
+  const fullWidth = css.slice(css.indexOf('/* Active Shooting — B'));
+  assert.match(fullWidth,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
+  assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\); align-content:start/);
+  assert.match(fullWidth,/max-height:min\(35dvh,200px\)/);
+  assert.match(fullWidth,/overflow-y:auto; overscroll-behavior:contain/);
+  assert.match(fullWidth,/footer > button \{\s*box-sizing:border-box; width:100% !important; min-height:44px/);
+  assert.match(fullWidth,/footer > \[data-finish-unit\] \{\s*grid-column:1; order:2/);
+  assert.match(fullWidth,/footer > \[data-workspace-panel-close\] \{\s*display:block; grid-column:2; order:2/);
+  assert.match(fullWidth,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
+  assert.match(fullWidth,/\.shoot-tabletop__record \{ order:1; \}/);
+  assert.match(fullWidth,/\.shoot-tabletop__control-scroll > \* \{\s*flex-shrink:0; min-width:0/);
+  assert.match(fullWidth,/\.phase-selected-vitals > summary \{\s*box-sizing:border-box; min-height:44px/);
+  assert.match(fullWidth,/\.shoot-tabletop__abilities \{\s*order:1;/);
+  assert.match(fullWidth,/\.shoot-tabletop__control-scroll > \.shoot-tabletop__advisor \{\s*order:2;/);
+  assert.doesNotMatch(fullWidth,/max-height:48dvh/);
 });
 
 test('Inactive Shooting retains fixed navigation and collapsed-panel behavior', () => {
@@ -75,7 +82,8 @@ test('Inline Close uses the existing workspace collapse state and fixed toggle r
   const shooting = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   assert.match(workspace,/\[data-workspace-panel-close\]'\)\) \{ collapsed = true; refresh\(\); return; \}/);
   assert.match(workspace,/\[data-workspace-panel\]'\)\) \{ collapsed = !collapsed; refresh\(\); \}/);
-  assert.match(shooting,/data-finish-unit>Finish unit<\/button><button[^>]+data-workspace-panel-close[^>]*>Close panel<\/button><button[^>]+data-phase-end-disabled/);
+  assert.match(shooting,/data-finish-unit>Finish unit<\/button><button[^>]+data-workspace-panel-close[^>]*>Close panel<\/button>/);
+  assert.match(shooting,/class="shoot-tabletop__phase-navigation"><button[^>]+data-phase-end-disabled disabled/);
   for (const file of ['shooting-panel.css','fight-panel.css']) {
     const css = readFileSync(new URL('../../src/ui/styles/'+file,import.meta.url),'utf8');
     assert.match(css,/\[data-workspace-panel-close\] \{ display:none; \}/);
