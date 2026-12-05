@@ -65,7 +65,8 @@ test('Sunday matchup: Eradicator melta profiles apply Guardian Eternal against T
   const s=match(['telemon-heavy-dreadnought',1,[['Caestus Fist',1],['Iliastus Accelerator Culverin',1],['Spiculus Bolt Launcher',1],['Twin Neutronium Cascade Projectors',1]]],erad);
   for(const [name,attacks] of [['Melta Rifle',2],['Melta Rifle - Hunter',2],['Multi-melta',2],['Multi-melta - Hunter',2]]){
     const w=option(s,1,name,'ranged');
-    assert.equal(w.characteristics.attacks,attacks);
+    assert.match(String(w.characteristics.attacks), /^\d+$/);
+    assert.equal(Number(w.characteristics.attacks),attacks);
     const {result,distribution}=damage(s,1,w);
     assert.equal(result.contextualAbilities.damageReduction,1);
     close(result.damagePerUnsavedWound,3);
