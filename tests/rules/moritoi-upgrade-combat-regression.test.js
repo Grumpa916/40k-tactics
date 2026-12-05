@@ -158,3 +158,40 @@ test('Damaged Augury Telemon retains prevention and gains Moritoi rerolls in sho
   const c=contextual(args(s,'telemon','enemy',strong));
   assert.equal(c.hitReroll,'failed');assert.equal(c.woundReroll,'failed');
 });
+
+test('Moritoi shared forecast follows all wound thresholds, restoration and detachment eligibility',()=>{
+  const s=battle(true,'fight'),u=live(s,'galatus');
+  Object.assign(u,{startingStrength:1,currentStrength:1,startingWounds:12});
+  const w=blade(s);
+  for(const [wounds,hit,wound] of [[12,'none','none'],[11,'ones','none'],[6,'ones','none'],[5,'ones','ones'],[12,'none','none']]){
+    u.wounds=wounds;
+    const a=args(s,'galatus','enemy',w),c=contextual(a);
+    assert.equal(c.hitReroll,hit);assert.equal(c.woundReroll,wound);
+    near(getExpectedDamage(a).expectedDamage,mean(a));
+    const forecast=getAttackDamageForecast(s,{attackerId:u.id,targetId:'enemy',weapon:w});
+    assert.ok(forecast);near(forecast.expectedDamage,mean(a));
+    assert.equal(forecast.appliedRules.some(rule=>rule.includes('Moritoi Ancients: re-roll Hit')),hit==='ones');
+  }
+  u.wounds=5;
+  const unrelated=clone(s);unrelated.armyRosters.p1.detachments=["Emperor's Chosen"];unrelated.armyRosters.p1.detachment="Emperor's Chosen";
+  const without=contextual(args(unrelated,'galatus','enemy',w));
+  assert.equal(without.hitReroll,'none');assert.equal(without.woundReroll,'none');
+  const invalid=clone(s);live(invalid,'galatus').wounds=null;
+  const unknown=contextual(args(invalid,'galatus','enemy',w));
+  assert.equal(unknown.hitReroll,'none');assert.equal(unknown.woundReroll,'none');
+});
+
+test('Moritoi preserves Magna Imperator markers, existing rerolls, Lethal Hits and Twin-linked without chaining',()=>{
+  const s=battle(true,'fight',["Emperor's Chosen","Might of the Moritoi"]),u=live(s,'galatus');
+  Object.assign(u,{startingStrength:1,currentStrength:1,startingWounds:12,wounds:5});
+  const w=blade(s),a=args(s,'galatus','enemy',w),c=contextual(a);
+  assert.equal(c.singleHitReroll,true);assert.equal(c.singleWoundReroll,true);
+  assert.equal(c.hitReroll,'ones');assert.equal(c.woundReroll,'ones');
+  const duplicate={...w,characteristics:{...w.characteristics,hitReroll:'ones',woundReroll:'ones'}};
+  near(mean(a),mean(args(s,'galatus','enemy',duplicate)));
+  const stronger={...w,characteristics:{...w.characteristics,hitReroll:'failed',twinLinked:true,lethalHits:true}};
+  const strong=args(s,'galatus','enemy',stronger),r=contextual(strong);
+  assert.equal(r.hitReroll,'failed');assert.equal(r.lethalHits,true);
+  assert.equal(getDamageOutcomeDistribution(strong).contextualAbilities.woundReroll,'failed');
+  assert.equal(getExpectedDamage(strong).woundReroll,'failed');
+});
