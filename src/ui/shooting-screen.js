@@ -344,7 +344,7 @@ export function createShootingScreen(container, {
             ${choiceUnitId ? `<div class="shoot-tabletop__action-choice">
               <button type="button" data-choice-shoot aria-pressed="${String(shootChosen && !actionPickerOpen)}" ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
               ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}" ${alternateDisabled}>Mission Action</button>` : ''}
-              <button type="button" data-choice-not-shoot ${alternateDisabled}>Do not shoot</button>
+              <button type="button" data-choice-not-shoot${canChangeChoice ? "" : " disabled"}>Do not shoot</button>
               ${choiceLockedNotice}
               ${unavailableNotice}
             </div>
@@ -407,7 +407,7 @@ export function createShootingScreen(container, {
           <div class="choice-buttons">
             <button type="button" data-choice-shoot aria-pressed="${String(shootChosen && !actionPickerOpen)}" ${actionOnly.some(unit => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
             ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}" ${alternateDisabled}>Mission Action</button>` : ''}
-            <button type="button" data-choice-not-shoot ${alternateDisabled}>Do not shoot</button>
+            <button type="button" data-choice-not-shoot${canChangeChoice ? "" : " disabled"}>Do not shoot</button>
               ${choiceLockedNotice}
               ${unavailableNotice}
             <button type="button" data-choice-cancel>Cancel</button>
