@@ -314,19 +314,47 @@
   }
 }
 
-/* iPad landscape: keep the entire reference panel readable. The footer is
-   a separate bottom row; reserve space for the fixed navigation buttons. */
-@media (orientation:landscape) and (min-width:900px) {
-  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
-    grid-template-columns:minmax(0,1fr);
+/* Active combat: navigation lives in the panel, not in a fixed side rail.
+   At iPad widths the reference scroll and action stack are separate grid rows.
+   The action stack may scroll on short viewports rather than cover the reference. */
+.shoot-tabletop__footer > [data-workspace-panel-close] { display:none; }
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
+    display:grid; grid-template-columns:minmax(0,1fr);
     grid-template-rows:auto minmax(0,1fr) auto;
+    min-height:0; overflow:hidden;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:36dvh;
-    padding:6px calc(var(--live-phase-action-width,184px) + 16px) 6px 8px;
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
+    min-height:0; min-width:0; overflow-y:auto; padding:8px; overscroll-behavior:contain;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
+    display:grid; grid-template-columns:minmax(0,1fr); align-content:start;
+    gap:6px; min-height:0; min-width:0; max-height:48dvh;
+    box-sizing:border-box; padding:8px; overflow-y:auto; overscroll-behavior:contain;
     border-left:0; border-top:1px solid #465840;
   }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage { grid-column:1/-1; }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .live-action-receipt--compact { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > * {
+    grid-column:1/-1; min-width:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > button {
+    box-sizing:border-box; width:100% !important; min-height:44px;
+    white-space:normal; word-break:normal; overflow-wrap:break-word;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage {
+    flex-direction:column; align-items:stretch; gap:4px; padding:0; order:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__damage .damage-control__buttons {
+    display:grid; grid-template-columns:56px minmax(48px,1fr) 56px; gap:4px; width:100%;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-workspace-panel-close] {
+    display:block; order:4;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-phase-end-disabled] {
+    position:static; inset:auto; z-index:auto; width:100% !important;
+    height:auto; min-height:48px; margin:0; order:5;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop.is-recording-attack) .prototype-workspace-tools > [data-workspace-panel] {
+    display:none;
+  }
 }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls > .shoot-tabletop__defensive-controls { order:3; width:100%; min-width:0; }
