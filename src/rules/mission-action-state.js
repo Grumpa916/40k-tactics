@@ -103,6 +103,19 @@ export function getMissionActionOptions(state, playerId = state.activePlayer) {
   return primary ? [primary, ...secondary] : secondary;
 }
 
+// Secondary actions are optional activation records, never scoring evidence.
+export function getManualSecondaryActionOptions(state, playerId = state.activePlayer) {
+  if (!playerId) return [];
+  return getSecondaryMissionHistory(state, playerId)
+    .filter(item => item.status === SECONDARY_MISSION_STATUS.ACTIVE)
+    .flatMap(item => {
+      const definition = getCompleteSecondaryMissionById(item.definitionId);
+      if (definition?.missionAction?.phase !== 'shooting') return [];
+      return [{id:item.definitionId, name:definition.missionAction.name ?? item.definition?.name ?? item.definitionId}];
+    })
+    .filter((item,index,all) => all.findIndex(other => other.id===item.id)===index);
+}
+
 export function getMissionActionReviews(state, { playerId, checkpoint, round = state.battle?.round, turn = state.turn } = {}) {
   const reviewed = new Map((state.history ?? []).filter(e=>e.type==='mission_action.reviewed').map(e=>[e.payload.actionKey,e.payload]));
   return (state.history ?? []).filter(e=>e.type==='shooting.unit_activated' && e.payload?.missionInstanceId && e.payload?.actionCompletedImmediately!==true).map(e=>{
