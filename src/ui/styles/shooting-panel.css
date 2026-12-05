@@ -358,3 +358,30 @@
   }
 }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls > .shoot-tabletop__defensive-controls { order:3; width:100%; min-width:0; }
+
+/* Readable Shooting workspace — A: keep the identity and editable vitals,
+   but don't repeat the live scoreboard's phase/round in the attack header. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header {
+    max-height:30%; min-height:0; overflow-y:auto;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header .combat-workspace__unit-identity {
+    padding:6px 9px; gap:2px; border-bottom:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header .combat-workspace__unit-identity strong {
+    font-size:15px; line-height:1.25; overflow-wrap:anywhere;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__unit-header .combat-workspace__unit-identity > small,
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__phase-heading {
+    display:none;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status {
+    padding:0 8px 4px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status .phase-selected-vitals {
+    margin:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status .phase-selected-vitals > summary {
+    box-sizing:border-box; min-height:44px; padding:3px 6px; gap:3px 7px;
+  }
+}
