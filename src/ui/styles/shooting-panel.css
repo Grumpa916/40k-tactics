@@ -198,92 +198,22 @@
   .shoot-screen .shoot-target-picker__choices { grid-template-columns:minmax(0,1fr); }
 }
 
-/* Landscape recording: the right panel has a scrollable reference column
-   and a separate, always-reachable action rail. The board keeps its fit. */
+/* Landscape recording: use the existing named roster/map/control tracks.
+   Widen only the open attack panel; preserve the actual roster drawer and
+   collapsed-panel behavior owned by phase-army-roster.css. */
 @media (orientation:landscape) and (min-width:761px) {
-  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster.is-recording-attack {
-    grid-template-columns:minmax(0,1fr) clamp(460px,56%,720px) !important;
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster.is-recording-attack {
+    --live-controls-track:clamp(300px,36vw,460px);
+    grid-template-columns:var(--live-roster-track,0px) minmax(0,1fr) var(--live-controls-track) !important;
+    grid-template-areas:"roster map controls";
   }
-  /* Attack reference previously introduced an unused third grid track even
-     with the Units drawer closed. Keep the two actual visible tracks. */
-  .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .shoot-screen--tabletop.has-army-roster.is-recording-attack {
-    grid-template-columns:minmax(0,1fr) !important;
-  }
-}
-@media (orientation:landscape) and (min-width:900px) {
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) 196px;
-    grid-template-rows:auto minmax(0,1fr);
-    overflow:hidden;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__unit-header {
-    grid-column:1/-1;
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-live-roster-open=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster.is-recording-attack {
+    --live-controls-track:clamp(270px,32vw,400px);
   }
   .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
     display:none;
   }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
-    min-width:0;
-    min-height:0;
-    padding:8px;
-    overflow-y:auto;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
-    display:flex;
-    flex-direction:column;
-    align-items:stretch;
-    justify-content:flex-start;
-    min-width:0;
-    min-height:0;
-    box-sizing:border-box;
-    gap:8px;
-    padding:8px 6px;
-    border-top:0;
-    border-left:1px solid #465840;
-    overflow-y:auto;
-    overscroll-behavior:contain;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > * {
-    flex:none;
-    min-width:0;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage {
-    flex-direction:column;
-    align-items:stretch;
-    gap:6px;
-    padding:0;
-    order:0;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__damage .damage-control__buttons {
-    display:grid;
-    grid-template-columns:56px minmax(48px,1fr) 56px;
-    gap:4px;
-    width:100%;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > button {
-    width:100%;
-    min-height:48px;
-    white-space:normal;
-    overflow-wrap:anywhere;
-  }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__record { order:1; }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__finish { order:2; }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .live-action-receipt--compact { order:3; flex-wrap:wrap; }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer [data-phase-end-disabled] { order:4; margin-top:auto; }
-  /* Fixed phase controls remain at the far right; reserve their clearance
-     in the action rail only, not below the weapon/target scroll area. */
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:has(.shoot-screen--tabletop.is-recording-attack) {
-    --live-phase-action-width:184px !important;
-  }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
-    padding-bottom:126px;
-  }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
-    padding-bottom:12px;
-  }
 }
-
 /* Stack Shooting navigation in the far-right action column. The phase
    button sits below Close Panel; neither overlaps the reference column.
    Keep the collapsed panel and portrait layouts unchanged. */
@@ -314,19 +244,168 @@
   }
 }
 
-/* iPad landscape: keep the entire reference panel readable. The footer is
-   a separate bottom row; reserve space for the fixed navigation buttons. */
-@media (orientation:landscape) and (min-width:900px) {
-  .battle-shell.is-tabletop-experiment:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
-    grid-template-columns:minmax(0,1fr);
+/* Active Shooting — B: reserve most of the panel for the reference.
+   Only the current attack and finish/close controls occupy the footer. */
+.shoot-tabletop__footer > [data-workspace-panel-close] { display:none; }
+.shoot-tabletop__phase-navigation { display:grid; gap:4px; margin-top:6px; }
+.shoot-tabletop__phase-navigation > button { min-height:44px; width:100%; }
+.shoot-tabletop__phase-navigation > small { line-height:1.35; }
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
+    display:grid; grid-template-columns:minmax(0,1fr);
     grid-template-rows:auto minmax(0,1fr) auto;
+    min-height:0; overflow:hidden;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:36dvh;
-    padding:6px calc(var(--live-phase-action-width,184px) + 16px) 6px 8px;
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__unit-header { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
+    min-height:0; min-width:0; overflow-y:auto; padding:8px; overscroll-behavior:contain;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start;
+    gap:4px; min-height:0; min-width:0; max-height:min(35dvh,200px);
+    box-sizing:border-box; padding:6px 8px; overflow-y:auto; overscroll-behavior:contain;
     border-left:0; border-top:1px solid #465840;
   }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage { grid-column:1/-1; }
-  .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .live-action-receipt--compact { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > * {
+    grid-column:1/-1; min-width:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > button {
+    box-sizing:border-box; width:100% !important; min-height:44px;
+    height:auto; padding:5px 7px; white-space:normal; word-break:normal; overflow-wrap:break-word;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage {
+    display:flex; flex-direction:row; align-items:center; justify-content:space-between;
+    gap:6px; padding:0; order:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage .damage-control__buttons {
+    display:grid; grid-template-columns:56px minmax(48px,1fr) 56px; gap:4px;
+    width:auto; flex:0 1 190px; min-width:168px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > .shoot-tabletop__record { order:1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-finish-unit] {
+    grid-column:1; order:2;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-workspace-panel-close] {
+    display:block; grid-column:2; order:2;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop.is-recording-attack) .prototype-workspace-tools > [data-workspace-panel] {
+    display:none;
+  }
 }
-.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls > .shoot-tabletop__defensive-controls { order:3; width:100%; min-width:0; }
+
+/* Readable Shooting workspace — A: keep the identity and editable vitals,
+   but don't repeat the live scoreboard's phase/round in the attack header. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header {
+    max-height:min(30dvh,220px); min-height:0; overflow-y:auto;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header .combat-workspace__unit-identity {
+    padding:6px 9px; gap:2px; border-bottom:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-header .combat-workspace__unit-identity strong {
+    font-size:15px; line-height:1.25; overflow-wrap:anywhere;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__unit-header .combat-workspace__unit-identity > small,
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__phase-heading {
+    display:none;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status {
+    padding:0 8px 4px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status .phase-selected-vitals {
+    margin:0;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] .shoot-screen--tabletop .shoot-tabletop__unit-status .phase-selected-vitals > summary {
+    box-sizing:border-box; min-height:44px; padding:3px 6px; gap:3px 7px;
+  }
+}
+
+/* Readable Shooting workspace — C: natural-height sections in one reference
+   scroll area. Never squeeze cards to fit the remaining viewport. Existing
+   disclosures and all command controls remain intact. */
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > * {
+  flex-shrink:0; min-width:0;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-error {
+  order:-1;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__abilities {
+  order:1; display:grid; gap:6px; min-width:0;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__abilities > * {
+  min-width:0; overflow-wrap:anywhere;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .live-action-receipt--compact {
+  order:0; display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__advisor {
+  order:2;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__phase-navigation {
+  order:9;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-attack-reference__columns {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-attack-reference__member > strong,
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-attack-reference__weapon > strong {
+  font-size:13px; overflow-wrap:anywhere;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-attack-reference dt {
+  font-size:11px; overflow-wrap:anywhere;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-attack-reference dd {
+  font-size:14px;
+}
+
+/* Readable Shooting workspace — D: use the same interactive reference in a
+   native modal. Its top-layer backdrop blocks accidental map/phase taps. */
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-header:has(> [data-shoot-reference-expand]:not([hidden])) {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-header > :is(.shoot-tabletop__phase-heading,.shoot-tabletop__unit-status) {
+  grid-column:1/-1;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__reference-expand:not([hidden]) {
+  min-width:64px; min-height:44px; margin:4px 5px 0 0; padding:5px 8px;
+  box-sizing:border-box; white-space:normal; font-size:12px;
+  touch-action:manipulation;
+}
+.shoot-reference-dialog:not([open]) { display:none; }
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] {
+  position:fixed; inset:0; margin:auto; z-index:2000;
+  display:grid; grid-template-rows:auto minmax(0,1fr);
+  box-sizing:border-box; width:min(94vw,1000px); max-width:calc(100vw - 16px);
+  height:min(90dvh,900px); max-height:calc(100dvh - 16px);
+  padding:0; overflow:hidden; border:1px solid #9f8458; border-radius:12px;
+  color:inherit; background:#19262d; color-scheme:dark;
+}
+.shoot-reference-dialog::backdrop { background:rgba(0,0,0,.68); }
+.shoot-reference-dialog__header {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 12px; border-bottom:1px solid #657b6b;
+}
+.shoot-reference-dialog__header h2 { margin:0; font-size:17px; line-height:1.3; overflow-wrap:anywhere; }
+.shoot-reference-dialog__header > button {
+  flex:none; min-height:44px; padding:6px 12px; touch-action:manipulation;
+}
+.shoot-reference-dialog__host { display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] .shoot-tabletop__control-scroll {
+  flex:1; min-height:0; min-width:0; height:auto; max-height:none;
+  padding:12px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] .combat-attack-reference__columns {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] .combat-attack-reference :is(dd,.combat-attack-reference__member > strong,.combat-attack-reference__weapon > strong) {
+  font-size:16px;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] .combat-attack-reference dt {
+  font-size:13px;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] :is(.shoot-target-picker__choices,.shoot-weapon-picker__choices) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); max-height:none;
+}
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] :is(.shoot-target-picker__choices button,.shoot-weapon-picker__choices button) {
+  min-height:48px; font-size:14px;
+}

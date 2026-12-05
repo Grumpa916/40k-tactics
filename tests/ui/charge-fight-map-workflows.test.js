@@ -311,3 +311,30 @@ test('opponent Charge screen shows incoming threat, not the opponent offensive r
     assert.doesNotMatch(actions,/data-fight-weapon-choice/);
   } finally { x.screen.destroy(); }
 });
+
+test('Heroic Intervention decline is above scroll, returns to Charge separately and advances without CP spend',()=>{
+  const initial={...state(),commandPoints:{p1:2,p2:2}};
+  const x=setup('charge',initial);
+  try{
+    click(x,'data-charge-complete');
+    let html=x.root.innerHTML;
+    const top=html.indexOf('class="combat-workspace__top-controls"'),scroll=html.indexOf('class="combat-workspace__scroll"');
+    assert.ok(top>=0&&scroll>top);
+    assert.match(html.slice(top,scroll),/data-heroic-decline[^>]*>No Heroic Intervention · Fight/);
+    assert.ok(html.indexOf('data-heroic-cancel',scroll)<html.indexOf('data-heroic-intervention',scroll));
+    assert.equal((html.match(/data-heroic-decline\b/g)??[]).length,1);
+    assert.doesNotMatch(html.slice(html.indexOf('<footer>',scroll)),/data-charge-complete|data-heroic-decline/);
+    assert.equal(x.session.getState().phase,'charge');
+    const before=JSON.stringify(x.session.getState());
+    click(x,'data-heroic-cancel');
+    assert.equal(JSON.stringify(x.session.getState()),before);
+    assert.match(x.root.innerHTML,/data-charge-complete/);
+    assert.doesNotMatch(x.root.innerHTML,/data-heroic-decline/);
+    click(x,'data-charge-complete');
+    click(x,'data-heroic-decline');
+    const next=x.session.getState();
+    assert.equal(next.phase,'fight');
+    assert.equal(next.commandPoints.p1,2);assert.equal(next.commandPoints.p2,2);
+    assert.ok(!next.history.some(e=>e.type==='fight.heroic_intervention_recorded'));
+  }finally{x.screen.destroy();}
+});

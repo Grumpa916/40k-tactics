@@ -1,6 +1,6 @@
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getFiringDeckCapacity, getEmbarkedPassengers, getPendingFiringDeckHazardous, isFiringDeckPassengerShootingRestricted } from '../rules/firing-deck.js';
-import { getLiveMissionActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
+import { getLiveMissionActionOptions, getManualSecondaryActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
 import { getDeathTrapTerrainOptions } from "../rules/death-trap-state.js";
 import { getSmokeAndMirrorsObjectiveOptions } from "../rules/smoke-and-mirrors-state.js";
 import { getTriangulationObjectiveOptions, getTriangulationState } from "../rules/triangulation-state.js";
@@ -24,7 +24,7 @@ import { recordLocateAndDenyMarkerSetup } from "./locate-and-deny-transitions.js
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
-import { getShootingCandidates } from "../rules/shooting-candidates.js";
+import { getShootingCandidates, getRevisableShootingActivationIndex } from "../rules/shooting-candidates.js";
 import { isFallBackActionRestricted } from "../rules/fall-back-permissions.js";
 import { changePhase } from "./state-transitions.js";
 
@@ -104,15 +104,25 @@ export function recordShootingActivation(state, {
 
   const liveMissionActions = getLiveMissionActionOptions(state, activePlayerId);
   let linkedMission = null;
+  let manualSecondary = null;
   if (actionType === "mission_action") {
     if (missionInstanceId) {
       linkedMission = liveMissionActions.find(item => item.instanceId === missionInstanceId);
       if (!linkedMission) throw new Error("Select an available primary mission Action.");
-    } else if (!liveMissionActions.some(item => item.id === actionId || item.definitionId === actionId)) {
-      throw new Error("Mission action is not currently active.");
+    } else {
+      manualSecondary = getManualSecondaryActionOptions(state, activePlayerId).find(item => item.id === actionId) ?? null;
+      if (!manualSecondary && !liveMissionActions.some(item => item.id === actionId || item.definitionId === actionId)) {
+        throw new Error("Mission action is not currently active.");
+      }
     }
   }
 
+  // Replacing an unexecuted Shoot choice is atomic: retain all unrelated
+  // history, validate the requested action normally, and record only one choice.
+  if (actionType === 'not_shoot' || actionType === 'mission_action') {
+    const index = getRevisableShootingActivationIndex(state, unitId);
+    if (index >= 0) state = {...state, history:state.history.filter((_,i)=>i!==index)};
+  }
   const candidates = getShootingCandidates(state);
   if (!candidates.available.includes(unitId) && !(actionType !== "shoot" && candidates.actionOnly.includes(unitId))) {
     throw new Error("Unit is not an available Shooting candidate.");
@@ -229,6 +239,7 @@ export function recordShootingActivation(state, {
     actionType,
     ...(actionType==='shoot'&&getFiringDeckCapacity(state,unit)?{firingDeckPassengerIds:getEmbarkedPassengers(state,unit).map(passenger=>passenger.id)}:{}),
     actionId:linkedMission?.definitionId ?? actionId,
+    ...(manualSecondary ? { missionName: manualSecondary.name, manualSecondaryAction: true } : {}),
     ...(linkedMission ? { missionInstanceId, missionDefinitionId:linkedMission.definitionId, missionName:linkedMission.name,
       reviewTiming, objectiveId, ...(terrainAreaId ? { terrainAreaId } : {}), missionRulesVerified: linkedMission.rulesVerified === true, ...(targetUnitId ? { targetUnitId } : {}), ...(deathTrapTerrain ? { actionCompletedImmediately: true } : {}), rulesConfirmed:true } : {})
   }));

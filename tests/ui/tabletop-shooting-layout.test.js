@@ -172,7 +172,7 @@ test('tabletop Shooting mode renders the preferred map-plus-controls workspace w
   }
 });
 
-test('Secondary Action is absent from Shooting while enemy map taps still cycle targets', () => {
+test('Configured but inactive Secondary Action is absent while enemy map taps still cycle targets', () => {
   clearCommandHandlers(); registerCoreCommandHandlers();
   const state = testState();
   state.units.push({ ...state.units[1], id: 'marine2', name: 'Second squad', position: { x: 30, y: 25 } });
@@ -186,7 +186,7 @@ test('Secondary Action is absent from Shooting while enemy map taps still cycle 
   try {
     root.click('[data-map-unit-id]', 'exo');
     assert.equal(root.querySelector('[data-choice-action-toggle]'), null,
-      'Secondary cards do not create a Shooting-phase Action choice');
+      'Inactive cards do not create a Shooting-phase Action choice');
     assert.doesNotMatch(root.innerHTML, /Cleanse/);
     root.click('[data-choice-shoot]');
     assert.ok(root.querySelector('[data-shoot-target-picker]'));
@@ -478,4 +478,113 @@ test('both tabletop Shooting turns pin identity, round and vitals and keep refer
       assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,0);
     } finally {screen.destroy();}
   }
+});
+
+test('active Cleanse uses shared Mission Action and resolves the unit without scoring', () => {
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const state = testState();
+  state.scoring = {...state.scoring, secondaryMissionModeByPlayer:{p1:'tactical'}, secondaryMissions:[
+    {instanceId:'cleanse-1',playerId:'p1',definitionId:'secondary-cleanse',status:'active',
+      drawnRound:2,drawnTurn:1,definition:{id:'secondary-cleanse',name:'Cleanse',category:'secondary',missionMode:'tactical',scoringWindows:[]}}
+  ]};
+  const session=createGameSession(state),root=fakeDom();
+  const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
+  try {
+    root.click('[data-map-unit-id]','exo');
+    assert.ok(root.querySelector('[data-choice-action-toggle]'));
+    root.click('[data-choice-shoot]');
+    assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+    assert.equal(root.node('[data-choice-not-shoot]').disabled,false);
+    assert.equal(root.node('[data-choice-action-toggle]').disabled,false);
+    root.click('[data-choice-action-toggle]');
+    assert.ok(root.node('[data-manual-secondary-action]','secondary-cleanse'));
+    root.click('[data-manual-secondary-action]','secondary-cleanse');
+    const next=session.getState();
+    const events=next.history.filter(e=>e.type==='shooting.unit_activated');
+    assert.equal(events.length,1);
+    assert.equal(events[0].payload.actionType,'mission_action');
+    assert.equal(events[0].payload.missionName,'Cleanse');
+    assert.equal(events[0].payload.manualSecondaryAction,true);
+    assert.equal(events[0].payload.missionInstanceId,undefined);
+    assert.deepEqual(next.victoryPoints,state.victoryPoints);
+    assert.equal(next.scoring.secondaryMissions[0].status,'active');
+    assert.equal(next.history.some(e=>e.type==='combat.attack_resolved'),false);
+  } finally {screen.destroy();}
+});
+
+test('compact Shooting shows damage only for a valid attack and records zero damage without ending the unit', () => {
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const initial = testState();
+  initial.units[0].profile.weaponIds.push('sidearm');
+  const session = createGameSession(initial), root = fakeDom();
+  const screen = createShootingScreen(root, {
+    session, perspectivePlayerId:'p1',
+    gameData:{weapons:[...gameData.weapons,{...gameData.weapons[0],id:'sidearm',name:'Sidearm'}]}
+  });
+  try {
+    root.click('[data-map-unit-id]','exo');
+    root.click('[data-choice-shoot]');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    assert.equal(root.node('[data-attack]').disabled,true);
+    root.click('[data-shoot-target-choice]','marine');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    root.click('[data-shoot-weapon-choice]','bio');
+    assert.ok(root.node('[data-shoot-damage-plus]'));
+    assert.equal(root.node('[data-attack]').disabled,false);
+    const footer = root.innerHTML.split('<footer class="shoot-tabletop__footer">')[1].split('</footer>')[0];
+    assert.doesNotMatch(footer,/data-phase-end-disabled/);
+    assert.match(footer,/data-finish-unit/);
+    assert.match(footer,/data-workspace-panel-close/);
+    assert.equal(root.node('[data-phase-end-disabled]').disabled,true);
+    root.click('[data-shoot-target-clear]');
+    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    assert.equal(root.node('[data-attack]').disabled,true);
+    root.click('[data-shoot-target-choice]','marine');
+    root.click('[data-attack]');
+    assert.equal(session.getState().units.find(u=>u.id==='marine').wounds,10);
+    assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,1);
+    assert.equal(session.getState().history.some(e=>e.type==='combat.activation_finished'),false);
+    assert.equal(session.getState().phase,'shooting');
+    root.click('[data-finish-unit]');
+    assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
+    assert.ok(root.node('[data-complete]'));
+  } finally { screen.destroy(); }
+});
+
+test('Shoot remains revisable in both layouts; changing to Do not shoot records only one choice',()=>{
+  for(const layoutMode of ['tabletop','classic']){
+    clearCommandHandlers();registerCoreCommandHandlers();
+    const session=createGameSession(testState()),root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData,layoutMode});
+    try{
+      if(layoutMode==='tabletop')root.click('[data-map-unit-id]','exo');
+      else root.click('[data-shoot-unit]','exo');
+      root.click('[data-choice-shoot]');
+      assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+      root.click('[data-choice-shoot]'); // no duplicate activation
+      assert.equal(root.node('[data-choice-not-shoot]').disabled,false);
+      root.click('[data-choice-not-shoot]');
+      const events=session.getState().history.filter(e=>e.type==='shooting.unit_activated');
+      assert.equal(events.length,1);
+      assert.equal(events[0].payload.actionType,'not_shoot');
+      assert.equal(root.querySelector('[data-choice-not-shoot]'),null);
+    }finally{screen.destroy();}
+  }
+});
+
+test('recording a zero-damage attack locks alternative Shooting choices',()=>{
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const session=createGameSession(testState()),root=fakeDom();
+  const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData,
+    missionActions:[{id:'primary-demo',name:'Primary Action',missionKind:'primary'}]});
+  try{
+    root.click('[data-map-unit-id]','exo');
+    root.click('[data-choice-shoot]');
+    root.click('[data-shoot-target-choice]','marine');
+    root.click('[data-attack]');
+    assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,1);
+    assert.equal(root.node('[data-choice-not-shoot]').disabled,true);
+    assert.equal(root.node('[data-choice-action-toggle]').disabled,true);
+    assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+  }finally{screen.destroy();}
 });
