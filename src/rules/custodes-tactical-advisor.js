@@ -7,7 +7,9 @@ import { getFightEngagementState } from "./fight-engagement-state.js";
 import { getRosterDetachmentNames, isAdeptusCustodesFaction } from "./roster-detachment-selection.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { getSpatialContext } from "./spatial-context.js";
-import { getUnitStrengthAssessment, isUnitBattleShocked } from "./unit-status-summary.js";
+import { isUnitBattleShocked } from "./unit-status-summary.js";
+import { getCustodesMoritoiContext } from "./custodes-moritoi-context.js";
+export { getCustodesMoritoiContext } from "./custodes-moritoi-context.js";
 import { getActiveGuardiansEffects } from './stratagem-use-state.js';
 
 const KATAH_BY_NAME = new Map(ADEPTUS_CUSTODES_KATAH.map((item) => [item.name, item]));
@@ -146,72 +148,6 @@ function expectedDamage(attacker, target, weapon) {
   }
 }
 
-function isCustodesDreadnought(state, unit) {
-  const datasheet = getBattleUnitDatasheet(state, unit);
-  return Boolean(
-    /dreadnought/i.test(String(datasheet?.name ?? unit?.name ?? "")) ||
-    hasKeyword(datasheet, "Dreadnought")
-  );
-}
-
-function belowStartingStrength(state, unit) {
-  const assessment = getUnitStrengthAssessment(unit);
-  if (Number.isFinite(assessment?.currentStrength) && Number.isFinite(assessment?.startingStrength)) {
-    return assessment.currentStrength < assessment.startingStrength;
-  }
-  const profile = getProbabilisticUnitProfile(state, unit);
-  const startingWounds = Number(unit?.maxWounds ?? unit?.startingWounds ?? profile?.wounds);
-  const currentWounds = Number(unit?.wounds);
-  if (Number.isFinite(startingWounds) && startingWounds > 0 && Number.isFinite(currentWounds)) {
-    return currentWounds < startingWounds;
-  }
-  return null;
-}
-
-export function getCustodesMoritoiContext(state, { playerId, unitId } = {}) {
-  const unit = unitById(state, unitId);
-  const active = Boolean(
-    unit && unit.ownerId === playerId && unit.status === "deployed" &&
-    hasCustodesDetachment(state, playerId, "Might of the Moritoi") &&
-    isCustodesDreadnought(state, unit)
-  );
-  if (!active) {
-    return Object.freeze({ active: false, belowStartingStrength: null, belowHalfStrength: null, objectiveControlBonus: 0, hitReroll: "none", woundReroll: "none" });
-  }
-
-  const belowStarting = belowStartingStrength(state, unit);
-  const strength = getUnitStrengthAssessment(unit);
-  // Below half-strength is strictly less than half; the generic strength
-  // assessment also serves at-or-below-half rules such as Battle-shock.
-  let belowHalf = Number.isFinite(strength.currentStrength) && Number.isFinite(strength.startingStrength)
-    ? strength.currentStrength * 2 < strength.startingStrength
-    : strength.source === "explicit" ? strength.belowHalfStrength : null;
-  if (belowHalf == null) {
-    const profile = getProbabilisticUnitProfile(state, unit);
-    const startingWounds = Number(unit?.maxWounds ?? unit?.startingWounds ?? profile?.wounds);
-    const currentWounds = Number(unit?.wounds);
-    if (Number.isFinite(startingWounds) && startingWounds > 0 && Number.isFinite(currentWounds)) {
-      belowHalf = currentWounds * 2 < startingWounds;
-    }
-  }
-
-  return Object.freeze({
-    active: true,
-    belowStartingStrength: belowStarting,
-    belowHalfStrength: belowHalf,
-    objectiveControlBonus: belowStarting === false ? 2 : 0,
-    hitReroll: belowStarting === true ? "ones" : "none",
-    woundReroll: belowHalf === true ? "ones" : "none",
-    reason: belowStarting === false
-      ? "Moritoi Ancients grants this Dreadnought +2 OC while it remains at starting strength."
-      : belowHalf === true
-        ? "Moritoi Ancients lets this below-half-strength Dreadnought re-roll Hit rolls of 1 and Wound rolls of 1."
-        : belowStarting === true
-          ? "Moritoi Ancients lets this damaged Dreadnought re-roll Hit rolls of 1."
-          : "Moritoi Ancients is selected, but current strength is not tracked precisely enough to apply a strength-state bonus."
-  });
-}
-
 export function getCustodesObjectiveControlBonus(state, unitOrId) {
   const unit = typeof unitOrId === "string" ? unitById(state, unitOrId) : unitOrId;
   if (!unit) return 0;
@@ -251,19 +187,6 @@ export function getHonouredCompanionsContext(state, { playerId, unitId } = {}) {
   });
 }
 
-function automaticCustodesWeapon(state, playerId, sourceUnit, weapon) {
-  const moritoi = getCustodesMoritoiContext(state, { playerId, unitId: sourceUnit.id });
-  return {
-    weapon: moritoi.active
-      ? weaponWith(weapon, {
-          hitReroll: moritoi.hitReroll,
-          woundReroll: moritoi.woundReroll
-        })
-      : weapon,
-    moritoi
-  };
-}
-
 export function getCustodesFightAdvisorContext(state, {
   playerId,
   unitId,
@@ -283,8 +206,8 @@ export function getCustodesFightAdvisorContext(state, {
 
   const attackerProfile = getProbabilisticUnitProfile(state, sourceUnit);
   const targetProfile = getProbabilisticUnitProfile(state, target);
-  const automatic = automaticCustodesWeapon(state, playerId, sourceUnit, weapon);
-  const baselineWeapon = automatic.weapon;
+  const moritoi = getCustodesMoritoiContext(state, { playerId, unitId: sourceUnit.id });
+  const baselineWeapon = weapon;
   const baseline = expectedDamage(attackerProfile, targetProfile, baselineWeapon);
   if (!Number.isFinite(baseline)) {
     return Object.freeze({ available: false, options: Object.freeze([]), bestOption: null });
@@ -363,13 +286,13 @@ export function getCustodesFightAdvisorContext(state, {
           : null;
 
   return Object.freeze({
-    available: Boolean(guardians || katah.readied || honoured.available || automatic.moritoi.active),
+    available: Boolean(guardians || katah.readied || honoured.available || moritoi.active),
     baselineExpectedDamage: baseline,
     katah,
     guardiansOfTheThrone: guardians,
     rendaxEligible: katah.readied && monsterVehicle,
     dacataraiEligible: katah.readied && !monsterVehicle,
-    moritoi: automatic.moritoi,
+    moritoi: moritoi,
     honouredCompanions: honoured,
     options: Object.freeze(options),
     bestOption,
