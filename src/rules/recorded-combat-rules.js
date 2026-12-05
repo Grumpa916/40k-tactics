@@ -9,6 +9,7 @@ import { getActiveGuardiansEffects } from './stratagem-use-state.js';
 import { rulesContextKey } from './rules-phase-window.js';
 import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js';
 import { distanceBetween } from './tactical-context-utils.js';
+import { getCustodesMoritoiContext } from './custodes-moritoi-context.js';
 
 // Only these reviewed descriptions are modeled. An older saved datasheet with a
 // different rule bearing the same name must not silently receive today's effect.
@@ -69,6 +70,9 @@ export function getRecordedCombatRules(state, unit) {
   const unitWideTyranid = new Set([
     'Ocular Adaptation', 'Parasitic Biomorphology', 'Destabilising Predation'
   ]);
+  const moritoi=getCustodesMoritoiContext(state,{playerId:unit.ownerId,unitId:unit.id});
+  if(moritoi.hitReroll==='ones')effects.push('moritoi-hit-ones');
+  if(moritoi.woundReroll==='ones')effects.push('moritoi-wound-ones');
   const ownRosterUnit=getBattleRosterUnit(state, unit);
   const ownerRoster=state?.armyRosters?.[unit?.ownerId];
   const selectedDetachments=new Set(getRosterDetachmentNames(ownerRoster));

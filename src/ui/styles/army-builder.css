@@ -385,14 +385,22 @@
   height:auto;
   max-height:none;
   min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
 }
 /* margin:auto on .army-builder centers it in the tall setup column and leaves
    a blank band under the setup tabs. Pin the editor to the top of that column. */
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
   margin:0;
+  width:100%;
+  box-sizing:border-box;
   height:auto;
   max-height:none;
-  align-self:start;
+  align-self:stretch;
+  flex:1 1 0px;
 }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .battle-shell__builder-nav {
   margin:0 0 4px;
@@ -405,15 +413,47 @@
 .battle-phase { flex:0 0 auto; }
 .battle-phase__button { width:auto; white-space:nowrap; }
 .battle-phase__button span { display:none; }
-.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor,
-.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor > fieldset {
-  display:grid;
+/* The editor must fill its host, not size itself from the roster's content.
+   Keep fieldset disabled semantics, but put the actual grid on a normal,
+   bounded child rather than Safari's browser-generated fieldset inner box. */
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) [data-army-roster-panel]:has(> .army-builder.is-editor) {
+  overflow:hidden;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor {
+  display:flex;
+  flex-direction:column;
   min-height:0;
   overflow:hidden;
-  grid-template-rows:auto minmax(0,1fr);
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor > [role="status"] {
+  flex:none;
+  max-height:20%;
+  overflow:auto;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor > fieldset {
+  display:block;
+  position:relative;
+  flex:1 1 0px;
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
+}
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-editor-layout {
+  position:absolute;
+  inset:0;
+  display:grid;
+  grid-template-rows:fit-content(55%) minmax(0,1fr);
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
 }
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-workspace { min-height:0; }
-.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-editor-chrome { min-height:0; }
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .ab-editor-chrome {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-workspace {
   min-height:0;
   overflow:hidden;
@@ -425,8 +465,11 @@
 .battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-detail-pane {
   min-height:0;
   max-height:none;
-  height:auto;
+  height:100%;
   overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
 }
 .army-builder.is-editor .ab-toolbar button { min-height:44px; padding:8px 12px; }
 .army-builder.is-editor .ab-roster-heading strong { font-size:20px; }
@@ -508,5 +551,13 @@
   .army-builder.is-editor .ab-detail-pane {
     max-height:calc(100dvh - 220px);
     overflow:auto;
+  }
+}
+
+/* Respect the safe-area-constrained body in standalone landscape mode. */
+@media (display-mode:standalone) and (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment:not(.is-scrollable-preparation):has([data-setup-workspace-panel="army-builder"]:not([hidden])) {
+    height:100%;
+    max-height:100%;
   }
 }

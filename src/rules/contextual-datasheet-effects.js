@@ -21,6 +21,12 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
   const sustained = value => { result.sustainedHits = Math.max(result.sustainedHits ?? 0, value); };
 
+  apply(own.has('moritoi-hit-ones'), 'Moritoi Ancients: re-roll Hit rolls of 1', () => {
+    result.hitReroll=strongestReroll(result.hitReroll,'ones');
+  });
+  apply(own.has('moritoi-wound-ones'), 'Moritoi Ancients: re-roll Wound rolls of 1', () => {
+    result.woundReroll=strongestReroll(result.woundReroll,'ones');
+  });
   apply(melee && own.has('katah-rendax') && (keywords.includes('monster') || keywords.includes('vehicle')),
     'Rendax: Lethal Hits against Monster/Vehicle', () => {result.lethalHits=true;});
   apply(melee && own.has('katah-dacatarai') && nonMonsterVehicle,
