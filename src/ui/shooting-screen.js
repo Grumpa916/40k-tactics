@@ -1,6 +1,6 @@
 import { renderFiringDeckHazardControls, firingDeckHazardCommand } from './firing-deck-hazard-controls.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
-import { getShootingUnavailableReason } from '../rules/shooting-candidates.js';
+import { getShootingUnavailableReason, getRevisableShootingActivationIndex } from '../rules/shooting-candidates.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { renderTargetDefenseReminders, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderContextualUnitPrompts } from './rules-reminder-panel.js';
@@ -228,7 +228,7 @@ export function createShootingScreen(container, {
     const renderMissionActionChoices = () => (manualSecondaryActions.length
       ? '<div class="mission-action-picker"><strong>Secondary Mission Action</strong><p>Record the unit’s action only. Score manually at the checkpoint.</p><div class="choice-buttons">' + manualSecondaryActions.map(action =>
           '<button type="button" data-manual-secondary-action="'+escapeHtml(action.id)+'">'+escapeHtml(action.name)+'</button>').join('')+'</div></div>' : '') +
-      (hasPrimaryMissionAction ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : '');
+      (hasPrimaryMissionAction ? missionActionPicker.render(state, choiceUnitId, availableMissionActions) : '');
     const actionOnly = hasMissionAction ? (model.actionOnly ?? []) : [];
     const readyUnits = [...model.candidates, ...actionOnly];
     const openUnits = model.activations.filter(item => item.actionType === 'shoot' && !isCombatActivationFinished(state, item.unitId, 'shooting'));
@@ -256,6 +256,15 @@ export function createShootingScreen(container, {
     }
 
     const pendingUnit = readyUnits.find((unit) => unit.unitId === pendingUnitId);
+    const choiceUnitId = selectedAttackerId ?? pendingUnit?.unitId ?? null;
+    const choiceUnit = pendingUnit ?? state.units.find(unit=>unit.id===choiceUnitId);
+    const shootChosen = Boolean(selectedAttackerId);
+    const canChangeChoice = Boolean(choiceUnitId && state.phase==='shooting' &&
+      (!shootChosen || getRevisableShootingActivationIndex(state, choiceUnitId)>=0));
+    if (!canChangeChoice) actionPickerOpen = false;
+    const choiceLockedNotice = shootChosen && !canChangeChoice
+      ? '<small role="status" style="grid-column:1/-1">Shooting already recorded. Finish this unit or correct the recorded result first.</small>' : '';
+    const alternateDisabled = canChangeChoice ? '' : 'disabled';
     const unavailableReason = pendingUnit && actionOnly.some(unit=>unit.unitId===pendingUnitId)
       ? getShootingUnavailableReason(state,state.units.find(unit=>unit.id===pendingUnitId)) : null;
     const unavailableNotice = unavailableReason ? '<p class="shoot-error" role="status" style="grid-column:1/-1;margin:4px 0">Shoot unavailable · '+escapeHtml(unavailableReason)+' You may choose an eligible Mission Action or move on to another unit.</p>' : '';
@@ -336,10 +345,11 @@ export function createShootingScreen(container, {
             ${phaseNotice}
             ${!incomingAttackMode && state.phase === 'shooting' ? renderSecondaryShootingIntelligence(state,model.activePlayerId) : ''}
             ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
-            ${pendingUnit ? `<div class="shoot-tabletop__action-choice">
-              <button type="button" data-choice-shoot ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
-              ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Mission Action</button>` : ''}
-              <button type="button" data-choice-not-shoot>Do not shoot</button>
+            ${choiceUnitId ? `<div class="shoot-tabletop__action-choice">
+              <button type="button" data-choice-shoot aria-pressed="${String(shootChosen && !actionPickerOpen)}" ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
+              ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}" ${alternateDisabled}>Mission Action</button>` : ''}
+              <button type="button" data-choice-not-shoot${canChangeChoice ? "" : " disabled"}>Do not shoot</button>
+              ${choiceLockedNotice}
               ${unavailableNotice}
             </div>
             ${actionPickerOpen ? renderMissionActionChoices() : ""}` : ""}
@@ -406,12 +416,13 @@ export function createShootingScreen(container, {
         <div class="heading"><h2>Eligible units</h2><span>${model.candidates.length} remaining</span></div>
         <div class="candidates">${model.candidates.length ? model.candidates.map(unitButton).join("") : "<p>None</p>"}</div>
         ${actionOnly.length ? `<div class="heading"><h3>No ranged weapons · optional Mission Action</h3></div><p>These units do not need a Shooting choice to finish this phase. Select one only if recording an eligible mission Action.</p><div class="candidates">${actionOnly.map(unitButton).join("")}</div>` : ""}
-        ${pendingUnit ? `<div class="choice">
-          <div><strong>${escapeHtml(pendingUnit.name)}</strong><span>${escapeHtml(ownerLabel(pendingUnit))} — choose this unit's Shooting-phase choice</span></div>
+        ${choiceUnitId ? `<div class="choice">
+          <div><strong>${escapeHtml(choiceUnit?.name ?? choiceUnitId)}</strong><span>Choose this unit's Shooting-phase choice</span></div>
           <div class="choice-buttons">
-            <button type="button" data-choice-shoot ${actionOnly.some(unit => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
-            ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Mission Action</button>` : ''}
-            <button type="button" data-choice-not-shoot>Do not shoot</button>
+            <button type="button" data-choice-shoot aria-pressed="${String(shootChosen && !actionPickerOpen)}" ${actionOnly.some(unit => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
+            ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}" ${alternateDisabled}>Mission Action</button>` : ''}
+            <button type="button" data-choice-not-shoot${canChangeChoice ? "" : " disabled"}>Do not shoot</button>
+              ${choiceLockedNotice}
               ${unavailableNotice}
             <button type="button" data-choice-cancel>Cancel</button>
           </div>
@@ -603,19 +614,21 @@ export function createShootingScreen(container, {
     }
 
     container.querySelector?.("[data-choice-action-toggle]")?.addEventListener?.("click", () => {
+      if (!canChangeChoice) return;
       actionPickerOpen = !actionPickerOpen;
       attackError = "";
       render();
     });
 
     container.querySelector("[data-choice-shoot]")?.addEventListener("click", () => {
+      if (shootChosen) { actionPickerOpen=false; render(); return; }
       if (!pendingUnitId) return;
       beginShoot(pendingUnitId);
     });
 
     container.querySelector("[data-choice-not-shoot]")?.addEventListener("click", () => {
-      if (!pendingUnitId) return;
-      if (!tryActivate({ unitId: pendingUnitId, actionType: "not_shoot" })) return;
+      if (!canChangeChoice) return;
+      if (!tryActivate({ unitId: choiceUnitId, actionType: "not_shoot" })) return;
       selectedAttackerId = null;
       selectedWeaponId = null;
       selectedTargetId = null;
@@ -628,12 +641,12 @@ export function createShootingScreen(container, {
 
     if (actionPickerOpen) {
       container.querySelectorAll('[data-manual-secondary-action]').forEach(button => button.addEventListener('click', () => {
-        if (!pendingUnitId || !tryActivate({unitId:pendingUnitId,actionType:"mission_action",actionId:button.getAttribute('data-manual-secondary-action')})) return;
+        if (!canChangeChoice || !tryActivate({unitId:choiceUnitId,actionType:"mission_action",actionId:button.getAttribute('data-manual-secondary-action')})) return;
         selectedAttackerId=null; selectedWeaponId=null; selectedTargetId=null; precisionAllocationId=null;
         attackError=""; actionPickerOpen=false; clearPending(); render();
       }));
       if (hasPrimaryMissionAction) missionActionPicker.bind(container, payload => {
-        if (!pendingUnitId || !tryActivate({unitId:pendingUnitId,actionType:"mission_action",...payload})) return;
+        if (!canChangeChoice || !tryActivate({unitId:choiceUnitId,actionType:"mission_action",...payload})) return;
         actionPickerOpen=false; clearPending(); render();
       }, render);
     }

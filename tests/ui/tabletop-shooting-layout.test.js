@@ -492,6 +492,10 @@ test('active Cleanse uses shared Mission Action and resolves the unit without sc
   try {
     root.click('[data-map-unit-id]','exo');
     assert.ok(root.querySelector('[data-choice-action-toggle]'));
+    root.click('[data-choice-shoot]');
+    assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+    assert.equal(root.node('[data-choice-not-shoot]').disabled,false);
+    assert.equal(root.node('[data-choice-action-toggle]').disabled,false);
     root.click('[data-choice-action-toggle]');
     assert.ok(root.node('[data-manual-secondary-action]','secondary-cleanse'));
     root.click('[data-manual-secondary-action]','secondary-cleanse');
@@ -545,4 +549,42 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
     assert.ok(root.node('[data-complete]'));
   } finally { screen.destroy(); }
+});
+
+test('Shoot remains revisable in both layouts; changing to Do not shoot records only one choice',()=>{
+  for(const layoutMode of ['tabletop','classic']){
+    clearCommandHandlers();registerCoreCommandHandlers();
+    const session=createGameSession(testState()),root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData,layoutMode});
+    try{
+      if(layoutMode==='tabletop')root.click('[data-map-unit-id]','exo');
+      else root.click('[data-shoot-unit]','exo');
+      root.click('[data-choice-shoot]');
+      assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+      root.click('[data-choice-shoot]'); // no duplicate activation
+      assert.equal(root.node('[data-choice-not-shoot]').disabled,false);
+      root.click('[data-choice-not-shoot]');
+      const events=session.getState().history.filter(e=>e.type==='shooting.unit_activated');
+      assert.equal(events.length,1);
+      assert.equal(events[0].payload.actionType,'not_shoot');
+      assert.equal(root.querySelector('[data-choice-not-shoot]'),null);
+    }finally{screen.destroy();}
+  }
+});
+
+test('recording a zero-damage attack locks alternative Shooting choices',()=>{
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const session=createGameSession(testState()),root=fakeDom();
+  const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData,
+    missionActions:[{id:'primary-demo',name:'Primary Action',missionKind:'primary'}]});
+  try{
+    root.click('[data-map-unit-id]','exo');
+    root.click('[data-choice-shoot]');
+    root.click('[data-shoot-target-choice]','marine');
+    root.click('[data-attack]');
+    assert.equal(session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,1);
+    assert.equal(root.node('[data-choice-not-shoot]').disabled,true);
+    assert.equal(root.node('[data-choice-action-toggle]').disabled,true);
+    assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
+  }finally{screen.destroy();}
 });

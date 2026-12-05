@@ -91,7 +91,8 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const topControls = `${!candidate && !heroicEndOpen ? '<h1>Select a charging unit</h1>' : ''}
       ${state.phase !== 'charge' ? '<p class="combat-workspace__error" role="status">Viewing Charge. Return to the current game phase and advance to Charge to record an outcome.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
-      ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}`.trim();
+      ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}
+      ${heroicEndOpen ? `<button class="phase-end__primary" type="button" data-heroic-decline ${model.canComplete ? '' : 'disabled'}>No Heroic Intervention · Fight →</button>` : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
         <button type="button" data-charge-success ${completeMeasurements() ? '' : 'disabled'}>Charge successful</button>
         <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
@@ -159,9 +160,9 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       state, mapView, phase:'charge', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       interactivePlayerId:state.phase === 'charge' ? activePlayerId : null,
       selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls,
-      leadControls:heroicEndOpen?renderHeroicIntervention(state,{endConfirmed:true})+'<button type="button" data-heroic-cancel>Return to Charge</button>':leadControls,
+      leadControls:heroicEndOpen?'<button type="button" data-heroic-cancel>Return to Charge</button>'+renderHeroicIntervention(state,{endConfirmed:true}):leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>${heroicEndOpen?"Decline Heroic Intervention · Fight →":"End Charge · Fight →"}</button>`
+      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}${heroicEndOpen?'':`<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
     });
 
     restoreView();
@@ -227,6 +228,12 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     };
     container.querySelector('[data-overwatch-use]')?.addEventListener('click', overwatch);
     container.querySelector('[data-overwatch-decline]')?.addEventListener('click', overwatch);
+    // Decline is the same phase transition as the former footer action, not
+    // a cancel and not a recorded stratagem. No CP is spent.
+    container.querySelector('[data-heroic-decline]')?.addEventListener('click', () => {
+      if(!heroicEndOpen || !getChargeViewModel(session.getState(),{perspectivePlayerId:perspectivePlayerId??session.getState().activePlayer}).canComplete)return;
+      try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
+    });
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
       if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
          heroicEndOpen=true;render();

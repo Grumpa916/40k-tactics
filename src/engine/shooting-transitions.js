@@ -24,7 +24,7 @@ import { recordLocateAndDenyMarkerSetup } from "./locate-and-deny-transitions.js
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
-import { getShootingCandidates } from "../rules/shooting-candidates.js";
+import { getShootingCandidates, getRevisableShootingActivationIndex } from "../rules/shooting-candidates.js";
 import { isFallBackActionRestricted } from "../rules/fall-back-permissions.js";
 import { changePhase } from "./state-transitions.js";
 
@@ -117,6 +117,12 @@ export function recordShootingActivation(state, {
     }
   }
 
+  // Replacing an unexecuted Shoot choice is atomic: retain all unrelated
+  // history, validate the requested action normally, and record only one choice.
+  if (actionType === 'not_shoot' || actionType === 'mission_action') {
+    const index = getRevisableShootingActivationIndex(state, unitId);
+    if (index >= 0) state = {...state, history:state.history.filter((_,i)=>i!==index)};
+  }
   const candidates = getShootingCandidates(state);
   if (!candidates.available.includes(unitId) && !(actionType !== "shoot" && candidates.actionOnly.includes(unitId))) {
     throw new Error("Unit is not an available Shooting candidate.");
