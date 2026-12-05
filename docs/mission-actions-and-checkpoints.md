@@ -1,6 +1,6 @@
 # Mission actions and scoring checkpoints
 
-- Live Shooting Action choices are limited to the active player's available **Primary** mission Action. Active Secondary cards do not create Shooting-phase Action choices.
+- Live Shooting has one **Mission Action** control for the available Primary workflow and optional active Secondary Shooting actions (Cleanse/Plunder). A Secondary selection records the unit's activation only, not objective/terrain evidence, completion, or VP.
 - Secondary mission rules and any Action text remain visible as reference material, but the app does not require the player to record Secondary Action attempts, targets, objectives or completion during live phases.
 - At each configured Secondary scoring checkpoint, the app shows the card's scoring requirements and the available VP choices. The physical tabletop and player agreement determine what was completed; the app records the agreed VP and does not infer completion from recorded Actions, objective control, map position or combat history.
 - Scoring a Secondary uses the existing player-confirmed ledger operation and existing VP caps. Scored Tactical cards leave the active set through the existing lifecycle. Fixed/Tactical selection, card draw/entry, replacement rules, New Orders and end-of-turn Tactical discard behavior remain unchanged.
@@ -9,7 +9,7 @@
 - At end of Command, the active player's due windows are reviewed. At entry into end-of-turn, both the active player's end-of-turn windows and the other player's end-of-opponent-turn windows are shown. At battle completion, end-of-battle scoring is reviewed for both players where applicable.
 - Checkpoint transition selection, dialog rendering and manual score controls remain focused modules coordinated by the battle shell.
 
-Validation covers Secondary cards being absent from the live Shooting Action picker, Primary Actions remaining available, Secondary mission summaries presenting Action text as reference only, and known Secondary cards remaining scoreable at the correct checkpoint without any recorded Action history. Physical iPad acceptance is still required.
+Validation covers Secondary choices being optional activation records outside the detailed Primary picker, Primary Actions remaining available, Secondary mission summaries presenting Action text as reference only, and known Secondary cards remaining scoreable at the correct checkpoint without any recorded Action history. Physical iPad acceptance is still required.
 
 ## 18-card manual scoring audit (2026-11-03)
 
