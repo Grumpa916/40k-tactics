@@ -22,7 +22,7 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=readable-workspace-abc'));
+  assert.ok(source.includes('shooting-panel.css?v=readable-workspace-abcd'));
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   assert.match(rail,/--live-controls-track:clamp\(300px,36vw,460px\)/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
