@@ -68,3 +68,36 @@ export function getShootingCandidates(state) {
       .map((unit) => unit.id)
   };
 }
+
+// A Shoot choice is provisional until the formation records a combat result or
+// commits a related attack-specific rule. Return its event index for atomic
+// replacement; never undo another unit's action or any CP/damage history.
+export function getRevisableShootingActivationIndex(state, unitId) {
+  if (state?.phase !== 'shooting' || state.battle?.status !== 'active') return -1;
+  const unit = (state.units ?? []).find(item => item.id === unitId);
+  if (!unit || unit.status !== UNIT_STATUS.DEPLOYED || unit.ownerId !== (state.activePlayer ?? state.battle.activePlayerId) ||
+      getCombatFormationRoot(state, unit)?.id !== unitId) return -1;
+  const ids = new Set(getCombatFormationMembers(state, unit).map(member => member.id));
+  const history = state.history ?? [];
+  const current = p => p?.round === state.battle.round && p?.turn === state.turn;
+  const activations = history.map((event,index)=>({event,index})).filter(({event}) =>
+    event.type === SHOOTING_ACTIVATION_EVENT && current(event.payload) && ids.has(event.payload.unitId));
+  if (activations.length !== 1 || activations[0].event.payload.unitId !== unitId ||
+      (activations[0].event.payload.actionType ?? 'shoot') !== 'shoot') return -1;
+  const index = activations[0].index;
+  for (const event of history.slice(index + 1)) {
+    const p = event.payload ?? {};
+    if (!current(p)) continue;
+    if (event.type === 'combat.attack_resolved' && p.phase === 'shooting' &&
+        [p.attackerId,p.sourceAttackerId].some(id=>ids.has(id))) return -1;
+    if (event.type === 'combat.activation_finished' && p.phase === 'shooting' && ids.has(p.unitId)) return -1;
+    if (event.type === 'firing_deck.hazardous_resolved' && ids.has(p.transportId)) return -1;
+    if (event.type === 'core.command_reroll_used' &&
+        ([p.unitId,p.formationId].some(id=>ids.has(id)) || p.rollType === 'save')) return -1;
+    // A defender may have already spent CP targeting this shooter. Preserve
+    // such commitments rather than leaving an orphaned recorded stratagem.
+    if (/stratagem_used$|reminder_used$|katah_expended$/.test(event.type) &&
+        [p.unitId,p.formationId,p.attackerId,p.enemyUnitId,p.targetUnitId].some(id=>ids.has(id))) return -1;
+  }
+  return index;
+}
