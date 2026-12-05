@@ -1,6 +1,6 @@
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getFiringDeckCapacity, getEmbarkedPassengers, getPendingFiringDeckHazardous, isFiringDeckPassengerShootingRestricted } from '../rules/firing-deck.js';
-import { getLiveMissionActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
+import { getLiveMissionActionOptions, getManualSecondaryActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
 import { getDeathTrapTerrainOptions } from "../rules/death-trap-state.js";
 import { getSmokeAndMirrorsObjectiveOptions } from "../rules/smoke-and-mirrors-state.js";
 import { getTriangulationObjectiveOptions, getTriangulationState } from "../rules/triangulation-state.js";
@@ -104,12 +104,16 @@ export function recordShootingActivation(state, {
 
   const liveMissionActions = getLiveMissionActionOptions(state, activePlayerId);
   let linkedMission = null;
+  let manualSecondary = null;
   if (actionType === "mission_action") {
     if (missionInstanceId) {
       linkedMission = liveMissionActions.find(item => item.instanceId === missionInstanceId);
       if (!linkedMission) throw new Error("Select an available primary mission Action.");
-    } else if (!liveMissionActions.some(item => item.id === actionId || item.definitionId === actionId)) {
-      throw new Error("Mission action is not currently active.");
+    } else {
+      manualSecondary = getManualSecondaryActionOptions(state, activePlayerId).find(item => item.id === actionId) ?? null;
+      if (!manualSecondary && !liveMissionActions.some(item => item.id === actionId || item.definitionId === actionId)) {
+        throw new Error("Mission action is not currently active.");
+      }
     }
   }
 
@@ -229,6 +233,7 @@ export function recordShootingActivation(state, {
     actionType,
     ...(actionType==='shoot'&&getFiringDeckCapacity(state,unit)?{firingDeckPassengerIds:getEmbarkedPassengers(state,unit).map(passenger=>passenger.id)}:{}),
     actionId:linkedMission?.definitionId ?? actionId,
+    ...(manualSecondary ? { missionName: manualSecondary.name, manualSecondaryAction: true } : {}),
     ...(linkedMission ? { missionInstanceId, missionDefinitionId:linkedMission.definitionId, missionName:linkedMission.name,
       reviewTiming, objectiveId, ...(terrainAreaId ? { terrainAreaId } : {}), missionRulesVerified: linkedMission.rulesVerified === true, ...(targetUnitId ? { targetUnitId } : {}), ...(deathTrapTerrain ? { actionCompletedImmediately: true } : {}), rulesConfirmed:true } : {})
   }));

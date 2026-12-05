@@ -16,7 +16,7 @@ import { unitDisplayLabels } from './map-unit-labels.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { createMissionActionPicker } from "./mission-action-picker.js";
 import { getSecondaryMissionIntelligence } from "../rules/secondary-mission-intelligence.js";
-import { getLiveMissionActionOptions } from '../rules/mission-action-state.js';
+import { getLiveMissionActionOptions, getManualSecondaryActionOptions } from '../rules/mission-action-state.js';
 import {
   getShootingViewModel,
   getShootingWeaponOptions,
@@ -220,7 +220,13 @@ export function createShootingScreen(container, {
     const livePrimaryActions = getLiveMissionActionOptions(state, model.activePlayerId);
     const availableMissionActions = livePrimaryActions.length ? livePrimaryActions : configuredPrimaryActions;
     const hasPrimaryMissionAction = availableMissionActions.length > 0;
-    const actionOnly = hasPrimaryMissionAction ? (model.actionOnly ?? []) : [];
+    const manualSecondaryActions = getManualSecondaryActionOptions(state, model.activePlayerId);
+    const hasMissionAction = hasPrimaryMissionAction || manualSecondaryActions.length > 0;
+    const renderMissionActionChoices = () => (manualSecondaryActions.length
+      ? '<div class="mission-action-picker"><strong>Secondary Mission Action</strong><p>Record the unit’s action only. Score manually at the checkpoint.</p><div class="choice-buttons">' + manualSecondaryActions.map(action =>
+          '<button type="button" data-manual-secondary-action="'+escapeHtml(action.id)+'">'+escapeHtml(action.name)+'</button>').join('')+'</div></div>' : '') +
+      (hasPrimaryMissionAction ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : '');
+    const actionOnly = hasMissionAction ? (model.actionOnly ?? []) : [];
     const readyUnits = [...model.candidates, ...actionOnly];
     const openUnits = model.activations.filter(item => item.actionType === 'shoot' && !isCombatActivationFinished(state, item.unitId, 'shooting'));
 
@@ -249,7 +255,7 @@ export function createShootingScreen(container, {
     const pendingUnit = readyUnits.find((unit) => unit.unitId === pendingUnitId);
     const unavailableReason = pendingUnit && actionOnly.some(unit=>unit.unitId===pendingUnitId)
       ? getShootingUnavailableReason(state,state.units.find(unit=>unit.id===pendingUnitId)) : null;
-    const unavailableNotice = unavailableReason ? '<p class="shoot-error" role="status" style="grid-column:1/-1;margin:4px 0">Shoot unavailable · '+escapeHtml(unavailableReason)+' You may choose an eligible Primary Action or move on to another unit.</p>' : '';
+    const unavailableNotice = unavailableReason ? '<p class="shoot-error" role="status" style="grid-column:1/-1;margin:4px 0">Shoot unavailable · '+escapeHtml(unavailableReason)+' You may choose an eligible Mission Action or move on to another unit.</p>' : '';
     const preview = layoutMode === "tabletop" && Boolean(pendingUnit);
     const attackerId = selectedAttackerId ?? (preview ? pendingUnit.unitId : null);
     const weapons = getShootingWeaponOptions(state, { attackerId, gameData, preview });
@@ -328,11 +334,11 @@ export function createShootingScreen(container, {
             ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
             ${pendingUnit ? `<div class="shoot-tabletop__action-choice">
               <button type="button" data-choice-shoot ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
-              ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
+              ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Mission Action</button>` : ''}
               <button type="button" data-choice-not-shoot>Do not shoot</button>
               ${unavailableNotice}
             </div>
-            ${actionPickerOpen ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : ""}` : ""}
+            ${actionPickerOpen ? renderMissionActionChoices() : ""}` : ""}
 
             ${attackerId ? `<button type="button" data-change-shooter class="shoot-tabletop__change-shooter">Change shooter</button>` : ''}
             ${attackerId && (activeActivation || weapons.length || targets.length) ? `<div class="shoot-tabletop__attack-controls">
@@ -380,22 +386,22 @@ export function createShootingScreen(container, {
       <strong>${model.canComplete ? "All Shooting choices recorded" : "Resolve the next eligible unit"}</strong></header>
       ${phaseNotice}
       ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
-      <p class="note">Record shooting choices only. Secondary mission completion is decided manually at the scoring checkpoint. A Primary Action appears here only when the active Primary mission requires one.</p>
+      <p class="note">Record shooting choices only. Secondary mission completion is decided manually at the scoring checkpoint. Available Primary and Secondary Mission Actions share one control; recording a Secondary Action does not score it.</p>
 
       <section>
         <div class="heading"><h2>Eligible units</h2><span>${model.candidates.length} remaining</span></div>
         <div class="candidates">${model.candidates.length ? model.candidates.map(unitButton).join("") : "<p>None</p>"}</div>
-        ${actionOnly.length ? `<div class="heading"><h3>No ranged weapons · optional Primary Action</h3></div><p>These units do not need a Shooting choice to finish this phase. Select one only if recording the active Primary mission Action.</p><div class="candidates">${actionOnly.map(unitButton).join("")}</div>` : ""}
+        ${actionOnly.length ? `<div class="heading"><h3>No ranged weapons · optional Mission Action</h3></div><p>These units do not need a Shooting choice to finish this phase. Select one only if recording an eligible mission Action.</p><div class="candidates">${actionOnly.map(unitButton).join("")}</div>` : ""}
         ${pendingUnit ? `<div class="choice">
           <div><strong>${escapeHtml(pendingUnit.name)}</strong><span>${escapeHtml(ownerLabel(pendingUnit))} — choose this unit's Shooting-phase choice</span></div>
           <div class="choice-buttons">
             <button type="button" data-choice-shoot ${actionOnly.some(unit => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
-            ${hasPrimaryMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Primary Action</button>` : ''}
+            ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}">Mission Action</button>` : ''}
             <button type="button" data-choice-not-shoot>Do not shoot</button>
               ${unavailableNotice}
             <button type="button" data-choice-cancel>Cancel</button>
           </div>
-          ${actionPickerOpen ? missionActionPicker.render(state, pendingUnitId, availableMissionActions) : ""}
+          ${actionPickerOpen ? renderMissionActionChoices() : ""}
         </div>` : ""}
       </section>
 
@@ -607,7 +613,12 @@ export function createShootingScreen(container, {
     });
 
     if (actionPickerOpen) {
-      missionActionPicker.bind(container, payload => {
+      container.querySelectorAll('[data-manual-secondary-action]').forEach(button => button.addEventListener('click', () => {
+        if (!pendingUnitId || !tryActivate({unitId:pendingUnitId,actionType:"mission_action",actionId:button.getAttribute('data-manual-secondary-action')})) return;
+        selectedAttackerId=null; selectedWeaponId=null; selectedTargetId=null; precisionAllocationId=null;
+        attackError=""; actionPickerOpen=false; clearPending(); render();
+      }));
+      if (hasPrimaryMissionAction) missionActionPicker.bind(container, payload => {
         if (!pendingUnitId || !tryActivate({unitId:pendingUnitId,actionType:"mission_action",...payload})) return;
         actionPickerOpen=false; clearPending(); render();
       }, render);
