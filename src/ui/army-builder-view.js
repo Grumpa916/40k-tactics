@@ -1,6 +1,6 @@
 import { escapeHtml as e } from './army-builder-html.js';
 import { detachmentOptions, renderDetachmentChecklist } from './army-builder-options.js';
-import { ARMY_UNIT_CATALOG, findArmyUnitCandidates } from '../data/army-unit-catalog.js';
+import { ARMY_UNIT_CATALOG, findArmyUnitCandidates, findRosterUnitCandidates } from '../data/army-unit-catalog.js';
 import { formatRulesDataRevision } from '../data/rules-data-revisions.js';
 import { assessRosterRulesData } from '../rules/roster-rules-data-validation.js';
 import { assessRosterLoadoutReadiness } from '../rules/roster-loadout-readiness.js';
@@ -18,7 +18,7 @@ const PORTRAIT_PANES=['roster','catalog','detail'];
 export function filterCatalog({current,unitSearch='',category='',sort='name',fits=false,includeLegends=false}) {
  const remaining=summarizeRosterPoints(current).remainingPoints;
  const search=unitSearch.trim().toLowerCase();
- const candidates=findArmyUnitCandidates({faction:current.faction});
+ const candidates=findRosterUnitCandidates({faction:current.faction});
  // Prefer matching unit names and import aliases. Only fall back to ability
  // and keyword search when no name anywhere matches the query. Otherwise an
  // Epic Hero's ability referencing Calgar can crowd Calgar out of iPad results.
@@ -35,7 +35,7 @@ function modelCountLabel(count) {
 function renderCatalogUnit(u,state) {
  const size=Number.isInteger(u.defaultModelCount)?modelCountLabel(u.defaultModelCount):'size unverified';
  const price=u.defaultPoints==null?'points unverified':u.defaultPoints+' pts';
- const caution=u.legendaryProxy?' · Legendary Proxy for '+u.proxyAs+'; check event permission':u.legends?' · Legends; check event permission':!u.datasheet?' · profile unverified':'';
+ const caution=u.allyCategory?' · Imperial Agents ally · roster preview; points pending official check':u.legendaryProxy?' · Legendary Proxy for '+u.proxyAs+'; check event permission':u.legends?' · Legends; check event permission':!u.datasheet?' · profile unverified':'';
  return `<article class="ab-candidate"><button data-preview-unit="${e(u.id)}"><strong>${e(u.name)}${u.officialDatasheetName ? ' · '+e(u.officialDatasheetName.replace(/^Marneus Calgar /,'')) : ''}</strong><small>${e(size)} · ${e(price)}${e(caution)}</small></button><button aria-label="Add ${e(u.name)}" data-add-catalog-unit="${e(u.id)}" ${state.busy?'disabled':''}>+</button></article>`;
 }
 export function renderCatalogResults(state) {
@@ -167,7 +167,7 @@ export function renderArmyBuilder(s) {
  else if(page==='editor'&&c) {
  const points=summarizeRosterPoints(c);
  const editing=openUnitDetailId?(s.unitDraft??c.units.find(u=>u.id===openUnitDetailId)):null;
- const candidate=!editing?findArmyUnitCandidates({faction:c.faction}).find(u=>u.id===previewId):null;
+ const candidate=!editing?findRosterUnitCandidates({faction:c.faction}).find(u=>u.id===previewId):null;
  const detailUnit=editing||candidate||null;
  const loadouts=assessRosterLoadoutReadiness(c);
  const requested=PORTRAIT_PANES.includes(s.portraitPane)?s.portraitPane:'roster';

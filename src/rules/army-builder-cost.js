@@ -1,4 +1,6 @@
 import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
+import { IMPERIAL_AGENTS_SISTERS_CATALOG } from '../data/imperial-agents-sisters-catalog.js';
+import { isAssignedAgentUnit, resolveAssignedAgentCost } from './assigned-agents.js';
 
 // Resolve existing reviewed price options; never infer a per-model price.
 const ORDINAL_START = {
@@ -29,13 +31,14 @@ function resolveReviewedOrdinalOption(options, ordinal) {
 }
 
 export function getBuilderPriceOptions(unit) {
- const catalog = ARMY_UNIT_CATALOG.find(candidate => candidate.id === unit?.datasheetId);
+ const catalog = ARMY_UNIT_CATALOG.find(candidate => candidate.id === unit?.datasheetId) ?? IMPERIAL_AGENTS_SISTERS_CATALOG.find(candidate => candidate.id === unit?.datasheetId);
  return catalog?.pointsOptions ?? unit?.pointsOptions ?? [];
 }
 export function getBuilderModelCounts(unit) {
  return [...new Set(getBuilderPriceOptions(unit).map(option => option.models).filter(count => Number.isInteger(count) && count > 0))].sort((a,b) => a-b);
 }
 export function resolveBuilderUnitCost(unit, roster, selections = unit?.equippedWargear ?? []) {
+ if(isAssignedAgentUnit(unit))return resolveAssignedAgentCost(unit,roster,selections);
  const options = getBuilderPriceOptions(unit).filter(option => option.models === unit.modelCount);
  if (!options.length) return { points: null, reason: 'No published price for this model count.' };
  const peers = (roster?.units ?? [unit]).filter(item => item.datasheetId === unit.datasheetId);

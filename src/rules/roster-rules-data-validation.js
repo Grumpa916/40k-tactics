@@ -1,9 +1,10 @@
-import { findArmyUnitCandidates } from "../data/army-unit-catalog.js";
+import { findRosterUnitCandidates } from "../data/army-unit-catalog.js";
 import { createRulesDataRevisionStamp, getRulesDataRevisionForFaction } from "../data/rules-data-revisions.js";
 import { validateWargearLoadout } from "./wargear-loadout-validation.js";
 import { hydrateReviewedFixedCustodesLoadout } from "./custodes-fixed-wargear.js";
 import { getUnitUpgradeCost, validateRosterUnitUpgrades } from "./custodes-unit-upgrades.js";
 import { resolveBuilderUnitCost } from "./army-builder-cost.js";
+import { isAssignedAgentUnit, resolveAssignedAgentCost, assignedAgentIdentity } from './assigned-agents.js';
 import { buildImportedRosterReport, isUserEnteredUnit } from "./imported-roster-report.js";
 
 function clone(value) {
@@ -29,6 +30,13 @@ export function assessSavedUnitCost(candidate, unit, roster) {
   const options = Array.isArray(candidate?.pointsOptions) ? candidate.pointsOptions : [];
   if (!options.length) {
     return { status: "unverified", reason: "This datasheet has no reviewed points options in the local catalog." };
+  }
+  if(isAssignedAgentUnit(unit)){
+    const priced=resolveAssignedAgentCost(unit,roster);
+    if(priced.points==null)return {status:'unverified',reason:priced.reason};
+    return Number(baseCost)===priced.points
+      ? {status:'unverified',reason:priced.reason}
+      : {status:'mismatch',reason:'Saved '+baseCost+' pts, independent allied price '+priced.points+' pts; review wargear and MFM.'};
   }
   // These equipment-dependent prices cannot be checked by looking for the
   // saved total among *base* prices alone. Validate full equipped cost first.
@@ -120,7 +128,7 @@ export function revalidateRosterRulesData(roster, { updatedAt = roster?.updatedA
       warnings: ["No tracked rules revision for this faction. User-entered units were not compared to a catalog."]
     };
   }
-  const candidates = new Map(findArmyUnitCandidates({ faction: roster?.faction }).map((candidate) => [candidate.id, candidate]));
+  const candidates = new Map(findRosterUnitCandidates({ faction: roster?.faction }).map((candidate) => [candidate.id, candidate]));
   const issues = [];
   const warnings = [];
   const refreshedUnits = [];
@@ -163,6 +171,7 @@ export function revalidateRosterRulesData(roster, { updatedAt = roster?.updatedA
 
     const refreshed = {
       ...unit,
+      ...assignedAgentIdentity(candidate),
       pointsOptions: candidate.pointsOptions ?? [],
       datasheet: candidate.datasheet ? clone(candidate.datasheet) : null,
       dataSource: {

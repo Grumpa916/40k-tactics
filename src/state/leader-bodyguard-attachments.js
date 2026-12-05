@@ -29,14 +29,19 @@ export function getEligibleBodyguards(roster, leaderId) {
     const maxAttachedLeaders = bodyguardMetadata?.maxAttachedLeaders ?? 1;
     // A second attachment must be the opposite role: one Leader and one Support.
     // Cato's conditional Support with Calgar on Victrix is a reviewed exception.
-    if (String(bodyguardId ?? '').startsWith('space-marines:') && attachedLeaderIds.length) {
+    if (attachedLeaderIds.length) {
+      // Default core rule: at most one of each role, regardless of faction.
+      // Reject malformed existing groups rather than permitting another attachment.
+      if (attachedLeaderIds.length !== 1) return false;
       const present = roster.units.find(candidate => candidate.id === attachedLeaderIds[0]);
       const presentView = present ? withResolvedUnitContent(present, roster.units) : null;
       const firstId=presentView?.datasheetId ?? presentView?.datasheet?.id;
       const secondId=leaderView.datasheetId ?? leaderView.datasheet?.id;
+      const presentMeta=presentView?.datasheet?.leader;
+      if(!presentMeta?.isLeader || !['accepted','cross-checked','source-reviewed'].includes(presentMeta.compatibilityReview?.status) || !presentMeta.allowedBodyguardDatasheetIds?.includes(bodyguardId)) return false;
       if(bodyguardId==='space-marines:victrix-honour-guard'){
         if(!isReviewedVictrixLeaderPair(firstId,secondId)) return false;
-      } else if(!presentView || Boolean(leaderMetadata?.support) === Boolean(presentView.datasheet?.leader?.support)) return false;
+      } else if(Boolean(leaderMetadata?.support) === Boolean(presentMeta.support)) return false;
     }
     return Boolean(bodyguardId && allowedIds.includes(bodyguardId) &&
       bodyguardMetadata?.canReceiveLeader === true &&
