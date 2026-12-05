@@ -196,3 +196,33 @@ test('Salvus also ignores degraded hit penalties in both calculators, only for i
   near(mean(used,w,false,'galatus'),mean(s,w,false,'galatus'));
   near(mean(next(used,'shooting',3,'p1',6),w),mean(s,w));
 });
+
+test('Rendax and Moritoi Ancients combine on damaged Galatus without losing passive rerolls',()=>{
+  const s=combat('fight','Vehicle');
+  s.armyRosters.p1.detachments=['Might of the Moritoi'];
+  Object.assign(unit(s,'galatus'),{startingStrength:1,currentStrength:1,startingWounds:12,wounds:5});
+  const w=weapon(),used=clone(spend(s,'Rendax','galatus'));
+  const actual=getExpectedDamage(args(used,w,false,'galatus'));
+  assert.equal(actual.hitReroll,'ones');assert.equal(actual.woundReroll,'ones');
+  const expected=mean(s,weapon('melee',{lethalHits:true}),false,'galatus');
+  near(mean(used,w,false,'galatus'),expected);near(actual.expectedDamage,expected);
+  const f=getAttackDamageForecast(used,{attackerId:'galatus',targetId:'marine',weapon:w});
+  assert.ok(f.appliedRules.some(rule=>rule.includes('Rendax')));
+  assert.ok(f.appliedRules.some(rule=>rule.includes('Moritoi Ancients')));
+  near(f.expectedDamage,expected);
+  const later=next(used,'fight',3,'p2',5);
+  near(mean(later,w,false,'galatus'),mean(s,w,false,'galatus'));
+});
+test('Dacatarai and Moritoi rerolls of one never compound on the same Dreadnought',()=>{
+  const s=combat('fight','Infantry');
+  s.armyRosters.p1.detachments=['Might of the Moritoi'];
+  Object.assign(unit(s,'galatus'),{startingStrength:1,currentStrength:1,startingWounds:12,wounds:5});
+  const w=weapon(),used=clone(spend(s,'Dacatarai','galatus'));
+  const actual=getExpectedDamage(args(used,w,false,'galatus'));
+  assert.equal(actual.hitReroll,'ones');assert.equal(actual.woundReroll,'ones');
+  near(mean(used,w,false,'galatus'),mean(s,w,false,'galatus'));
+  near(actual.expectedDamage,mean(used,w,false,'galatus'));
+  const strong=weapon('melee',{hitReroll:'failed',twinLinked:true});
+  const upgraded=getExpectedDamage(args(used,strong,false,'galatus'));
+  assert.equal(upgraded.hitReroll,'failed');assert.equal(upgraded.woundReroll,'failed');
+});
