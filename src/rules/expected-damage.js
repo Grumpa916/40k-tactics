@@ -89,7 +89,7 @@ export function getExpectedDamage({ attacker, target, weapon, attackerRemainingW
   const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
   const attacks = expectedDice(profile.attacks);
 
-  const hitTarget = targetAfterModifier(profile.hitTarget, profile.hitModifier + woundBracket.hitModifier);
+  const hitTarget = targetAfterModifier(profile.hitTarget, profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier));
   const baseHitRoll = profile.torrent
     ? Object.freeze({ success: 1, critical: 0, nonCritical: 1, failure: 0, reroll: "none" })
     : getRollSuccessProbabilities({ successTarget: hitTarget, criticalTarget: 6, reroll: profile.hitReroll });

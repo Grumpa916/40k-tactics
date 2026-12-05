@@ -160,7 +160,7 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
     profile.woundModifier
   );
   const saveFailure = singleSaveFailureProbability(profile, saveModifier);
-  const hitModifier = profile.hitModifier + woundBracket.hitModifier;
+  const hitModifier = profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier);
   const outcomes = new Map();
 
   for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {

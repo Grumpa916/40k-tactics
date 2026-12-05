@@ -21,6 +21,12 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
   const sustained = value => { result.sustainedHits = Math.max(result.sustainedHits ?? 0, value); };
 
+  apply(melee && own.has('katah-rendax') && (keywords.includes('monster') || keywords.includes('vehicle')),
+    'Rendax: Lethal Hits against Monster/Vehicle', () => {result.lethalHits=true;});
+  apply(melee && own.has('katah-dacatarai') && nonMonsterVehicle,
+    'Dacatarai: re-roll melee Hit rolls of 1 against non-Monster/Vehicle', () => {
+      result.hitReroll=strongestReroll(result.hitReroll,'ones');
+    });
   apply(profile.lance && charged, 'Lance: +1 to Wound after recorded charge', woundBonus);
   // 11e Space Marine effects: only deterministic, currently active bonuses.
   // Doctrine selections, per-game activations, proximity and allocated-model
@@ -157,6 +163,14 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     result.singleHitReroll = true;
     result.singleWoundReroll = true;
   });
+  // Salvus applies after other contextual modifiers, including target defenses.
+  // Wound-bracket hit modifiers are handled separately by both damage calculators.
+  apply(profile.weaponType==='ranged' && own.has('katah-salvus'),
+    'Salvus: ignore Hit and Wound roll modifiers', () => {
+      result.hitModifier=0;
+      result.woundModifier=0;
+      result.ignoreHitModifiers=true;
+    });
   const fnp = [result.damagePrevention, target?.combatRules?.feelNoPain].filter(value => Number.isInteger(value) && value >= 2 && value <= 6);
   result.damagePrevention = fnp.length ? Math.min(...fnp) : 0;
   if (result.damagePrevention) appliedRules.push(`Feel No Pain ${result.damagePrevention}+: wound prevention`);
