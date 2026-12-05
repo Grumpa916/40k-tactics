@@ -9,11 +9,10 @@ import {
 import { objectivePickerLabel } from '../rules/objective-display-labels.js';
 
 // Presentation for Command's Tactical card entry, When Drawn choices, and New Orders.
-// The caller owns the battle session and the text-entry review lifecycle.
+// The caller owns the battle session; cards are selected manually.
 export function renderCommandSecondaries(state, {
   missionDefinitions, secondaryMissionCatalog, perspectivePlayerId,
-  secondaryMissionNotice, voiceTranscript, voiceDraft,
-  voiceMessage, escapeHtml, playerName
+  secondaryMissionNotice, escapeHtml, playerName
 }) {
   const players = Array.isArray(state.players) ? state.players : [];
   const selectedSecondaryPlayerId = state.activePlayer ?? state.battle?.activePlayerId ?? perspectivePlayerId ?? players[0]?.id ?? null;
@@ -179,21 +178,8 @@ export function renderCommandSecondaries(state, {
         '<label>Mission from catalog<select data-secondary-definition>' + secondaryDefinitionOptions + '</select></label>' +
         '<button type="button" data-secondary-mission-add>' + secondaryAddLabel + '</button>' +
         secondaryModeStatusMarkup + '</div></form>';
-  const voiceMarkup = secondaryMissionMode === 'tactical' ?
-    '<details class="command-voice-secondary" aria-label="Enter two Tactical secondary cards" data-view-key="command-speak-cards-' + escapeHtml(selectedSecondaryPlayerId) + '-' + currentRound + '-' + currentTurn + '">' +
-    '<summary style="min-height:44px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Enter two cards by text<span data-voice-secondary-summary>' + (voiceDraft ? ' · Review ready' : voiceMessage ? ' · Check status' : '') + '</span></summary>' +
-    '<p>Warmind draws; record two cards for ' + escapeHtml(playerName(state, selectedSecondaryPlayerId)) + '.</p>' +
-    '<div class="command-voice-dictation"><label>Card names <input data-voice-secondary-text value="' + escapeHtml(voiceTranscript) + '" placeholder="Cleanse and Plunder" style="min-height:44px"></label>' +
-    '<p>Type both card names, or use the iPad keyboard’s own dictation if available.</p>' +
-    '<button type="button" data-voice-secondary-clear style="min-height:44px">Clear text</button>' +
-    '<button type="button" data-voice-secondary-review style="min-height:44px">Review cards</button></div>' +
-    (voiceDraft ? '<div data-voice-secondary-preview><p role="status">Record for ' + escapeHtml(playerName(state, voiceDraft.playerId)) + ': ' +
-      voiceDraft.definitions.map(card => escapeHtml(card.name)).join(' and ') + '?</p>' +
-      '<button type="button" data-voice-secondary-confirm style="min-height:48px">Confirm both cards</button>' +
-      '<button type="button" data-voice-secondary-cancel>Cancel</button></div>' : '') +
-    (voiceMessage ? '<p role="status">' + escapeHtml(voiceMessage) + '</p>' : '') + '</details>' : '';
   const secondaryMissionManager = state.phase === "command"
-    ? '<section class="command-secondary-missions">' + voiceMarkup + '<details><summary>Enter card manually</summary>' + secondaryEntryMarkup + '</details>' +
+    ? '<section class="command-secondary-missions">' + '<details><summary>Enter card manually</summary>' + secondaryEntryMarkup + '</details>' +
       secondaryHistoryMarkup +
       (secondaryMissionNotice ? '<p role="status">' + escapeHtml(secondaryMissionNotice) + '</p>' : '') +
       '</section>'

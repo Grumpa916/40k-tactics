@@ -54,3 +54,13 @@ test('Shooting reference aligns selected weapon with target and retains all othe
   const fight = renderCombatAttackReference(state, {phase:'fight',attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId:'Third'});
   assert.ok(fight.indexOf('>First</strong>') < fight.indexOf('>Third · Selected</strong>'));
 });
+
+test('selectable Shooting reference works before targeting, with one stable card per weapon',()=>{
+ const weapons=['First','Second'].map(id=>({id,name:id,characteristics:{range:24,attacks:2}}));
+ const html=renderCombatAttackReference(state,{phase:'shooting',attackerId:'attacker',weapons,selectedWeaponId:'Second',selectableWeapons:true});
+ assert.match(html,/Target · Choose a unit/);
+ assert.equal((html.match(/data-shoot-weapon-choice=/g)??[]).length,2);
+ assert.match(html,/data-shoot-weapon-choice="Second" aria-pressed="true"/);
+ assert.ok(html.indexOf('data-shoot-weapon-choice="First"')<html.indexOf('data-shoot-weapon-choice="Second"'));
+ assert.match(html,/combat-attack-reference__stat-value">24″/);
+});

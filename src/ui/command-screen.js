@@ -19,7 +19,6 @@ import { renderCustodesDetachmentStratagemControls } from "./custodes-detachment
 import { captureViewContinuity } from './view-continuity.js';
 import { renderCommandSecondaries } from './command-secondary-view.js';
 import { getBattleRulesReminders } from "../rules/battle-rules-reminders.js";
-import { previewSpokenSecondaryPair } from './secondary-voice-input.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -79,62 +78,6 @@ export function createCommandScreen(container, {
   let objectiveMessage = "";
   let katahMessage = "";
   let doctrineMessage = "";
-  let voiceTranscript = "";
-  let voiceDraft = null;
-  let voiceMessage = "";
-
-  function reviewVoiceCards() {
-    voiceTranscript = container.querySelector?.('[data-voice-secondary-text]')?.value ?? voiceTranscript;
-    try {
-      voiceDraft = previewSpokenSecondaryPair(session.getState(), voiceTranscript,
-        [...missionDefinitions, ...secondaryMissionCatalog], perspectivePlayerId);
-      voiceMessage = "";
-    } catch (error) {
-      voiceDraft = null;
-      voiceMessage = error?.message ?? String(error);
-    }
-    render();
-  }
-
-  function handleVoiceClick(event) {
-    const target = event.target?.closest?.('[data-voice-secondary-review], [data-voice-secondary-confirm], [data-voice-secondary-cancel], [data-voice-secondary-clear]');
-    if (!target || !container.contains(target)) return;
-    if (target.hasAttribute('data-voice-secondary-clear')) {
-      voiceDraft = null; voiceTranscript = ""; voiceMessage = "";
-      render();
-      container.querySelector?.('[data-voice-secondary-text]')?.focus?.();
-      return;
-    }
-    if (target.hasAttribute('data-voice-secondary-cancel')) {
-      voiceDraft = null; voiceTranscript = ""; voiceMessage = ""; render(); return;
-    }
-    if (target.hasAttribute('data-voice-secondary-review')) { reviewVoiceCards(); return; }
-    if (target.hasAttribute('data-voice-secondary-confirm')) {
-      try {
-        const draft = previewSpokenSecondaryPair(session.getState(), voiceDraft?.transcript,
-          [...missionDefinitions, ...secondaryMissionCatalog], perspectivePlayerId);
-        voiceDraft = null;
-        for (const definition of draft.definitions) session.dispatch({
-          type: COMMAND_TYPES.DRAW_SECONDARY_MISSION,
-          payload: { definition, playerId: draft.playerId, round: draft.round, turn: draft.turn }
-        });
-        voiceTranscript = ""; voiceMessage = "Both Tactical cards recorded."; render();
-      } catch (error) {
-        voiceDraft = null;
-        voiceMessage = error?.message ?? String(error); render();
-      }
-      return;
-    }
-  }
-
-  function handleVoiceInput(event) {
-    if (!event.target?.matches?.('[data-voice-secondary-text]')) return;
-    voiceTranscript = event.target.value;
-    voiceDraft = null;
-    const preview = container.querySelector?.('[data-voice-secondary-preview]');
-    if (preview) preview.hidden = true;
-  }
-
   function recordCp(amount, reason, note) {
     const state = session.getState();
     const playerId = container.querySelector?.("[data-cp-player]")?.value ||
@@ -146,7 +89,6 @@ export function createCommandScreen(container, {
   }
 
   function handleClick(event) {
-    handleVoiceClick(event);
     const target = event.target?.closest?.("[data-cp-gain], [data-cp-spend], [data-aquila-gain], [data-mission-award], [data-secondary-mission-add], [data-secondary-rule-return], [data-vp-undo], [data-objective-control-set], [data-marine-doctrine-use]");
     if (!target || !container.contains(target)) return;
     if (target.hasAttribute('data-marine-doctrine-use')) {
@@ -652,7 +594,7 @@ export function createCommandScreen(container, {
     const { secondaryMissionMode, tacticalDrawCount, secondaryRedrawMarkup, secondaryMissionManager } =
       renderCommandSecondaries(state, {
         missionDefinitions, secondaryMissionCatalog, perspectivePlayerId, secondaryMissionNotice,
-        voiceTranscript, voiceDraft, voiceMessage, escapeHtml, playerName
+        escapeHtml, playerName
       });
 
     const cpPlayerId = container.querySelector?.("[data-cp-player]")?.value || perspectivePlayerId || state.activePlayer || players[0]?.id;
@@ -770,7 +712,6 @@ export function createCommandScreen(container, {
 
   container.addEventListener?.("click", handleClick);
   container.addEventListener?.("change", handleChange);
-  container.addEventListener?.("input", handleVoiceInput);
   container.addEventListener?.("submit", handleSubmit);
   const unbindMapCorrection = layoutMode === "tabletop"
     ? bindLiveMapPositionCorrection(container, session, { phase:"command", onError:message => { objectiveMessage = message; render(); } })
@@ -782,7 +723,6 @@ export function createCommandScreen(container, {
     unbindMapCorrection();
     container.removeEventListener?.("click", handleClick);
     container.removeEventListener?.("change", handleChange);
-    container.removeEventListener?.("input", handleVoiceInput);
     container.removeEventListener?.("submit", handleSubmit);
     container.replaceChildren();
   }};
