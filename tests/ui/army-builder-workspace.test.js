@@ -20,13 +20,13 @@ function editor(current, extra = {}) {
   });
 }
 
-test('the editor locks the page to one scroll region and keeps a compact chrome', () => {
+test('the editor bounds the independent pane scroll regions and keeps a compact chrome', () => {
   assert.match(css, /\.ab-editor-chrome/);
   assert.match(css, /height:100dvh/);
   assert.match(css, /max-height:none/);
   assert.match(css, /max-height:calc\(100dvh - var\(--ab-pane-offset\)\)/);
   const html = editor({ id: 'r', name: 'Host', faction: 'Adeptus Custodes', pointsLimit: 2000, units: [] });
-  assert.match(html, /class="ab-editor-chrome"/);
+  assert.match(html, /<fieldset[^>]*><div class="ab-editor-layout"><div class="ab-editor-chrome"/);
   assert.match(html, /class="ab-workspace"/);
 });
 
@@ -134,4 +134,23 @@ test('official fixtures keep reviewed controls and only list real unresolved cho
   assert.deepEqual(unresolved.map(unit => unit.name), ['Land Speeder']);
   assert.match(unresolved[0].reason, /Heavy bolter is not an 11th-edition option/);
   assert.match(unresolved[0].reason, /Onslaught Gatling Cannon or Pyrecannon/);
+});
+
+test('setup host and fieldset give the roster and catalog a definite remaining height',()=>{
+ const rule=selector=>css.split(selector+' {').at(-1)?.split('}')[0]??'';
+ const scope='.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) ';
+ const host=rule(scope+'[data-army-roster-panel]');
+ assert.match(host,/display:flex/);assert.match(host,/min-height:0/);assert.match(host,/overflow-y:auto/);
+ const editorSizing=css.match(/\.army-builder\.is-editor \{\s*margin:0;[^}]*\}/)?.[0]??'';
+ assert.match(editorSizing,/align-self:stretch/);assert.match(editorSizing,/flex:1 1 0px/);
+ const fieldset=rule(scope+'.army-builder.is-editor > fieldset');
+ assert.match(fieldset,/position:relative/);assert.match(fieldset,/min-height:0/);assert.match(fieldset,/flex:1 1 0px/);
+ const layout=rule(scope+'.ab-editor-layout');
+ assert.match(layout,/position:absolute/);assert.match(layout,/inset:0/);
+ assert.match(layout,/grid-template-rows:fit-content\(55%\) minmax\(0,1fr\)/);
+ const panes=rule(scope+'.army-builder.is-editor .ab-detail-pane');
+ assert.match(panes,/height:100%/);assert.match(panes,/overflow:auto/);assert.match(panes,/touch-action:pan-y/);
+ assert.match(rule(scope+'.ab-editor-chrome'),/overflow-y:auto/);
+ const html=editor({id:'r',name:'Host',faction:'Space Marines',pointsLimit:2000,units:[]},{busy:true});
+ assert.match(html,/<fieldset disabled><div class="ab-editor-layout">/);
 });
