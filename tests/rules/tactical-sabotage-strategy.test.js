@@ -416,3 +416,41 @@ test("Sabotage movement routing exposes Action destinations and suppresses contr
   assert.ok(runnerChoices.length > 0);
   assert.equal(runnerChoices.every((item) => item.score <= 0.22 || item.effectiveOc !== 0), true);
 });
+
+test('unexecuted Shoot can be replaced by Sabotage without losing another unit activation',()=>{
+  const initial=seed();
+  let state=recordShootingActivation(initial,{unitId:'runner',actionType:'shoot'});
+  state=recordShootingActivation(state,{unitId:'runner-two',actionType:'not_shoot'});
+  const before=JSON.stringify(state);
+  const payload={unitId:'runner',actionType:'mission_action',actionId:'primary-sabotage',
+    missionInstanceId:'primary:p1:primary-sabotage',objectiveId:'central-1',reviewTiming:'end-of-turn',rulesConfirmed:true};
+  assert.throws(()=>recordShootingActivation(state,{...payload,objectiveId:'missing'}));
+  assert.equal(JSON.stringify(state),before);
+  const next=recordShootingActivation(JSON.parse(before),payload);
+  const events=next.history.filter(e=>e.type==='shooting.unit_activated');
+  assert.equal(events.length,2);
+  assert.equal(events.find(e=>e.payload.unitId==='runner-two').payload.actionType,'not_shoot');
+  const action=events.find(e=>e.payload.unitId==='runner').payload;
+  assert.equal(action.actionType,'mission_action');
+  assert.equal(action.objectiveId,'central-1');
+  assert.equal(action.missionDefinitionId,'primary-sabotage');
+  assert.deepEqual(next.victoryPoints,state.victoryPoints);
+  assert.deepEqual(next.commandPoints,state.commandPoints);
+});
+
+test('Shoot replacement rejects combat, finish and reroll commitments, including zero damage',()=>{
+  for(const event of [
+    {type:'combat.attack_resolved',payload:{attackerId:'runner',phase:'shooting',actualDamage:0}},
+    {type:'combat.activation_finished',payload:{unitId:'runner',phase:'shooting'}},
+    {type:'core.command_reroll_used',payload:{unitId:'runner',rollType:'hit',phase:'shooting'}},
+    {type:'core.command_reroll_used',payload:{unitId:'enemy',rollType:'save',phase:'shooting'}}
+  ]){
+    const state=recordShootingActivation(seed(),{unitId:'runner',actionType:'shoot'});
+    state.history.push({...event,payload:{...event.payload,round:state.battle.round,turn:state.turn}});
+    const before=JSON.stringify(state);
+    assert.throws(()=>recordShootingActivation(state,{unitId:'runner',actionType:'not_shoot'}),/available/);
+    assert.throws(()=>recordShootingActivation(state,{unitId:'runner',actionType:'mission_action',
+      actionId:'primary-sabotage',missionInstanceId:'primary:p1:primary-sabotage',objectiveId:'central-1',reviewTiming:'end-of-turn',rulesConfirmed:true}),/available/);
+    assert.equal(JSON.stringify(state),before);
+  }
+});
