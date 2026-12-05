@@ -168,3 +168,31 @@ test('recorded Kaptaris reduces incoming melee damage only for selected unit and
   near(mean(used,weapon('ranged'),true),mean(s,weapon('ranged'),true));
   near(mean(next(used,'fight',3,'p2',5),w,true),mean(s,w,true));
 });
+
+test('Rendax covers Monsters and preserves ranged baseline; separate formation gets no bonus',()=>{
+  const s=combat('fight','Monster'),w=weapon(),used=clone(spend(s,'Rendax'));
+  near(mean(used,w),mean(s,weapon('melee',{lethalHits:true})));
+  near(mean(used,weapon('ranged')),mean(s,weapon('ranged')));
+  near(mean(used,w,false,'galatus'),mean(s,w,false,'galatus'));
+  assert.ok(getAttackDamageForecast(used,{attackerId:'allarus',targetId:'marine',weapon:w}).appliedRules.some(rule=>rule.includes('Rendax')));
+});
+
+test('Dacatarai does not downgrade full hit rerolls or apply against Monsters',()=>{
+  const s=combat(),used=clone(spend(s,'Dacatarai')),w=weapon('melee',{hitReroll:'failed'});
+  assert.equal(getExpectedDamage(args(used,w)).hitReroll,'failed');
+  const monster=clone(used);unit(monster,'marine').keywords=['Monster'];
+  const baseline=clone(s);unit(baseline,'marine').keywords=['Monster'];
+  near(mean(monster,weapon()),mean(baseline,weapon()));
+});
+
+test('Salvus also ignores degraded hit penalties in both calculators, only for its formation',()=>{
+  const s=combat('shooting'),used=clone(spend(s,'Salvus')),w=weapon('ranged',{hitModifier:1,woundModifier:1});
+  const neutral=weapon('ranged');
+  const degraded=args(used,w);
+  degraded.attacker={...degraded.attacker,wounds:1,characteristics:{...degraded.attacker.characteristics,
+    woundBrackets:[{maxWoundsRemaining:5,hitModifier:1}]}};
+  near(getDamageOutcomeDistribution(degraded).expectedDamage,mean(s,neutral));
+  near(getExpectedDamage(degraded).expectedDamage,getExpectedDamage(args(s,neutral)).expectedDamage);
+  near(mean(used,w,false,'galatus'),mean(s,w,false,'galatus'));
+  near(mean(next(used,'shooting',3,'p1',6),w),mean(s,w));
+});
