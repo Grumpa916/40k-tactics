@@ -164,7 +164,15 @@ export function getRecordedCombatRules(state, unit) {
   }
   if (state.phase==='shooting' && activeKatahs.has('Salvus') &&
       (state.activePlayer??state.battle?.activePlayerId)===unit.ownerId) effects.push('katah-salvus');
-  const shackleSave=(state.history??[]).some(event=>event.type==='rules.reminder_used' && event.payload?.unitId===unit.id && event.payload.ruleId==='moment-shackle' && event.payload.choice==='save' && event.payload.contextKey===rulesContextKey(state));
+  // Moment Shackle is bearer-only and phase-scoped, even within a formation.
+  const shackleDefinition=ADEPTUS_CUSTODES_DATASHEET_DETAILS['adeptus-custodes:trajann-valoris']?.abilities.find(ability=>ability.name==='Moment Shackle');
+  const shackleUse=unit.status==='deployed' && shackleDefinition && matches(ownDatasheet,shackleDefinition)
+    ? (state.history??[]).find(event=>event.type==='rules.reminder_used' &&
+        event.payload?.unitId===unit.id && event.payload.playerId===unit.ownerId &&
+        event.payload.ruleId==='moment-shackle' && event.payload.contextKey===rulesContextKey(state))
+    : null;
+  const shackleSave=shackleUse?.payload.choice==='save';
+  if(state.phase==='fight' && shackleUse?.payload.choice==='attacks') effects.push('moment-shackle-attacks');
   if (['shooting', 'fight'].includes(state?.phase) && isAdeptusCustodesKeywordUnit(state, unit)) {
     if (selectedDetachments.has("Emperor's Chosen")) effects.push('magna-imperator');
     const keywords = (getBattleUnitDatasheet(state, unit)?.keywords ?? []).map(value => String(value).toLowerCase());

@@ -33,6 +33,12 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     'Dacatarai: re-roll melee Hit rolls of 1 against non-Monster/Vehicle', () => {
       result.hitReroll=strongestReroll(result.hitReroll,'ones');
     });
+  // The bonus modifies only the reviewed bearer's fixed-A melee weapon.
+  // Formation display names are normalized by buildAttackProfile.
+  apply(melee && own.has('moment-shackle-attacks') &&
+    String(profile.weaponName??'').replace(/[’‘]/g,"'").trim().toLowerCase()==="watcher's axe" &&
+    Number.isInteger(profile.attacks),
+    "Moment Shackle: +3 Watcher's Axe attacks", () => {result.attacks+=3;});
   apply(profile.lance && charged, 'Lance: +1 to Wound after recorded charge', woundBonus);
   // 11e Space Marine effects: only deterministic, currently active bonuses.
   // Doctrine selections, per-game activations, proximity and allocated-model
