@@ -176,8 +176,8 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     result.woundReroll = strongestReroll(result.woundReroll, 'ones');
   });
   apply(own.has('magna-imperator'), 'Magna Imperator: re-roll one Hit roll and one Wound roll when selected to attack', () => {
-    result.singleHitReroll = true;
-    result.singleWoundReroll = true;
+    result.singleHitReroll = attacker?.combatRules?.magnaImperatorBudget?.hit !== false;
+    result.singleWoundReroll = attacker?.combatRules?.magnaImperatorBudget?.wound !== false;
   });
   // Salvus applies after other contextual modifiers, including target defenses.
   // Wound-bracket hit modifiers are handled separately by both damage calculators.
