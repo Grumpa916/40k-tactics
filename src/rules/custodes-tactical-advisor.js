@@ -1,3 +1,4 @@
+import {getCalistusMovementPermission,hasFormationMovementAction} from './calistus-movement-context.js';
 import { getRecordedCombatRules } from './recorded-combat-rules.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS, ADEPTUS_CUSTODES_KATAH } from "../data/adeptus-custodes-faction-rules.js";
 import { getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot } from "./battle-unit-reference.js";
@@ -353,18 +354,23 @@ export function getCustodesShootingRangeContext(state, { playerId, unitId, baseR
 }
 
 export function getCustodesMovementContext(state, { playerId, unitId, baseMovement } = {}) {
-  const movement = Number(baseMovement);
+  const movement = baseMovement==null?NaN:Number(baseMovement);
   const katah = getCustodesKatahState(state, { playerId, unitId });
   const solar = hasCustodesDetachment(state, playerId, "Solar Watch");
-  const available = Number.isFinite(movement) && katah.readied && solar && state?.phase === "movement" && activePlayerId(state) === playerId;
+  const unit=unitById(state,unitId);
+  const permission=getCalistusMovementPermission(state,unit);
+  const available = katah.readied && state?.phase === "movement" && activePlayerId(state) === playerId && !hasFormationMovementAction(state,unit);
+  const bonus=permission.active?permission.moveBonus:available&&solar?2:0;
   return Object.freeze({
     available,
+    active:permission.active,
+    moveThroughModels:permission.moveThroughModels,
     baseMovement: Number.isFinite(movement) ? movement : null,
-    effectiveMovement: available ? movement + 2 : Number.isFinite(movement) ? movement : null,
-    katahName: available ? "Calistus" : null,
+    effectiveMovement: Number.isFinite(movement) ? movement+bonus : null,
+    katahName: available||permission.active ? "Calistus" : null,
     reason: available
-      ? `Solar Watch's favoured Calistus can increase this unit's Move by 2\" this phase if it spends its readiness; Calistus also permits movement through models.`
-      : null
+      ? solar ? 'Solar Watch Calistus adds 2 inches to Move and permits movement through models.' : 'Calistus permits movement through models; it does not increase Move.'
+      : permission.active ? 'Recorded Calistus permits movement through models this move.' : null
   });
 }
 

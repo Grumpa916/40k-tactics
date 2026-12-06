@@ -1,5 +1,5 @@
 import { isDisembarkMovementRestricted } from '../rules/disembark-modes.js';
-import { getBattleUnitMovement } from "../rules/battle-unit-reference.js";
+import { getCalistusEffectiveMove, getCalistusMovementPermission } from "../rules/calistus-movement-context.js";
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
@@ -69,7 +69,7 @@ export function resolveNormalMove(state, { unitId, moves } = {}) {
   const movedModels = models.map((model) => {
     const position = destinations.get(model.id);
     if (!position) throw new Error("A Normal Move must include a destination for every model in the unit.");
-    const movement = getBattleUnitMovement(state, unit, model) ?? null;
+    const movement = getCalistusEffectiveMove(state, unit, model) ?? null;
     const distance = distanceBetween(model.position, position);
     const destination = { ...position };
     moveRecords.push({
@@ -91,6 +91,7 @@ export function resolveNormalMove(state, { unitId, moves } = {}) {
     phase: state.phase,
     round: state.battle.round,
     turn: state.turn,
+    ...(getCalistusMovementPermission(state,unit).active?{calistus:getCalistusMovementPermission(state,unit)}:{}),
     moves: moveRecords
   });
 
@@ -124,7 +125,8 @@ export function recordFallBack(state, { unitId } = {}) {
     playerId: state.activePlayer,
     phase: state.phase,
     round: state.battle.round,
-    turn: state.turn
+    turn: state.turn,
+    ...(getCalistusMovementPermission(state,unit).active?{calistus:getCalistusMovementPermission(state,unit)}:{})
   }));
 }
 
@@ -150,14 +152,14 @@ export function resolveAdvance(state, { unitId, moves, advanceRoll } = {}) {
   const movedModels = models.map((model) => {
     const destination = destinations.get(model.id);
     if (!destination) throw new Error("An Advance must include a destination for every model.");
-    const movement = getBattleUnitMovement(state, unit, model) ?? null;
+    const movement = getCalistusEffectiveMove(state, unit, model) ?? null;
     const distance = distanceBetween(model.position, destination);
     records.push({ modelId: model.id, from: { ...model.position }, to: { ...destination }, distance, movement, advanceRoll });
     return { ...model, position: { ...destination } };
   });
   const nextUnit = Array.isArray(unit.models) && unit.models.length > 0 ? { ...unit, models: movedModels } : { ...unit, position: movedModels[0].position };
   return appendHistoryEntry({ ...state, units: state.units.map((item) => item.id === unitId ? nextUnit : item) }, createEvent("unit.advanced", {
-    unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn, advanceRoll, moves: records
+    unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn, advanceRoll, moves: records, ...(getCalistusMovementPermission(state,unit).active?{calistus:getCalistusMovementPermission(state,unit)}:{})
   }));
 }
 
