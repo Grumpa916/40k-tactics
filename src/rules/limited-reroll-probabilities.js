@@ -7,7 +7,7 @@ export function rollStage(successTarget,criticalTarget,reroll,singleReroll){
   const raw=getRollSuccessProbabilities({successTarget,criticalTarget});
   const base=getRollSuccessProbabilities({successTarget,criticalTarget,reroll});
   const eligibleFailure=singleReroll
-    ? Math.max(0,raw.failure-(base.reroll==='failed'?raw.failure:base.reroll==='ones'?1/6:0))
+    ? (base.reroll==='failed'?0:base.reroll==='ones'?Math.max(0,Math.min(successTarget,criticalTarget)-2)/6:raw.failure)
     : 0;
   return {raw,base,eligibleFailure};
 }
