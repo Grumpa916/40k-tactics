@@ -20,6 +20,7 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
 
   return Object.freeze({
     weaponType: weapon.type,
+    weaponName: weapon.profileName ?? weapon.name ?? null,
     lance: weaponCharacteristics.lance === true,
     psychic: weaponCharacteristics.psychic === true,
     conditionalAbilities: weaponCharacteristics.conditionalAbilities ?? [],
