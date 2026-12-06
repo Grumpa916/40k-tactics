@@ -124,3 +124,54 @@ test('manual transport wound correction creates and clears pending emergency pas
   assert.equal(find(restored,'eradicators').wounds,9);
   assert.deepEqual(restored.commandPoints,s.commandPoints);
 });
+
+
+// Same-turn two-transport sequence, matching the Sunday matchup. These
+// are explicit tabletop outcomes, not inferred model-level placement.
+for(const phase of ['shooting','fight'])test(phase+' two transports: independent passenger groups and one defending army hazard re-roll',()=>{
+  const s=battle(phase);
+  const first=attack(s,'impulsor',11);
+  assert.deepEqual(pending(first),['eradicators']);
+  assert.equal(find(first,'other-transport').status,'deployed');
+  const firstEgress=egress('eradicators',{failedRolls:2,rerollResult:4,rerollConfirmed:true});
+  const resolved=reload(resolveEmergencyDisembark(first,firstEgress));
+  assert.deepEqual(resolved.commandPoints,{p1:3,p2:2});
+  assert.deepEqual(pending(resolved),[]);
+  assert.equal(find(resolved,'unrelated').status,'embarked');
+  const second=reload(attack(resolved,'other-transport',6));
+  assert.deepEqual(pending(second),['unrelated']);
+  const snapshot=JSON.stringify(second);
+  assert.throws(()=>resolveEmergencyDisembark(second,egress('unrelated',{failedRolls:2,rerollResult:4,rerollConfirmed:true})),/Already used/);
+  assert.throws(()=>finishCombatActivation(second,{unitId:'attacker'}),/Emergency Disembark/);
+  assert.equal(JSON.stringify(second),snapshot);
+  const both=reload(resolveEmergencyDisembark(second,egress('unrelated',{position:{x:14,y:10}})));
+  assert.deepEqual(pending(both),[]);
+  assert.deepEqual(both.commandPoints,{p1:3,p2:2});
+  assert.equal(both.history.filter(e=>e.type==='core.command_reroll_used').length,1);
+  for(const id of ['eradicators','unrelated']){
+    const u=find(both,id);assert.equal(u.status,'deployed');assert.equal(u.transportId,null);
+    assert.equal(u.wounds,8);assert.equal(u.battleShocked,true);
+    assert.equal(isEmergencyDisembarkChargeRestricted(both,id),true);
+    assert.equal(isEmergencyDisembarkChargeRestricted({...both,turn:4},id),false);
+  }
+  assert.deepEqual(getUnitDestructionsForTurn(both,3).map(e=>e.unitId).sort(),['impulsor','other-transport']);
+  assert.equal(finishCombatActivation(both,{unitId:'attacker'}).history.at(-1).type,'combat.activation_finished');
+});
+
+test('dual pending transports remain separately recoverable after reload, including complete placement loss',()=>{
+  const s=battle();
+  const both=reload(adjustUnitWounds(adjustUnitWounds(s,{unitId:'impulsor',amount:-11}),{unitId:'other-transport',amount:-6}));
+  assert.deepEqual(pending(both),['eradicators','unrelated']);
+  const lost=resolveEmergencyDisembark(both,egress('unrelated',{failedRolls:0,actualHazardDamage:0,remainingModels:0,remainingWounds:0,position:null}));
+  assert.deepEqual(pending(lost),['eradicators']);
+  assert.equal(find(lost,'unrelated').status,'destroyed');assert.equal(find(lost,'unrelated').position,null);
+  assert.equal(find(lost,'eradicators').transportId,'impulsor');
+  assert.throws(()=>changePhase(lost,{phase:'charge'}),/Emergency Disembark/);
+  const next=reload(resolveEmergencyDisembark(lost,egress()));
+  assert.deepEqual(pending(next),[]);
+  assert.equal(find(next,'eradicators').status,'deployed');
+  assert.equal(find(next,'unrelated').status,'destroyed');
+  assert.deepEqual(next.commandPoints,s.commandPoints);
+  const passengerLosses=getUnitDestructionsForTurn(next,3).filter(e=>e.unitId==='unrelated');
+  assert.equal(passengerLosses.length,1);assert.equal(passengerLosses[0].attackerId,null);
+});
