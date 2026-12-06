@@ -1,3 +1,4 @@
+import {hasFormationMovementAction} from '../rules/calistus-movement-context.js';
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
 import { getCombatFormationRoot } from "../rules/battle-unit-reference.js";
@@ -34,6 +35,8 @@ export function recordCustodesKatahUse(state, { playerId, unitId, katahName } = 
     throw new Error(`${definition.name} must be chosen at the start of the Fight phase.`);
   }
 
+  if(definition.name==='Calistus' && hasFormationMovementAction(state,root))
+    throw new Error('Select Calistus before recording this formation’s movement.');
   return appendHistoryEntry(state, createEvent("custodes.katah_expended", {
     playerId,
     unitId: root.id,
