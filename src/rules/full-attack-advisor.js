@@ -1,3 +1,4 @@
+import {getFormationAttackDistribution} from './formation-attack-distribution.js';
 import { evaluateFullAttack } from './full-attack-sequence.js';
 import { getDamageOutcomeDistribution } from './damage-outcome-distribution.js';
 import { getProbabilisticUnitProfile, getCombatFormationWeaponOptions } from './saved-roster-combat-profile.js';
@@ -11,16 +12,6 @@ import { isFallBackActionRestricted } from './fall-back-permissions.js';
 const unknown = reason => ({ available: false, reason });
 const unitById = (state, id) => state.units?.find(unit => unit.id === id);
 const mean = outcomes => outcomes.reduce((sum, item) => sum + item.damage * item.probability, 0);
-
-// Collapse overkill after every profile to keep forecast cost bounded by wounds.
-function combine(left, right, cap) {
-  const totals = new Map();
-  for (const a of left) for (const b of right) {
-    const damage = Math.min(cap, a.damage + b.damage);
-    totals.set(damage, (totals.get(damage) ?? 0) + a.probability * b.probability);
-  }
-  return [...totals].map(([damage, probability]) => ({ damage, probability }));
-}
 
 function fightOrderUncertain(state, unit) {
   return getCombatFormationMembers(state, unit).some(member => {
@@ -51,15 +42,11 @@ function meleePlan(state, attacker, target, charged) {
 }
 
 function meleeOutcomes(state, attacker, target, plan, charged) {
-  let outcomes = [{ damage: 0, probability: 1 }];
-  for (const weapon of plan) {
-    const profile = getProbabilisticUnitProfile(state, unitById(state, weapon.sourceUnitId));
-    const distribution = getDamageOutcomeDistribution({ attacker: {
-      ...profile, combatRules: { ...profile.combatRules, chargedThisTurn: charged }
-    }, target, weapon });
-    outcomes = combine(outcomes, distribution.outcomes, target.wounds);
-  }
-  return outcomes;
+  const batches=plan.map(weapon=>{
+    const profile=getProbabilisticUnitProfile(state,unitById(state,weapon.sourceUnitId));
+    return {attacker:{...profile,combatRules:{...profile.combatRules,chargedThisTurn:charged}},target,weapon};
+  });
+  return getFormationAttackDistribution(batches,{damageCap:target.wounds}).outcomes;
 }
 
 export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shooting, mapDistance = null, measuredDistance = null } = {}) {
@@ -126,7 +113,7 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
         objective: strategy?.objectiveSwing?.potentialFlip ? `Removing this target could flip ${strategy.objectiveSwing.objectiveId}; confirm OC at the scoring window.` : null,
         killVp: strategy?.primaryStrategy?.nextKillVpLeverage ?? 0 },
       chargeRule: chargeRules.reason,
-      assumptions: 'Selected ranged profile only; other shooting is excluded. Melee uses one strongest normal profile per member plus Extra Attacks. Baseline damage uses the existing aggregate-wounds model, so model-by-model damage waste is not simulated. Assumes this charger fights before the target. No Overwatch, intervention, new Stratagem spending, or other enemy activations. Confirm charge path, eligibility and fight order on the table. VP remains manual.' };
+      assumptions: 'Selected ranged profile only; other shooting is excluded. Melee uses one strongest normal profile per member plus Extra Attacks. Magna Imperator shares one Hit and one Wound reroll across ordered melee batches, spent on the first eligible failure. Baseline damage uses the existing aggregate-wounds model, so model-by-model damage waste is not simulated. Assumes this charger fights before the target. No Overwatch, intervention, new Stratagem spending, or other enemy activations. Confirm charge path, eligibility and fight order on the table. VP remains manual.' };
   } catch {
     return unknown('A required saved combat profile is incomplete.');
   }
