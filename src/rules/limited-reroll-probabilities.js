@@ -25,8 +25,8 @@ export function stageMeans(count,stage){
 // Hit-count distribution, not damage. Track a boolean for whether at least
 // one untouched failed die is available. The fresh die is rolled only once,
 // after the original batch; any failures on rerolled dice are ineligible.
-export function hitCountOutcomes(count,profile,stage){
-  if(profile.torrent)return [{normalHits:count,lethalHits:0,probability:1}];
+export function hitCountOutcomes(count,profile,stage,trackSpent=false){
+  if(profile.torrent)return [{normalHits:count,lethalHits:0,probability:1,...(trackSpent?{hitSpent:false}:{})}];
   const criticalNormal=(profile.lethalHits?0:1)+(profile.sustainedHits??0);
   const criticalLethal=profile.lethalHits?1:0;
   const add=(map,n,l,eligible,p)=>{
@@ -50,14 +50,14 @@ export function hitCountOutcomes(count,profile,stage){
     for(const row of current.values())advance(next,row,stage.base,stage.eligibleFailure);
     current=next;
   }
-  const final=new Map();
+  const final=new Map(),spent=new Map();
   for(const row of current.values()){
     const available=row.eligible;
     const clean={...row,eligible:false};
-    if(available)advance(final,clean,stage.raw,0);
+    if(available)advance(trackSpent?spent:final,clean,stage.raw,0);
     else add(final,clean.normalHits,clean.lethalHits,false,clean.probability);
   }
-  return [...final.values()];
+  return trackSpent?[...[...final.values()].map(row=>({...row,hitSpent:false})),...[...spent.values()].map(row=>({...row,hitSpent:true}))]:[...final.values()];
 }
 
 export function attackCountValues(attacks){
