@@ -133,18 +133,18 @@ function oneAttackDistribution(profile, woundTargetValue, saveFailure) {
 // For a batch with one limited Wound reroll, separate the distribution
 // with no untouched failure from the complete baseline distribution.
 // The difference contains exactly the outcomes entitled to one extra roll.
-function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage){
+function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage,trackSpent=false){
   const base=oneNormalHitDamageDistribution(profile,woundTargetValue,saveFailure);
   const raw=oneNormalHitDamageDistribution({...profile,woundReroll:'none',twinLinked:false},woundTargetValue,saveFailure);
   const noEligibleOne=new Map(base);
   noEligibleOne.set(0,Math.max(0,(base.get(0)??0)-woundStage.eligibleFailure));
   const lethalOne=oneSavedWoundDamageDistribution(profile,saveFailure);
-  const all=[new Map([[0,1]])],none=[new Map([[0,1]])],wounds=[all[0]],lethals=[all[0]];
+  const all=[new Map([[0,1]])],none=[new Map([[0,1]])],wounds=[all[0]],lethals=[all[0]],spentWounds=[new Map()];
   function normalDamage(count){
     while(all.length<=count){
       const i=all.length;
       all.push(convolve(all[i-1],base));
-      if(woundStage.eligibleFailure<=0){wounds.push(all[i]);continue;}
+      if(woundStage.eligibleFailure<=0){wounds.push(all[i]);none.push(all[i]);spentWounds.push(new Map());continue;}
       none.push(convolve(none[i-1],noEligibleOne));
       const eligible=new Map();
       for(const [d,p] of all[i]){
@@ -152,7 +152,8 @@ function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundS
         if(difference>0)eligible.set(d,difference);
       }
       const result=new Map(none[i]);
-      for(const [d,p] of convolve(eligible,raw))addProbability(result,d,p);
+      const spent=convolve(eligible,raw);spentWounds.push(spent);
+      for(const [d,p] of spent)addProbability(result,d,p);
       wounds.push(result);
     }
     return wounds[count];
@@ -163,9 +164,14 @@ function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundS
   }
   return count=>{
     const result=new Map();
-    for(const row of hitCountOutcomes(count,profile,hitStage)){
-      const dist=convolve(normalDamage(row.normalHits),lethalDamage(row.lethalHits));
-      for(const [d,p] of dist)addProbability(result,d,p*row.probability);
+    for(const row of hitCountOutcomes(count,profile,hitStage,trackSpent)){
+      const normal=normalDamage(row.normalHits),lethal=lethalDamage(row.lethalHits);
+      if(trackSpent){
+        for(const [woundSpent,part] of [[false,none[row.normalHits]],[true,spentWounds[row.normalHits]]]){
+          for(const [damage,p] of convolve(part,lethal))
+            addProbability(result,[damage,Number(row.hitSpent),Number(woundSpent)].join(':'),p*row.probability);
+        }
+      }else for(const [d,p] of convolve(normal,lethal))addProbability(result,d,p*row.probability);
     }
     return result;
   };
@@ -176,7 +182,7 @@ function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundS
  * attack profile. Contextual abilities use known target model count, keywords
  * and conservative approximate half-range context from the live map.
  */
-export function getDamageOutcomeDistribution({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds } = {}) {
+export function getDamageOutcomeDistribution({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds, trackLimitedRerolls=false } = {}) {
   const baseProfile = buildAttackProfile({ attacker, target, weapon });
   const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
   const saveModifier = target?.characteristics?.saveModifier ?? weapon?.characteristics?.saveModifier ?? 0;
@@ -187,12 +193,12 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
   );
   const saveFailure = singleSaveFailureProbability(profile, saveModifier);
   const hitModifier = profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier);
-  const outcomes = new Map();
+  const outcomes = new Map(), budgetOutcomes=new Map();
 
   const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
   const woundStage=rollStage(woundTargetValue,profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const limited=hitStage?.eligibleFailure>0||woundStage.eligibleFailure>0
-    ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage):null;
+    ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage,trackLimitedRerolls):null;
   const perAttack=limited?null:oneAttackDistribution({...profile,hitModifier},woundTargetValue,saveFailure);
   for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
     let distribution = limited?limited(attackCount):new Map([[0,1]]);
@@ -200,7 +206,11 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
       distribution=convolve(distribution,perAttack);
     }
     for (const [damage, probability] of distribution) {
-      addProbability(outcomes, damage, attackCountProbability * probability);
+      if(trackLimitedRerolls){
+        const key=limited?damage:[damage,0,0].join(':');
+        addProbability(budgetOutcomes,key,attackCountProbability*probability);
+        addProbability(outcomes,Number(String(key).split(':')[0]),attackCountProbability*probability);
+      }else addProbability(outcomes, damage, attackCountProbability * probability);
     }
   }
 
@@ -210,6 +220,7 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
 
   return Object.freeze({
     outcomes: Object.freeze(entries),
+    ...(trackLimitedRerolls?{budgetOutcomes:[...budgetOutcomes].map(([key,probability])=>{const [damage,hitSpent,woundSpent]=key.split(':').map(Number);return {damage,hitSpent:!!hitSpent,woundSpent:!!woundSpent,probability};})}:{}),
     expectedDamage: entries.reduce((sum, outcome) => sum + outcome.damage * outcome.probability, 0),
     totalProbability: entries.reduce((sum, outcome) => sum + outcome.probability, 0),
     contextualAbilities: Object.freeze({
