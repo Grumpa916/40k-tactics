@@ -15,3 +15,17 @@
   .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail.has-attack-reference { grid-template-columns:152px minmax(0,1fr) minmax(370px,420px)!important; }
 }
 @media (max-width:380px) { .combat-attack-reference__columns { grid-template-columns:minmax(0,1fr); } }
+
+/* Shooting profile cards are the only tabletop weapon selector. */
+.shoot-screen--tabletop button.combat-attack-reference__weapon {
+  display:block; width:100%; min-height:48px; text-align:left; white-space:normal;
+  overflow-wrap:anywhere; touch-action:manipulation; color:inherit; background:transparent;
+}
+.shoot-screen--tabletop button.combat-attack-reference__weapon[aria-pressed="true"] {
+  background:#263b32; border-color:#c4e99b;
+}
+.shoot-screen--tabletop button.combat-attack-reference__weapon:focus-visible { outline:2px solid #c4e99b; outline-offset:2px; }
+.combat-attack-reference__stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.combat-attack-reference__stats > span { min-width:0; }
+.combat-attack-reference__stat-label { display:block; font-size:10px; opacity:.8; }
+.combat-attack-reference__stat-value { display:block; font-size:13px; font-weight:700; overflow-wrap:anywhere; }

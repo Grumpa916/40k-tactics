@@ -56,22 +56,15 @@ test('voice preview rejects a mismatched player, unknown card, duplicate, and fu
   assert.throws(()=>previewSpokenSecondaryPair(one,'Cleanse and Plunder',catalog,'p1'),/already/);
 });
 
-test('text entry keeps native keyboard dictation and review without browser microphone capture', () => {
-  const state = battle();
-  const render = overrides => renderCommandSecondaries(state, {
-    missionDefinitions: catalog, secondaryMissionCatalog: [], perspectivePlayerId:'p1',
-    voiceTranscript:'Cleanse and Plunder', escapeHtml: value => String(value ?? ''),
-    playerName: (_,id) => id, ...overrides
-  }).secondaryMissionManager;
-  const html = render({});
-  assert.match(html, /<details class="command-voice-secondary" aria-label="Enter two Tactical secondary cards" data-view-key="command-speak-cards-p2-1-1">/);
-  assert.match(html, /<summary[^>]*>Enter two cards by text/);
-  for (const control of ['text','clear','review']) assert.ok(html.includes('data-voice-secondary-'+control));
-  assert.doesNotMatch(html,/data-voice-secondary-start|Tap to speak|Listening|Microphone open/);
-  assert.match(html,/iPad keyboard/);
-  const draft = previewSpokenSecondaryPair(state,'Cleanse and Plunder',catalog,'p1');
-  const review = render({voiceDraft:draft});
-  assert.match(review, /data-voice-secondary-summary> · Review ready<\/span>/);
-  assert.match(review, /data-voice-secondary-confirm/);
-  assert.match(review, /data-voice-secondary-cancel/);
+test('Command shows only manual secondary selection and retains New Orders',()=>{
+ const state=battle();
+ const result=renderCommandSecondaries(state,{
+   missionDefinitions:catalog,secondaryMissionCatalog:[],perspectivePlayerId:'p1',
+   escapeHtml:value=>String(value??''),playerName:(_,id)=>id
+ });
+ assert.match(result.secondaryMissionManager,/Enter card manually/);
+ assert.match(result.secondaryMissionManager,/data-secondary-definition/);
+ assert.match(result.secondaryMissionManager,/data-secondary-mission-add/);
+ assert.doesNotMatch(result.secondaryMissionManager,/Enter two cards by text|data-voice-secondary/);
+ assert.match(result.secondaryRedrawMarkup,/New Orders/);
 });

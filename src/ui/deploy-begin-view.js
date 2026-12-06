@@ -2,7 +2,7 @@ import { renderMapReserveTray } from './map-reserve-tray.js';
 import { deploymentUnits, formationFor } from '../rules/event-preparation.js';
 import { deploymentWorkspaceSummary, deploymentWorkspaceIssues } from '../rules/deployment-workspace.js';
 import { getSecondaryMissionMode } from '../rules/secondary-mission-lifecycle.js';
-import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy } from '../rules/deployment-transport-eligibility.js';
+import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy, assessDeploymentEmbarkation } from '../rules/deployment-transport-eligibility.js';
 import { assessReserveEmbarkedPlacement } from '../rules/reserve-embarked-placement.js';
 import { unitChoiceLabel } from './army-unit-choice-label.js';
 export const escapeDeploymentText = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -25,15 +25,24 @@ function renderTransportAssignments(state,open) {
       ? '<option value="'+esc(selected)+'" selected disabled>Current assignment invalid — select another</option>' : '';
     return '<label>'+esc(unitChoiceLabel(unit, state.units))+'<select data-deploy-transport="'+esc(unit.id)+'">'+
       '<option value="">Not embarked</option>'+current+
-      choices.map(t=>'<option value="'+esc(t.id)+'"'+(selected===t.id?' selected':'')+'>'+esc(unitChoiceLabel(t, state.units))+'</option>').join('')+
+      choices.map(t=>{
+      const check=assessDeploymentEmbarkation(state,unit,t);
+      return '<option value="'+esc(t.id)+'"'+(selected===t.id?' selected':'')+'>'+esc(unitChoiceLabel(t, state.units))+' · '+check.spaces+' / '+(check.capacity-check.used)+' spaces</option>';
+    }).join('')+
       '</select></label>';
   }).join('');
+  const excluded=deploymentUnits(state).filter(unit=>!transports.some(t=>t.id===unit.id) &&
+    !passengers.some(p=>p.id===unit.id) && transports.some(t=>t.ownerId===unit.ownerId));
+  const exclusions=excluded.length?'<details><summary>Why other units cannot embark</summary>'+excluded.map(unit=>{
+    const reasons=transports.filter(t=>t.ownerId===unit.ownerId).map(t=>esc(unitChoiceLabel(t,state.units))+': '+esc(assessDeploymentEmbarkation(state,unit,t).reason));
+    return '<p><strong>'+esc(unitChoiceLabel(unit,state.units))+'</strong><br>'+reasons.join('<br>')+'</p>';
+  }).join('')+'</details>':'';
   const confirmations = deploymentUnits(state)
     .map(unit => assessReserveEmbarkedPlacement(state, unit).confirmation)
     .filter(Boolean);
   return '<details data-deploy-transports'+(open?' open':'')+'><summary>Transport assignments</summary>'+
-    '<p>Only eligible carriers and passengers are selectable. Full attached units count toward capacity. Confirm datasheet exceptions on the tabletop.</p>'+
-    capacity+(controls||'<p>No eligible passengers currently fit. Check each transport’s capacity and roster.</p>')+
+    '<p>Choose a transport for each eligible passenger. A transport can hold multiple units if they fit. Full attached units count toward capacity.</p>'+
+    capacity+(controls||'<p>No eligible passengers currently fit. Check each transport’s capacity and roster.</p>')+exclusions+
     confirmations.map(note => '<p role="status" data-placement-confirmation>'+esc(note)+'</p>').join('')+
     '</details>';
 }

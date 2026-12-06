@@ -154,3 +154,17 @@ test('attached Leader models occupy passenger capacity alongside the Bodyguard',
   assert.equal(assessDeploymentEmbarkation(state,troops,bus).spaces,8);
   assert.match(assessDeploymentEmbarkation(state,troops,bus).reason,/needs 8/);
 });
+
+test('Impulsor permits five Scouts, excludes ten Scouts, and explains capacity in setup view',()=>{
+ const x=marineTransportFixture({models:5,passengerKeywords:['Infantry','Adeptus Astartes','Scout Squad']});
+ const s=x.session.getState();
+ assert.deepEqual(getDeploymentTransportChoices(s,s.units[0]).map(u=>u.id),['bus']);
+ const html=renderDeployBeginView(s,{transportsOpen:true});
+ assert.match(html,/5 \/ 7 spaces/);
+ const y=marineTransportFixture({models:10,passengerKeywords:['Infantry','Adeptus Astartes','Scout Squad']});
+ const t=y.session.getState();
+ assert.equal(getDeploymentTransportChoices(t,t.units[0]).length,0);
+ const excluded=renderDeployBeginView(t,{transportsOpen:true});
+ assert.match(excluded,/Why other units cannot embark/);
+ assert.match(excluded,/needs 10/);
+});
