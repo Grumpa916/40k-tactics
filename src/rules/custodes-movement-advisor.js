@@ -40,8 +40,12 @@ export function getCustodesMovementRecommendations(state, { playerId } = {}) {
       ? ` Using Calistus makes ${newlyReachableObjectives[0].objectiveId} newly reachable inside the approximate Normal Move envelope.`
       : newlyReachableEnemies[0]
         ? ` Using Calistus makes ${newlyReachableEnemies[0].otherUnitId} newly reachable inside the approximate Normal Move envelope.`
-        : " The extra 2\" increases the unit's approximate Normal Move reach; exact paths remain tabletop-authoritative.";
+        : " Exact paths remain tabletop-authoritative.";
 
+    if(context.effectiveMovement===context.baseMovement) {
+      recommendations.push(Object.freeze({type:"custodes-katah",priority:2,confidence:"low",unitId:unit.id,katahName:"Calistus",baseMovement:context.baseMovement,effectiveMovement:context.effectiveMovement,reason:context.reason+" Exact paths remain tabletop-authoritative."}));
+      continue;
+    }
     recommendations.push(Object.freeze({
       type: "custodes-katah",
       priority: newlyReachableObjectives.length || newlyReachableEnemies.length ? 4 : 2,
