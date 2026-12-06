@@ -165,6 +165,12 @@ export function getRecordedCombatRules(state, unit) {
   if (state.phase==='shooting' && activeKatahs.has('Salvus') &&
       (state.activePlayer??state.battle?.activePlayerId)===unit.ownerId) effects.push('katah-salvus');
   // Moment Shackle is bearer-only and phase-scoped, even within a formation.
+  const strikeDefinition=ADEPTUS_CUSTODES_DATASHEET_DETAILS['adeptus-custodes:venatari-with-kinetic-destroyers']?.abilities.find(ability=>ability.name==='Strike from the Skies');
+  if(state.phase==='shooting' && unit.status==='deployed' && strikeDefinition &&
+     matches(ownDatasheet,strikeDefinition) && (state.history??[]).some(event=>
+       event.type==='unit.arrived_from_reserves' && event.payload?.unitId===unit.id &&
+       event.payload.round===state.battle?.round && event.payload.turn===state.turn))
+    effects.push('strike-from-skies');
   const shackleDefinition=ADEPTUS_CUSTODES_DATASHEET_DETAILS['adeptus-custodes:trajann-valoris']?.abilities.find(ability=>ability.name==='Moment Shackle');
   const shackleUse=unit.status==='deployed' && shackleDefinition && matches(ownDatasheet,shackleDefinition)
     ? (state.history??[]).find(event=>event.type==='rules.reminder_used' &&
