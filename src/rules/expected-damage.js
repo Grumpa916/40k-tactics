@@ -3,6 +3,7 @@ import { buildAttackProfile } from "./combat-profile.js";
 import { getContextualWeaponProfile } from "./contextual-weapon-abilities.js";
 import { getWoundBracketModifiers } from "./wound-bracket.js";
 import { getRollSuccessProbabilities, strongestReroll } from "./attack-roll-probabilities.js";
+import {rollStage,stageMeans,hitCountOutcomes,attackCountValues} from "./limited-reroll-probabilities.js";
 
 function expectedDice(expression) {
   if (Number.isInteger(expression) && expression >= 0) return expression;
@@ -93,25 +94,34 @@ export function getExpectedDamage({ attacker, target, weapon, attackerRemainingW
   const baseHitRoll = profile.torrent
     ? Object.freeze({ success: 1, critical: 0, nonCritical: 1, failure: 0, reroll: "none" })
     : getRollSuccessProbabilities({ successTarget: hitTarget, criticalTarget: 6, reroll: profile.hitReroll });
-  const hitRoll = profile.singleHitReroll && baseHitRoll.reroll === 'none' && attacks > 0
-    ? { ...baseHitRoll, success: Math.min(1, baseHitRoll.success + baseHitRoll.success * (1 - Math.pow(baseHitRoll.success, attacks)) / attacks) }
-    : baseHitRoll;
-  const criticalHits = attacks * hitRoll.critical;
-  const regularHits = attacks * hitRoll.success;
-  const sustainedHits = criticalHits * profile.sustainedHits;
-  const lethalHitWounds = profile.lethalHits ? criticalHits : 0;
-  const normalHits = Math.max(0, regularHits + sustainedHits - lethalHitWounds);
-
-  const woundTargetValue = targetAfterModifier(
-    woundTarget(profile.strength, profile.toughness),
-    profile.woundModifier
-  );
-  const baseWoundRoll = woundProbabilities(profile, woundTargetValue);
-  const woundRoll = profile.singleWoundReroll && baseWoundRoll.reroll === 'none' && normalHits > 0
-    ? { ...baseWoundRoll, success: Math.min(1, baseWoundRoll.success + baseWoundRoll.success * (1 - Math.pow(baseWoundRoll.success, normalHits)) / normalHits) }
-    : baseWoundRoll;
-  const criticalWounds = normalHits * woundRoll.critical;
-  const normalWoundsTotal = normalHits * woundRoll.success;
+  const woundTargetValue = targetAfterModifier(woundTarget(profile.strength, profile.toughness),profile.woundModifier);
+  const baseWoundRoll = woundProbabilities(profile,woundTargetValue);
+  const hitStage=profile.torrent?null:rollStage(hitTarget,6,profile.hitReroll,profile.singleHitReroll);
+  const woundStage=rollStage(woundTargetValue,profile.criticalWoundTarget,baseWoundRoll.reroll,profile.singleWoundReroll);
+  let criticalHits=attacks*baseHitRoll.critical;
+  let regularHits=attacks*baseHitRoll.success;
+  let lethalHitWounds=profile.lethalHits?criticalHits:0;
+  let normalHits=Math.max(0,regularHits+criticalHits*profile.sustainedHits-lethalHitWounds);
+  let criticalWounds=normalHits*baseWoundRoll.critical;
+  let normalWoundsTotal=normalHits*baseWoundRoll.success;
+  if(hitStage?.eligibleFailure>0 || woundStage.eligibleFailure>0){
+    // Average over actual integer attack and hit counts, not a fractional
+    // expected number of dice. Extra criticals can generate Lethal/Sustained.
+    criticalHits=0;regularHits=0;lethalHitWounds=0;normalHits=0;
+    criticalWounds=0;normalWoundsTotal=0;
+    for(const [count,probability] of attackCountValues(profile.attacks)){
+      const h=profile.torrent?{success:count,critical:0}:stageMeans(count,hitStage);
+      regularHits+=probability*h.success;criticalHits+=probability*h.critical;
+      for(const row of hitCountOutcomes(count,profile,hitStage)){
+        const p=probability*row.probability;
+        const w=stageMeans(row.normalHits,woundStage);
+        lethalHitWounds+=p*row.lethalHits;normalHits+=p*row.normalHits;
+        normalWoundsTotal+=p*w.success;criticalWounds+=p*w.critical;
+      }
+    }
+  }
+  const hitRoll={...baseHitRoll,success:attacks?regularHits/attacks:baseHitRoll.success,critical:attacks?criticalHits/attacks:baseHitRoll.critical};
+  const woundRoll={...baseWoundRoll,success:normalHits?normalWoundsTotal/normalHits:baseWoundRoll.success,critical:normalHits?criticalWounds/normalHits:baseWoundRoll.critical};
   const devastatingWounds = profile.devastatingWounds ? criticalWounds : 0;
   const normalWounds = Math.max(0, normalWoundsTotal - devastatingWounds);
 

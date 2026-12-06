@@ -3,6 +3,7 @@ import { buildAttackProfile } from "./combat-profile.js";
 import { getContextualWeaponProfile } from "./contextual-weapon-abilities.js";
 import { getWoundBracketModifiers } from "./wound-bracket.js";
 import { getRollSuccessProbabilities, strongestReroll } from "./attack-roll-probabilities.js";
+import {rollStage,hitCountOutcomes,attackCountValues} from "./limited-reroll-probabilities.js";
 
 function targetAfterModifier(target, modifier = 0) {
   const cappedModifier = Math.min(1, Math.max(-1, modifier));
@@ -15,22 +16,6 @@ function woundTarget(strength, toughness) {
   if (strength === toughness) return 4;
   if (strength * 2 <= toughness) return 6;
   return 5;
-}
-
-function attackCountValues(attacks) {
-  if (Number.isInteger(attacks) && attacks >= 0) return [[attacks, 1]];
-  if (typeof attacks !== "string") {
-    throw new RangeError("Attacks must be a non-negative integer or supported dice expression.");
-  }
-  const match = /^(\d*)D([36])(?:\+(\d+))?$/.exec(attacks);
-  if (!match) throw new RangeError("Unsupported attack-count dice expression.");
-  const count = Number(match[1] || 1);
-  const sides = Number(match[2]);
-  const modifier = Number(match[3] || 0);
-  let distribution = new Map([[modifier, 1]]);
-  const die = new Map(Array.from({ length: sides }, (_, index) => [index + 1, 1 / sides]));
-  for (let i = 0; i < count; i++) distribution = convolve(distribution, die);
-  return [...distribution];
 }
 
 function addProbability(map, value, probability) {
@@ -145,6 +130,47 @@ function oneAttackDistribution(profile, woundTargetValue, saveFailure) {
   return result;
 }
 
+// For a batch with one limited Wound reroll, separate the distribution
+// with no untouched failure from the complete baseline distribution.
+// The difference contains exactly the outcomes entitled to one extra roll.
+function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage){
+  const base=oneNormalHitDamageDistribution(profile,woundTargetValue,saveFailure);
+  const raw=oneNormalHitDamageDistribution({...profile,woundReroll:'none',twinLinked:false},woundTargetValue,saveFailure);
+  const noEligibleOne=new Map(base);
+  noEligibleOne.set(0,Math.max(0,(base.get(0)??0)-woundStage.eligibleFailure));
+  const lethalOne=oneSavedWoundDamageDistribution(profile,saveFailure);
+  const all=[new Map([[0,1]])],none=[new Map([[0,1]])],wounds=[all[0]],lethals=[all[0]];
+  function normalDamage(count){
+    while(all.length<=count){
+      const i=all.length;
+      all.push(convolve(all[i-1],base));
+      if(woundStage.eligibleFailure<=0){wounds.push(all[i]);continue;}
+      none.push(convolve(none[i-1],noEligibleOne));
+      const eligible=new Map();
+      for(const [d,p] of all[i]){
+        const difference=p-(none[i].get(d)??0);
+        if(difference>0)eligible.set(d,difference);
+      }
+      const result=new Map(none[i]);
+      for(const [d,p] of convolve(eligible,raw))addProbability(result,d,p);
+      wounds.push(result);
+    }
+    return wounds[count];
+  }
+  function lethalDamage(count){
+    while(lethals.length<=count)lethals.push(convolve(lethals.at(-1),lethalOne));
+    return lethals[count];
+  }
+  return count=>{
+    const result=new Map();
+    for(const row of hitCountOutcomes(count,profile,hitStage)){
+      const dist=convolve(normalDamage(row.normalHits),lethalDamage(row.lethalHits));
+      for(const [d,p] of dist)addProbability(result,d,p*row.probability);
+    }
+    return result;
+  };
+}
+
 /**
  * Return the baseline probability distribution of damage outcomes for one
  * attack profile. Contextual abilities use known target model count, keywords
@@ -163,11 +189,15 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
   const hitModifier = profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier);
   const outcomes = new Map();
 
+  const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
+  const woundStage=rollStage(woundTargetValue,profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
+  const limited=hitStage?.eligibleFailure>0||woundStage.eligibleFailure>0
+    ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage):null;
+  const perAttack=limited?null:oneAttackDistribution({...profile,hitModifier},woundTargetValue,saveFailure);
   for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
-    let distribution = new Map([[0, 1]]);
-    const perAttack = oneAttackDistribution({ ...profile, hitModifier }, woundTargetValue, saveFailure);
-    for (let index = 0; index < attackCount; index += 1) {
-      distribution = convolve(distribution, perAttack);
+    let distribution = limited?limited(attackCount):new Map([[0,1]]);
+    if(!limited)for(let index=0;index<attackCount;index++){
+      distribution=convolve(distribution,perAttack);
     }
     for (const [damage, probability] of distribution) {
       addProbability(outcomes, damage, attackCountProbability * probability);
