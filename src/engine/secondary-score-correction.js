@@ -42,6 +42,27 @@ export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,r
     old.payload.secondaryMissionBefore?.instanceId!==instanceId)) throw new Error('That card award is no longer available to correct.');
   if(!old && entry.status===SECONDARY_MISSION_STATUS.SCORED) throw new Error('Choose the existing award to correct this scored card.');
   const previous=old?.payload;
+  const mode=getSecondaryMissionMode(state,playerId)??entry.definition?.missionMode??'tactical';
+  // A round alone cannot identify which player turn/checkpoint a Fixed card
+  // scored in. Preserve an existing award's exact checkpoint; do not guess a
+  // different historical turn when the correction control supplies only round.
+  if(mode==='fixed' && old && round!==previous.round)
+    throw new Error('Correct this Fixed card in its original scoring round; a different round requires an explicit scoring checkpoint.');
+  if(mode==='fixed' && !old && getCorrectableSecondaryAwards(state,playerId).some(a=>a.instanceId===instanceId&&a.round===round))
+    throw new Error('Choose an existing Fixed card award to correct; this round already has a recorded award.');
+  const awardTurn=old && round===previous.round?previous.turn:state.turn;
+  const scoringTiming=old && round===previous.round?previous.scoringTiming??null:null;
+  const scoringHistory=[...(entry.scoringHistory??[])];
+  if(old){
+    // The snapshot on the award identifies the original appended history
+    // entry. Older/corrected saves may require matching its round and turn.
+    const index=previous.secondaryMissionBefore?.scoringHistory?.length;
+    const matches=item=>item?.round===previous.round&&item?.turn===previous.turn;
+    const removeIndex=Number.isInteger(index)&&matches(scoringHistory[index])?index:scoringHistory.findIndex(matches);
+    if(removeIndex>=0)scoringHistory.splice(removeIndex,1);
+  }
+  const lastRemaining=scoringHistory.reduce((last,item)=>!last||item.round>last.round||item.round===last.round&&item.turn>=last.turn?item:last,null);
+
   const before=getVictoryPointScore(state,playerId);
   if(old && before<previous.amount) throw new Error('Current VP is below the award being corrected.');
   let updated=state;
@@ -58,27 +79,28 @@ export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,r
   const cards=updated.scoring?.secondaryMissions??[];
   // Preserve the card's original draw/discard record while replacing its scored outcome.
   const card={...entry,status:SECONDARY_MISSION_STATUS.ACTIVE,
-    scoringHistory:old?(entry.scoringHistory??[]).filter(item=>item.round!==previous.round):entry.scoringHistory??[],
-    scoredRound:null,scoredTurn:null};
+    scoringHistory,
+    scoredRound:lastRemaining?.round??null,scoredTurn:lastRemaining?.turn??null};
   updated={...updated,scoring:{...(updated.scoring??{}),
     secondaryMissions:cards.map(item=>item.instanceId===instanceId?card:item)}};
   if(amount===0) return appendHistoryEntry(updated,createEvent('secondary_mission.score_corrected',{
     playerId,instanceId,round,amount:0,previousAmount:previous?.amount??0,previousRound:previous?.round??null
   }));
-  const mode=getSecondaryMissionMode(updated,playerId)??entry.definition?.missionMode??'tactical';
   updated=recordVictoryPointsAward(updated,{
     playerId,amount,reason:entry.definition?.name??entry.definitionId,
     missionDefinitionId:entry.definitionId,category:'secondary',missionMode:mode,
-    opportunityKey:[instanceId,round,'manual-correction',updated.history.length].join(':'),
-    round,turn:state.turn
+    opportunityKey:old && round===previous.round && previous.opportunityKey ? previous.opportunityKey : [instanceId,round,'manual-correction',updated.history.length].join(':'),
+    scoringTiming,round,turn:awardTurn
   });
   const awarded=updated.history.at(-1);
   updated={...updated,history:[...updated.history.slice(0,-1),{
     ...awarded,payload:{...awarded.payload,secondaryMissionBefore:card,scoreCorrection:true}
   }]};
+  const correctedRecord={round,turn:awardTurn,notes:'Corrected '+awarded.payload.amount+' VP'};
+  const lastScored=lastRemaining&&(lastRemaining.round>round||lastRemaining.round===round&&lastRemaining.turn>awardTurn)?lastRemaining:correctedRecord;
   const scored={...card,status:mode==='fixed'?SECONDARY_MISSION_STATUS.ACTIVE:SECONDARY_MISSION_STATUS.SCORED,
-    scoredRound:round,scoredTurn:state.turn,
-    scoringHistory:[...(card.scoringHistory??[]),{round,turn:state.turn,notes:'Corrected '+amount+' VP'}]};
+    scoredRound:lastScored.round,scoredTurn:lastScored.turn,
+    scoringHistory:[...scoringHistory,correctedRecord]};
   updated={...updated,scoring:{...updated.scoring,
     secondaryMissions:updated.scoring.secondaryMissions.map(item=>item.instanceId===instanceId?scored:item)}};
   return appendHistoryEntry(updated,createEvent('secondary_mission.score_corrected',{
