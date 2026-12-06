@@ -35,11 +35,16 @@ export function getPendingVenatariIngress(state) {
   if (state.battle?.status !== 'active' || state.phase !== 'movement' || state.battle.round < 2) return [];
   const contextKey = rulesContextKey(state);
   const activePlayer = state.activePlayer ?? state.battle.activePlayerId;
-  return (state.units ?? []).filter(unit => unit.status === 'reserves' && unit.ownerId !== activePlayer &&
-    (state.history ?? []).some(event => event.type === 'rules.reminder_used' &&
-      event.payload?.ruleId === 'swift-ruin' && event.payload.unitId === unit.id &&
-      event.payload.playerId === unit.ownerId && event.payload.contextKey === contextKey &&
-      event.payload.ingressConfirmed === true));
+  const history=state.history??[];
+  return (state.units ?? []).filter(unit => {
+    if(unit.status!=='reserves' || unit.ownerId===activePlayer)return false;
+    const declaration=history.findLastIndex(event=>event.type==='rules.reminder_used' &&
+      event.payload?.ruleId==='swift-ruin' && event.payload.unitId===unit.id &&
+      event.payload.playerId===unit.ownerId && event.payload.contextKey===contextKey &&
+      event.payload.ingressConfirmed===true);
+    return declaration>=0 && !history.slice(declaration+1).some(event=>
+      event.type==='unit.arrived_from_reserves' && event.payload?.unitId===unit.id);
+  });
 }
 
 export function arrivedFromReservesThisTurn(state, unitId) {

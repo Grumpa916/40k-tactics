@@ -39,6 +39,10 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     String(profile.weaponName??'').replace(/[’‘]/g,"'").trim().toLowerCase()==="watcher's axe" &&
     Number.isInteger(profile.attacks),
     "Moment Shackle: +3 Watcher's Axe attacks", () => {result.attacks+=3;});
+  apply(profile.weaponType==='ranged' && own.has('strike-from-skies'),
+    'Strike from the Skies: re-roll Hit rolls after ingress this turn', () => {
+      result.hitReroll=strongestReroll(result.hitReroll,'failed');
+    });
   apply(profile.lance && charged, 'Lance: +1 to Wound after recorded charge', woundBonus);
   // 11e Space Marine effects: only deterministic, currently active bonuses.
   // Doctrine selections, per-game activations, proximity and allocated-model
