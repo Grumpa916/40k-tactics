@@ -1,3 +1,4 @@
+import { conservaiKeepsShootingChoice } from './conservai-action-permissions.js';
 import {
   getCombatFormationMembers,
   getCombatFormationRoot,
@@ -43,6 +44,7 @@ export function getShootingCandidates(state) {
   const units = Array.isArray(state?.units) ? state.units : [];
   const activated = new Set(
     currentTurnEvents(state, SHOOTING_ACTIVATION_EVENT)
+      .filter(event => !conservaiKeepsShootingChoice(state, units.find(unit => unit.id===event.payload.unitId),event))
       .map((event) => getCombatFormationRootId(state, event?.payload?.unitId))
       .filter(Boolean)
   );

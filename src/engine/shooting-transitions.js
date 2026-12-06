@@ -1,3 +1,4 @@
+import { hasRecordedConservai, getMissionActionStatusBlock } from '../rules/conservai-action-permissions.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getFiringDeckCapacity, getEmbarkedPassengers, getPendingFiringDeckHazardous, isFiringDeckPassengerShootingRestricted } from '../rules/firing-deck.js';
 import { getLiveMissionActionOptions, getManualSecondaryActionOptions, ACTION_REVIEW_TIMINGS } from "../rules/mission-action-state.js";
@@ -102,6 +103,14 @@ export function recordShootingActivation(state, {
     });
   }
 
+  if(actionType==='mission_action') {
+    const statusBlock=getMissionActionStatusBlock(state,unit);
+    if(statusBlock)throw new Error(statusBlock);
+    if((state.history??[]).some(event=>event.type==='shooting.unit_activated' &&
+      event.payload?.unitId===unitId && event.payload.round===state.battle.round &&
+      event.payload.turn===state.turn && event.payload.actionType==='mission_action'))
+      throw new Error('This unit has already started a mission Action this turn.');
+  }
   const liveMissionActions = getLiveMissionActionOptions(state, activePlayerId);
   let linkedMission = null;
   let manualSecondary = null;
@@ -237,6 +246,7 @@ export function recordShootingActivation(state, {
     round: state.battle.round,
     turn: state.turn,
     actionType,
+    ...(actionType==='mission_action' && hasRecordedConservai(state,unit)?{conservaiAllowsShooting:true}:{}),
     ...(actionType==='shoot'&&getFiringDeckCapacity(state,unit)?{firingDeckPassengerIds:getEmbarkedPassengers(state,unit).map(passenger=>passenger.id)}:{}),
     actionId:linkedMission?.definitionId ?? actionId,
     ...(manualSecondary ? { missionName: manualSecondary.name, manualSecondaryAction: true } : {}),
