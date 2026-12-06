@@ -200,7 +200,7 @@ test('full local recovery retains battle ledger, attached formation, pending tra
   const {getCustodesKatahState}=await import('../../src/rules/custodes-tactical-advisor.js');
   const {transferMapReserve}=await import('../../src/engine/map-reserve-transitions.js');
   let state=custodesReminderState({phase:'command',activePlayer:'p1'});
-  state.battle.round=2;state.turn=3;
+  state.battle.round=2;state.battle.firstPlayerId='p1';state.turn=3;
   state=recordCustodesKatahUse(state,{playerId:'p1',unitId:'allarus',katahName:'Conservai'});
   state=recordVictoryPointsAward(state,{playerId:'p1',amount:5,reason:'Primary',category:'primary',missionDefinitionId:'test-primary',opportunityKey:'command:2:3',scoringTiming:'command-phase'});
   state={...state,phase:'movement',turn:4,activePlayer:'p2',battle:{...state.battle,activePlayerId:'p2'},units:state.units.map(u=>u.id==='venatari'?{...u,status:'reserves',position:null}:u)};
