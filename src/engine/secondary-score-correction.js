@@ -53,12 +53,14 @@ export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,r
   const awardTurn=old && round===previous.round?previous.turn:state.turn;
   const scoringTiming=old && round===previous.round?previous.scoringTiming??null:null;
   const scoringHistory=[...(entry.scoringHistory??[])];
+  let removeIndex=-1;
   if(old){
     // The snapshot on the award identifies the original appended history
     // entry. Older/corrected saves may require matching its round and turn.
     const index=previous.secondaryMissionBefore?.scoringHistory?.length;
     const matches=item=>item?.round===previous.round&&item?.turn===previous.turn;
-    const removeIndex=Number.isInteger(index)&&matches(scoringHistory[index])?index:scoringHistory.findIndex(matches);
+    const keyedIndex=scoringHistory.findIndex(item=>item.opportunityKey&&item.opportunityKey===previous.opportunityKey);
+    removeIndex=keyedIndex>=0?keyedIndex:Number.isInteger(index)&&matches(scoringHistory[index])?index:scoringHistory.findIndex(matches);
     if(removeIndex>=0)scoringHistory.splice(removeIndex,1);
   }
   const lastRemaining=scoringHistory.reduce((last,item)=>!last||item.round>last.round||item.round===last.round&&item.turn>=last.turn?item:last,null);
@@ -96,11 +98,13 @@ export function correctSecondaryMissionScore(state,{playerId,instanceId,amount,r
   updated={...updated,history:[...updated.history.slice(0,-1),{
     ...awarded,payload:{...awarded.payload,secondaryMissionBefore:card,scoreCorrection:true}
   }]};
-  const correctedRecord={round,turn:awardTurn,notes:'Corrected '+awarded.payload.amount+' VP'};
+  const correctedRecord={round,turn:awardTurn,notes:'Corrected '+awarded.payload.amount+' VP',opportunityKey:awarded.payload.opportunityKey};
+  const correctedHistory=[...scoringHistory];
+  correctedHistory.splice(removeIndex>=0?removeIndex:correctedHistory.length,0,correctedRecord);
   const lastScored=lastRemaining&&(lastRemaining.round>round||lastRemaining.round===round&&lastRemaining.turn>awardTurn)?lastRemaining:correctedRecord;
   const scored={...card,status:mode==='fixed'?SECONDARY_MISSION_STATUS.ACTIVE:SECONDARY_MISSION_STATUS.SCORED,
     scoredRound:lastScored.round,scoredTurn:lastScored.turn,
-    scoringHistory:[...scoringHistory,correctedRecord]};
+    scoringHistory:correctedHistory};
   updated={...updated,scoring:{...updated.scoring,
     secondaryMissions:updated.scoring.secondaryMissions.map(item=>item.instanceId===instanceId?scored:item)}};
   return appendHistoryEntry(updated,createEvent('secondary_mission.score_corrected',{
