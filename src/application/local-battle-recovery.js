@@ -37,15 +37,20 @@ export function createLocalBattleRecovery({
   const clearEmergency = () => { try { emergencyStorage?.removeItem(emergencyKey); } catch { /* Device storage may be unavailable. */ } };
   let status = { mode: 'loading', message: 'Checking device recovery…' };
   let pending = null, writing = null, enabled = false, destroyed = false, dirtyBeforeReady = false;
-  let expectedRevision = null;
+  let expectedRevision = null, ownedEmergencyRevision = null;
   const publish = next => { status = { ...status, ...next }; if (!destroyed) onChange(status); };
   async function drain() {
     while (pending) {
-      const record = pending; pending = null;
+      const {record, emergencyRevision} = pending; pending = null;
       try {
         await store.save(record, { expectedRevision });
         expectedRevision = record.revision;
-        if (readEmergency()?.revision === record.revision) clearEmergency();
+        // Clear only the backup captured with this write. A later external
+        // reference or another window may have created a different backup.
+        if (emergencyRevision && readEmergency()?.revision === emergencyRevision) {
+          clearEmergency();
+          if(ownedEmergencyRevision===emergencyRevision)ownedEmergencyRevision=null;
+        }
         publish({ mode: pending ? 'saving' : 'saved', conflict: false, savedAt: record.savedAt, message: pending ? 'Saving on device…' : 'Saved on this device' });
       } catch (error) {
         publish({ mode: 'error', conflict: error.code === 'RECOVERY_CONFLICT', message: 'Device save failed: ' + error.message });
@@ -62,15 +67,15 @@ export function createLocalBattleRecovery({
       startWrite();
     });
   }
-  function save() {
+  function save(record = null) {
     if (destroyed) return;
     if (!enabled) { if (status.mode === 'loading') dirtyBeforeReady = true; return; }
-    try { pending = createRecoveryRecord(session.getState(), now()); }
+    try { pending = {record:record??createRecoveryRecord(session.getState(), now()),emergencyRevision:ownedEmergencyRevision}; }
     catch (error) { publish({ mode: 'error', message: 'Device save failed: ' + error.message }); return; }
     publish({ mode: 'saving', message: 'Saving on device…' });
     startWrite();
   }
-  const unsubscribe = session.subscribe(save);
+  const unsubscribe = session.subscribe(() => save());
   const ready = (async () => {
     try {
       const records = await store.load();
@@ -98,9 +103,15 @@ export function createLocalBattleRecovery({
     save,
     saveForExternalReference() {
       if (status.mode === 'resume' || status.mode === 'incompatible') return;
-      try { emergencyStorage?.setItem(emergencyKey, JSON.stringify(createRecoveryRecord(session.getState(), now()))); }
-      catch { /* IndexedDB recovery remains available if synchronous storage fails. */ }
-      save();
+      let record=null;
+      try {
+        record=createRecoveryRecord(session.getState(),now());
+        if(emergencyStorage){
+          emergencyStorage.setItem(emergencyKey,JSON.stringify(record));
+          ownedEmergencyRevision=record.revision;
+        }
+      } catch { /* IndexedDB recovery remains available if synchronous storage fails. */ }
+      save(record);
     },
     async flush() { save(); while (writing) await writing; },
     async useThisWindow() {
@@ -114,10 +125,11 @@ export function createLocalBattleRecovery({
     resume() {
       if (status.mode !== 'resume' || !validateRecoveryRecord(status.record)) return false;
       // Enable only after replacement so no fresh setup can overwrite the recovery slot.
+      if(readEmergency()?.revision===status.record.revision)ownedEmergencyRevision=status.record.revision;
       session.replaceState(structuredClone(status.record.state));
       enabled = true; save(); return true;
     },
-    startFresh() { clearEmergency(); enabled = true; publish({ mode: 'ready', record: null, message: 'New session · previous recovery retained until your next action' }); },
+    startFresh() { clearEmergency(); ownedEmergencyRevision=null; enabled = true; publish({ mode: 'ready', record: null, message: 'New session · previous recovery retained until your next action' }); },
     destroy() { destroyed = true; unsubscribe(); }
   };
 }

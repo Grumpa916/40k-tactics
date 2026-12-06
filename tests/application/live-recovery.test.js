@@ -137,3 +137,94 @@ test('two windows cannot silently overwrite recovery; explicit takeover transfer
   a.dispatch({type:'advance'});await ra.flush();assert.equal(ra.getStatus().conflict,true);
   ra.destroy();rb.destroy();
 });
+
+
+function emergencyFixture(){
+  const data=new Map();
+  const emergencyStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  return {emergencyStorage,read:()=>JSON.parse([...data.values()][0]??'null')};
+}
+test('successful external-reference save clears the exact synchronous backup, including coalesced writes at identical timestamps',async()=>{
+  const s=session(),{emergencyStorage,read}=emergencyFixture();
+  let latest=null,release;const writes=[];
+  const store={load:async()=>({latest}),save:async record=>{
+    writes.push(record);if(writes.length===1)await new Promise(resolve=>release=resolve);
+    latest=structuredClone(record);
+  }};
+  const recovery=createLocalBattleRecovery({session:s,store,emergencyStorage,now:()=>1000});
+  await recovery.ready;
+  s.dispatch({type:'advance'});
+  recovery.saveForExternalReference();
+  const backup=read();assert.equal(backup.state.turn,1);
+  s.dispatch({type:'advance'});
+  release();await recovery.flush();
+  assert.equal(latest.state.turn,2);assert.equal(read(),null);
+  const restored=session(),r=createLocalBattleRecovery({session:restored,store,emergencyStorage,now:()=>1000});
+  await r.ready;assert.equal(r.resume(),true);await r.flush();
+  assert.equal(restored.getState().turn,2);
+  r.destroy();recovery.destroy();
+});
+test('emergency and IndexedDB snapshot share revision; failed writes retain the backup until successful retry',async()=>{
+  const s=session(),{emergencyStorage,read}=emergencyFixture();
+  let latest=null,failed=true,attempted;
+  const store={load:async()=>({latest}),save:async record=>{attempted=record;if(failed)throw Error('Quota');latest=record;}};
+  const r=createLocalBattleRecovery({session:s,store,emergencyStorage,now:()=>1000});
+  await r.ready;r.saveForExternalReference();
+  const backup=read();
+  assert.equal(attempted.revision,backup.revision);
+  await r.flush();assert.equal(r.getStatus().mode,'error');assert.equal(read().revision,backup.revision);
+  failed=false;await r.flush();assert.equal(r.getStatus().mode,'saved');assert.equal(read(),null);
+  assert.equal(latest.state.turn,0);r.destroy();
+});
+test('a completed older write cannot delete a newer emergency backup created by another window',async()=>{
+  const s=session(),{emergencyStorage,read}=emergencyFixture();let latest=null,release;
+  const store={load:async()=>({latest}),save:async record=>{await new Promise(resolve=>release=resolve);latest=record;}};
+  const r=createLocalBattleRecovery({session:s,store,emergencyStorage,now:()=>1000});
+  await r.ready;r.saveForExternalReference();const original=read();
+  const other=createRecoveryRecord({...s.getState(),turn:9},1001);
+  emergencyStorage.setItem('40k-tactics-external-reference-recovery',JSON.stringify(other));
+  assert.notEqual(original.revision,other.revision);
+  release();r.destroy();await r.flush();
+  assert.equal(read().revision,other.revision);
+  const next=session(),reopened=createLocalBattleRecovery({session:next,store:{load:async()=>({latest}),save:async record=>{latest=record}},emergencyStorage,now:()=>1002});
+  await reopened.ready;assert.equal(reopened.resume(),true);await reopened.flush();
+  assert.equal(next.getState().turn,9);assert.equal(read(),null);reopened.destroy();
+});
+test('full local recovery retains battle ledger, attached formation, pending transport and confirmed ingress state',async()=>{
+  const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+  const {recordVenatariAbilityUse}=await import('../../src/engine/venatari-ability-transitions.js');
+  const {recordCustodesKatahUse}=await import('../../src/engine/custodes-katah-transitions.js');
+  const {getPendingVenatariIngress}=await import('../../src/rules/venatari-abilities.js');
+  const {getPendingEmergencyDisembarks}=await import('../../src/rules/emergency-disembark.js');
+  const {recordVictoryPointsAward,hasEffectiveVictoryPointOpportunity}=await import('../../src/engine/victory-points-ledger.js');
+  const {getCustodesKatahState}=await import('../../src/rules/custodes-tactical-advisor.js');
+  const {transferMapReserve}=await import('../../src/engine/map-reserve-transitions.js');
+  let state=custodesReminderState({phase:'command',activePlayer:'p1'});
+  state.battle.round=2;state.battle.firstPlayerId='p1';state.turn=3;
+  state=recordCustodesKatahUse(state,{playerId:'p1',unitId:'allarus',katahName:'Conservai'});
+  state=recordVictoryPointsAward(state,{playerId:'p1',amount:5,reason:'Primary',category:'primary',missionDefinitionId:'test-primary',opportunityKey:'command:2:3',scoringTiming:'command-phase'});
+  state={...state,phase:'movement',turn:4,activePlayer:'p2',battle:{...state.battle,activePlayerId:'p2'},units:state.units.map(u=>u.id==='venatari'?{...u,status:'reserves',position:null}:u)};
+  state.units.push({id:'impulsor',name:'Impulsor',ownerId:'p2',status:'destroyed',wounds:0,position:{x:22,y:20}},{id:'eradicators',name:'Eradicators',ownerId:'p2',status:'embarked',transportId:'impulsor',wounds:9,startingWounds:9,startingStrength:3,currentStrength:3,position:null});
+  state=recordVenatariAbilityUse(state,{playerId:'p1',unitId:'venatari',ruleId:'swift-ruin',phaseEndConfirmed:true,ingressConfirmed:true,cpSpent:1});
+  const original=createGameSession(state);
+  const {emergencyStorage,read}=emergencyFixture();let latest=null;
+  const store={load:async()=>({latest}),save:async record=>{latest=JSON.parse(JSON.stringify(record));}};
+  const r=createLocalBattleRecovery({session:original,store,emergencyStorage,now:()=>2000});
+  await r.ready;r.saveForExternalReference();await r.flush();r.destroy();
+  assert.equal(read(),null);
+  const reopened=createGameSession(createGameState()),recovery=createLocalBattleRecovery({session:reopened,store,emergencyStorage,now:()=>2001});
+  await recovery.ready;assert.equal(recovery.resume(),true);await recovery.flush();
+  const restored=reopened.getState();
+  assert.deepEqual(restored,state);
+  assert.equal(restored.victoryPoints.p1,5);assert.equal(restored.commandPoints.p1,2);
+  assert.equal(hasEffectiveVictoryPointOpportunity(restored,'p1','test-primary','command:2:3'),true);
+  assert.deepEqual(getPendingVenatariIngress(restored).map(u=>u.id),['venatari']);
+  assert.deepEqual(getPendingEmergencyDisembarks(restored).map(u=>u.id),['eradicators']);
+  assert.equal(getCustodesKatahState(restored,{playerId:'p1',unitId:'allarus'}).readied,false);
+  assert.equal(restored.armyRosters.p1.units.find(u=>u.id==='r-trajann').attachedToBodyguardId,'r-wardens');
+  const placed=transferMapReserve(restored,{unitId:'venatari',destination:'battlefield',position:{x:11,y:12}});
+  assert.deepEqual(getPendingVenatariIngress(placed),[]);
+  assert.deepEqual(getPendingEmergencyDisembarks(placed).map(u=>u.id),['eradicators']);
+  assert.equal(placed.commandPoints.p1,2);
+  recovery.destroy();
+});
