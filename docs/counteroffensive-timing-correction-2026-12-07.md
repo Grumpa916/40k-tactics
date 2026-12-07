@@ -1,0 +1,3 @@
+# Counteroffensive timing correction
+
+Source: Warhammer 40,000 11th Edition Core Rules, p. 57, section 15.12 (user-provided official Core Rules PDF). The timing is the Fight step of your opponent's Fight phase, just after an enemy unit has resolved its attacks. PR #841 incorrectly expanded eligibility to both players in a single Fight phase. Restore the non-active-player restriction in the shared opportunity predicate used by UI and engine. Preserve direct unit selection, CP accounting, reload, and existing recorded history; do not rewrite prior battle data. Regression: no action or CP spend in own Fight phase, correct reacting army during either player's turn, positive UI flow and pending save/resume. Physical iPad validation still required.
