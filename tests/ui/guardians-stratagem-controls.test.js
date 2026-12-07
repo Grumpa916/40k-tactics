@@ -102,13 +102,17 @@ test('actual opponent Shooting target changes keep the correct defensive opportu
   const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData:{weapons:[{id:'bolter',name:'Bolter',type:'ranged',characteristics:{attacks:2,range:24,skill:3,strength:8,ap:-2,damage:3}}]}});
   root.click('[data-select-phase-unit]','marine');root.click('[data-choice-shoot]');root.click('[data-shoot-target-choice]','sentinel');
   await new Promise(resolve=>setTimeout(()=>setTimeout(resolve,0),0));
-  assert.match(root.innerHTML,/data-guardians-stratagem-form/);assert.match(root.innerHTML,/value="marine" selected/);
+  assert.match(root.innerHTML,/data-live-defense-use="in-auramite-clad"/);
+  assert.ok(root.innerHTML.indexOf('data-live-defense-window')<root.innerHTML.indexOf('class="shoot-tabletop__control-scroll"'));
+  assert.equal(session.getState().commandPoints.p1,3);
   const defense = root.innerHTML.indexOf('class="shoot-tabletop__defensive-controls"');
   const reroll = root.innerHTML.indexOf('data-command-reroll-root', defense);
   assert.ok(defense >= 0 && reroll > defense, 'defensive controls precede rerolls');
-  assert.match(root.innerHTML, /class="target-defense-actions"><strong>Defensive stratagems/);
+  root.click('[data-live-defense-use]','in-auramite-clad');
+  assert.equal(session.getState().commandPoints.p1,2);
+  assert.match(root.innerHTML,/In Auramite Clad active/);
   root.click('[data-shoot-target-choice]','wardens');await new Promise(resolve=>setTimeout(()=>setTimeout(resolve,0),0));
-  assert.doesNotMatch(root.innerHTML,/data-guardians-id="in-auramite-clad"/);screen.destroy();
+  assert.doesNotMatch(root.innerHTML,/data-live-defense-use="in-auramite-clad"/);screen.destroy();
 });
 
 test('Unlimited Endurance remains visible in relevant later phases but clears on the next turn',()=>{
