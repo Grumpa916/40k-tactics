@@ -1,28 +1,6 @@
-/* A temporary, scrollable prompt independent of right-panel scroll position.
-   No backdrop: existing battlefield and phase controls remain accessible.
-   It is intentionally nonmodal, with explicit Use and Dismiss actions. */
-.counteroffensive-interrupt {
-  position:fixed;
-  z-index:1201;
-  top:calc(max(72px, env(safe-area-inset-top,0px) + 60px));
-  left:50%;
-  transform:translateX(-50%);
-  box-sizing:border-box;
-  width:min(340px,calc(100vw - 24px));
-  max-height:min(52dvh,420px);
-  overflow:auto;
-  overscroll-behavior:contain;
-  padding:12px;
-  border:1px solid #d7af61;
-  border-radius:12px;
-  background:#192b34;
-  color:#fff;
-  box-shadow:0 8px 24px #0009;
-  font-size:13px;
-}
-.counteroffensive-interrupt strong { display:block; color:#f5dca6; font-size:16px; }
-.counteroffensive-interrupt label { display:block; margin:8px 0; }
-.counteroffensive-interrupt select { display:block; width:100%; min-height:44px; }
-.counteroffensive-interrupt input[type=checkbox] { width:22px; height:22px; vertical-align:middle; }
-.counteroffensive-interrupt button { display:block; width:100%; min-height:44px; margin-top:6px; }
-.counteroffensive-interrupt [data-counteroffensive-use] { background:#c4e99b; color:#17212b; font-weight:750; }
+/* Inline, non-modal, visible above the scrolling Fight details. */
+.counteroffensive-interrupt{box-sizing:border-box;padding:6px;border:1px solid #d7af61;border-radius:8px;background:#192b34;color:#fff;display:grid;gap:4px;font-size:12px;min-width:0}
+.counteroffensive-interrupt strong{color:#f5dca6;font-size:14px}
+.counteroffensive-interrupt__units{display:grid;gap:4px;max-height:144px;overflow:auto;overscroll-behavior:contain}
+.counteroffensive-interrupt button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.counteroffensive-interrupt [data-counteroffensive-use]{background:#c4e99b;color:#17212b;font-weight:750}

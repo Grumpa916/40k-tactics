@@ -22,7 +22,7 @@ test('after completed enemy activation, spend 2 CP and reserve next fight select
   assert.equal(getCounteroffensiveOffer(battle(false)),null);
   const state=battle(),offer=getCounteroffensiveOffer(state);
   assert.ok(offer);
-  assert.match(renderCounteroffensiveInterrupt(state),/role="dialog" aria-label="Counteroffensive"/);
+  assert.match(renderCounteroffensiveInterrupt(state),/role="region" aria-label="Counteroffensive"/);
   assert.match(renderCounteroffensiveInterrupt(state),/Dismiss · Continue Fight/);
   assert.throws(()=>recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b'}),/Confirm/);
   const next=recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b',eligibleConfirmed:true});
@@ -60,4 +60,27 @@ test('after use and completion, a later enemy activation cannot offer Counteroff
   assert.equal(renderCounteroffensiveInterrupt(reloaded),'');
   assert.equal(reloaded.commandPoints.p1,1);
   assert.throws(()=>recordCounteroffensiveUse(reloaded,{triggerKey:offer.triggerKey,unitId:'a',eligibleConfirmed:true}),/not available/);
+});
+
+test('reacting player follows the completed fighter in either turn; both armies may spend once',()=>{
+ const state=battle();state.activePlayer='p1';
+ const offer=getCounteroffensiveOffer(state);
+ assert.equal(offer.playerId,'p1');assert.equal(offer.enemyUnitId,'x');
+ assert.match(renderCounteroffensiveInterrupt(state,{viewingPlayerId:'p1'}),/data-counteroffensive-use="a"/);
+ assert.equal(renderCounteroffensiveInterrupt(state,{viewingPlayerId:'p2'}),'');
+ const used=recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'a',eligibleConfirmed:true});
+ const reacted=recordFightActivation(used,{unitId:'a',tabletopConfirmed:true});
+ reacted.history.push(event('combat.activation_finished',{unitId:'a'}));
+ const other=getCounteroffensiveOffer(reacted);
+ assert.equal(other.playerId,'p2');assert.equal(other.enemyUnitId,'a');
+ assert.equal(renderCounteroffensiveInterrupt(reacted,{viewingPlayerId:'p1'}),'');
+ const second=recordCounteroffensiveUse(reacted,{triggerKey:other.triggerKey,unitId:'y',eligibleConfirmed:true});
+ assert.deepEqual(second.commandPoints,{p1:1,p2:1});
+ const restored=JSON.parse(JSON.stringify(second));
+ assert.deepEqual(nextFightSelection(restored).unitIds,['y']);
+ assert.equal(getCounteroffensiveOffer(restored),null);
+ assert.throws(()=>recordFightActivation(restored,{unitId:'b',tabletopConfirmed:true}),/Counteroffensive/);
+ const done=recordFightActivation(restored,{unitId:'y',tabletopConfirmed:true});
+ done.history.push(event('combat.activation_finished',{unitId:'y'}));
+ assert.equal(getCounteroffensiveOffer(done),null);
 });
