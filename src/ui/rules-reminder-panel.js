@@ -17,9 +17,10 @@ const stylesheet=new URL('./styles/rules-reminders.css?v=defense-stack-dec03',im
 const style=()=>'<link rel="stylesheet" href="'+esc(stylesheet)+'">';
 const perspective=(state,id)=>id??state.players?.[0]?.id??state.activePlayer;
 
-function groupEntries(entries) {
+function groupEntries(entries,state) {
   const grouped=new Map();
-  for(const entry of entries) {
+  for(const raw of entries) {
+    const entry=raw.unitId&&raw.unitName?{...raw,unitName:unitDisplayName(state,raw.unitId)}:raw;
     const key=entry.limit?entry.ruleId+':'+entry.unitId:entry.ruleId+':'+entry.effect;
     const existing=grouped.get(key);
     if(existing && entry.unitName) existing.unitName=[existing.unitName,entry.unitName].filter(Boolean).join(', ');
@@ -97,7 +98,7 @@ export function renderContextualUnitPrompts(state, {playerId, window, unitId=nul
   return style()+'<section class="unit-rules-reminders contextual-unit-prompts" role="status" aria-label="Current unit ability prompts" data-contextual-window="'+esc(window)+'">'+
     '<strong>Check unit ability</strong>'+entries.map(entry=>
       '<article class="rules-reminder-card" data-contextual-rule="'+esc(entry.ruleId)+'"><header><strong>'+esc(entry.title)+'</strong></header>'+
-      '<small>'+esc(entry.unitName??'')+' · '+esc(entry.timing)+'</small><p>'+esc(entry.effect)+'</p>'+
+      '<small>'+esc(entry.unitId?unitDisplayName(state,entry.unitId):entry.unitName??'')+' · '+esc(entry.timing)+'</small><p>'+esc(entry.effect)+'</p>'+
       (entry.candidateTargetIds?.length?'<small>Recorded surviving targets: '+entry.candidateTargetIds.map(id=>esc(unitDisplayName(state,id))).join(', ')+'</small>':'')+
       '<small>Confirm this rule and its conditions at the table.</small></article>'
     ).join('')+'</section>';

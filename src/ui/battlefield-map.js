@@ -212,7 +212,7 @@ export function renderBattlefieldMap(state, {
     const deploymentLabel=unitLabels.get(unit.id);
     const chars=Array.from(deploymentLabel??'');
     const wrapped=mode!=='live'&&custom&&chars.length>6?chars.slice(0,6).join('')+'\n'+chars.slice(6).join(''):deploymentLabel;
-    const marker = compactMarkers ? escapeHtml(formationSymbol ?? (mode==='live'?(custom?symbolLabels.get(unit.id):deploymentLabel):wrapped)) : escapeHtml((formationName || unit.name || unit.id).slice(0, 45));
+    const marker = (compactMarkers || custom) ? escapeHtml(formationSymbol ?? (mode==='live'?(custom?symbolLabels.get(unit.id):deploymentLabel):wrapped)) : escapeHtml((formationName || unit.name || unit.id).slice(0, 45));
     const activation = activationForUnit(unit.id);
     const activationBadge = activation ? '<span class="unit-activation-badge" aria-label="' + (activation === 'resolved' ? 'Activation complete' : activation === 'ready' ? 'Ready to fight · inferred eligibility' : 'Activation in progress') + '">' + (activation === 'resolved' ? '✓' : '…') + '</span>' : '';
     const modelCount = Array.isArray(unit.models) ? unit.models.length : 0;

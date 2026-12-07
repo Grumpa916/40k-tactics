@@ -23,7 +23,7 @@ export function shootingTargetComparisonCards(attackerId, weaponId, selectedTarg
         ? item.secondaryMissionImpact?.label ?? 'none'
         : item.primaryMissionImpact?.label ?? 'none';
     return `<button type="button" class="shoot-tabletop__comparison${item.targetUnitId === selectedTargetId ? ' is-selected' : ''}" data-advisor-target="${escapeHtml(item.targetUnitId)}">
-      <span><strong>#${item.rank} ${escapeHtml(unitDisplayName(state,item.targetUnitId))}</strong><small>${escapeHtml(item.recommendation)}</small></span>
+      <span><strong>#${item.rank} ${escapeHtml(state.units?.some(u=>u.id===item.targetUnitId)?unitDisplayName(state,item.targetUnitId):item.targetName)}</strong><small>${escapeHtml(item.recommendation)}</small></span>
       <span class="shoot-tabletop__comparison-stats"><b>${expected}</b><small>mean</small><b>${destroy}</b><small>destroy</small><b>${escapeHtml(mission)}</b><small>mission</small></span>
     </button>`;
   });
