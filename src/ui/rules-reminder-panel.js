@@ -109,7 +109,7 @@ export function renderUnitRulesReminders(state,{perspectivePlayerId=null,selecte
   const sourceEntries=getBattleRulesReminders(state,{playerId,unitId:selectedUnitId})
     .filter(entry=>(!entry.used||isActiveEffect(entry)) &&
       !(livePanel && suppressFightKatah && state.phase==='fight' && entry.ruleId==='katah-fight-window'));
-  const entries=groupEntries(livePanel ? getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceEntries}) : sourceEntries);
+  const entries=groupEntries(livePanel ? getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceEntries}) : sourceEntries,state);
   entries.sort((a,b)=>Number(b.ruleId==='aquila-commander')-Number(a.ruleId==='aquila-commander'));
   const sourceDetachment=getCustodesDetachmentRuleReminders(state,{playerId,unitId:selectedUnitId});
   const detachmentEntries=livePanel?getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceDetachment}):sourceDetachment;
@@ -145,7 +145,7 @@ export function renderTargetDefenseReminders(state,options={}) {
 }
 
 export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message='',canUndo=false}={}) {
-  const entries=groupEntries(getBattleRulesReminders(state,{playerId}));
+  const entries=groupEntries(getBattleRulesReminders(state,{playerId}),state);
   const detachmentEntries=getCustodesDetachmentRuleReminders(state,{playerId});
   const units=state.units??[];
   const active=entries.filter(entry=>!entry.used||isActiveEffect(entry)),used=entries.filter(entry=>entry.used&&!isActiveEffect(entry));
@@ -172,7 +172,7 @@ export function createRulesReminderController(container,{session,perspectivePlay
     if(!host)return;
     if(capture)captureDraft();
     const state=session.getState(),playerId=perspective(state,perspectivePlayerId);
-    const entries=groupEntries(getBattleRulesReminders(state,{playerId}).filter(entry=>!entry.used||isActiveEffect(entry)));
+    const entries=groupEntries(getBattleRulesReminders(state,{playerId}).filter(entry=>!entry.used||isActiveEffect(entry)),state);
     const guardiansCount=new Set(getGuardiansStratagemOpportunities(state,{playerId}).filter(entry=>entry.available||entry.active).map(entry=>entry.stratagemId)).size;
     const detachmentCount=getCustodesDetachmentRuleReminders(state,{playerId}).length;
     const stratagemCount=getCustodesDetachmentStratagemReminders(state,{playerId}).length;
