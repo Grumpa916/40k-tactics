@@ -83,3 +83,46 @@ test('Zoanthrope witchfire allocation retains separate melee and ranged profiles
  assert.ok(next.some(w=>w.profileName===names[1]&&w.weaponModeQuantity===s.units[0].startingStrength-1));
  assert.ok(!next.some(w=>w.profileName===names[1]&&w.weaponModeQuantity===s.units[0].startingStrength));
 });
+
+
+test('Deathwatch grouped presentation keeps physical copies, exact mode IDs and remaining pool',async()=>{
+ const {groupWeaponCards}=await import('../../src/ui/weapon-mode-card-groups.js');
+ const {renderCombatAttackReference}=await import('../../src/ui/combat-attack-reference.js');
+ const names=['Plasma Cannon - Standard','Plasma Cannon - Supercharge'];
+ const s=fixture('Space Marines','space-marines:deathwatch-terminator-squad','shooting',[
+  ...names.map(name=>({name,quantity:3,selectionName:'Plasma Cannon and Power Fist'})),
+  {name:'Storm Bolter',quantity:2,selectionName:'Storm Bolter and Chainfist'}
+ ]);
+ const weapons=getShootingWeaponOptions(s,{attackerId:'a'});
+ const groups=groupWeaponCards(weapons);
+ const plasma=groups.find(g=>g.kind==='mode'&&g.title==='Plasma Cannon');
+ assert.ok(plasma);assert.equal(plasma.profiles.length,2);
+ assert.deepEqual(plasma.profiles.map(p=>p.default.weaponModeQuantity),[3,3]);
+ assert.equal(plasma.profiles.find(p=>p.label==='Supercharge').default.characteristics.attacks,9);
+ assert.equal(groups.filter(g=>g.kind==='weapon'&&g.weapon.name==='Storm Bolter').length,1);
+ const one=plasma.profiles[0].options.find(w=>w.weaponModeQuantity===1);
+ const selected=groupWeaponCards(weapons,one.id).find(g=>g.kind==='mode');
+ assert.equal(selected.selected.id,one.id);
+ const html=renderCombatAttackReference(s,{phase:'shooting',attackerId:'a',targetId:'t',weapons,selectedWeaponId:one.id,selectableWeapons:true});
+ assert.equal((html.match(/data-weapon-mode-group=/g)??[]).length,1);
+ assert.match(html,/Weapons allocated · 1 of 3/);
+ assert.equal(html.split('data-shoot-weapon-choice="'+one.id+'"').length-1,1);
+ const used=attack(s,one),next=groupWeaponCards(getShootingWeaponOptions(used,{attackerId:'a'})).find(g=>g.kind==='mode');
+ assert.equal(next.profiles[0].default.weaponModeQuantity,1);
+ assert.equal(next.profiles[1].default.weaponModeQuantity,2);
+ assert.equal(next.profiles[1].default.characteristics.attacks,6);
+ const full=attack(s,plasma.profiles[1].default),after=groupWeaponCards(getShootingWeaponOptions(full,{attackerId:'a'})).find(g=>g.kind==='mode');
+ assert.equal(after.profiles.length,1);assert.equal(after.profiles[0].default.weaponModeQuantity,3);
+});
+test('Deathwatch Chainfist card selects Hunter or Standard with correct aggregate attacks',async()=>{
+ const {getFightWeaponOptions}=await import('../../src/application/fight-workflow.js');
+ const {groupWeaponCards}=await import('../../src/ui/weapon-mode-card-groups.js');
+ const {renderCombatAttackReference}=await import('../../src/ui/combat-attack-reference.js');
+ const s=fixture('Space Marines','space-marines:deathwatch-terminator-squad','fight',['Chainfist - Standard','Chainfist - Hunter'].map(name=>({name,quantity:2,selectionName:'Storm Bolter and Chainfist'})));
+ const weapons=getFightWeaponOptions(s,{attackerId:'a'});
+ const group=groupWeaponCards(weapons).find(g=>g.kind==='mode');
+ assert.equal(group.title,'Chainfist');assert.deepEqual(group.profiles.map(p=>p.default.characteristics.attacks),[4,6]);
+ const hunter=group.profiles.find(p=>p.label==='Hunter').default;
+ const html=renderCombatAttackReference(s,{phase:'fight',attackerId:'a',weapons,selectedWeaponId:hunter.id,selectableWeapons:true});
+ assert.match(html,/data-fight-weapon-choice=/);assert.match(html,/Weapons allocated · 2 of 2/);assert.doesNotMatch(html,/data-shoot-weapon-choice=/);
+});

@@ -29,3 +29,15 @@
 .combat-attack-reference__stats > span { min-width:0; }
 .combat-attack-reference__stat-label { display:block; font-size:10px; opacity:.8; }
 .combat-attack-reference__stat-value { display:block; font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+
+/* Group confirmed alternate modes, retaining accessible existing choice IDs. */
+.combat-mode-card{border:1px solid #485c57;border-radius:8px;padding:8px;margin-bottom:6px;min-width:0}
+.combat-mode-card.is-selected{border-color:#c4e99b}
+.combat-mode-card>strong,.combat-mode-card>small{display:block;overflow-wrap:anywhere}
+.combat-mode-card__options{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.combat-mode-card__options button,.combat-mode-card__current{min-height:44px;min-width:44px;flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;font-size:12px;padding:6px;border:1px solid #799b8c;border-radius:6px;box-sizing:border-box;text-align:center}
+.combat-mode-card__options button[aria-pressed=true],.combat-mode-card__current{background:#263b32;color:#fff;border-color:#c4e99b}
+.combat-mode-card__current{display:flex;align-items:center;justify-content:center;font-weight:700}
+.combat-mode-card .combat-attack-reference__weapon{margin:5px 0 0}
+.combat-workspace[data-combat-phase="fight"] button.combat-attack-reference__weapon{display:block;width:100%;min-height:48px;text-align:left;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
+.combat-workspace[data-combat-phase="fight"] button.combat-attack-reference__weapon[aria-pressed=true]{background:#263b32;border-color:#c4e99b;color:#fff}

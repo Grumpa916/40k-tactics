@@ -114,11 +114,13 @@ export function expandWeaponModeOptions(state,weapons){
     const choices=getModeAllocationChoices(state,source,weapon);
     if(choices===null)return [weapon];
     if(!choices.length)return [];
-    if(weapon.activeQuantity===1)return [weapon];
+    const mode=getReviewedWeaponMode(state,source,weapon);
+    const modeInfo={modeGroupKey:mode.key,modeGroupProfile:mode.profile};
+    if(weapon.activeQuantity===1)return [{...weapon,...modeInfo}];
     return choices.flatMap(quantity=>{
       try{
         const allocated=allocateWeaponMode(state,source,weapon,quantity);
-        return [{...allocated,id:weapon.id+':mode-qty:'+quantity,
+        return [{...allocated,...modeInfo,id:weapon.id+':mode-qty:'+quantity,
           baseWeaponId:weapon.id,profileName:weapon.profileName??weapon.name,
           name:weapon.name+' · '+quantity+'/'+weapon.activeQuantity+' weapons'}];
       }catch{return [];}
