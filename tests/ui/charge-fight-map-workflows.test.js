@@ -436,3 +436,26 @@ test('quick Heroic Intervention failure spends CP without creating a successful 
   assert.equal(x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload.outcome,'failed');
  }finally{x.screen.destroy()}
 });
+
+test('Heroic target priorities use mode-specific approximate ranges without hard excluding map overrides',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ initial.units.find(u=>u.id==='enemy2').position={x:35,y:20};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');click(x,'data-heroic-quick-unit','fighter');
+  assert.match(x.root.innerHTML,/data-heroic-fray-limit>6″ distance restriction/);
+  click(x,'data-heroic-quick-mode','into-the-fray');
+  const html=x.root.innerHTML;
+  const other=html.indexOf('Other targets — confirm range');
+  assert.ok(other>0);
+  assert.ok(html.indexOf('data-heroic-quick-target="enemy"')<other);
+  assert.ok(html.indexOf('data-heroic-quick-target="enemy2"')>other);
+  click(x,'data-map-unit-id','enemy2');
+  assert.match(x.root.innerHTML,/Selected · confirm range/);
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,false);
+  click(x,'data-heroic-quick-success');
+  const result=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
+  assert.deepEqual(result.targetIds,['enemy2']);
+  assert.deepEqual(result.measuredDistances,{});
+ }finally{x.screen.destroy()}
+});
