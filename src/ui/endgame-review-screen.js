@@ -41,6 +41,17 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
     ${message?`<p role="alert">${esc(message)}</p>`:''}
     ${exportMessage?`<p role="status">${esc(exportMessage)}</p>`:''}
     <section><h3>Recorded score</h3><p><strong>${esc(result)}</strong></p>${table('VP totals and available breakdown',['Player','Total','Primary','Secondary','Other awards','Adjustments','Unallocated'],scoreRows)}<p>Other awards include uncategorised VP. Unallocated VP are the difference between the saved total and effective history; they are not assigned to a mission.</p></section>
+    <section data-destruction-summary><h3>Unit destructions · both armies</h3>${(() => {
+      const groups=[...review.players.map(p=>({id:p.id,name:p.name})),{id:null,name:'Unknown owner'}];
+      const known=new Set(review.players.map(p=>p.id));
+      return groups.map(g=>{
+        const losses=review.destructions.filter(l=>g.id===null?!known.has(l.ownerId):l.ownerId===g.id);
+        if(g.id===null && !losses.length)return '';
+        const count=new Set(losses.map(l=>l.unitId)).size;
+        return '<h4>'+esc(g.name)+' · '+count+' distinct unit(s)</h4>'+
+          (losses.length?table('Recorded destruction evidence',['When','Unit lost','Phase','Source','Recorded attacker'],losses.map(l=>row([when(l),l.unitName,l.phase ?? 'Unknown',l.source,l.attackerName ?? 'Not recorded']))):'<p>No unit destructions recorded.</p>');
+      }).join('');
+    })()}<p>Both sides are shown regardless of review perspective. Reversed destruction records are excluded. Saved destroyed status without an event has unknown timing and attacker. Repeated recorded destruction episodes do not increase the distinct-unit count. This is evidence, not additional kill credit or VP.</p></section>
     <section><h3>Score by round</h3>${hasLocalScores&&roundRows.length?table('Effective recorded VP, with undone entries excluded',['Round',...review.players.map(p=>p.name)],roundRows):'<p>No local round scores were recorded. Scores come from Warmind.</p>'}${hasLocalScores?'<p>— means no entry for that player and round, not a confirmed zero.</p>':''}</section>
     <section><h3>Lessons to consider · ${esc(playerName(review.playerId) ?? 'your army')}</h3>${review.lessons.length?review.lessons.map(l=>`<article class="endgame-review__lesson"><strong>${esc(l.kind)}</strong><p>${esc(l.evidence)}</p><p>${esc(l.advice)}</p>${l.eventIndices?.length?`<p>Evidence: ${l.eventIndices.map((index,i)=>`<a href="#endgame-event-${index}">entry ${i+1}</a>`).join(' · ')}</p>`:''}</article>`).join(''):'<p>Not enough recorded evidence for specific coaching yet. No mistakes inferred.</p>'}</section>
     ${renderEndgameEvidence(review)}
