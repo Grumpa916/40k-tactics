@@ -51,5 +51,6 @@ test('old recorded wound totals stay untouched, and unshielded models remain at 
 test('mixed saved survivors without equipment identity do not fabricate a precise remaining cap',()=>{
  const s=battle({count:5,shields:2});s.units[0].currentStrength=3;s.units[0].wounds=10;
  assert.equal(vitals(s).woundCap,null);assert.equal(vitals(s).wounds,10);
+ assert.throws(()=>casualty(s,shield),/Surviving Terminator shield loadout is unknown/);
  assert.throws(()=>adjustUnitWounds(s,{unitId:s.units[0].id,amount:1}),/confirm the surviving shield loadout/);
 });

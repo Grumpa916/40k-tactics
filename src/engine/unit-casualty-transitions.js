@@ -84,6 +84,8 @@ export function recordUnitCasualty(state, {
     throw new Error('Only a deployed unit can record a model casualty.');
   }
 
+  const shieldVitals=getLiveUnitVitals(state,unit);
+  if(shieldVitals.stormShields?.mixed&&shieldVitals.models!=null&&shieldVitals.models<shieldVitals.startingModels&&shieldVitals.stormShields.activeShields==null)throw new Error('Surviving Terminator shield loadout is unknown; review the saved model identities before recording another casualty.');
   const casualty = getCasualtyLoadoutState(state, unit);
   if (!casualty?.canRecordCasualty) {
     throw new Error('This unit does not have another multi-model casualty to record.');
@@ -164,7 +166,6 @@ export function recordUnitCasualty(state, {
   const modelsAfter = modelsBefore - 1;
   const statusBefore = unit.status;
   const statusAfter = modelsAfter <= 0 ? UNIT_STATUS.DESTROYED : statusBefore;
-  const shieldVitals=getLiveUnitVitals(state,unit);
   const shieldWoundsAfter=shieldVitals.stormShields ? Math.min(shieldVitals.wounds??Infinity,3*modelsAfter+(activeSelections['thunder hammer and storm shield']??0)) : null;
   const casualtyEventId=crypto.randomUUID();
   const undoSnapshot = {

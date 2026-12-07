@@ -49,6 +49,8 @@ export function renderLiveCasualtyStatus(state, unit, { compact = false, include
     ? `<button type="button" data-undo-casualty data-unit-id="${esc(unit.id)}">Undo casualty</button>`
     : '';
   if (!casualty.canRecordCasualty) {
+    const vitals=getLiveUnitVitals(state,unit);
+    if(unit.status==='deployed' && vitals.stormShields?.mixed && vitals.models!=null && vitals.models<vitals.startingModels && vitals.stormShields.activeShields==null)return {meta,controls:globalControls+'<small>Surviving Terminator shield loadout is unknown. Review the saved model identities before recording another casualty.</small>'};
     if(casualty.currentModels>0 && (unit?.metadata?.datasheetId??unit?.datasheetId)==='tyranids:hyperadapted-raveners' && unit.status==='deployed') {
       return {meta,controls:globalControls+'<small>Ravener survivor identities unresolved; review the saved battle before recording another casualty.</small>'};
     }
