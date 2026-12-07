@@ -3,6 +3,7 @@ import { renderEndgameEvidence } from './endgame-evidence-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
 import { getEndgameReview } from '../rules/endgame-review.js';
 import { getDecisionSnapshots } from '../rules/decision-snapshot.js';
+import { createBattleRecordExport, downloadBattleRecord } from './battle-record-export.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 const num = value => value == null ? '—' : Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -10,7 +11,7 @@ const when = item => `${item.round == null ? 'Round unknown' : item.round === 0 
 const table = (caption, headers, rows) => `<div class="endgame-review__table"><table><caption>${esc(caption)}</caption><thead><tr>${headers.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 const row = values => `<tr>${values.map((v,i)=>i===0?`<th scope="row">${esc(v)}</th>`:`<td>${esc(v)}</td>`).join('')}</tr>`;
 
-export function renderEndgameReview(state, { playerId, confirmEnd = false, message = '' } = {}) {
+export function renderEndgameReview(state, { playerId, confirmEnd = false, message = '', exportMessage = '' } = {}) {
   const review=getEndgameReview(state,{playerId,unitLabels:unitDisplayLabels(state.units ?? [])});
   const playerName=id=>review.players.find(p=>p.id===id)?.name ?? id;
   const totalsKnown=review.players.length===2 && review.players.every(p=>p.total!=null);
@@ -36,7 +37,7 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
       : '<button type="button" data-end-game>End game…</button>'
     : '';
   return `<link rel="stylesheet" href="${new URL('./styles/endgame-review.css',import.meta.url).href}"><article class="endgame-review" data-endgame-review>
-    <header><p class="endgame-review__eyebrow">Tactical Advisor · recorded evidence</p><h2>${review.complete?'Endgame review':'Game so far'}</h2><p>${review.complete?'Battle marked complete. Review the recorded result and lessons below.':'This is a provisional review. Opening it does not end the battle.'}</p><div class="endgame-review__actions">${!review.complete?'<button type="button" data-return-current-phase>Return to game</button>':''}${endControls}</div></header>
+    <header><p class="endgame-review__eyebrow">Tactical Advisor · recorded evidence</p><h2>${review.complete?'Endgame review':'Game so far'}</h2><p>${review.complete?'Battle marked complete. Review the recorded result and lessons below.':'This is a provisional review. Opening it does not end the battle.'}</p><div class="endgame-review__actions">${!review.complete?'<button type="button" data-return-current-phase>Return to game</button>':''}${endControls}<button type="button" data-export-battle-record>Export battle record (JSON)</button></div><p>Download the recorded state and event history, including army lists, scores and notes. Share the file only with intended recipients. Missing historical data cannot be recovered by exporting.</p></header>
     ${message?`<p role="alert">${esc(message)}</p>`:''}
     <section><h3>Recorded score</h3><p><strong>${esc(result)}</strong></p>${table('VP totals and available breakdown',['Player','Total','Primary','Secondary','Other awards','Adjustments','Unallocated'],scoreRows)}<p>Other awards include uncategorised VP. Unallocated VP are the difference between the saved total and effective history; they are not assigned to a mission.</p></section>
     <section><h3>Score by round</h3>${hasLocalScores&&roundRows.length?table('Effective recorded VP, with undone entries excluded',['Round',...review.players.map(p=>p.name)],roundRows):'<p>No local round scores were recorded. Scores come from Warmind.</p>'}${hasLocalScores?'<p>— means no entry for that player and round, not a confirmed zero.</p>':''}</section>
@@ -55,9 +56,9 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
   </article>`;
 }
 
-export function createEndgameReviewScreen(container, {session, perspectivePlayerId} = {}) {
-  let confirmEnd=false, message='';
-  const render=()=>{container.innerHTML=renderEndgameReview(session.getState(),{playerId:perspectivePlayerId ?? session.getState().players?.[0]?.id,confirmEnd,message});};
+export function createEndgameReviewScreen(container, {session, perspectivePlayerId, saveExport = downloadBattleRecord} = {}) {
+  let confirmEnd=false, message='', exportMessage='';
+  const render=()=>{container.innerHTML=renderEndgameReview(session.getState(),{playerId:perspectivePlayerId ?? session.getState().players?.[0]?.id,confirmEnd,message,exportMessage});};
   function click(event) {
     const link=event.target?.closest?.('a[href^="#endgame-event-"]');
     if(link && container.contains(link)) {
@@ -67,6 +68,14 @@ export function createEndgameReviewScreen(container, {session, perspectivePlayer
     }
     const button=event.target?.closest?.('button');
     if (!button || !container.contains(button)) return;
+    if(button.hasAttribute('data-export-battle-record')) {
+      try {
+        const file=createBattleRecordExport(session.getState());
+        saveExport(file,container.ownerDocument);
+        exportMessage='Battle record download requested. Check Safari Downloads or Files.';
+      } catch(error) { exportMessage='Export failed: '+(error?.message ?? String(error)); }
+      render(); return;
+    }
     if(button.hasAttribute('data-end-game')) {confirmEnd=true;render();container.querySelector('[data-final-score-confirmed]')?.focus?.();}
     if(button.hasAttribute('data-cancel-end-game')) {confirmEnd=false;render();container.querySelector('[data-end-game]')?.focus?.();}
     if(button.hasAttribute('data-confirm-end-game') && confirmEnd && container.querySelector('[data-final-score-confirmed]')?.checked) {
