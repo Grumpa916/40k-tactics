@@ -338,3 +338,22 @@ test('Heroic Intervention decline is above scroll, returns to Charge separately 
     assert.ok(!next.history.some(e=>e.type==='fight.heroic_intervention_recorded'));
   }finally{x.screen.destroy();}
 });
+
+test('tabletop Fight records split total damage with no selected melee profile',()=>{
+ const x=setup('fight',engage(state('fight')));
+ try{
+  click(x,'data-map-unit-id','fighter');
+  click(x,'data-fight-map-target');click(x,'data-map-unit-id','enemy');
+  assert.match(x.root.innerHTML,/Record total damage/);
+  assert.equal(x.root.node('[data-fight-attack]').disabled,false);
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy').wounds,19);
+  click(x,'data-map-unit-id','enemy2');
+  click(x,'data-fight-damage-plus');click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy2').wounds,18);
+  const attacks=x.session.getState().history.filter(e=>e.type==='combat.attack_resolved').map(e=>e.payload);
+  assert.deepEqual(attacks.map(p=>[p.attackerId,p.targetId,p.actualDamage,p.recordingMode,p.expectedDamage]),[['fighter','enemy',1,'combined',null],['fighter','enemy2',2,'combined',null]]);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.unit_activated').length,1);
+  assert.ok(x.root.node('[data-fight-finish-entry]'));
+ }finally{x.screen.destroy();}
+});

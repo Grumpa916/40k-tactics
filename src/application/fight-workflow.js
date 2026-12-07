@@ -234,6 +234,7 @@ export function resolveFightAttack(session, {
   targetId,
   allocationTargetId = null,
   weapon,
+  combinedResult = false,
   actualDamage = null
 } = {}, context = {}) {
   if (!session || typeof session.dispatch !== "function") {
@@ -246,6 +247,7 @@ export function resolveFightAttack(session, {
       targetId,
       allocationTargetId,
       weapon,
+      ...(combinedResult?{combinedResult:true}:{}),
       actualDamage
     }),
     context

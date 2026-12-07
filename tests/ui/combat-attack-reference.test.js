@@ -64,3 +64,15 @@ test('selectable Shooting reference works before targeting, with one stable card
  assert.ok(html.indexOf('data-shoot-weapon-choice="First"')<html.indexOf('data-shoot-weapon-choice="Second"'));
  assert.match(html,/combat-attack-reference__stat-value">24″/);
 });
+
+
+test('grouped weapon cards never combine distinct attached sources or Firing Deck',async()=>{
+ const {groupWeaponCards}=await import('../../src/ui/weapon-mode-card-groups.js');
+ const mode=(source,id)=>({id,name:'Plasma Cannon - Standard',profileName:'Plasma Cannon - Standard',sourceUnitId:source,type:'ranged',modeGroupKey:'plasma cannon',modeGroupProfile:'plasma cannon - standard',activeQuantity:2,weaponModeQuantity:2});
+ const weapons=[mode('a','a1'),mode('b','b1'),{...mode('a','deck'),firingDeck:true},{id:'unknown',name:'Plasma Cannon - Standard'}];
+ const groups=groupWeaponCards(weapons,'b1');
+ assert.equal(groups.length,4);
+ assert.equal(groups[0].selected,null);assert.equal(groups[1].selected.id,'b1');
+ assert.equal(groups[2].kind,'weapon');assert.equal(groups[3].kind,'weapon');
+ assert.equal(weapons[0].id,'a1');
+});
