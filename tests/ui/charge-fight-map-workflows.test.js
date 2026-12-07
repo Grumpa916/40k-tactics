@@ -402,3 +402,37 @@ test('Counteroffensive pending selection survives reload and keeps its reacting 
   assert.equal(y.session.getState().commandPoints.p1,1);
  }finally{y.screen.destroy()}
 });
+
+test('quick Heroic Intervention selects mode and target on the map and records a successful charge without exact measurements',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');
+  assert.match(x.root.innerHTML,/data-heroic-quick/);
+  assert.doesNotMatch(x.root.innerHTML,/data-heroic-nearest/);
+  click(x,'data-heroic-quick-unit','fighter');
+  click(x,'data-heroic-quick-mode','into-the-fray');
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,true);
+  click(x,'data-map-unit-id','enemy');
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,false);
+  click(x,'data-heroic-quick-success');
+  const result=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
+  assert.equal(result.unitId,'fighter');assert.deepEqual(result.targetIds,['enemy']);
+  assert.equal(result.recordingMode,'tabletop-confirmed');assert.equal(result.modifiedChargeRoll,null);
+  assert.equal(x.session.getState().commandPoints.p1,0);
+  assert.equal(x.session.getState().phase,'charge');
+  assert.match(x.root.innerHTML,/tabletop confirmed/);
+  click(x,'data-charge-complete');assert.equal(x.session.getState().phase,'fight');
+ }finally{x.screen.destroy()}
+});
+test('quick Heroic Intervention failure spends CP without creating a successful charge; detailed entry remains optional',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');
+  click(x,'data-heroic-quick-unit','fighter');click(x,'data-heroic-quick-mode','into-the-fray');
+  click(x,'data-heroic-quick-fail');
+  assert.equal(x.session.getState().commandPoints.p1,0);
+  assert.equal(x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload.outcome,'failed');
+ }finally{x.screen.destroy()}
+});

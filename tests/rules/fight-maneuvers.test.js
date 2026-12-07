@@ -108,3 +108,22 @@ test('Leap to Defend rejects non-chargers atomically and carries Fights First an
  assert.equal(restored.commandPoints.p1,1);
  assert.equal(JSON.stringify(moved),original);
 });
+
+test('quick tabletop intervention records actual outcome without inventing distance or dice and preserves restrictions',()=>{
+ const charge={...state(),phase:'charge',activePlayer:'p2'};
+ charge.units.push({id:'other',ownerId:'p1',name:'Other',status:'deployed'},{id:'idle',ownerId:'p2',name:'Idle enemy',status:'deployed'});
+ const moved=appendHistoryEntry(charge,createEvent('charge.outcome_recorded',{unitId:'enemy',playerId:'p2',outcome:'successful',targetIds:['other'],round:1,turn:1}));
+ const offer=heroicInterventionOffer(moved,{endConfirmed:true});
+ const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'leap-to-defend',eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,tabletopConfirmedResult:true,succeeded:true,targetIds:['enemy']};
+ const original=JSON.stringify(moved);
+ for(const invalid of [{targetIds:['idle']},{targetIds:[]},{targetIds:['enemy','enemy']},{eligibleConfirmed:false},{modeConfirmedBeforeRoll:false},{nearestEnemyDistance:5},{tabletopConfirmedResult:'true'}])assert.throws(()=>recordHeroicIntervention(moved,{...input,...invalid}));
+ assert.equal(JSON.stringify(moved),original);
+ const used=recordHeroicIntervention(moved,input);
+ assert.equal(used.commandPoints.p1,1);
+ const result=used.history.at(-1).payload;
+ assert.equal(result.recordingMode,'tabletop-confirmed');assert.equal(result.modifiedChargeRoll,null);assert.equal(result.nearestEnemyDistance,null);assert.equal(result.maximumDistance,null);assert.deepEqual(result.measuredDistances,{});
+ assert.deepEqual(result.targetIds,['enemy']);assert.equal(result.outcome,'successful');
+ assert.equal(heroicInterventionOffer(JSON.parse(JSON.stringify(used)),{endConfirmed:true}),null);
+ const failed=recordHeroicIntervention(moved,{...input,mode:'into-the-fray',succeeded:false,targetIds:[]});
+ assert.equal(failed.commandPoints.p1,0);assert.equal(failed.history.at(-1).payload.outcome,'failed');
+});
