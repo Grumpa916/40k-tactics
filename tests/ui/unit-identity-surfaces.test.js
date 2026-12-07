@@ -1,3 +1,4 @@
+import {renderRosterUnitEditor} from '../../src/ui/roster-unit-adjust.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGameState} from '../../src/state/game-state.js';
@@ -38,6 +39,7 @@ test('roster-only nicknames identify the exact same Prosecutor squad in combat a
   const quick=renderSelectedUnitQuickAdjust(s,id);
   assert.match(quick,new RegExp('<strong>'+label+' · Prosecutors</strong>'));
   assert.match(quick,new RegExp('data-unit-id="'+id+'" aria-label="Decrease wounds for '+label+' · Prosecutors"'));
+  assert.match(renderRosterUnitEditor(s,s.units.find(u=>u.id===id)),new RegExp('Battle-shock for '+label+' · Prosecutors'));
   assert.match(renderPhaseSelectedVitals(s,id),new RegExp('Battle-shock for '+label+' · Prosecutors'));
   assert.match(renderShootingMapIdentity(s,'enemy',id),new RegExp(label+' · Prosecutors'));
  }

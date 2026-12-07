@@ -173,7 +173,7 @@ test('Fight map permits delayed entry despite Fights First reminder; roster swit
     assert.match(x.root.innerHTML,/Fights First still pending/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','fighter');
     assert.match(x.root.innerHTML,/Selected unit<\/strong><span>enemy/);
-    assert.match(x.root.innerHTML,/<h1>ENE · enemy<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>EN1 · enemy 1<\/h1>/);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().history.find(e => e.type === 'fight.unit_activated').payload.unitId,'enemy');
     click(x,'data-fight-finish-entry');
