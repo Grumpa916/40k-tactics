@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderSelectedUnitQuickAdjust } from './selected-unit-quick-adjust.js';
@@ -19,7 +20,7 @@ export function renderPhaseSelectedVitals(state, unitId) {
   const models=Number.isInteger(vitals.models)?vitals.models:'—';
   const shocked=isUnitBattleShocked(unit);
   return '<details class="phase-selected-vitals" data-view-key="phase-selected-vitals-'+esc(unit.id)+'">'+
-    '<summary aria-label="Adjust wounds, models and Battle-shock for '+esc(unit.name??unit.id)+'">'+
+    '<summary aria-label="Adjust wounds, models and Battle-shock for '+esc(unitDisplayName(state,unit))+'">'+
     '<span>W '+esc(woundText+woundMaximum)+'</span><span>'+esc(models)+' models</span>'+
     '<span>Battle-shock: '+(shocked?'On':'Off')+'</span></summary>'+
     renderSelectedUnitQuickAdjust(state,unit.id)+'</details>';

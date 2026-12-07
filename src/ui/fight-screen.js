@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { fightAdvisory } from "./fight-advisor.js";
 import { createFightTabletopScreen } from "./fight-tabletop-screen.js";
 
@@ -88,7 +89,7 @@ function attackRow(attack, state, gameData) {
     <li class="fight-history__item">
       <span class="fight-history__number">⚔</span>
       <span class="fight-history__main">
-        <strong>${escapeHtml(attacker?.name ?? attack.attackerId)} → ${escapeHtml(target?.name ?? attack.targetId)}</strong>
+        <strong>${escapeHtml(unitDisplayName(state,attacker??attack.attackerId))} → ${escapeHtml(unitDisplayName(state,target??attack.targetId))}</strong>
         <span>${escapeHtml(weapon?.name ?? attack.weaponId ?? "Weapon")}</span>
       </span>
       <span class="fight-history__stats">${escapeHtml(result)}</span>

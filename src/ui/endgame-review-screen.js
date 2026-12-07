@@ -12,7 +12,7 @@ const table = (caption, headers, rows) => `<div class="endgame-review__table"><t
 const row = values => `<tr>${values.map((v,i)=>i===0?`<th scope="row">${esc(v)}</th>`:`<td>${esc(v)}</td>`).join('')}</tr>`;
 
 export function renderEndgameReview(state, { playerId, confirmEnd = false, message = '', exportMessage = '' } = {}) {
-  const review=getEndgameReview(state,{playerId,unitLabels:unitDisplayLabels(state.units ?? [])});
+  const review=getEndgameReview(state,{playerId,unitLabels:unitDisplayLabels(state.units ?? [],state)});
   const playerName=id=>review.players.find(p=>p.id===id)?.name ?? id;
   const totalsKnown=review.players.length===2 && review.players.every(p=>p.total!=null);
   const [first,second]=review.players;

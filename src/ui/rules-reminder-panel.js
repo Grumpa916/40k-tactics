@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getLivePhaseReminderEntries } from './live-phase-reminder-filter.js';
 import { getPreternaturalRapidityOpportunities, getLightningWrathOpportunities, getGoldenLightOpportunities, getUnleashTheLionsOpportunities, getImpenetrableBastionOpportunities } from '../rules/custodes-detachment-stratagem-opportunities.js';
@@ -16,9 +17,10 @@ const stylesheet=new URL('./styles/rules-reminders.css?v=defense-stack-dec03',im
 const style=()=>'<link rel="stylesheet" href="'+esc(stylesheet)+'">';
 const perspective=(state,id)=>id??state.players?.[0]?.id??state.activePlayer;
 
-function groupEntries(entries) {
+function groupEntries(entries,state) {
   const grouped=new Map();
-  for(const entry of entries) {
+  for(const raw of entries) {
+    const entry=raw.unitId&&raw.unitName?{...raw,unitName:unitDisplayName(state,raw.unitId)}:raw;
     const key=entry.limit?entry.ruleId+':'+entry.unitId:entry.ruleId+':'+entry.effect;
     const existing=grouped.get(key);
     if(existing && entry.unitName) existing.unitName=[existing.unitName,entry.unitName].filter(Boolean).join(', ');
@@ -42,7 +44,7 @@ function renderEntry(entry, state) {
     (entry.limit?'<span>'+(active?'Active this phase':entry.used?'Used':'Available')+'</span>':'')+'</header>'+
     (entry.unitName?'<small>'+esc(entry.unitName)+'</small>':'')+'<small>'+esc(entry.timing??'')+(entry.cpCost?' · '+entry.cpCost+' CP':'')+'</small>'+
     effectMarkup+(entry.used?'<p class="rules-reminder-used">Recorded in round '+esc(entry.used.round)+' · '+esc(entry.used.phase)+(entry.used.choice?' · '+esc(entry.choices?.find(choice=>choice.id===entry.used.choice)?.label??entry.used.choice):'')+'</p>':'')+
-    (entry.used?.actualWounds !== undefined?'<p>'+esc(state.units?.find(unit=>unit.id===entry.used.targetId)?.name??entry.used.targetId)+' · '+esc(entry.used.actualWounds)+' wounds lost recorded</p>':'')+
+    (entry.used?.actualWounds !== undefined?'<p>'+esc(unitDisplayName(state,entry.used.targetId))+' · '+esc(entry.used.actualWounds)+' wounds lost recorded</p>':'')+
     (entry.used?.cpSpent !== undefined?'<p>'+esc(entry.used.cpSpent)+' CP spent</p>':'')+
     (actions?'<div class="rules-reminder-actions">'+actions+'</div>':'')+renderVenatariAbilityControls(state, entry)+
     '<a href="'+esc(entry.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Rule reference</a></article>';
@@ -96,8 +98,8 @@ export function renderContextualUnitPrompts(state, {playerId, window, unitId=nul
   return style()+'<section class="unit-rules-reminders contextual-unit-prompts" role="status" aria-label="Current unit ability prompts" data-contextual-window="'+esc(window)+'">'+
     '<strong>Check unit ability</strong>'+entries.map(entry=>
       '<article class="rules-reminder-card" data-contextual-rule="'+esc(entry.ruleId)+'"><header><strong>'+esc(entry.title)+'</strong></header>'+
-      '<small>'+esc(entry.unitName??'')+' · '+esc(entry.timing)+'</small><p>'+esc(entry.effect)+'</p>'+
-      (entry.candidateTargetIds?.length?'<small>Recorded surviving targets: '+entry.candidateTargetIds.map(id=>esc(state.units?.find(unit=>unit.id===id)?.name??id)).join(', ')+'</small>':'')+
+      '<small>'+esc(entry.unitId?unitDisplayName(state,entry.unitId):entry.unitName??'')+' · '+esc(entry.timing)+'</small><p>'+esc(entry.effect)+'</p>'+
+      (entry.candidateTargetIds?.length?'<small>Recorded surviving targets: '+entry.candidateTargetIds.map(id=>esc(unitDisplayName(state,id))).join(', ')+'</small>':'')+
       '<small>Confirm this rule and its conditions at the table.</small></article>'
     ).join('')+'</section>';
 }
@@ -107,7 +109,7 @@ export function renderUnitRulesReminders(state,{perspectivePlayerId=null,selecte
   const sourceEntries=getBattleRulesReminders(state,{playerId,unitId:selectedUnitId})
     .filter(entry=>(!entry.used||isActiveEffect(entry)) &&
       !(livePanel && suppressFightKatah && state.phase==='fight' && entry.ruleId==='katah-fight-window'));
-  const entries=groupEntries(livePanel ? getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceEntries}) : sourceEntries);
+  const entries=groupEntries(livePanel ? getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceEntries}) : sourceEntries,state);
   entries.sort((a,b)=>Number(b.ruleId==='aquila-commander')-Number(a.ruleId==='aquila-commander'));
   const sourceDetachment=getCustodesDetachmentRuleReminders(state,{playerId,unitId:selectedUnitId});
   const detachmentEntries=livePanel?getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceDetachment}):sourceDetachment;
@@ -133,7 +135,7 @@ export function renderTargetDefenseReminders(state,options={}) {
   const guardians=target&&ownDefense?['in-auramite-clad','vigil-unending'].map(stratagemId=>renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId,enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null})).join(''):'';
   if(!entries.length&&!detachmentEntries.length&&!note&&!guardians)return '';
   const passive=entries.length||detachmentEntries.length||note
-    ? '<details class="rules-target-defense" data-view-key="target-defensive-abilities" aria-label="Target defensive rules" data-target-defense-reminders><summary>Target defenses · '+esc(target?.name??'Selected unit')+' · abilities &amp; notes</summary><ul>'+
+    ? '<details class="rules-target-defense" data-view-key="target-defensive-abilities" aria-label="Target defensive rules" data-target-defense-reminders><summary>Target defenses · '+esc(target?unitDisplayName(state,target):'Selected unit')+' · abilities &amp; notes</summary><ul>'+
       entries.map(entry=>'<li'+(entry.conditional?' class="is-conditional"':'')+'><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+
       detachmentEntries.map(entry=>'<li class="is-conditional"><strong>'+esc(entry.title)+'</strong><span>'+esc(entry.effect)+'</span></li>').join('')+'</ul>'+
       (note?'<div class="rules-personal-note"><strong>Unit notes</strong><p>'+esc(note)+'</p></div>':'')+'</details>' : '';
@@ -143,7 +145,7 @@ export function renderTargetDefenseReminders(state,options={}) {
 }
 
 export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message='',canUndo=false}={}) {
-  const entries=groupEntries(getBattleRulesReminders(state,{playerId}));
+  const entries=groupEntries(getBattleRulesReminders(state,{playerId}),state);
   const detachmentEntries=getCustodesDetachmentRuleReminders(state,{playerId});
   const units=state.units??[];
   const active=entries.filter(entry=>!entry.used||isActiveEffect(entry)),used=entries.filter(entry=>entry.used&&!isActiveEffect(entry));
@@ -157,7 +159,7 @@ export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null
     (used.length?'<details><summary>Used abilities · '+used.length+'</summary>'+used.map(entry=>renderEntry(entry,state)).join('')+'</details>':'')+
     renderGuardiansStratagemOpportunities(state,{playerId})+renderDetachmentStratagemReminders(state,playerId)+
     renderSpaceMarineStratagemOpportunities(state,{playerId,unitId,livePanel:false})+
-    '<form class="rules-unit-note-editor" data-save-unit-rules-note><h3>My unit notes</h3><label>Unit<select data-rules-note-unit>'+units.map(unit=>'<option value="'+esc(unit.id)+'"'+(unit.id===unitId?' selected':'')+'>'+esc((state.players?.find(p=>p.id===unit.ownerId)?.name??unit.ownerId)+' · '+unit.name)+'</option>').join('')+'</select></label>'+
+    '<form class="rules-unit-note-editor" data-save-unit-rules-note><h3>My unit notes</h3><label>Unit<select data-rules-note-unit>'+units.map(unit=>'<option value="'+esc(unit.id)+'"'+(unit.id===unitId?' selected':'')+'>'+esc((state.players?.find(p=>p.id===unit.ownerId)?.name??unit.ownerId)+' · '+unitDisplayName(state,unit))+'</option>').join('')+'</select></label>'+
     '<label>Notes<textarea data-unit-rules-note maxlength="2000" rows="4" placeholder="A reminder for this unit…">'+esc(draft??getUnitBattleNote(state,unitId))+'</textarea></label><button type="submit"'+(!unitId?' disabled':'')+'>Save unit notes</button></form></section></div>';
 }
 
@@ -170,7 +172,7 @@ export function createRulesReminderController(container,{session,perspectivePlay
     if(!host)return;
     if(capture)captureDraft();
     const state=session.getState(),playerId=perspective(state,perspectivePlayerId);
-    const entries=groupEntries(getBattleRulesReminders(state,{playerId}).filter(entry=>!entry.used||isActiveEffect(entry)));
+    const entries=groupEntries(getBattleRulesReminders(state,{playerId}).filter(entry=>!entry.used||isActiveEffect(entry)),state);
     const guardiansCount=new Set(getGuardiansStratagemOpportunities(state,{playerId}).filter(entry=>entry.available||entry.active).map(entry=>entry.stratagemId)).size;
     const detachmentCount=getCustodesDetachmentRuleReminders(state,{playerId}).length;
     const stratagemCount=getCustodesDetachmentStratagemReminders(state,{playerId}).length;
