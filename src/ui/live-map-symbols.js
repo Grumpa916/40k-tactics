@@ -1,33 +1,11 @@
-import { mapUnitLabels, preferredMapUnitDesignator } from './map-unit-labels.js';
+import { liveMapUnitLabels } from './map-unit-labels.js';
 
 const escapeHtml = (value) => String(value ?? '')
   .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
 
-function compactSymbol(label) {
-  const text = String(label ?? '').trim();
-  const match = text.match(/^(.*?)(?:\s+(\d+))?$/);
-  const base = (match?.[1] ?? text).replace(/[^A-Za-z0-9\s]/g, ' ').trim();
-  const suffix = match?.[2] ?? '';
-  const words = base.split(/\s+/).filter(Boolean);
-  let symbol = '';
-  if (words.length <= 1) symbol = (words[0] ?? 'U').slice(0, 3).toUpperCase();
-  else symbol = words.slice(0, 3).map((word) => word[0]).join('').toUpperCase();
-  if (suffix) symbol = (symbol.length > 2 ? symbol.slice(0, 2) : symbol) + suffix;
-  return symbol || 'U';
-}
-
 export function liveUnitSymbolLabels(units = [], state = null) {
-  const readable = mapUnitLabels(units, state);
-  const result = new Map();
-  for (const unit of units) {
-    if (!unit?.id) continue;
-    const label = readable.get(unit.id);
-    result.set(unit.id, preferredMapUnitDesignator(unit, state)
-      ? label.replace(/\s+(\d+)$/, '$1')
-      : compactSymbol(label));
-  }
-  return result;
+  return liveMapUnitLabels(units,state);
 }
 
 function replaceUnitMarkerText(html, unitId, symbol) {
