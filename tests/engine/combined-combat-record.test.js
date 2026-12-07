@@ -21,6 +21,7 @@ for(const phase of ['shooting','fight'])test(phase+' total damage records split 
 test('total damage cannot simulate dice, bypass activation, precision, deck selection or finished unit',()=>{
  const s=seed('fight');
  assert.throws(()=>record(s,'b',null),/Total damage requires/);
+ assert.throws(()=>record(s,'b',2,{combinedResult:'true'}),/flag must be boolean/);
  assert.throws(()=>record(s,'b',2,{weapon:{id:'fake'}}),/Total damage requires/);
  assert.throws(()=>record(s,'b',2,{allocationTargetId:'c'}),/Total damage requires/);
  assert.throws(()=>record(s,'b',2,{firingDeckSelectionConfirmed:true}),/Total damage requires/);

@@ -52,6 +52,7 @@ export function resolveUnitAttack(state, {
 } = {}) {
   if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
+  if (typeof combinedResult !== 'boolean') throw new TypeError('Combined result flag must be boolean.');
   if (combinedResult === true) {
     if (weapon || allocationTargetId || firingDeckSelectionConfirmed || !Number.isInteger(actualDamage) || actualDamage < 0)
       throw new Error('Total damage requires a confirmed non-negative result, without a weapon, Precision allocation or Firing Deck selection.');
