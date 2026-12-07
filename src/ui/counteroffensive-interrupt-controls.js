@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getCounteroffensiveOffer } from '../rules/counteroffensive-interrupt.js';
 import { getPendingCounteroffensive } from '../rules/stratagem-use-state.js';
@@ -7,8 +8,8 @@ export function renderCounteroffensiveInterrupt(state) {
   if(pending) return '<section class="combat-workspace__card" role="status"><strong>Counteroffensive active · 2 CP spent</strong><p>Fight next: '+esc(state.units.find(unit=>unit.id===pending.unitId)?.name??pending.unitId)+'</p></section>';
   const offer=getCounteroffensiveOffer(state);
   if(!offer) return '';
-  return '<link rel="stylesheet" href="'+esc(new URL('./styles/counteroffensive-interrupt.css?v=1',import.meta.url).href)+'"><section class="counteroffensive-interrupt" role="dialog" aria-label="Counteroffensive" data-counteroffensive-key="'+esc(offer.triggerKey)+'"><strong>Counteroffensive · 2 CP</strong><p>'+esc(state.units.find(unit=>unit.id===offer.enemyUnitId)?.name??offer.enemyUnitId)+' finished fighting. Select an eligible reacting unit to fight next, or dismiss if not using the stratagem.</p>'+
-    '<label>Reacting unit<select data-counteroffensive-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(unit.name??unit.id)+'</option>').join('')+'</select></label>'+
+  return '<link rel="stylesheet" href="'+esc(new URL('./styles/counteroffensive-interrupt.css?v=1',import.meta.url).href)+'"><section class="counteroffensive-interrupt" role="dialog" aria-label="Counteroffensive" data-counteroffensive-key="'+esc(offer.triggerKey)+'"><strong>Counteroffensive · 2 CP</strong><p>'+esc(unitDisplayName(state,offer.enemyUnitId))+' finished fighting. Select an eligible reacting unit to fight next, or dismiss if not using the stratagem.</p>'+
+    '<label>Reacting unit<select data-counteroffensive-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(unitDisplayName(state,unit))+'</option>').join('')+'</select></label>'+
     '<label><input type="checkbox" data-counteroffensive-confirm> Enemy attacks resolved; this unit is eligible to fight on the table</label>'+
     '<button type="button" data-counteroffensive-use>Spend 2 CP · Counteroffensive</button><button type="button" data-counteroffensive-decline>Dismiss · Continue Fight</button></section>';
 }

@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { getAdaptiveExecutionAdvice } from '../rules/adaptive-execution-advisor.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -21,7 +22,7 @@ export function renderAdaptiveExecutionPanel(state,{
   if(!['shooting','charge','fight'].includes(state?.phase) || !selectedUnitId) return '';
   const advice=adviceFor(state,{unitId:selectedUnitId,playerId,targetId,measuredDistance});
   if(!advice.available) return '';
-  const target=advice.targetName;
+  const target=advice.targetId?unitDisplayName(state,advice.targetId):advice.targetName;
   const forecast=advice.remainingForecast;
   const outcome=advice.charge.outcome;
   const shot=advice.shooting;
@@ -49,7 +50,7 @@ export function renderAdaptiveExecutionPanel(state,{
   const style=new URL('./styles/adaptive-execution-panel.css',import.meta.url).href;
   return '<link rel="stylesheet" href="'+esc(style)+'">'+
     '<details data-adaptive-execution data-view-key="adaptive-execution" class="adaptive-execution">'+
-      '<summary><strong>ADAPTIVE EXECUTION · '+esc(advice.unitName)+'</strong>'+
+      '<summary><strong>ADAPTIVE EXECUTION · '+esc(unitDisplayName(state,advice.unitId??selectedUnitId))+'</strong>'+
         '<small>'+esc(compact)+'</small></summary>'+
       '<div class="adaptive-execution__body">'+
         '<div class="adaptive-execution__step"><b>1 · Shooting</b>'+
