@@ -357,3 +357,48 @@ test('tabletop Fight records split total damage with no selected melee profile',
   assert.ok(x.root.node('[data-fight-finish-entry]'));
  }finally{x.screen.destroy();}
 });
+
+// Exercise the actual Finish unit → reacting unit → target → damage flow,
+// without a dropdown, Rules menu, or weapon selection requirement.
+test('Counteroffensive appears after enemy finishes during own turn and one tap selects reacting unit',()=>{
+ const initial=engage(state('fight','p1'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const x=setup('fight',initial);
+ try{
+  click(x,'data-map-unit-id','enemy');click(x,'data-fight-map-target');click(x,'data-map-unit-id','fighter');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  click(x,'data-fight-finish-entry');
+  assert.match(x.root.innerHTML,/data-counteroffensive-use="fighter"/);
+  assert.ok(x.root.innerHTML.indexOf('data-counteroffensive-key=')<x.root.innerHTML.indexOf('class="combat-workspace__scroll"'));
+  click(x,'data-counteroffensive-use','fighter');
+  assert.equal(x.session.getState().commandPoints.p1,1);
+  assert.match(x.root.innerHTML,/Counteroffensive active/);
+  assert.match(x.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
+  click(x,'data-map-unit-id','enemy');
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy').wounds,19);
+  click(x,'data-fight-finish-entry');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
+ }finally{x.screen.destroy()}
+});
+test('Counteroffensive pending selection survives reload and keeps its reacting fighter selected',()=>{
+ const initial=engage(state('fight','p1'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const payload={phase:'fight',round:1,turn:1};
+ initial.history.push({type:'fight.unit_activated',payload:{...payload,unitId:'enemy',playerId:'p2',actionType:'fight'}},{type:'combat.activation_finished',payload:{...payload,unitId:'enemy'}});
+ const x=setup('fight',initial);
+ let restored;
+ try{
+  click(x,'data-counteroffensive-use','fighter');
+  restored=JSON.parse(JSON.stringify(x.session.getState()));
+ }finally{x.screen.destroy()}
+ const y=setup('fight',restored);
+ try{
+  assert.match(y.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
+  assert.match(y.root.innerHTML,/Counteroffensive active/);
+  assert.equal(y.session.getState().commandPoints.p1,1);
+ }finally{y.screen.destroy()}
+});

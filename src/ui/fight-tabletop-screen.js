@@ -39,6 +39,9 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const restoreView = captureViewContinuity(container);
     const state = session.getState();
     const pending = getPendingCounteroffensive(state);
+    // A saved interrupt resumes with its reacting formation selected, even
+    // if the previous enemy activation was the last persisted map selection.
+    if(pending&&attackerId!==pending.unitId){reset();attackerId=pending.unitId;inspectedId=attackerId;}
     if (inspectedId && !state.units.some(unit => unit.id === inspectedId && unit.status === 'deployed')) inspectedId = null;
     const displayNames = unitDisplayLabels(state.units ?? [], state);
     const displayName = unitId => displayNames.get(unitId) ?? state.units.find(unit => unit.id === unitId)?.name ?? unitId ?? 'Unknown unit';
@@ -95,10 +98,9 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
     const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? fighterLabel(unit.id) : 'Select a fighter')}</h1>
 
-      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}${renderLiveDefenseControls(state,defenseContext)}`;
+      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}${renderLiveDefenseControls(state,defenseContext)}${renderCounteroffensiveInterrupt(state,{viewingPlayerId})}`;
     const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
-      ${renderCounteroffensiveInterrupt(state)}
       <p><small>Record either army in any order; on the tabletop, alternate eligible fighters and resolve Fights First before normal fights. Estimates use recorded wounds, engagements and activations; delayed entry can affect retaliation and timing reminders.</small></p>
       ${unit ? `<button type="button" data-fight-change-fighter>Change fighter</button>` : ''}
       ${renderCustodesKatahPhasePanel(state, { phase: 'fight', unitId: attackerId, playerId: viewingPlayerId })}
@@ -154,6 +156,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     bindCustodesKatahActions(container, session, message => { error = message; }, render);
     const choose = id => {
       if (!state.units.some(unit => unit.id === id && unit.status === 'deployed')) return;
+      if(pending&&id!==pending.unitId){error='Resolve the Counteroffensive unit first.';render();return;}
       inspectedId = id;
       selectingTarget = false;
       if (!options.attackers.some(unit => unit.unitId === id)) {
@@ -178,6 +181,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       else choose(id);
     } });
     container.querySelector('[data-fight-change-fighter]')?.addEventListener('click', () => {
+      if(pending){error='Resolve the Counteroffensive unit first.';render();return;}
       reset(); inspectedId = null; error = ''; render();
     });
     container.querySelector('[data-fight-map-target]')?.addEventListener('click', () => {
@@ -232,13 +236,12 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     };
-    container.querySelectorAll('[data-counteroffensive-use],[data-counteroffensive-decline]').forEach(button=>button.addEventListener('click',event=>{
-      const command=counteroffensiveInterruptCommand(event);
-      if(!command) return;
+    [...container.querySelectorAll('[data-counteroffensive-use]'),...container.querySelectorAll('[data-counteroffensive-decline]')].forEach(button=>button.addEventListener('click',()=>{
       try {
+        const command=counteroffensiveInterruptCommand(session.getState(),button,{viewingPlayerId});
         dispatching=true; session.dispatch(command); reset();
         if(command.type===COMMAND_TYPES.RECORD_COUNTEROFFENSIVE) {
-          attackerId=command.payload.unitId; inspectedId=attackerId; unitSelection?.select(session.getState(),attackerId);
+          attackerId=command.payload.unitId; inspectedId=attackerId; selectingTarget=true;endReview=false;unitSelection?.select(session.getState(),attackerId);
         }
         error='';
       } catch(cause) {error=cause?.message??String(cause);}
