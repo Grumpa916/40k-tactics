@@ -41,3 +41,5 @@
 .combat-mode-card .combat-attack-reference__weapon{margin:5px 0 0}
 .combat-workspace[data-combat-phase="fight"] button.combat-attack-reference__weapon{display:block;width:100%;min-height:48px;text-align:left;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
 .combat-workspace[data-combat-phase="fight"] button.combat-attack-reference__weapon[aria-pressed=true]{background:#263b32;border-color:#c4e99b;color:#fff}
+
+.combat-mode-card__quantity summary{min-height:44px;display:list-item;padding:12px 4px;cursor:pointer;box-sizing:border-box;touch-action:manipulation;font-size:12px}

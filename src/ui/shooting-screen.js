@@ -293,7 +293,8 @@ export function createShootingScreen(container, {
       const activeActivation = selectedAttackerId
         ? model.activations.find((activation) => activation.unitId === selectedAttackerId && activation.actionType === "shoot")
         : null;
-      const canRecordAttack = Boolean(activeActivation && selectedWeaponId && selectedTargetId);
+      const canRecordAttack = Boolean(activeActivation && selectedTargetId);
+      const canRecordCombined = canRecordAttack && !precisionAllocationId && !selectedWeapon?.firingDeck;
       const canExpandReference = state.phase === 'shooting' && Boolean(attackerId);
       const reminderUnitId = incomingAttackMode ? (activeActivation ? selectedTargetId : null) : activeUnitId;
       const remaining = model.candidates.length + openUnits.length;
@@ -388,8 +389,8 @@ export function createShootingScreen(container, {
             </details>
           </div>
           <footer class="shoot-tabletop__footer">${activeActivation ? "" : renderActionReceipt(session, { compact:true })}${state.phase !== 'shooting' ? '' : activeActivation ? `${canRecordAttack ? `<div class="damage-control shoot-tabletop__damage"><span class="damage-control__label">Actual damage</span><div class="damage-control__buttons"><button type="button" data-shoot-damage-minus aria-label="Decrease actual damage">−</button><strong data-shoot-damage-value>${escapeHtml(actualDamage)}</strong><button type="button" data-shoot-damage-plus aria-label="Increase actual damage">+</button></div></div>` : ""}
-              ${!selectedWeaponId || !selectedTargetId ? `<small role="status">${!selectedWeaponId ? "Choose a ranged weapon." : "Choose an eligible target."}</small>` : ""}
-              <button class="shoot-tabletop__record" type="button" data-attack ${canRecordAttack ? "" : "disabled"}>Record shooting attack →</button>
+              ${!selectedTargetId ? `<small role="status">Choose an eligible target.</small>` : !selectedWeaponId ? `<small>Record total tabletop damage; choose a weapon for a detailed forecast. Resolve special weapon effects separately.</small>` : ""}
+              <button class="shoot-tabletop__record" type="button" data-attack ${canRecordAttack ? "" : "disabled"}>${selectedWeaponId ? "Record shooting attack →" : "Record total damage →"}</button>${selectedWeaponId && canRecordCombined ? '<button type="button" data-shoot-record-total>Record total instead</button>' : ""}
               <button class="shoot-tabletop__finish" type="button" data-finish-unit>Finish unit</button><button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>` : remaining === 0 ? '<button class="complete phase-end__primary" type="button" data-complete>End Shooting · Charge →</button>' : endReview ? `
               <section class="combat-end-review phase-end__review shoot-tabletop__end-review" role="region" aria-label="End Shooting review">
                 <strong>End Shooting?</strong>
@@ -703,11 +704,12 @@ export function createShootingScreen(container, {
       const root=event.target.closest('[data-firing-deck-hazard-root]');
       try { session.dispatch(firingDeckHazardCommand(root)); } catch(error) { const msg=root.querySelector('[data-firing-deck-error]');if(msg)msg.textContent=error?.message??String(error); }
     });
-    container.querySelector("[data-attack]")?.addEventListener("click", () => {
+    const recordDamage = (forceCombined=false) => {
       const weaponId = selectedWeaponId;
       const targetId = container.querySelector("[data-target]")?.value || selectedTargetId;
       const weapon = weapons.find((item) => item.id === weaponId);
-      if (!selectedAttackerId || !weaponId || !weapon || !targetId) {
+      const combined = layoutMode === "tabletop" && (forceCombined || !weaponId);
+      if (!selectedAttackerId || (!combined && !weapon) || !targetId || (combined && (precisionAllocationId || weapon?.firingDeck))) {
         attackError = "Select a shooter, ranged weapon, and target before recording the attack.";
         render();
         return;
@@ -719,9 +721,9 @@ export function createShootingScreen(container, {
         return;
       }
       try {
-        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon, actualDamage: damage, firingDeckSelectionConfirmed:container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
-        selectedWeaponId = weaponId;
-        if (layoutMode !== "tabletop") selectedTargetId = null;
+        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: combined?null:precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage: damage, firingDeckSelectionConfirmed:!combined&&container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
+        selectedWeaponId = combined ? null : weaponId;
+        if (layoutMode !== "tabletop" || combined) selectedTargetId = null;
         precisionAllocationId = null;
         actualDamage = "0";
         attackError = "";
@@ -729,7 +731,9 @@ export function createShootingScreen(container, {
         attackError = error?.message ?? String(error);
       }
       render();
-    });
+    };
+    container.querySelector("[data-attack]")?.addEventListener("click", () => recordDamage());
+    container.querySelector("[data-shoot-record-total]")?.addEventListener("click", () => recordDamage(true));
     container.querySelector("[data-skip-shooting]")?.addEventListener("click", () => {
       try { skipRemainingShootingUnits(session); }
       catch (error) { attackError = error?.message ?? String(error); render(); }

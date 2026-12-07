@@ -89,7 +89,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const unitNameColor = unit ? (unit.ownerId === perspectivePlayerId ? '#79bbff' : '#ff8585') : '';
     const pendingBlock = Boolean(pending && pending.unitId !== attackerId);
     const attackControls = `${unit ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>
-        <button type="button" data-fight-attack ${attackerId && weaponId && targetId && !pendingBlock ? '' : 'disabled'}>Record weapon attack →</button>${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !weaponId ? '<small>Select a melee weapon.</small>' : !targetId ? '<small>Select a target.</small>' : ''}` : ''}`;
+        <button type="button" data-fight-attack ${attackerId && targetId && !pendingBlock ? '' : 'disabled'}>${weaponId ? "Record weapon attack →" : "Record total damage →"}</button>${weaponId && targetId && !pendingBlock && !precisionAllocationId ? '<button type="button" data-fight-record-total>Record total instead</button>' : ""}${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !targetId ? '<small>Select a target.</small>' : !weaponId ? '<small>Record total tabletop damage; choose a weapon for a detailed forecast. Resolve special weapon effects separately.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
     const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? fighterLabel(unit.id) : 'Select a fighter')}</h1>
 
@@ -244,18 +244,22 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     }));
     container.querySelector('[data-fight-pile-in]')?.addEventListener('click', maneuver);
     container.querySelector('[data-fight-consolidate]')?.addEventListener('click', maneuver);
-    container.querySelector('[data-fight-attack]')?.addEventListener('click', () => {
+    const recordDamage=(forceCombined=false)=>{
       const weapon = weapons.find(item => item.id === weaponId);
-      if (!attackerId || !targetId || !weapon || pendingBlock) return;
+      const combined=forceCombined||!weaponId;
+      if (!attackerId || !targetId || (!combined&&!weapon) || pendingBlock || (combined&&precisionAllocationId)) return;
       try {
         dispatching = true;
         if (!active) activateFightUnit(session, { unitId:attackerId, actionType:'fight', tabletopConfirmed:true });
-        resolveFightAttack(session, { attackerId, targetId, allocationTargetId: precisionAllocationId, weapon, actualDamage:damage });
+        resolveFightAttack(session, { attackerId, targetId, allocationTargetId: combined?null:precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage:damage });
+        if(combined)weaponId=null;
         targetId = null; precisionAllocationId = null; damage = 0; inspectedId = attackerId; unitSelection?.select(session.getState(),attackerId); error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
       finally { dispatching = false; }
       render();
-    });
+    };
+    container.querySelector('[data-fight-attack]')?.addEventListener('click',()=>recordDamage());
+    container.querySelector('[data-fight-record-total]')?.addEventListener('click',()=>recordDamage(true));
     container.querySelector('[data-fight-complete]')?.addEventListener('click', requestPhaseEnd);
     container.querySelector('[data-fight-cancel-end]')?.addEventListener('click', () => { endReview = false; render(); });
     container.querySelector('[data-fight-confirm-end]')?.addEventListener('click', () => {

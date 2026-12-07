@@ -184,6 +184,7 @@ export function resolveShootingAttack(session, {
   targetId,
   allocationTargetId = null,
   weapon,
+  combinedResult = false,
   actualDamage = null,
   firingDeckSelectionConfirmed=false
 } = {}, context = {}) {
@@ -196,6 +197,7 @@ export function resolveShootingAttack(session, {
       targetId,
       allocationTargetId,
       weapon,
+      ...(combinedResult?{combinedResult:true}:{}),
       actualDamage,
       firingDeckSelectionConfirmed
     }),

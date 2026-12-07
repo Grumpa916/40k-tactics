@@ -2,6 +2,8 @@ import { getReviewedWeaponMode, getAlternateWeaponModeBlock, allocateWeaponMode 
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
 import { getProbabilisticUnitProfile, getDatasheetWeaponOptions } from '../rules/saved-roster-combat-profile.js';
+import { getShootingEngagementContext } from '../rules/shooting-engagement-rules.js';
+import { getCombatFormationWeaponOptions } from '../rules/saved-roster-combat-profile.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { validatePrecisionAllocation } from '../rules/precision-allocation.js';
@@ -43,13 +45,17 @@ export function resolveUnitAttack(state, {
   targetId,
   allocationTargetId = null,
   weapon,
+  combinedResult = false,
   actualDamage = null,
   firingDeckSelectionConfirmed=false,
   random
 } = {}) {
   if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
-  if (!weapon) throw new TypeError("A weapon profile is required.");
+  if (combinedResult === true) {
+    if (weapon || allocationTargetId || firingDeckSelectionConfirmed || !Number.isInteger(actualDamage) || actualDamage < 0)
+      throw new Error('Total damage requires a confirmed non-negative result, without a weapon, Precision allocation or Firing Deck selection.');
+  } else if (!weapon) throw new TypeError("A weapon profile is required.");
   if(state.phase==='shooting'&&getPendingFiringDeckHazardous(state).some(pending=>pending.transportId!==attackerId)) throw new Error('Resolve the previous transport’s Firing Deck Hazardous results first.');
   if(state.phase==='shooting'&&firingDeckHazardsResolved(state,attackerId)) throw new Error('All attacks must precede Firing Deck Hazardous resolution. Finish this unit.');
   if (isCombatActivationFinished(state, attackerId)) throw new Error("This unit has finished its activation for this phase and turn.");
@@ -68,10 +74,10 @@ export function resolveUnitAttack(state, {
   if (state.phase === "fight" && !wasActivatedToFightThisTurn(state, attackerId)) {
     throw new Error("Fight attack requires the unit to be activated first.");
   }
-  if (state.phase === "shooting" && isMeleeWeapon(weapon)) {
+  if (!combinedResult && state.phase === "shooting" && isMeleeWeapon(weapon)) {
     throw new Error("Shooting attacks require a ranged weapon.");
   }
-  if (state.phase === "fight" && !isMeleeWeapon(weapon)) {
+  if (!combinedResult && state.phase === "fight" && !isMeleeWeapon(weapon)) {
     throw new Error("Fight attacks require a melee weapon.");
   }
 
@@ -82,6 +88,19 @@ export function resolveUnitAttack(state, {
     throw new Error("Attacker and target units must be deployed.");
   }
 
+  if (combinedResult) {
+    if (attacker.ownerId === target.ownerId || getCombatFormationRoot(state,attacker)?.id !== attackerId || getCombatFormationRoot(state,target)?.id !== targetId)
+      throw new Error('Choose opposing deployed combat formations for total damage.');
+    if (state.phase === 'shooting') {
+      const options = getCombatFormationWeaponOptions(state,attacker,{type:'ranged'});
+      // Check known engagement restrictions even when the exact weapon is unknown.
+      // A permissive Close-Quarters probe checks restrictions common to all guns,
+      // while confirmed weapon options also enforce their specific restrictions.
+      const legal = options.length ? options.some(w=>getShootingEngagementContext(state,{attackerId,targetId,weapon:w}).eligible)
+        : getShootingEngagementContext(state,{attackerId,targetId,weapon:{type:'ranged',characteristics:{closeQuarters:true}}}).eligible;
+      if (!legal) throw new Error('No eligible shooting attack against this target in the recorded engagement. Review the tabletop state.');
+    }
+  }
   const firingDeckShot = state.phase === "shooting" && weapon?.firingDeck === true;
   const sourceAttacker = firingDeckShot ? attacker : weapon?.sourceUnitId
     ? state.units.find((unit) => unit.id === weapon.sourceUnitId)
@@ -103,8 +122,8 @@ export function resolveUnitAttack(state, {
     }
   }
 
-  const mode = firingDeckShot ? null : getReviewedWeaponMode(state,sourceAttacker,weapon);
-  const modeBlock = firingDeckShot ? null : getAlternateWeaponModeBlock(state,sourceAttacker,weapon);
+  const mode = combinedResult || firingDeckShot ? null : getReviewedWeaponMode(state,sourceAttacker,weapon);
+  const modeBlock = combinedResult || firingDeckShot ? null : getAlternateWeaponModeBlock(state,sourceAttacker,weapon);
   if(modeBlock) throw new Error(modeBlock);
   if(mode){
     const canonical=getDatasheetWeaponOptions(state,sourceAttacker,{type:mode.type}).find(w=>w.name.toLowerCase()===mode.profile);
@@ -129,9 +148,9 @@ export function resolveUnitAttack(state, {
   let result = null;
   let expectedDamage = null;
   let reviewSnapshot = null;
-  const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
-  const targetProfile = getProbabilisticUnitProfile(state, target);
-  try {
+  if (!combinedResult) try {
+    const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
+    const targetProfile = getProbabilisticUnitProfile(state, target);
     profile = buildAttackProfile({
       attacker: attackerProfile,
       target: targetProfile,
@@ -164,8 +183,9 @@ export function resolveUnitAttack(state, {
     targetId,
     allocationTargetId: allocationTarget?.id ?? null,
     allocationTargetName: allocationTarget ? (allocationTarget.name ?? allocationTarget.id) : null,
-    weaponId: weapon.id,
-    weaponName: weapon.name ?? weapon.id,
+    weaponId: combinedResult ? null : weapon.id,
+    weaponName: combinedResult ? "Combined / unspecified weapons" : weapon.name ?? weapon.id,
+    ...(combinedResult?{recordingMode:"combined",tabletopConfirmed:true}:{}),
     ...(mode ? {weaponModeKey:mode.key,weaponModeProfile:mode.profile,weaponModeQuantity:weapon.weaponModeQuantity??null}:{}),
     phase: state.phase,
     round: state.battle.round,
@@ -176,7 +196,7 @@ export function resolveUnitAttack(state, {
     reviewSnapshot,
     actualDamage: recordedDamage,
     firingDeck: firingDeckShot,
-    hazardousWeapon: weaponIsHazardous(weapon),
+    hazardousWeapon: combinedResult ? null : weaponIsHazardous(weapon),
     hazardousBearerId: firingDeckShot && weaponIsHazardous(weapon) ? attacker.id : null,
     ...(firingDeckShot?{firingDeckPassengerId:weapon.firingDeckPassengerId,firingDeckModelId:weapon.firingDeckModelId,firingDeckSelectionKey:weapon.firingDeckSelectionKey,firingDeckSelectionConfirmed:true}:{}),
     stateDelta: {
