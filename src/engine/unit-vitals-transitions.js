@@ -27,7 +27,9 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
 
   const raveners=getRavenerModelState(state,unit);
   if(raveners&&!raveners.active)throw new Error('Ravener model identities are unresolved; confirm the surviving composition before adjusting wounds.');
-  const maximum = raveners ? raveners.woundCap : Number.isFinite(vitals.startingWounds) ? vitals.startingWounds : null;
+  const mixedShields=vitals.stormShields?.mixed===true;
+  if(mixedShields&&amount>0&&(vitals.woundCap==null||vitals.wounds+amount>vitals.woundCap))throw new Error('Undo the recorded Terminator casualty or confirm the surviving shield loadout before restoring wounds above its capacity.');
+  const maximum = raveners ? raveners.woundCap : mixedShields ? vitals.woundCap : Number.isFinite(vitals.startingWounds) ? vitals.startingWounds : null;
   if(raveners&&amount>0&&vitals.wounds+amount>maximum&&raveners.count<5)throw new Error('Undo the recorded Ravener casualty before restoring wounds above the surviving models’ capacity.');
   const woundsBefore = vitals.wounds;
   const woundsAfter = Math.max(0, maximum == null ? woundsBefore + amount : Math.min(maximum, woundsBefore + amount));
@@ -46,7 +48,7 @@ export function adjustUnitWounds(state, { unitId, amount } = {}) {
     modelsAfter = 0;
   } else if (raveners) {
     modelsAfter=raveners.count;
-  } else if (amount > 0 && Number.isInteger(perModel) && perModel > 0 &&
+  } else if (!mixedShields && amount > 0 && Number.isInteger(perModel) && perModel > 0 &&
       (statusBefore === UNIT_STATUS.DESTROYED || (Number.isInteger(modelsBefore) && woundsAfter > modelsBefore * perModel))) {
     const required = Math.min(vitals.startingModels, Math.ceil(woundsAfter / perModel));
     modelsAfter = statusBefore === UNIT_STATUS.DESTROYED ? required : Math.max(modelsBefore, required);

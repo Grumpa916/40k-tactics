@@ -128,7 +128,7 @@ test('Assault Terminators handle individual shield choices without inventing mix
  assert.equal(assessSavedUnitCost(catalogEntry,{...squad,points:175,equippedWargear:equip},{units:[squad]}).status,'matched');
  assert.equal(assessSavedUnitCost(catalogEntry,{...squad,points:170,equippedWargear:equip},{units:[squad]}).status,'mismatch');
  const editor=renderWargearEditor(squad);
- assert.match(editor,/The app does not automatically adjust mixed-model wounds/);
+ assert.match(editor,/Aggregate wound capacity is calculated from confirmed equipment/);
  assert.match(editor,/Storm Shield/);
  const tooMany={...squad,equippedWargear:[{name:'Twin Lightning Claws',quantity:5},{name:'Thunder Hammer and Storm Shield',quantity:1}]};
  assert.equal(validateWargearLoadout(tooMany).status,'rules-invalid');
