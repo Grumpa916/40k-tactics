@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { getBattleRosterUnit, getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
@@ -32,7 +33,7 @@ function targetMember(state, unit) {
     : battle && Object.keys(battle).length ? battle : getBattleUnitDatasheet(state, unit)?.characteristics;
   const vitals = getLiveUnitVitals(state, unit);
   const fnp = getRecordedCombatRules(state, unit).feelNoPain;
-  return `<div class="combat-attack-reference__member"><strong>${esc(unit.name ?? unit.id)}</strong>
+  return `<div class="combat-attack-reference__member"><strong>${esc(unitDisplayName(state,unit))}</strong>
     <dl>${stat('T', characteristic(profile, ['toughness', 'T']))}
     ${stat('Save', characteristic(profile, ['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
     ${stat('Invulnerable', characteristic(profile, ['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
@@ -102,7 +103,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>
         ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
-      <div><h3>${target ? 'Target · '+esc(target.name ?? target.id) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
+      <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
         ${members.map(member => targetMember(state, member)).join('')}
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
     </div></section>`;

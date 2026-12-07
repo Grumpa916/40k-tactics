@@ -12,7 +12,7 @@ import { renderActionReceipt } from './action-receipt.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getPrecisionAllocationOptions } from '../rules/precision-allocation.js';
 import { renderCombatMapPanel, renderSelectedUnitIdentity } from './combat-workspace.js';
-import { unitDisplayLabels } from './map-unit-labels.js';
+import { unitDisplayLabels, unitDisplayName } from './map-unit-labels.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { createMissionActionPicker } from "./mission-action-picker.js";
 import { getSecondaryMissionIntelligence } from "../rules/secondary-mission-intelligence.js";
@@ -73,7 +73,7 @@ export function renderShootingMapIdentity(state, shooterId, targetId = null) {
   const shooter = units.find(unit => unit.id === shooterId);
   const target = units.find(unit => unit.id === targetId);
   if (!shooter && !target) return '';
-  const displayLabels = unitDisplayLabels(units);
+  const displayLabels = unitDisplayLabels(units,state);
   const item = (caption, unit) => {
     const displayName = displayLabels.get(unit.id) ?? unit.name ?? unit.id;
     return '<span class="shoot-tabletop__map-identity-item" title="' +
@@ -113,7 +113,7 @@ export function renderShootingHistoryRow(item, state, gameData) {
   const result = item.targetStatusAfter === "destroyed"
     ? "Destroyed"
     : item.targetWoundsAfter == null ? `${item.actualDamage ?? item.totalDamage ?? 0} actual · ${expectedDamage}` : `${item.actualDamage ?? item.totalDamage ?? 0} actual · ${expectedDamage} · ${item.targetWoundsAfter} wounds`;
-  const labels = unitDisplayLabels(state.units ?? []);
+  const labels = unitDisplayLabels(state.units ?? [],state);
   const attackerLabel = labels.get(item.attackerId) ?? attacker?.name ?? item.attackerId;
   const baseTargetLabel = labels.get(item.targetId) ?? target?.name ?? item.targetId;
   const targetLabel = allocation
@@ -361,7 +361,7 @@ export function createShootingScreen(container, {
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets })}
               <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true })}</div>
               ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false})}
-              ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
+              ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
 
             </div>` : ""}
 
@@ -438,7 +438,7 @@ export function createShootingScreen(container, {
             ${renderShootingWeaponChoices(weapons, selectedWeaponId, { disabled:!selectedAttackerId })}
              ${selectedAttackerId ? renderCombatHazardRerollControl(state,selectedAttackerId)+renderFiringDeckHazardControls(state,selectedAttackerId) : ''}
             <label>Target<select data-target ${selectedAttackerId ? "" : "disabled"}><option value="" ${selectedTargetId ? "" : "selected"}>Select enemy target</option>${targets.map((target) => `<option value="${escapeHtml(target.unitId)}" ${target.unitId === selectedTargetId ? "selected" : ""}>${escapeHtml(target.name)} · ${escapeHtml(ownerLabel(target))}</option>`).join("")}</select></label>
-            ${precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
+            ${precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
             <div class="damage-control">
               <span class="damage-control__label">Actual damage</span>
               <div class="damage-control__buttons">

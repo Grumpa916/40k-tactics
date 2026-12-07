@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { getCombatFormationMembers, getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getMapFormationOcPresentation } from './map-formation-oc.js';
 import { getEquippedWeaponReferences } from '../rules/saved-roster-combat-profile.js';
@@ -69,7 +70,7 @@ export function renderSelectedUnitStatePanel(state, unitId, { perspectivePlayerI
   );
   const formationOc = getMapFormationOcPresentation(state, unit);
   const ocText = formationOc.label.replace(/^OC /, '');
-  return host + '<h3>Selected unit</h3><p class="unit-state__formation">' + esc(unit.name) +
+  return host + '<h3>Selected unit</h3><p class="unit-state__formation">' + esc(unitDisplayName(state,unit)) +
     '</p><p class="unit-state__formation-oc">Formation OC: ' + esc(ocText) +
     ' <small>' + esc(formationOc.description) + '</small></p>' +
     members.map(member => renderMember(state, member)).join('') + '</section>';
