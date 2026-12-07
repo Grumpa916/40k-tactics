@@ -67,7 +67,7 @@
     },
     {
       "path": "src/data/deathwatch-terminator-squad.js",
-      "gitBlobSha1": "85ce10c2c1f3ccc39205c374a19b1e60807b79e0"
+      "gitBlobSha1": "a476a097f48c24ce994fd4c79ed0c858331059bd"
     },
     {
       "path": "src/data/deathwatch-terminator-wargear-rules.js",
@@ -155,7 +155,7 @@
     },
     {
       "path": "src/data/space-marines-wargear-rules.js",
-      "gitBlobSha1": "257a8ae67abb4a672ee5e54f0617b9444c9d06e9"
+      "gitBlobSha1": "5e9c67fa1daf1a4cf7566889c5bbcec0c0c1a108"
     },
     {
       "path": "src/data/tyranid-datasheet-details.js",
