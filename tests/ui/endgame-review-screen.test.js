@@ -80,3 +80,28 @@ test('lesson evidence link opens the containing disclosure without issuing game 
  root.handlers.click({target:{closest:s=>s.startsWith('a[')?link:null}});
  assert.equal(details.open,true);assert.equal(session.getState(),before);screen.destroy();
 });
+
+test('review exports active and completed saved battles without dispatching commands',()=>{
+ for(const complete of [false,true]){
+  const initial=seed();if(complete){initial.phase='complete';initial.battle.status='complete';}
+  const session=createGameSession(initial,{commandExecutor(){throw Error('Export must not dispatch');}});
+  const root=fixture(),files=[];
+  const screen=createEndgameReviewScreen(root,{session,saveExport:file=>files.push(file)});
+  assert.match(root.innerHTML,/data-export-battle-record/);
+  const before=session.getState();
+  root.click('data-export-battle-record');
+  assert.equal(files.length,1);
+  assert.deepEqual(JSON.parse(files[0].json).state,JSON.parse(JSON.stringify(before)));
+  assert.equal(session.getState(),before);
+  assert.match(root.innerHTML,/download requested/);
+  screen.destroy();
+ }
+});
+test('export failure is visible and does not change battle state',()=>{
+ const root=fixture(),session=createGameSession(seed()),before=session.getState();
+ const screen=createEndgameReviewScreen(root,{session,saveExport(){throw Error('Download blocked');}});
+ root.click('data-export-battle-record');
+ assert.match(root.innerHTML,/Export failed: Download blocked/);
+ assert.equal(session.getState(),before);
+ screen.destroy();
+});
