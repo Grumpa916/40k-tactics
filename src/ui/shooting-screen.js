@@ -1,3 +1,4 @@
+import { renderLiveDefenseControls, bindLiveDefenseControls } from './live-defense-controls.js';
 import { renderFiringDeckHazardControls, firingDeckHazardCommand } from './firing-deck-hazard-controls.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
 import { getShootingUnavailableReason, getRevisableShootingActivationIndex } from '../rules/shooting-candidates.js';
@@ -293,6 +294,7 @@ export function createShootingScreen(container, {
       const activeActivation = selectedAttackerId
         ? model.activations.find((activation) => activation.unitId === selectedAttackerId && activation.actionType === "shoot")
         : null;
+      const defenseContext={phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId};
       const canRecordAttack = Boolean(activeActivation && selectedTargetId);
       const canRecordCombined = canRecordAttack && !precisionAllocationId && !selectedWeapon?.firingDeck;
       const canExpandReference = state.phase === 'shooting' && Boolean(attackerId);
@@ -337,6 +339,7 @@ export function createShootingScreen(container, {
             ${canExpandReference ? '<button class="shoot-tabletop__reference-expand" type="button" data-shoot-reference-expand aria-haspopup="dialog" aria-expanded="false" aria-controls="shoot-reference-dialog" aria-label="Expand combat reference">Expand</button>' : ""}
             <header class="shoot-tabletop__phase-heading"><h1>Shooting · Round ${escapeHtml(model.round)}</h1><span>${remaining === 0 ? "Ready to advance" : incomingAttackMode ? "Opponent turn" : "Your turn"}</span></header>
             ${activeUnit && state.phase === "shooting" ? `<div class="shoot-tabletop__unit-status">${renderPhaseSelectedVitals(state, activeUnitId)}</div>` : ""}
+            ${activeActivation ? renderLiveDefenseControls(state,defenseContext) : ""}
           </div>
           <div class="shoot-tabletop__control-scroll">
             ${state.phase === 'shooting' ? renderAdaptiveExecutionPanel(state, {selectedUnitId:activeUnitId, playerId:perspectivePlayerId ?? state.activePlayer, targetId:selectedTargetId}) : ''}
@@ -369,7 +372,7 @@ export function createShootingScreen(container, {
             <div class="shoot-tabletop__abilities">
             ${renderCustodesKatahPhasePanel(state, { phase: "shooting", unitId: activeUnitId, playerId: viewingPlayerId })}
             ${state.phase === 'shooting' ? renderStratagemOpportunityReminders(state, {perspectivePlayerId,selectedUnitId:reminderUnitId,livePanel:true}) : ''}
-              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId})}</div>` : ''}
+              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId,quickControls:true})}</div>` : ''}
               ${activeActivation && selectedTargetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Shooter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? selectedTargetId,rollTypes:['save'],label:'Defender'}) : ''}
               ${activeActivation ? renderCombatHazardRerollControl(state,attackerId) + renderFiringDeckHazardControls(state,attackerId) : ''}
               ${beforeAttackPrompt}
@@ -469,6 +472,7 @@ export function createShootingScreen(container, {
 
     restoreView();
     bindCommandRerollControls(container,session,message=>{attackError=message;render();});
+    if(layoutMode==='tabletop')bindLiveDefenseControls(container,session,{phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId},message=>{attackError=message;render();});
     const renderedActiveUnitId = selectedAttackerId ?? pendingUnitId ?? null;
     if (renderedActiveUnitId !== lastRenderedActiveUnitId) {
       const controls = container.querySelector?.('.shoot-tabletop__control-scroll');

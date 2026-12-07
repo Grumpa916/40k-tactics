@@ -131,8 +131,8 @@ export function renderTargetDefenseReminders(state,options={}) {
   // Target defenses may describe an enemy, but only the viewing player may
   // operate a defensive Stratagem in the live sidebar.
   const ownDefense=options.viewingPlayerId==null || (target?.ownerId===options.viewingPlayerId &&
-    (state.activePlayer??state.battle?.activePlayerId)!==options.viewingPlayerId);
-  const guardians=target&&ownDefense?['in-auramite-clad','vigil-unending'].map(stratagemId=>renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId,enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null})).join(''):'';
+    (state.phase==='fight'||(state.activePlayer??state.battle?.activePlayerId)!==options.viewingPlayerId));
+  const guardians=target&&ownDefense&&!options.quickControls?['in-auramite-clad','vigil-unending'].map(stratagemId=>renderGuardiansStratagemOpportunities(state,{playerId:target.ownerId,unitId:target.id,stratagemId,enemyUnitId:options.attackerId,onlyActionable:options.viewingPlayerId!=null})).join(''):'';
   if(!entries.length&&!detachmentEntries.length&&!note&&!guardians)return '';
   const passive=entries.length||detachmentEntries.length||note
     ? '<details class="rules-target-defense" data-view-key="target-defensive-abilities" aria-label="Target defensive rules" data-target-defense-reminders><summary>Target defenses · '+esc(target?unitDisplayName(state,target):'Selected unit')+' · abilities &amp; notes</summary><ul>'+

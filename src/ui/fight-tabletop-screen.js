@@ -1,3 +1,4 @@
+import { renderLiveDefenseControls, bindLiveDefenseControls } from './live-defense-controls.js';
 import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
@@ -88,12 +89,13 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     }
     const unitNameColor = unit ? (unit.ownerId === perspectivePlayerId ? '#79bbff' : '#ff8585') : '';
     const pendingBlock = Boolean(pending && pending.unitId !== attackerId);
+    const defenseContext={phase:'fight',attackerId,targetId,viewingPlayerId};
     const attackControls = `${unit ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>
         <button type="button" data-fight-attack ${attackerId && targetId && !pendingBlock ? '' : 'disabled'}>${weaponId ? "Record weapon attack →" : "Record total damage →"}</button>${weaponId && targetId && !pendingBlock && !precisionAllocationId ? '<button type="button" data-fight-record-total>Record total instead</button>' : ""}${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !targetId ? '<small>Select a target.</small>' : !weaponId ? '<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
     const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? fighterLabel(unit.id) : 'Select a fighter')}</h1>
 
-      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}`;
+      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}${renderLiveDefenseControls(state,defenseContext)}`;
     const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
       ${renderCounteroffensiveInterrupt(state)}
@@ -111,7 +113,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId, selectableWeapons:true })}
-      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId})}
+      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
         ${renderFightTargetRuleStatus(state, { attackerId, targetId })}
@@ -147,6 +149,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     if (targetId) container.querySelector('.combat-workspace')?.classList.add('has-attack-reference');
     restoreView();
     bindCommandRerollControls(container,session,message=>{error=message;render();});
+    bindLiveDefenseControls(container,session,defenseContext,message=>{error=message;render();});
     mapView.bind(container, undefined, undefined, session);
     bindCustodesKatahActions(container, session, message => { error = message; }, render);
     const choose = id => {
