@@ -45,6 +45,7 @@ export const COMMAND_TYPES = Object.freeze({
   RECORD_UNIT_CASUALTY: "unit.record_casualty",
   UNDO_UNIT_CASUALTY: "unit.undo_casualty",
   ADJUST_UNIT_WOUNDS: "unit.adjust_wounds",
+  CONFIRM_UNIT_VITALS: "unit.confirm_vitals",
   CLEAR_UNIT_ENGAGEMENT: "unit.clear_engagement",
   RECORD_CHARGE_OUTCOME: "charge.record_outcome",
   RECORD_CHARGE_DECLINED: "charge.decline",
