@@ -1,4 +1,3 @@
-import { getDamageOutcomeDistribution } from "./damage-outcome-distribution.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { getPostFightTargetStates } from "./post-fight-target-states.js";
 import { inspectBestFightRetaliation } from "./tactical-fight-retaliation.js";
@@ -68,14 +67,16 @@ export function getProbabilisticFightRetaliation(
   });
   const incomplete=outcomes.some(o=>o.incomplete);
   const known=outcomes.some(o=>o.retaliation!==null);
+  const returnModels=[...new Set(outcomes.flatMap(o=>o.retaliation?.damageModel?[o.retaliation.damageModel]:[]))];
+  const rawReturn=returnModels.includes("raw-return-baseline");
   const expectedRetaliationDamage=incomplete||!known?null:outcomes.reduce((s,o)=>s+o.probability*o.retaliationExpectedDamage,0);
   return Object.freeze({
     outcomes: Object.freeze(outcomes),
     expectedRetaliationDamage,
     survivalProbability: postAttack.survivalProbability,
     destructionProbability: postAttack.destructionProbability,
-    targetHitModifier, model,
-    reason:incomplete?"At least one possible surviving weapon loadout is unconfirmed.":null,
-    confidence: Number.isFinite(expectedRetaliationDamage)?"moderate":"low"
+    targetHitModifier, model, returnModels,
+    reason:incomplete?"At least one possible surviving weapon loadout is unconfirmed.":rawReturn?"Return threat includes a raw-damage baseline because incoming allocation is unconfirmed.":null,
+    confidence: Number.isFinite(expectedRetaliationDamage)&&!rawReturn?"moderate":"low"
   });
 }
