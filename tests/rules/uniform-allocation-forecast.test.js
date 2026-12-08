@@ -53,7 +53,7 @@ test('D1 has no overflow between uniform models; full reroll and sustained-hit p
   for(const [n,p] of capped)near(probability(r,n),p);
 });
 test('unknown, inconsistent and unsupported allocation is explicit rather than guessed',()=>{
-  for(const a of [args(2,3,{wounds:3}),args(2,3,{wounds:7}),{...args(2,3),modelCount:null},args(2,3,{extra:{devastatingWounds:true}}),args(100,1)]){
+  for(const a of [args(2,3,{wounds:3}),args(2,3,{wounds:7}),{...args(2,3),modelCount:null},args(2,3,{extra:{saveRerollCount:11}}),args(100,1)]){
     const r=getUniformAllocationDistribution(a);assert.equal(r.available,false);assert.ok(r.reason);
   }
   assert.match(renderAllocationOutlook({allocation:{available:false,reason:'Mixed shields'}}),/Mixed shields/);
