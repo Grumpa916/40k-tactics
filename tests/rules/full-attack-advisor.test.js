@@ -56,3 +56,22 @@ test('measured range above twelve yields shooting only and escaped weapon labels
   assert.equal(result.scenarios[0].chargeProbability,0);
   assert.match(renderFullAttackAdvisor(state,options),/&lt;script&gt;/);
 });
+
+
+test('Full Attack adds a separate model-aware forecast for confirmed uniform targets',()=>{
+  const {state,options}=setup();
+  const target=state.units[1];
+  Object.assign(target,{wounds:6,modelCount:2,startingStrength:2,currentStrength:2,startingWounds:6});
+  state.armyRosters.p2.units[0].modelCount=2;
+  state.armyRosters.p2.units[0].datasheet.characteristics.Wounds='3';
+  options.weapon={id:'gun',name:'Gun',type:'ranged',characteristics:{attacks:1,skill:2,strength:10,ap:-4,damage:6,range:24}};
+  options.measuredDistance=13;
+  const before=structuredClone(state),result=getFullAttackAdvice(state,options);
+  assert.equal(result.available,true,result.reason);
+  assert.equal(result.allocationPreview.available,true,result.allocationPreview.reason);
+  const scenario=result.allocationPreview.scenarios[0];
+  assert.equal(scenario.destructionProbability,0);
+  assert.ok(scenario.expectedDamage>0&&scenario.expectedDamage<=3);
+  assert.match(renderFullAttackAdvisor(state,options),/data-model-aware-full-attack/);
+  assert.deepEqual(state,before);
+});
