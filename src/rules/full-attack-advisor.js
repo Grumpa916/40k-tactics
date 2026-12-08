@@ -109,7 +109,7 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
         shootingOutcomes: shooting.damageDistribution.outcomes, chargeProbability, meleeForRemainingWounds, retaliationForRemainingWounds }) };
     });
     if (scenarios.some(result => !result.available)) return unknown('Incomplete probability data for this sequence.');
-    const allocationPreview=uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,targetProfile,plan,scenarios});
+    const allocationPreview=uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,plan,scenarios});
     const strategy = shooting.strategicContext;
     return { available: true, scenarios, allocationPreview, exact, weaponName: weapon.name, meleeWeapons: plan.map(item => item.name),
       mission: { primary: strategy?.primary?.reason ?? shooting.primaryMissionImpact?.reason,
@@ -137,6 +137,7 @@ function uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,targe
     // actual post-shooting surviving model count for that activation.
     // Explicitly do not predict unrecorded or newly chosen abilities.
     const projectedFight={...state,phase:'fight'};
+    const fightTarget=getProbabilisticUnitProfile(projectedFight,target);
     const batches=plan.map(weapon=>{
       const attacker=getProbabilisticUnitProfile(projectedFight,unitById(state,weapon.sourceUnitId));
       return {attacker:{...attacker,combatRules:{...attacker.combatRules,chargedThisTurn:true}},weapon};
@@ -145,7 +146,7 @@ function uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,targe
     const meleeForRemainingWounds=wounds=>{
       if(!cache.has(wounds)){
         const result=getUniformWeaponSequenceDistribution({
-          target:{...targetProfile,wounds,modelCount:Math.ceil(wounds/per)},woundsPerModel:per,batches
+          target:{...fightTarget,wounds,modelCount:Math.ceil(wounds/per)},woundsPerModel:per,batches
         });
         if(!result.available)reason=result.reason;
         cache.set(wounds,result.available?result.outcomes:null);
