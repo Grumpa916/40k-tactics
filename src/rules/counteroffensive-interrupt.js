@@ -16,10 +16,11 @@ export function getCounteroffensiveOffer(state) {
   if(i<0) return null;
   const activation=history[i].payload;
   if((activation.actionType??'fight')!=='fight') return null;
-  // The reacting player is the opponent of the fighter, not necessarily the
-  // non-active player. Either player's turn can include enemy activations.
+  // Core Rules 15.12 (p. 57): only the non-active player may react,
+  // immediately after an enemy (active-player) unit has resolved its attacks.
+  const active=state.activePlayer??state.battle.activePlayerId;
   const enemyOwner=state.units?.find(unit=>unit.id===activation.unitId)?.ownerId;
-  if(!enemyOwner||activation.playerId!==enemyOwner)return null;
+  if(!active||enemyOwner!==active||activation.playerId!==enemyOwner)return null;
   const playerId=state.players?.find(player=>player.id!==enemyOwner)?.id;
   if(!playerId||getRecordedStratagemUses(state).some(use=>use.playerId===playerId && use.stratagemId==='counteroffensive' && use.contextKey===contextKey))return null;
   const finish=history.findLastIndex(event=>event.type==='combat.activation_finished'&&current(state,event.payload)&&event.payload.phase==='fight'&&event.payload.unitId===activation.unitId);

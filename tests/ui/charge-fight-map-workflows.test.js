@@ -360,8 +360,8 @@ test('tabletop Fight records split total damage with no selected melee profile',
 
 // Exercise the actual Finish unit → reacting unit → target → damage flow,
 // without a dropdown, Rules menu, or weapon selection requirement.
-test('Counteroffensive appears after enemy finishes during own turn and one tap selects reacting unit',()=>{
- const initial=engage(state('fight','p1'),['enemy']);
+test('Counteroffensive appears after enemy finishes during opponent turn and one tap selects reacting unit',()=>{
+ const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};
  const x=setup('fight',initial);
  try{
@@ -385,7 +385,7 @@ test('Counteroffensive appears after enemy finishes during own turn and one tap 
  }finally{x.screen.destroy()}
 });
 test('Counteroffensive pending selection survives reload and keeps its reacting fighter selected',()=>{
- const initial=engage(state('fight','p1'),['enemy']);
+ const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};
  const payload={phase:'fight',round:1,turn:1};
  initial.history.push({type:'fight.unit_activated',payload:{...payload,unitId:'enemy',playerId:'p2',actionType:'fight'}},{type:'combat.activation_finished',payload:{...payload,unitId:'enemy'}});
@@ -401,6 +401,18 @@ test('Counteroffensive pending selection survives reload and keeps its reacting 
   assert.match(y.root.innerHTML,/Counteroffensive active/);
   assert.equal(y.session.getState().commandPoints.p1,1);
  }finally{y.screen.destroy()}
+});
+
+test('15.12: Counteroffensive does not appear after an enemy fights during your own turn',()=>{
+ const initial=engage(state('fight','p1'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const x=setup('fight',initial);
+ try{
+  click(x,'data-map-unit-id','enemy');click(x,'data-fight-map-target');click(x,'data-map-unit-id','fighter');
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');click(x,'data-fight-finish-entry');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  assert.equal(x.session.getState().commandPoints.p1,3);
+ }finally{x.screen.destroy()}
 });
 
 test('quick Heroic Intervention selects mode and target on the map and records a successful charge without exact measurements',()=>{

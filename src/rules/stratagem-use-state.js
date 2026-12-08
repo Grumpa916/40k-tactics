@@ -71,8 +71,8 @@ export function getActiveGuardiansEffects(state, unitId) {
 
 export function getPendingCounteroffensive(state) {
   if (state.phase!=='fight') return null;
-  // Both players may use the Stratagem in a Fight phase. Find the unresolved
-  // use, rather than allowing an earlier completed use to mask the next one.
+  // Find an unresolved recorded use. Preserve legacy saved history without
+  // permitting new uses outside the opponent's Fight phase (15.12).
   return getRecordedStratagemUses(state).find(use=>use.stratagemId==='counteroffensive' && use.contextKey===rulesContextKey(state) &&
     state.units?.some(unit=>unit.id===use.unitId && unit.status==='deployed') &&
     !(state.history??[]).some(event=>event.type==='fight.unit_activated' && event.payload?.turn===state.turn &&
