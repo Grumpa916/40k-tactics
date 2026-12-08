@@ -18,10 +18,10 @@ test('target browsing reuses comparison; accepted state or weapon characteristic
   assert.equal(calls,3);
 });
 test('view refresh retains panel scroll position and expanded additional targets', () => {
-  let nodes={'.shoot-tabletop__control-scroll':{scrollTop:180},'.combat-workspace__scroll':{scrollTop:95},'[data-comparison-more]':{open:true}};
+  let nodes={'.shoot-tabletop__control-panel':{scrollTop:270},'.shoot-tabletop__control-scroll':{scrollTop:180},'.combat-workspace__scroll':{scrollTop:95},'[data-comparison-more]':{open:true}};
   const restore=captureViewContinuity({querySelector:s=>nodes[s]});
-  nodes={'.shoot-tabletop__control-scroll':{scrollTop:0},'.combat-workspace__scroll':{scrollTop:0},'[data-comparison-more]':{open:false}};
-  restore();assert.equal(nodes['.shoot-tabletop__control-scroll'].scrollTop,180);assert.equal(nodes['.combat-workspace__scroll'].scrollTop,95);assert.equal(nodes['[data-comparison-more]'].open,true);
+  nodes={'.shoot-tabletop__control-panel':{scrollTop:0},'.shoot-tabletop__control-scroll':{scrollTop:0},'.combat-workspace__scroll':{scrollTop:0},'[data-comparison-more]':{open:false}};
+  restore();assert.equal(nodes['.shoot-tabletop__control-panel'].scrollTop,270);assert.equal(nodes['.shoot-tabletop__control-scroll'].scrollTop,180);assert.equal(nodes['.combat-workspace__scroll'].scrollTop,95);assert.equal(nodes['[data-comparison-more]'].open,true);
 });
 test('phase redraw retains collapsed and expanded menus after a secondary is recorded', () => {
   const detail = (label, open, key = null) => ({
