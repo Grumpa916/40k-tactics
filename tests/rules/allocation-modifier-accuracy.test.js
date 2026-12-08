@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getDamageOutcomeDistribution,getUniformAllocationDistribution} from '../../src/rules/damage-outcome-distribution.js';
 import {getUniformWeaponSequenceDistribution} from '../../src/rules/uniform-weapon-sequence.js';
+import {getFormationAttackDistribution} from '../../src/rules/formation-attack-distribution.js';
 import {getExpectedDamage} from '../../src/rules/expected-damage.js';
 import {getAttachedAllocationForecast} from '../../src/rules/attached-allocation-forecast.js';
 const near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8,a+' != '+b);
@@ -30,6 +31,8 @@ test('shared Hit reroll is not replenished between pools; explicit exhausted bud
  const baseline=seq([{attacker:spent,weapon:gun},{attacker:spent,weapon:gun}]);
  near(baseline.expectedDamage,2*p*p);
  near(baseline.hitRerollUsedProbability,0);near(baseline.woundRerollUsedProbability,0);
+ const aggregate=getFormationAttackDistribution([{attacker:spent,target,weapon:gun},{attacker:spent,target,weapon:gun}]);
+ near(aggregate.expectedDamage,baseline.expectedDamage);near(aggregate.hitRerollUsedProbability,0);near(aggregate.woundRerollUsedProbability,0);
 });
 test('full rerolls never spend limited rerolls on already rerolled dice',()=>{
  const gun={...weapon,characteristics:{...weapon.characteristics,torrent:false,skill:2,hitReroll:'failed',twinLinked:true}};
