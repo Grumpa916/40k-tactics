@@ -1,3 +1,6 @@
+import {getUniformWeaponSequenceDistribution} from './uniform-weapon-sequence.js';
+import {getAttackDamageForecast} from './attack-damage-forecast.js';
+import {getLiveUnitVitals} from './live-unit-vitals.js';
 import {getFormationAttackDistribution} from './formation-attack-distribution.js';
 import { evaluateFullAttack } from './full-attack-sequence.js';
 import { getDamageOutcomeDistribution } from './damage-outcome-distribution.js';
@@ -106,8 +109,9 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
         shootingOutcomes: shooting.damageDistribution.outcomes, chargeProbability, meleeForRemainingWounds, retaliationForRemainingWounds }) };
     });
     if (scenarios.some(result => !result.available)) return unknown('Incomplete probability data for this sequence.');
+    const allocationPreview=uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,plan,scenarios});
     const strategy = shooting.strategicContext;
-    return { available: true, scenarios, exact, weaponName: weapon.name, meleeWeapons: plan.map(item => item.name),
+    return { available: true, scenarios, allocationPreview, exact, weaponName: weapon.name, meleeWeapons: plan.map(item => item.name),
       mission: { primary: strategy?.primary?.reason ?? shooting.primaryMissionImpact?.reason,
         secondary: strategy?.secondary?.reason ?? shooting.secondaryMissionImpact?.reason,
         objective: strategy?.objectiveSwing?.potentialFlip ? `Removing this target could flip ${strategy.objectiveSwing.objectiveId}; confirm OC at the scoring window.` : null,
@@ -117,4 +121,42 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
   } catch {
     return unknown('A required saved combat profile is incomplete.');
   }
+}
+
+
+// Parallel allocation-aware forecast. Existing aggregate calculations and
+// retaliation remain untouched until their broader audit is complete.
+function uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,targetProfile,plan,scenarios}){
+  try {
+    const shot=getAttackDamageForecast(state,{attackerId,targetId,weapon,includeAllocation:true})?.allocation;
+    if(!shot?.available||shot.model!=='uniform-no-spillover')
+      return unknown(shot?.reason??'A confirmed uniform shooting forecast is required.');
+    const v=getLiveUnitVitals(state,target),per=v.woundCap/v.models;
+    if(!Number.isInteger(per)||per<1||v.wounds>40)return unknown('Confirmed uniform target within forecast size is required.');
+    // A hypothetical Fight uses a new selection context. Preserve the
+    // actual post-shooting surviving model count for that activation.
+    // Explicitly do not predict unrecorded or newly chosen abilities.
+    const projectedFight={...state,phase:'fight'};
+    const fightTarget=getProbabilisticUnitProfile(projectedFight,target);
+    const batches=plan.map(weapon=>{
+      const attacker=getProbabilisticUnitProfile(projectedFight,unitById(state,weapon.sourceUnitId));
+      return {attacker:{...attacker,combatRules:{...attacker.combatRules,chargedThisTurn:true}},weapon};
+    });
+    const cache=new Map();let reason=null;
+    const meleeForRemainingWounds=wounds=>{
+      if(!cache.has(wounds)){
+        const result=getUniformWeaponSequenceDistribution({
+          target:{...fightTarget,wounds,modelCount:Math.ceil(wounds/per)},woundsPerModel:per,batches
+        });
+        if(!result.available)reason=result.reason;
+        cache.set(wounds,result.available?result.outcomes:null);
+      }
+      return cache.get(wounds);
+    };
+    const corrected=scenarios.map(({requiredRoll,chargeProbability})=>({
+      requiredRoll,chargeProbability,...evaluateFullAttack({targetWounds:v.wounds,shootingOutcomes:shot.outcomes,chargeProbability,meleeForRemainingWounds})
+    }));
+    if(corrected.some(item=>!item.available))return unknown(reason??'Allocation-aware sequence unavailable.');
+    return {available:true,scenarios:corrected,assumptions:'Selected shot and ordered melee pools only; no spillover. Conditional on the same charge distances and selected melee plan. No newly activated abilities, changed position/cover or model-aware retaliation forecast.'};
+  } catch(error){return unknown(error?.message??'Allocation-aware sequence unavailable.');}
 }
