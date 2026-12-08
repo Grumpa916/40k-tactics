@@ -93,3 +93,20 @@ test('Moment Shackle rejects a late activation and invalid choice without spendi
   const before=JSON.stringify(n);assert.throws(()=>use(n,'attacks'));assert.equal(JSON.stringify(n),before);
   assert.throws(()=>use(s,'both'));assert.deepEqual(s.history,[]);
 });
+
+test('standalone Trajann receives both Moment Shackle options without bodyguard leakage',()=>{
+  for(const choice of ['attacks','save']){
+    const s=battle();
+    const roster=s.armyRosters.p1.units;
+    roster.find(u=>u.id==='r-trajann').attachedToBodyguardId=null;
+    roster.find(u=>u.id==='r-allarus').attachedLeaderIds=[];
+    const n=use(s,choice),w=axe(s),incoming=weapon('Incoming');
+    const f=getAttackDamageForecast(n,{attackerId:'trajann',targetId:'marine',weapon:w});
+    assert.ok(f);near(f.expectedDamage,mean(n,w));
+    near(mean(n,w),mean(s,w)*(choice==='attacks'?1.5:1));
+    near(mean(n,incoming,'marine','trajann'),mean(s,incoming,'marine','trajann')*(choice==='save'?2/3:1));
+    near(mean(n,incoming,'marine','allarus'),mean(s,incoming,'marine','allarus'));
+    near(mean(later(n,'fight'),w),mean(s,w));
+    assert.deepEqual(n.commandPoints,s.commandPoints);
+  }
+});
