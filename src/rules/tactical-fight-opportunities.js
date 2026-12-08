@@ -195,7 +195,7 @@ export function getFightOpportunityRecommendations(
         target,
         weapon: option?.weapon,
         retaliationOptions: option?.retaliationOptions,
-        enabled: Boolean(retaliationEstimateAvailable && custodesFight?.katah?.readied && state?.phase === "fight")
+        enabled: Boolean(retaliationEstimateAvailable && !probabilisticRetaliation?.retaliationRange && custodesFight?.katah?.readied && state?.phase === "fight")
       });
       const kaptarisDamagePrevented = kaptaris && Number.isFinite(retaliationExpectedDamage)
         ? Math.max(0, retaliationExpectedDamage - kaptaris.expectedDamage)
@@ -249,9 +249,10 @@ export function getFightOpportunityRecommendations(
               ? "No expected damage from the modeled response; tabletop rules and unmodeled effects still apply."
               : "Fight opportunity can be evaluated offensively; retaliation data is not available.";
       const allocationNote=damageModel==="allocation-unknown"?" Model-aware offensive impact unavailable; raw estimates do not earn combat ranking credit.":damageModel==="mixed-shield-bounds"?" Mixed-shield offensive impact uses conservative lower bounds.":damageModel==="attached-bodyguard-first"?" Bodyguard-first impact; Precision visibility not assumed.":"";
+      const mixedReturnNote=probabilisticRetaliation?.retaliationRange?' Return risk uses the conservative upper bound of the surviving-weapon range.':'';
       const offensiveRecommendation = (custodesFight?.recommendation
         ? `${baseRecommendation} ${custodesFight.recommendation}`
-        : baseRecommendation)+allocationNote;
+        : baseRecommendation)+allocationNote+mixedReturnNote;
       const recommendation = kaptarisDamagePrevented > 0.01
         ? `${offensiveRecommendation} Kaptaris would reduce modeled return damage from ${retaliationExpectedDamage.toFixed(2)} to ${kaptaris.expectedDamage.toFixed(2)} (about ${kaptarisDamagePrevented.toFixed(2)} prevented); confirm Kaptaris only if you choose to spend this unit's readiness.`
         : offensiveRecommendation;
@@ -280,6 +281,7 @@ export function getFightOpportunityRecommendations(
         }),
         retaliationExpectedDamage: retaliationEstimateAvailable?retaliationExpectedDamage:null,
         retaliationModel:probabilisticRetaliation?.model??automaticRetaliation?.damageModel??null,
+        retaliationRange:probabilisticRetaliation?.retaliationRange??null,
         retaliationReason:probabilisticRetaliation?.reason??null,
         retaliationEstimateAvailable,
         targetImpact: evaluation.targetImpact,
