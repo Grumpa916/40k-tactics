@@ -261,7 +261,7 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
     return unavailable('Devastating Wounds or limited save rerolls require a separate allocation audit.');
   const attacks=attackCountValues(profile.attacks);
   // Bound synchronous work on a tablet; the baseline remains available.
-  if(attacks.some(([n])=>n>60)||wounds>300||(profile.sustainedHits??0)>3)
+  if(attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>80)||wounds>300||(profile.sustainedHits??0)>3)
     return unavailable('Allocation forecast exceeds the supported calculation size.');
   const hitModifier=profile.hitModifier+(profile.ignoreHitModifiers?0:getWoundBracketModifiers(attacker,{remainingWounds:attackerRemainingWounds}).hitModifier);
   const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
@@ -271,21 +271,22 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
   // Wound count DP: track whether one original, non-rerolled failure can
   // receive the limited wound reroll. Full/ones rerolls are already in base.
   const normalCache=new Map();
+  const normalStages=[new Map([['0:0',1]])];
   function normalWounds(n){
     if(normalCache.has(n))return normalCache.get(n);
-    let rows=new Map([['0:0',1]]);
-    for(let i=0;i<n;i++){
+    while(normalStages.length<=n){
       const next=new Map();
-      for(const [key,p] of rows){
+      for(const [key,p] of normalStages.at(-1)){
+        if(!p)continue;
         const [count,eligible]=key.split(':').map(Number);
         addProbability(next,(count+1)+':'+eligible,p*woundStage.base.success);
         addProbability(next,count+':'+eligible,p*Math.max(0,woundStage.base.failure-woundStage.eligibleFailure));
         addProbability(next,count+':1',p*woundStage.eligibleFailure);
       }
-      rows=next;
+      normalStages.push(next);
     }
     const result=new Map();
-    for(const [key,p] of rows){
+    for(const [key,p] of normalStages[n]){
       if(!p)continue;
       const [count,eligible]=key.split(':').map(Number);
       if(eligible){
