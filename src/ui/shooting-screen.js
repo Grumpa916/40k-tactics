@@ -4,7 +4,7 @@ import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRer
 import { getShootingUnavailableReason, getRevisableShootingActivationIndex } from '../rules/shooting-candidates.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
-import { renderTargetDefenseReminders, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderContextualUnitPrompts } from './rules-reminder-panel.js';
+import { renderTargetDefenseReminders, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderContextualUnitPrompts, renderMomentShacklePhasePrompt } from './rules-reminder-panel.js';
 import { renderPhaseArmyRoster, bindPhaseArmySelection } from './phase-army-roster.js';
 import { renderLiveTacticalPanel } from './live-tactical-panel.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
@@ -342,6 +342,7 @@ export function createShootingScreen(container, {
             ${activeActivation ? renderLiveDefenseControls(state,defenseContext) : ""}
           </div>
           <div class="shoot-tabletop__control-scroll">
+            ${state.phase === 'shooting' ? renderMomentShacklePhasePrompt(state,{perspectivePlayerId:viewingPlayerId}) : ''}
             ${state.phase === 'shooting' ? renderAdaptiveExecutionPanel(state, {selectedUnitId:activeUnitId, playerId:perspectivePlayerId ?? state.activePlayer, targetId:selectedTargetId}) : ''}
 
             ${state.phase === 'shooting' ? renderUnitRulesReminders(state, {perspectivePlayerId,selectedUnitId:reminderUnitId,includeStratagems:false,livePanel:true}) : ''}

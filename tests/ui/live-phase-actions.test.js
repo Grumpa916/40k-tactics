@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { custodesReminderState } from '../helpers/custodes-reminder-state.js';
 import { getLivePhaseReminderEntries } from '../../src/ui/live-phase-reminder-filter.js';
-import { renderRulesReminderDialog, renderUnitRulesReminders, renderStratagemOpportunityReminders } from '../../src/ui/rules-reminder-panel.js';
+import { renderRulesReminderDialog, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderMomentShacklePhasePrompt } from '../../src/ui/rules-reminder-panel.js';
 import { renderCustodesKatahPhasePanel } from '../../src/ui/custodes-katah-panel.js';
 import { renderCombatWorkspace } from '../../src/ui/combat-workspace.js';
 
@@ -23,20 +23,30 @@ test('live phase context shows offense in own Shooting, defenses when enemy atta
   assert.match(renderRulesReminderDialog(enemy,{playerId:'p1'}),/Guardian Eternal/);
 });
 
-test('live Moment Shackle choice follows turn, full Rules button retains both uses',()=>{
+test('Moment Shackle phase-opening controls are independent of selected unit and preserve full Rules choices',()=>{
   const state=custodesReminderState({phase:'shooting',activePlayer:'p1'});
-  const source=[{ruleId:'moment-shackle',effect:'Both choices',choices:[
-    {id:'attacks',label:'+3 Axe attacks',effect:'Add three attacks'},
-    {id:'save',label:'3+ invulnerable save',effect:'Improve save'}
-  ]}];
-  const own=getLivePhaseReminderEntries(state,{playerId:'p1',entries:source})[0];
-  assert.deepEqual(own.choices.map(x=>x.id),['attacks']);
+  const source=[{ruleId:'moment-shackle',choices:[{id:'attacks'},{id:'save'}]}];
+  assert.deepEqual(getLivePhaseReminderEntries(state,{playerId:'p1',entries:source}),[]);
+  assert.equal(renderMomentShacklePhasePrompt(state,{perspectivePlayerId:'p1'}),'');
   state.activePlayer='p2';state.battle.activePlayerId='p2';
-  const defense=getLivePhaseReminderEntries(state,{playerId:'p1',entries:source})[0];
-  assert.deepEqual(defense.choices.map(x=>x.id),['save']);
+  const defense=renderMomentShacklePhasePrompt(state,{perspectivePlayerId:'p1'});
+  assert.match(defense,/data-rule-choice="save"/);
+  assert.doesNotMatch(defense,/data-rule-choice="attacks"/);
   const dialog=renderRulesReminderDialog(state,{playerId:'p1',unitId:'trajann'});
   assert.match(dialog,/Mark used · \+3 Axe attacks/);
   assert.match(dialog,/Mark used · 3\+ invulnerable save/);
+  for(const activePlayer of ['p1','p2']){
+    const fight=custodesReminderState({phase:'fight',activePlayer});
+    const html=renderCombatWorkspace({state:fight,phase:'fight',perspectivePlayerId:'p1',selectedUnitId:'sentinel',
+      controls:'<p>Attack entry</p>',mapView:{render:()=>'<div>map</div>'}});
+    assert.equal((html.match(/data-moment-shackle-prompt/g)??[]).length,1);
+    assert.equal((html.match(/data-rule-id="moment-shackle"/g)??[]).length,2);
+    assert.match(html,/data-rule-choice="attacks"/);
+    assert.match(html,/data-rule-choice="save"/);
+    assert.ok(html.indexOf('data-moment-shackle-prompt')<html.indexOf('Attack entry'));
+    fight.history.push({type:'fight.unit_activated',payload:{unitId:'marine',round:1,turn:1}});
+    assert.equal(renderMomentShacklePhasePrompt(fight,{perspectivePlayerId:'p1'}),'');
+  }
 });
 
 test('live sidebar hides blocked and untriggered Guardians Stratagems; Rules button keeps review',()=>{

@@ -60,3 +60,10 @@
 .target-defense-stack .venatari-confirm { display:flex; align-items:flex-start; gap:8px; }
 .target-defense-stack .venatari-confirm input { flex:0 0 22px; }
 .target-defense-stack .venatari-confirm span { min-width:0; flex:1; }
+
+/* Optional phase-opening decision: keep the actions above live combat entry. */
+.moment-shackle-prompt{box-sizing:border-box;min-width:0;margin:0 0 8px;border-color:#8dba70}
+.moment-shackle-prompt header{flex-wrap:wrap;gap:4px}
+.moment-shackle-prompt p{margin:5px 0;font-size:13px}
+.moment-shackle-prompt .rules-reminder-actions{margin:6px 0 0}
+.moment-shackle-prompt .rules-reminder-actions button{flex:1 1 125px;white-space:normal}

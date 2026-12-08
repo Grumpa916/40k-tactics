@@ -62,7 +62,8 @@ export function getBattleRulesReminders(state, { playerId, unitId = null, includ
         if (def.id==='quicksilver-execution' && !(getRecordedCombatRules(state,unit).effects.includes('quicksilver-execution') && getRecordedCombatRules(state,unit).chargedThisTurn)) continue;
         const used = def.limit && getReminderUse(state, {...def, ruleId:def.id, playerId, unitId:unit.id});
         if (def.id === 'aquila-commander') continue; // Army-wide decision is added below, independently of selected unit.
-        if (unit.status !== (def.reserves ? 'reserves' : 'deployed') && !(def.venatariControl && used)) continue;
+        // Moment Shackle is self-only and needs no visibility or distance measurement (01.02.04).
+        if (unit.status !== (def.reserves ? 'reserves' : 'deployed') && !(def.venatariControl && used) && !(def.id === 'moment-shackle' && unit.status === 'reserves')) continue;
         if (def.turn === 'own' && !ownTurn || def.turn === 'opponent' && ownTurn) continue;
         if (def.venatariControl && !used && getVenatariAbilityBlockReason(state, unit, def.id)) continue;
         if (def.id === 'take-wing' && engaged.has(getCombatFormationRoot(state,unit)?.id)) continue;
