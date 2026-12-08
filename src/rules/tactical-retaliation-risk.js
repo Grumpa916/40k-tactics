@@ -25,13 +25,19 @@ function evaluate(state, attacker, target, weapon, distance, { melee = false } =
     const targetProfile = getProbabilisticUnitProfile(state, target);
     const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon});
     if(!Number.isFinite(impact.expectedDamage))return null;
+    // For enemy threat planning, prefer the adverse endpoint instead of
+    // the optimistic lower bound used to rank our own attacks.
+    const mixed=impact.model==='mixed-shield-bounds';
+    const precision=impact.allocation?.precision;
+    const expectedDamage=mixed?impact.allocation.expectedDamageRange.max:Math.max(impact.expectedDamage,precision?.expectedDamage??0);
+    const destructionProbability=mixed?impact.allocation.destructionProbabilityRange.max:Math.max(impact.destructionProbability,precision?.destructionProbability??0);
     return Object.freeze({
       targetUnitId: target.id,
       targetName: target.name ?? target.id,
       weaponId: weapon.id,
       weaponName: weapon.displayName ?? weapon.name ?? weapon.id,
-      expectedDamage: impact.expectedDamage,
-      destructionProbability: impact.destructionProbability,
+      expectedDamage,
+      destructionProbability,
       damageModel:impact.model,
       distance,
       mode: melee ? "melee" : "shooting"
@@ -86,7 +92,7 @@ export function getTargetRetaliationRisk(state, { playerId, targetUnitId } = {})
   const best = options[0] ?? null;
   const score = best ? clamp01(best.expectedDamage / 8 + best.destructionProbability * 0.45) : 0;
   const reason = best
-    ? `${root.name ?? root.id} has a saved-profile ${best.mode} threat into ${best.targetName}: about ${best.expectedDamage.toFixed(1)} expected wounds removed and ${Math.round(best.destructionProbability * 100)}% ${best.damageModel==='mixed-shield-bounds'?'lower destruction bound':'destruction chance'} before future movement, LOS or Stratagems.`
+    ? `${root.name ?? root.id} has a saved-profile ${best.mode} threat into ${best.targetName}: about ${best.expectedDamage.toFixed(1)} expected wounds removed and ${Math.round(best.destructionProbability * 100)}% ${best.damageModel==='mixed-shield-bounds'?'upper destruction bound':best.damageModel==='attached-bodyguard-first'?'conditional destruction estimate':'destruction chance'} before future movement, LOS or Stratagems.`
     : "No meaningful saved-profile retaliation into nearby friendly units is currently established.";
 
   return Object.freeze({
