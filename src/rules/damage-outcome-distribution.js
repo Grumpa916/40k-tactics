@@ -199,7 +199,15 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
   const limited=hitStage?.eligibleFailure>0||woundStage.eligibleFailure>0
     ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage,trackLimitedRerolls):null;
   const perAttack=limited?null:oneAttackDistribution({...profile,hitModifier},woundTargetValue,saveFailure);
-  for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
+  if(profile.saveRerollCount!=null){
+    const inputs=getSpecialAllocationInputs(profile,attackCountValues(profile.attacks),hitStage,woundStage);
+    if(!inputs.available)throw new RangeError(inputs.reason);
+    for(const [key,probability] of specialDamageStates(inputs,{initial:0,cap:(total,loss)=>total+loss,trackLimitedRerolls})){
+      const damage=trackLimitedRerolls?Number(key.split(':')[0]):key;
+      if(trackLimitedRerolls)addProbability(budgetOutcomes,key,probability);
+      addProbability(outcomes,damage,probability);
+    }
+  }else for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
     let distribution = limited?limited(attackCount):new Map([[0,1]]);
     if(!limited)for(let index=0;index<attackCount;index++){
       distribution=convolve(distribution,perAttack);
@@ -219,7 +227,7 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
 
   return Object.freeze({
     outcomes: Object.freeze(entries),
-    ...(trackLimitedRerolls?{budgetOutcomes:[...budgetOutcomes].map(([key,probability])=>{const [damage,hitSpent,woundSpent]=key.split(':').map(Number);return {damage,hitSpent:!!hitSpent,woundSpent:!!woundSpent,probability};})}:{}),
+    ...(trackLimitedRerolls?{budgetOutcomes:[...budgetOutcomes].map(([key,probability])=>{const [damage,hitSpent,woundSpent,saveSpent]=key.split(':').map(Number);return {damage,hitSpent:!!hitSpent,woundSpent:!!woundSpent,...(saveSpent!=null?{saveSpent}:{}),probability};})}:{}),
     expectedDamage: entries.reduce((sum, outcome) => sum + outcome.damage * outcome.probability, 0),
     totalProbability: entries.reduce((sum, outcome) => sum + outcome.probability, 0),
     contextualAbilities: Object.freeze({
@@ -479,7 +487,7 @@ function getSpecialAllocationInputs(profile,attacks,hitStage,woundStage){
   }
   const normalLosses=getWoundLossValues(profile),mortalLosses=getWoundLossValues({...profile,damagePrevention:profile.mortalDamagePrevention});
   const fail=singleSaveFailureProbability(profile,profile.saveModifier);
-  const eligible=limited?(profile.saveReroll==='failed'?fail:profile.saveReroll==='ones'?1/6:0):0;
+  const eligible=limited&&fail<1?(profile.saveReroll==='failed'?fail:profile.saveReroll==='ones'?1/6:0):0;
   return {available:true,special:true,profile,jointCounts,normalLosses,mortalLosses,fail,eligible,saveBudget:limited?profile.saveRerollCount:0};
 }
 
