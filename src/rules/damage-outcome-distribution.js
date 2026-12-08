@@ -243,3 +243,90 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
     })
   });
 }
+
+
+// Allocate ordinary unsaved attacks one at a time to a known uniform target.
+// Keep the raw aggregate distribution unchanged for existing callers.
+// With identical wound profiles and at most one partially wounded model,
+// remaining total wounds uniquely determines the next allocated model's wounds.
+export function getUniformAllocationDistribution({attacker,target,weapon,woundsPerModel,modelCount,attackerRemainingWounds=attacker?.wounds}={}) {
+  const wounds=target?.wounds;
+  const unavailable=reason=>({available:false,reason});
+  if(!Number.isInteger(woundsPerModel)||woundsPerModel<1||!Number.isInteger(modelCount)||modelCount<1||
+      !Number.isInteger(wounds)||wounds<1||wounds>modelCount*woundsPerModel||
+      wounds<=(modelCount-1)*woundsPerModel)
+    return unavailable('Confirmed uniform models and at most one wounded model are required.');
+  const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
+  if(profile.devastatingWounds||profile.saveRerollCount!=null)
+    return unavailable('Devastating Wounds or limited save rerolls require a separate allocation audit.');
+  const attacks=attackCountValues(profile.attacks);
+  // Bound synchronous work on a tablet; the baseline remains available.
+  if(attacks.some(([n])=>n>60)||wounds>300||(profile.sustainedHits??0)>3)
+    return unavailable('Allocation forecast exceeds the supported calculation size.');
+  const hitModifier=profile.hitModifier+(profile.ignoreHitModifiers?0:getWoundBracketModifiers(attacker,{remainingWounds:attackerRemainingWounds}).hitModifier);
+  const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
+  const woundStage=rollStage(targetAfterModifier(woundTarget(profile.strength,profile.toughness),profile.woundModifier),
+    profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
+  const fail=singleSaveFailureProbability(profile,target?.characteristics?.saveModifier??weapon?.characteristics?.saveModifier??0);
+  // Wound count DP: track whether one original, non-rerolled failure can
+  // receive the limited wound reroll. Full/ones rerolls are already in base.
+  const normalCache=new Map();
+  function normalWounds(n){
+    if(normalCache.has(n))return normalCache.get(n);
+    let rows=new Map([['0:0',1]]);
+    for(let i=0;i<n;i++){
+      const next=new Map();
+      for(const [key,p] of rows){
+        const [count,eligible]=key.split(':').map(Number);
+        addProbability(next,(count+1)+':'+eligible,p*woundStage.base.success);
+        addProbability(next,count+':'+eligible,p*Math.max(0,woundStage.base.failure-woundStage.eligibleFailure));
+        addProbability(next,count+':1',p*woundStage.eligibleFailure);
+      }
+      rows=next;
+    }
+    const result=new Map();
+    for(const [key,p] of rows){
+      if(!p)continue;
+      const [count,eligible]=key.split(':').map(Number);
+      if(eligible){
+        addProbability(result,count+1,p*woundStage.raw.success);
+        addProbability(result,count,p*woundStage.raw.failure);
+      }else addProbability(result,count,p);
+    }
+    normalCache.set(n,result);return result;
+  }
+  const woundCounts=new Map();
+  for(const [n,weight] of attacks)for(const hit of hitCountOutcomes(n,profile,hitStage)){
+    if(!hit.probability)continue;
+    for(const [normal,p] of normalWounds(hit.normalHits))
+      addProbability(woundCounts,normal+hit.lethalHits,p*hit.probability*weight);
+  }
+  // Each wound uses the same save and damage distribution in this supported
+  // uniform, non-Devastating case. A saved wound is a zero-loss transition.
+  const one=oneSavedWoundDamageDistribution(profile,fail);
+  const states=[new Map([[wounds,1]])];
+  function remainingAfter(n){
+    while(states.length<=n){
+      const next=new Map();
+      for(const [remaining,p] of states.at(-1)){
+        if(remaining===0){addProbability(next,0,p);continue;}
+        const allocated=(remaining-1)%woundsPerModel+1;
+        for(const [loss,q] of one)if(p*q>0)addProbability(next,remaining-Math.min(allocated,loss),p*q);
+      }
+      states.push(next);
+    }
+    return states[n];
+  }
+  const result=new Map();
+  for(const [n,p] of woundCounts)if(p>0)for(const [remaining,q] of remainingAfter(n))
+    addProbability(result,remaining,p*q);
+  const outcomes=[...result].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
+    damage:wounds-remainingWounds,remainingWounds,remainingModels:Math.ceil(remainingWounds/woundsPerModel),probability
+  }));
+  const mass=outcomes.reduce((sum,o)=>sum+o.probability,0);
+  if(!Number.isFinite(mass)||Math.abs(mass-1)>1e-6)return unavailable('Allocation distribution is invalid.');
+  return {available:true,model:'uniform-no-spillover',assumption:'Uniform model defenses; at most one wounded model; recorded attack modifiers and reroll availability.',outcomes,totalProbability:mass,
+    expectedDamage:outcomes.reduce((sum,o)=>sum+o.damage*o.probability,0),
+    expectedModelsDestroyed:outcomes.reduce((sum,o)=>sum+(modelCount-o.remainingModels)*o.probability,0),
+    destructionProbability:outcomes.filter(o=>o.remainingWounds===0).reduce((sum,o)=>sum+o.probability,0)};
+}
