@@ -309,11 +309,11 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
 
 
 // Shared wound-count and one-wound loss kernel for allocation-aware estimates.
-export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false}){
+export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false,forceSpecial=false}){
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
   const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
-  const special=profile.devastatingWounds||profile.saveRerollCount!=null;
+  const special=forceSpecial||profile.devastatingWounds||profile.saveRerollCount!=null;
   if(special&&!allowSpecial)return unavailable('Devastating Wounds or limited save rerolls require separate allocation-group review.');
   const attacks=attackCountValues(profile.attacks);
   // Bound synchronous work on a tablet; the baseline remains available.
