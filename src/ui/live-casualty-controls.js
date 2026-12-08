@@ -121,6 +121,17 @@ export function bindLiveCasualtyControls(container, { session } = {}) {
       } catch(error) { showGlobalMessage(engagement,error?.message ?? String(error)); }
       return;
     }
+    const confirm = event.target?.closest?.('[data-confirm-target-vitals]');
+    if (confirm && container.contains(confirm)) {
+      const editor=confirm.closest('[data-target-vitals-editor]');
+      const wounds=editor?.querySelector('[data-confirm-target-wounds]')?.value;
+      const models=editor?.querySelector('[data-confirm-target-models]')?.value;
+      try {
+        if(!editor||!wounds?.trim()||!models?.trim()) throw new Error('Enter confirmed wounds and models remaining.');
+        session.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:editor.getAttribute('data-unit-id'),wounds:Number(wounds),models:Number(models)}});
+      } catch(error) { showGlobalMessage(confirm,error?.message??String(error)); }
+      return;
+    }
     const wound = event.target?.closest?.('[data-adjust-unit-wounds]');
     if (wound && container.contains(wound)) {
       try {
