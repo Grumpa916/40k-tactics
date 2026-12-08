@@ -67,7 +67,7 @@ export function getAttackDamageForecast(state,options={}) {
 
 // Only opt in from callers that explicitly display the allocation assumption.
 // Formation-wide or mixed-defense allocation is deliberately not inferred.
-function inspectModelAllocation(state,unit,args){
+export function inspectModelAllocation(state,unit,args){
   const unavailable=reason=>({available:false,reason});
   try {
     if(unit.status!=='deployed')return unavailable('Target must be deployed.');

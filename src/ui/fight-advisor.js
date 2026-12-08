@@ -1,4 +1,4 @@
-import { renderLiveAllocationOutlook } from './advisor-allocation-outlook.js';
+import { renderAllocationOutlook } from './advisor-allocation-outlook.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { renderFightAbilityImpact } from './fight-option-impact.js';
@@ -45,17 +45,18 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
       <small class="fight-advisory__confidence">${escapeHtml(recommendation.confidence)} confidence</small>
       <p class="fight-advisory__recommendation"><strong>${escapeHtml(recommendation.recommendation ?? recommendation.reason)}</strong></p>
       <div class="fight-advisory__grid">
-        <div><strong>${expectedDamage}</strong><span>expected damage</span></div>
+        <div><strong>${expectedDamage}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'wound lower bound':'expected wounds removed'}</span></div>
         <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
       </div>
-      ${renderLiveAllocationOutlook(state,{attackerId,targetId,weapon})}
+      ${recommendation.retaliationReason?`<small>${escapeHtml(recommendation.retaliationReason)}</small>`:''}
+      ${renderAllocationOutlook({allocation:recommendation.allocationImpact?.allocation})}
       ${renderFightAbilityImpact(state,recommendation)}
       ${renderAdvisorDamageReduction(recommendation.damageMitigation)}
       <details class="fight-advisory__more" data-view-key="fight-advisor-details">
         <summary>More analysis · survival, destruction &amp; rules</summary>
         <div class="fight-advisory__grid">
-          <div><strong>${survival}</strong><span>aggregate survival estimate</span></div>
-          <div><strong>${destruction}</strong><span>aggregate destruction estimate</span></div>
+          <div><strong>${survival}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'survival upper bound':'survival estimate'}</span></div>
+          <div><strong>${destruction}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'destruction lower bound':'destruction estimate'}</span></div>
         </div>
         <p><strong>Strategic value: ${escapeHtml(strategicLabel)}</strong>${scoringRole ? ` · ${escapeHtml(scoringRole.replaceAll("-", " "))}` : ""}${escapeHtml(objectiveSwing)}</p>
         ${renderAdvisorAppliedRules(recommendation.appliedRules)}
@@ -70,12 +71,13 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
         <span class="fight-section__hint">${escapeHtml(recommendation.confidence)} confidence</span>
       </div>
       <div class="fight-advisory__grid">
-        <div><strong>${expectedDamage}</strong><span>expected damage</span></div>
+        <div><strong>${expectedDamage}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'wound lower bound':'expected wounds removed'}</span></div>
         <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
-        <div><strong>${survival}</strong><span>aggregate survival estimate</span></div>
-        <div><strong>${destruction}</strong><span>aggregate destruction estimate</span></div>
+        <div><strong>${survival}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'survival upper bound':'survival estimate'}</span></div>
+        <div><strong>${destruction}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'destruction lower bound':'destruction estimate'}</span></div>
       </div>
-      ${renderLiveAllocationOutlook(state,{attackerId,targetId,weapon})}
+      ${recommendation.retaliationReason?`<small>${escapeHtml(recommendation.retaliationReason)}</small>`:''}
+      ${renderAllocationOutlook({allocation:recommendation.allocationImpact?.allocation})}
       ${renderFightAbilityImpact(state,recommendation)}
       ${renderAdvisorDamageReduction(recommendation.damageMitigation)}
       ${renderAdvisorAppliedRules(recommendation.appliedRules)}

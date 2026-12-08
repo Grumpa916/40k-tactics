@@ -1,6 +1,5 @@
 import { getSpatialContext } from "./spatial-context.js";
-import { getDamageOutcomeDistribution } from "./damage-outcome-distribution.js";
-import { getPostFightTargetStates } from "./post-fight-target-states.js";
+import { getTacticalAllocationImpact } from "./tactical-allocation-impact.js";
 import { evaluateShootingOpportunity } from "./tactical-shooting-opportunity.js";
 import { getCombatFormationRoot } from "./battle-unit-reference.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
@@ -92,27 +91,25 @@ export function getShootingTargetPriorities(state, {
     let survivalProbability = null;
     let mostLikelyRemainingWounds = null;
     let impactClassification = "unknown";
-    let damageDistribution = null;
+    let damageDistribution = null, allocationDistribution = null, damageModel = 'allocation-unknown', rawExpectedDamage = null, allocationReason = null, targetWounds = null, allocation = null;
     if (weapon?.characteristics) {
       try {
         const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
         const targetProfile = getProbabilisticUnitProfile(state, target);
         const effectiveWeapon = withShootingEngagementModifier(weapon, engagement);
-        const distribution = withShootingEngagementExplanation(
-          getDamageOutcomeDistribution({ attacker: attackerProfile, target: targetProfile, weapon: effectiveWeapon }), engagement);
-        damageDistribution = distribution;
-        const postTarget = getPostFightTargetStates({ target: targetProfile, attacker: attackerProfile, weapon: effectiveWeapon, distribution });
-        expectedDamage = distribution.expectedDamage;
-        destructionProbability = postTarget.destructionProbability;
-        survivalProbability = postTarget.survivalProbability;
-        const mostLikelyState = postTarget.states.reduce((best, item) =>
-          !best || item.probability > best.probability ? item : best,
-          null
-        );
-        mostLikelyRemainingWounds = mostLikelyState?.remainingWounds ?? null;
-        impactClassification = classifyShootingImpact({ expectedDamage, destructionProbability, targetWounds: targetProfile?.wounds });
-        priority += Math.min(3, expectedDamage);
-        priority += Math.min(2, destructionProbability * 2);
+        const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon:effectiveWeapon});
+        damageDistribution=withShootingEngagementExplanation(impact.rawDistribution,engagement);
+        allocationDistribution=impact.distribution;
+        allocation=impact.allocation;
+        damageModel=impact.model; allocationReason=impact.reason??null;
+        rawExpectedDamage=impact.rawExpectedDamage; targetWounds=impact.targetWounds;
+        expectedDamage=impact.expectedDamage; destructionProbability=impact.destructionProbability;
+        survivalProbability=impact.survivalProbability;
+        const mostLikelyState=(allocationDistribution?.outcomes??[]).reduce((best,item)=>!best||item.probability>best.probability?item:best,null);
+        mostLikelyRemainingWounds=mostLikelyState?targetWounds-mostLikelyState.damage:null;
+        impactClassification=classifyShootingImpact({expectedDamage,destructionProbability,targetWounds});
+        if(Number.isFinite(expectedDamage))priority+=Math.min(3,expectedDamage);
+        if(Number.isFinite(destructionProbability))priority+=Math.min(2,destructionProbability*2);
       } catch {
         // Incomplete profiles remain eligible; probabilistic impact is optional advisory data.
       }
@@ -126,7 +123,7 @@ export function getShootingTargetPriorities(state, {
       expectedDamage,
       destructionProbability,
       survivalProbability,
-      targetWounds: targetProfile?.wounds,
+      targetWounds: targetWounds??targetProfile?.wounds,
       impactClassification,
       rangeStatus
     });
@@ -134,13 +131,15 @@ export function getShootingTargetPriorities(state, {
       reasons.push("Enemy is approximately " + proximity.distance + " inches away.");
     }
     if (expectedDamage != null) {
-      reasons.push("Baseline expected damage is approximately " + expectedDamage.toFixed(2) + ".");
+      reasons.push((damageModel==='mixed-shield-bounds'?'Conservative expected wound-loss bound is ':'Expected wounds removed: ') + expectedDamage.toFixed(2) + ".");
     }
+    if(allocationReason)reasons.push("Model-aware impact unavailable: "+allocationReason);
+    if(damageModel==='attached-bodyguard-first')reasons.push("Bodyguard-first allocation; Precision visibility not assumed.");
     if (impactClassification !== "unknown") {
       reasons.push("Outcome profile: " + impactClassification.replaceAll("-", " ") + ".");
     }
     if (destructionProbability != null) {
-      reasons.push("Estimated destruction chance is approximately " + (destructionProbability * 100).toFixed(0) + "%.");
+      reasons.push((damageModel==='mixed-shield-bounds'?'Lower destruction bound: ':'Estimated destruction chance: ') + (destructionProbability * 100).toFixed(0) + "%.");
     }
     if (range != null) {
       if (custodesRange.available && Number.isFinite(baseRange) && proximity.distance > baseRange && proximity.distance <= range) {
@@ -172,12 +171,12 @@ export function getShootingTargetPriorities(state, {
       destructionProbability,
       survivalProbability,
       mostLikelyRemainingWounds,
-      damageDistribution,
+      damageDistribution, allocationDistribution, allocation, damageModel, rawExpectedDamage, allocationReason, targetWounds,
       impactClassification,
       targetImpact: opportunity.targetImpact,
       normalizedImpact: opportunity.normalizedImpact,
       rangeConfidence: opportunity.rangeConfidence,
-      confidence: opportunity.confidence,
+      confidence: damageModel==='mixed-shield-bounds'?'low':opportunity.confidence,
       recommendationReason: opportunity.recommendationReason,
       reason: reasons.join(" ")
     });

@@ -1,3 +1,4 @@
+import {getTacticalAllocationImpact} from './tactical-allocation-impact.js';
 import { getExpectedDamage } from "./expected-damage.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { evaluateFightOpportunity } from "./tactical-fight-opportunity.js";
@@ -65,7 +66,7 @@ function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, tar
         weapon,
         targetHitModifier: 1
       });
-      if (probabilistic?.confidence === "moderate") {
+      if (Number.isFinite(probabilistic?.expectedRetaliationDamage)) {
         return Object.freeze({
           expectedDamage: probabilistic.expectedRetaliationDamage,
           source: "probabilistic",
@@ -73,6 +74,7 @@ function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, tar
           details: probabilistic
         });
       }
+      if(probabilistic)return null;
     }
     const best = getBestFightRetaliation(state, {
       playerId,
@@ -140,15 +142,12 @@ export function getFightOpportunityRecommendations(
           custodesFight = null;
         }
       }
-      const automaticCustodesOption = custodesFight?.options
-        ?.filter((item) => item?.requiresKatahUse !== true && item?.requiresTableConfirmation !== true)
-        ?.sort((a, b) => b.expectedDamage - a.expectedDamage)?.[0] ?? null;
-      const automaticBaseline = Number.isFinite(custodesFight?.baselineExpectedDamage)
-        ? custodesFight.baselineExpectedDamage
-        : baselineExpectedDamage;
-      const expectedDamage = Number.isFinite(automaticCustodesOption?.expectedDamage)
-        ? Math.max(automaticBaseline ?? 0, automaticCustodesOption.expectedDamage)
-        : automaticBaseline;
+      let allocationImpact=null;
+      if(option?.weapon)try{
+        allocationImpact=getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon:option.weapon});
+      }catch{}
+      const expectedDamage=Number.isFinite(option?.expectedDamage)?option.expectedDamage:allocationImpact?.expectedDamage??null;
+      const damageModel=Number.isFinite(option?.expectedDamage)?'explicit':allocationImpact?.model??'allocation-unknown';
 
       const probabilisticRetaliation =
         Number.isFinite(option?.retaliationExpectedDamage) || !option?.weapon
@@ -179,7 +178,7 @@ export function getFightOpportunityRecommendations(
       const retaliationExpectedDamage =
         Number.isFinite(option?.retaliationExpectedDamage)
           ? option.retaliationExpectedDamage
-          : probabilisticRetaliation?.expectedRetaliationDamage ?? automaticRetaliation?.expectedDamage ?? 0;
+          : probabilisticRetaliation?.expectedRetaliationDamage ?? automaticRetaliation?.expectedDamage ?? null;
 
       const retaliationConfidence =
         option?.retaliationConfidence ??
@@ -187,7 +186,7 @@ export function getFightOpportunityRecommendations(
         "low";
 
       const retaliationEstimateAvailable = Number.isFinite(option?.retaliationExpectedDamage) ||
-        probabilisticRetaliation?.confidence === "moderate" || Number.isFinite(automaticRetaliation?.expectedDamage);
+        Number.isFinite(probabilisticRetaliation?.expectedRetaliationDamage) || Number.isFinite(automaticRetaliation?.expectedDamage);
 
       const kaptaris = getKaptarisRetaliation(state, {
         playerId,
@@ -196,7 +195,7 @@ export function getFightOpportunityRecommendations(
         target,
         weapon: option?.weapon,
         retaliationOptions: option?.retaliationOptions,
-        enabled: Boolean(custodesFight?.katah?.readied && state?.phase === "fight")
+        enabled: Boolean(retaliationEstimateAvailable && custodesFight?.katah?.readied && state?.phase === "fight")
       });
       const kaptarisDamagePrevented = kaptaris && Number.isFinite(retaliationExpectedDamage)
         ? Math.max(0, retaliationExpectedDamage - kaptaris.expectedDamage)
@@ -207,7 +206,7 @@ export function getFightOpportunityRecommendations(
         retaliationExpectedDamage,
         remainingWounds: option?.remainingWounds ?? attacker.wounds ?? 0,
         maxWounds: option?.maxWounds ?? attacker.maxWounds ?? null,
-        targetWounds: option?.targetWounds ?? targetProfile?.wounds ?? target.wounds ?? null,
+        targetWounds: option?.targetWounds ?? allocationImpact?.targetWounds ?? targetProfile?.wounds ?? target.wounds ?? null,
         retaliationConfidence
       });
 
@@ -229,13 +228,15 @@ export function getFightOpportunityRecommendations(
       );
       const verifiedVpBonus = Math.min(1.5, verifiedVp * 0.25);
       const battleShockPenalty = (strategicContext?.battleShock?.marginalKillPenalty ?? 0) * 1.5;
-      const katahPotentialBonus = custodesFight?.bestOption?.requiresKatahUse && custodesFight.expectedDamageGain > 0
+      const katahPotentialBonus = Number.isFinite(expectedDamage) && custodesFight?.bestOption?.requiresKatahUse && custodesFight.expectedDamageGain > 0
         ? Math.min(0.6, custodesFight.expectedDamageGain / Math.max(1, targetProfile?.wounds ?? 1))
         : 0;
       const kaptarisPotentialBonus = kaptarisDamagePrevented > 0
         ? Math.min(0.5, kaptarisDamagePrevented / Math.max(1, attacker.maxWounds ?? attacker.wounds ?? 1))
         : 0;
-      const combatScore = evaluation.targetImpact * 3 - evaluation.preservationRisk * 2;
+      // Unknown return damage is not a zero-risk activation. A neutral uncertainty
+      // penalty avoids ranking it as automatically safer than known combats.
+      const combatScore = evaluation.targetImpact * 3 - (retaliationEstimateAvailable?evaluation.preservationRisk:0.5)*2;
       const strategicPoints = strategicScore * 3 + objectiveSwingBonus + verifiedVpBonus - battleShockPenalty + katahPotentialBonus + kaptarisPotentialBonus;
       const decisionScore = combatScore + strategicPoints;
       const baseRecommendation = strategicContext
@@ -247,9 +248,10 @@ export function getFightOpportunityRecommendations(
             : retaliationEstimateAvailable
               ? "No expected damage from the modeled response; tabletop rules and unmodeled effects still apply."
               : "Fight opportunity can be evaluated offensively; retaliation data is not available.";
-      const offensiveRecommendation = custodesFight?.recommendation
+      const allocationNote=damageModel==="allocation-unknown"?" Model-aware offensive impact unavailable; raw estimates do not earn combat ranking credit.":damageModel==="mixed-shield-bounds"?" Mixed-shield offensive impact uses conservative lower bounds.":damageModel==="attached-bodyguard-first"?" Bodyguard-first impact; Precision visibility not assumed.":"";
+      const offensiveRecommendation = (custodesFight?.recommendation
         ? `${baseRecommendation} ${custodesFight.recommendation}`
-        : baseRecommendation;
+        : baseRecommendation)+allocationNote;
       const recommendation = kaptarisDamagePrevented > 0.01
         ? `${offensiveRecommendation} Kaptaris would reduce modeled return damage from ${retaliationExpectedDamage.toFixed(2)} to ${kaptaris.expectedDamage.toFixed(2)} (about ${kaptarisDamagePrevented.toFixed(2)} prevented); confirm Kaptaris only if you choose to spend this unit's readiness.`
         : offensiveRecommendation;
@@ -267,7 +269,7 @@ export function getFightOpportunityRecommendations(
           appliedRules: calculation?.contextualAbilities?.appliedRules ?? []
         }),
         baselineExpectedDamage,
-        expectedDamage: evaluation.expectedDamage,
+        expectedDamage, damageModel, allocationImpact,
         custodesFight,
         custodesDefence: Object.freeze({
           kaptarisAvailable: Boolean(custodesFight?.katah?.readied && state?.phase === "fight"),
@@ -276,16 +278,18 @@ export function getFightOpportunityRecommendations(
           damagePrevented: kaptarisDamagePrevented,
           confidence: kaptaris?.confidence ?? "low"
         }),
-        retaliationExpectedDamage: evaluation.retaliationExpectedDamage,
+        retaliationExpectedDamage: retaliationEstimateAvailable?retaliationExpectedDamage:null,
+        retaliationModel:probabilisticRetaliation?.model??automaticRetaliation?.damageModel??null,
+        retaliationReason:probabilisticRetaliation?.reason??null,
         retaliationEstimateAvailable,
         targetImpact: evaluation.targetImpact,
         retaliationRisk: evaluation.retaliationRisk,
         preservationRisk: evaluation.preservationRisk,
         netCombatValue: evaluation.netCombatValue,
-        risk: evaluation.risk,
+        risk: retaliationEstimateAvailable?evaluation.risk:'unknown',
         confidence: evaluation.confidence,
-        targetSurvivalProbability: probabilisticRetaliation?.survivalProbability ?? null,
-        targetDestructionProbability: probabilisticRetaliation?.destructionProbability ?? null,
+        targetSurvivalProbability: allocationImpact?.survivalProbability ?? null,
+        targetDestructionProbability: allocationImpact?.destructionProbability ?? null,
         strategicContext,
         strategicScore,
         verifiedVpLeverage: verifiedVp,

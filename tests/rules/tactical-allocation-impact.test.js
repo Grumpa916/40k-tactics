@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getShootingTargetPriorities} from '../../src/rules/tactical-shooting-targets.js';
+import {getFightOpportunityRecommendations} from '../../src/rules/tactical-fight-opportunities.js';
+import {getProbabilisticFightRetaliation} from '../../src/rules/probabilistic-fight-retaliation.js';
+import {getTacticalAllocationImpact} from '../../src/rules/tactical-allocation-impact.js';
+import {getProbabilisticUnitProfile} from '../../src/rules/saved-roster-combat-profile.js';
+const near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8,a+' != '+b);
+const p=5/6;
+const weapon={id:'hammer',name:'Hammer',type:'melee',characteristics:{attacks:1,skill:2,strength:8,ap:0,damage:6,torrent:true,range:24}};
+function setup(phase='fight'){
+ const make=(id,ownerId,wounds,models,per,x)=>({id,name:id,ownerId,wounds,startingWounds:models*per,startingStrength:models,currentStrength:models,status:'deployed',position:{x,y:5},metadata:{rosterUnitId:'r-'+id},characteristics:{toughness:4,save:7,wounds:per,weaponSkill:2,ballisticSkill:2}});
+ return {phase,turn:1,activePlayer:'p1',battle:{status:'active',round:1,activePlayerId:'p1'},players:[{id:'p1'},{id:'p2'}],objectives:[],history:phase==='fight'?[{type:'charge.outcome_recorded',payload:{unitId:'a',outcome:'successful',targetIds:['b'],turn:1,round:1}}]:[],
+ units:[make('a','p1',10,1,10,5),make('b','p2',6,2,3,6)],
+ armyRosters:{p2:{units:[{id:'r-b',modelCount:2,equippedWeapons:[{name:'Blade',quantity:2}],datasheet:{characteristics:{Toughness:4,Save:7,Wounds:3},weapons:[{name:'Blade',range:'Melee',attacks:1,skill:'2+',strength:8,ap:0,damage:1}]}}]}}};
+}
+test('shooting rank uses actual capped model loss and retains the raw diagnostic',()=>{
+ const s=setup('shooting'),w={...weapon,type:'ranged'};
+ const before=JSON.stringify(s);
+ const item=getShootingTargetPriorities(s,{playerId:'p1',attackerId:'a',weapon:w}).priorities.find(x=>x.targetUnitId==='b');
+ assert.ok(item);
+ near(item.expectedDamage,3*p);near(item.rawExpectedDamage,6*p);near(item.destructionProbability,0);
+ assert.equal(item.damageModel,'uniform-no-spillover');
+ assert.ok(item.allocationDistribution.outcomes.every(o=>o.remainingModels>=1));
+ assert.equal(JSON.stringify(s),before);
+});
+test('unknown current models withhold kill and wound impact; raw data remains diagnostic',()=>{
+ const s=setup('shooting');delete s.units[1].currentStrength;
+ s.history.push({type:'combat.attack_resolved',payload:{targetId:'b',actualDamage:1}});
+ const item=getShootingTargetPriorities(s,{playerId:'p1',attackerId:'a',weapon:{...weapon,type:'ranged'}}).priorities[0];
+ assert.equal(item.damageModel,'allocation-unknown');assert.equal(item.expectedDamage,null);
+ assert.equal(item.destructionProbability,null);assert.ok(item.rawExpectedDamage>0);
+});
+test('fight retaliation preserves a surviving model and scales verified per-model weapons',()=>{
+ const s=setup(),before=JSON.stringify(s),r=getProbabilisticFightRetaliation(s,{playerId:'p1',attackerId:'a',targetId:'b',weapon});
+ near(r.destructionProbability,0);near(r.survivalProbability,1);
+ near(r.expectedRetaliationDamage,p*p*(2-p));
+ assert.ok(r.outcomes.some(o=>o.remainingModels===1&&o.retaliation?.expectedDamage>0));
+ assert.equal(JSON.stringify(s),before);
+ const advice=getFightOpportunityRecommendations(s,{playerId:'p1',options:[{unitId:'a',targetUnitId:'b',weapon}]})[0];
+ near(advice.expectedDamage,3*p);near(advice.targetDestructionProbability,0);
+ near(advice.retaliationExpectedDamage,r.expectedRetaliationDamage);
+});
+test('unknown surviving weapon identity is not treated as zero risk',()=>{
+ const s=setup();s.armyRosters.p2.units[0].equippedWeapons[0].quantity=1;
+ const r=getProbabilisticFightRetaliation(s,{playerId:'p1',attackerId:'a',targetId:'b',weapon});
+ assert.equal(r.expectedRetaliationDamage,null);assert.match(r.reason,/unconfirmed/);
+ const advice=getFightOpportunityRecommendations(s,{playerId:'p1',options:[{unitId:'a',targetUnitId:'b',weapon}]})[0];
+ assert.equal(advice.retaliationEstimateAvailable,false);assert.equal(advice.risk,'unknown');
+});
+test('mixed shield rank uses a bound, not fabricated distribution',()=>{
+ const s=setup('shooting'),b=s.units[1];b.wounds=7;b.startingWounds=7;
+ const roster=s.armyRosters.p2.units[0];roster.datasheetId='space-marines:deathwatch-terminator-squad';
+ roster.equippedWargear=[{name:'thunder hammer and storm shield',quantity:1}];
+ const args={attacker:getProbabilisticUnitProfile(s,s.units[0]),target:getProbabilisticUnitProfile(s,b),weapon:{...weapon,type:'ranged'}};
+ const impact=getTacticalAllocationImpact(s,b,args);
+ assert.equal(impact.model,'mixed-shield-bounds');
+ near(impact.expectedDamage,impact.allocation.expectedDamageRange.min);
+ near(impact.destructionProbability,0);assert.equal(impact.distribution,null);
+});
