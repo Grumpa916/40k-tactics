@@ -344,7 +344,7 @@ test('tabletop Fight records split total damage with no selected melee profile',
  try{
   click(x,'data-map-unit-id','fighter');
   click(x,'data-fight-map-target');click(x,'data-map-unit-id','enemy');
-  assert.match(x.root.innerHTML,/Record total damage/);
+  assert.match(x.root.innerHTML,/Record combined damage/);
   assert.equal(x.root.node('[data-fight-attack]').disabled,false);
   click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
   assert.equal(x.session.getState().units.find(u=>u.id==='enemy').wounds,19);
