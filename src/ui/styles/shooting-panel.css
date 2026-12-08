@@ -244,26 +244,29 @@
   }
 }
 
-/* Active Shooting — B: reserve most of the panel for the reference.
-   Only the current attack and finish/close controls occupy the footer. */
+/* Active Shooting — B: one continuous landscape panel. All controls retain
+   natural height; the map remains in its separate grid track. */
 .shoot-tabletop__footer > [data-workspace-panel-close] { display:none; }
 .shoot-tabletop__phase-navigation { display:grid; gap:4px; margin-top:6px; }
 .shoot-tabletop__phase-navigation > button { min-height:44px; width:100%; }
 .shoot-tabletop__phase-navigation > small { line-height:1.35; }
 @media (orientation:landscape) and (min-width:761px) {
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel {
-    display:grid; grid-template-columns:minmax(0,1fr);
-    grid-template-rows:auto minmax(0,1fr) auto;
-    min-height:0; overflow:hidden;
+    display:flex; flex-direction:column;
+    min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__unit-header { grid-column:1/-1; }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-scroll {
-    min-height:0; min-width:0; overflow-y:auto; padding:8px; overscroll-behavior:contain;
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__unit-header { flex:none; max-height:none; overflow:visible; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__control-panel > .shoot-tabletop__control-scroll {
+    flex:none; min-height:0; min-width:0; overflow:visible; padding:8px; scrollbar-gutter:auto;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-target-picker__choices {
+    max-height:none; overflow:visible;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start;
-    gap:4px; min-height:0; min-width:0; max-height:min(35dvh,200px);
-    box-sizing:border-box; padding:6px 8px; overflow-y:auto; overscroll-behavior:contain;
+    gap:4px; flex:none; min-height:0; min-width:0; max-height:none;
+    box-sizing:border-box; padding:6px 8px; overflow:visible;
     border-left:0; border-top:1px solid #465840;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > * {

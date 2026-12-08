@@ -3,6 +3,7 @@
 export function createShootingReferenceOverlay(container) {
   let expanded = false;
   let returnScrollTop = 0;
+  let returnPanelScrollTop = 0;
   let expandedScrollTop = 0;
   let current = null;
 
@@ -26,6 +27,7 @@ export function createShootingReferenceOverlay(container) {
         typeof dialog?.showModal !== 'function' || typeof dialog?.close !== 'function') {
       if (launch) launch.hidden = true;
       if (expanded && scroll) scroll.scrollTop = returnScrollTop;
+      if (expanded && panel) panel.scrollTop = returnPanelScrollTop;
       expanded = false;
       return;
     }
@@ -38,11 +40,15 @@ export function createShootingReferenceOverlay(container) {
       if (dialog.open) dialog.close();
       launch.focus?.({ preventScroll: true });
       scroll.scrollTop = returnScrollTop;
+      panel.scrollTop = returnPanelScrollTop;
     }
 
     function openReference(resuming = false) {
       if (dialog.open) return;
-      if (!resuming) returnScrollTop = scroll.scrollTop;
+      if (!resuming) {
+        returnScrollTop = scroll.scrollTop;
+        returnPanelScrollTop = panel.scrollTop;
+      }
       host.appendChild(scroll);
       try {
         dialog.showModal();

@@ -48,6 +48,7 @@ test('expanded reference moves the original controls, retains their values and r
   const control={name:'selected-weapon', value:'iliastus', checked:true,parent:null};
   f.scroll.appendChild(control);
   f.scroll.scrollTop=120;
+  f.panel.scrollTop=240;
   overlay.bind();
   f.launch.events.click();
   assert.equal(f.dialog.open,true);
@@ -56,6 +57,7 @@ test('expanded reference moves the original controls, retains their values and r
   assert.equal(f.scroll.children[0],control);
   assert.equal(f.focused(),f.close);
   f.scroll.scrollTop=350;
+  f.panel.scrollTop=0;
   f.close.events.click();
   assert.equal(f.dialog.open,false);
   assert.equal(f.scroll.parent,f.panel);
@@ -64,6 +66,7 @@ test('expanded reference moves the original controls, retains their values and r
   assert.equal(control.value,'iliastus');
   assert.equal(control.checked,true);
   assert.equal(f.scroll.scrollTop,120);
+  assert.equal(f.panel.scrollTop,240);
   assert.equal(f.launch.attrs['aria-expanded'],'false');
   assert.equal(f.focused(),f.launch);
 });

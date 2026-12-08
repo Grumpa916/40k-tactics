@@ -31,10 +31,13 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   assert.match(roster,/data-controls-collapsed=true[^{]+\{\s*--live-controls-track:0px/);
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
   const fullWidth = css.slice(css.indexOf('/* Active Shooting — B'));
-  assert.match(fullWidth,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
+  assert.match(fullWidth,/\.shoot-tabletop__control-panel \{\s*display:flex; flex-direction:column;\s*min-height:0; overflow-y:auto; overflow-x:hidden/);
+  assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
+  assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
+  assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
+  assert.ok(source.includes('shooting-panel.css?v=single-panel-scroll-1'));
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(2,minmax\(0,1fr\)\); align-content:start/);
-  assert.match(fullWidth,/max-height:min\(35dvh,200px\)/);
-  assert.match(fullWidth,/overflow-y:auto; overscroll-behavior:contain/);
+  assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
   assert.match(fullWidth,/footer > button \{\s*box-sizing:border-box; width:100% !important; min-height:44px/);
   assert.match(fullWidth,/footer > \[data-finish-unit\] \{\s*grid-column:1; order:2/);
   assert.match(fullWidth,/footer > \[data-workspace-panel-close\] \{\s*display:block; grid-column:2; order:2/);
