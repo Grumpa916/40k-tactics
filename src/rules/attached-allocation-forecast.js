@@ -10,7 +10,7 @@ const positive=n=>Number.isInteger(n)&&n>0;
 // One identical attack pool: roll wounds using Bodyguard Toughness, then
 // process the actual sorted save faces across allocation groups (05.03/05.04).
 // Do not independently roll a fresh saving throw after a group is destroyed.
-export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,bodyguardWoundsPerModel,bodyguardModels}={}){
+export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,bodyguardWoundsPerModel,bodyguardModels,selectionModelCount=bodyguardModels+1,trackLimitedRerolls=false}={}){
   const bw=bodyguard?.wounds,lw=leader?.wounds;
   if(!positive(bodyguardWoundsPerModel)||!positive(bodyguardModels)||!positive(bw)||!positive(lw)||
     bw>bodyguardWoundsPerModel*bodyguardModels||bw<=(bodyguardModels-1)*bodyguardWoundsPerModel||
@@ -19,11 +19,11 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   if(attacker?.combatRules?.effects?.includes('tyranid-hyper-adaptation-hive-predators'))
     return unknown('Critical-only Precision requires separate attack pools.');
   const keywords=[...new Set([...(bodyguard.keywords??[]),...(leader.keywords??[])])];
-  const target={...bodyguard,keywords,modelCount:bodyguardModels+1,wounds:bw+lw};
-  const args={attacker,target,weapon};
+  const target={...bodyguard,keywords,modelCount:selectionModelCount,wounds:bw+lw};
+  const args={attacker,target,weapon,trackLimitedRerolls};
   const inputs=getAllocationInputs(args);
   if(!inputs.available)return inputs;
-  const {profile,woundCounts}=inputs;
+  const {profile,woundCounts,woundBudgetCounts}=inputs;
   if([...woundCounts].some(([n,p])=>p>0&&n>24))return unknown('Attached allocation exceeds the supported wound-roll count.');
   const allocatedLeader={...leader,keywords,modelCount:target.modelCount,
     characteristics:{...leader.characteristics,toughness:bodyguard.characteristics.toughness,cover:bodyguard.characteristics.cover}};
@@ -83,6 +83,19 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
     }
     for(const [n,p] of woundCounts)if(p>0)
       for(const [key,q] of resolve(1,n,bw,lw))add(result,key,p*q);
+    let budgetOutcomes;
+    if(trackLimitedRerolls){
+      const budget=new Map();
+      for(const [key,p] of woundBudgetCounts){
+        if(p<=0)continue;
+        const [n,h,w]=key.split(':').map(Number);
+        for(const [state,q] of resolve(1,n,bw,lw))add(budget,state+':'+h+':'+w,p*q);
+      }
+      budgetOutcomes=[...budget].map(([key,probability])=>{
+        const [bodyguardWounds,leaderWounds,h,w]=key.split(':').map(Number);
+        return {bodyguardWounds,leaderWounds,hitSpent:!!h,woundSpent:!!w,probability};
+      });
+    }
     const outcomes=[...result].map(([key,probability])=>{
       const [bodyguardWounds,leaderWounds]=key.split(':').map(Number);
       return {bodyguardWounds,leaderWounds,remainingModels:Math.ceil(bodyguardWounds/bodyguardWoundsPerModel)+Number(leaderWounds>0),
@@ -91,7 +104,7 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
     const totalProbability=outcomes.reduce((s,o)=>s+o.probability,0);
     if(!Number.isFinite(totalProbability)||Math.abs(totalProbability-1)>1e-6)throw Error('Invalid formation distribution.');
     const mean=fn=>outcomes.reduce((s,o)=>s+fn(o)*o.probability,0);
-    return {outcomes,totalProbability,expectedDamage:mean(o=>o.damage),
+    return {outcomes,totalProbability,...(trackLimitedRerolls?{budgetOutcomes}:{}),expectedDamage:mean(o=>o.damage),
       expectedModelsDestroyed:mean(o=>bodyguardModels+1-o.remainingModels),
       destructionProbability:mean(o=>Number(!o.bodyguardWounds&&!o.leaderWounds)),
       bodyguardDestructionProbability:mean(o=>Number(!o.bodyguardWounds)),
