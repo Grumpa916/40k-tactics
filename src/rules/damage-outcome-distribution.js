@@ -36,8 +36,7 @@ function singleSaveFailureProbability(profile, saveModifier = 0) {
     Math.max(
       2,
       profile.save + (-profile.ap) +
-        Math.min(1, Math.max(-1, saveModifier)) +
-        (profile.cover ? -1 : 0)
+        Math.min(1, Math.max(-1, saveModifier))
     )
   );
   const target = profile.invulnerableSave !== null && profile.invulnerableSave < armourTarget
@@ -185,7 +184,7 @@ function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundS
 export function getDamageOutcomeDistribution({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds, trackLimitedRerolls=false } = {}) {
   const baseProfile = buildAttackProfile({ attacker, target, weapon });
   const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
-  const saveModifier = target?.characteristics?.saveModifier ?? weapon?.characteristics?.saveModifier ?? 0;
+  const saveModifier = profile.saveModifier;
   const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
   const woundTargetValue = targetAfterModifier(
     woundTarget(profile.strength, profile.toughness),
@@ -315,7 +314,7 @@ export function getAllocationInputs({attacker,target,weapon,attackerRemainingWou
   const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
   const woundStage=rollStage(targetAfterModifier(woundTarget(profile.strength,profile.toughness),profile.woundModifier),
     profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
-  const fail=singleSaveFailureProbability(profile,target?.characteristics?.saveModifier??weapon?.characteristics?.saveModifier??0);
+  const fail=singleSaveFailureProbability(profile,profile.saveModifier);
   // Wound count DP: track whether one original, non-rerolled failure can
   // receive the limited wound reroll. Full/ones rerolls are already in base.
   const normalCache=new Map();
