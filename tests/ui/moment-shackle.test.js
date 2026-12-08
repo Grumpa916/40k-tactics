@@ -114,12 +114,30 @@ test('phase prompt retains only active bearer effect across later activations an
     assert.equal(renderMomentShacklePhasePrompt(reloaded,{perspectivePlayerId:'p1'}),'');
   }
 });
-test('phase prompt does not offer a destroyed or reserved bearer; own Movement offers save for Overwatch',()=>{
+test('phase prompt excludes destroyed bearer and allows reserved bearer to prepare for Overwatch',()=>{
  const s=custodesReminderState({phase:'movement',activePlayer:'p1'});
  assert.match(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),/Fire Overwatch[\s\S]*data-rule-choice="save"/);
- for(const status of ['destroyed','reserves']){
-  s.units.find(u=>u.id==='trajann').status=status;
-  assert.equal(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),'');
- }
+ const bearer=s.units.find(u=>u.id==='trajann');
+ bearer.status='destroyed';
+ assert.equal(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),'');
+ assert.throws(()=>use(s,'save'));
+ bearer.status='reserves';
+ assert.match(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),/data-rule-choice="save"/);
+ const used=use(s,'save');
+ used.units.find(u=>u.id==='trajann').status='deployed';
+ used.history.push({type:'unit.arrived_from_reserves',payload:{unitId:'trajann',round:1,turn:1,phase:'movement'}});
+ assert.match(renderMomentShacklePhasePrompt(used,{perspectivePlayerId:'p1'}),/Active this phase/);
+ assert.throws(()=>use(used,'attacks'));
  assert.equal(renderMomentShacklePhasePrompt(custodesReminderState({phase:'command',activePlayer:'p1'}),{perspectivePlayerId:'p1'}),'');
 });
+
+ test('recorded reserve arrival or transport transfer closes the opening window for all bearers',()=>{
+  for(const type of ['unit.arrived_from_reserves','unit.entered_reserves','unit.embarked','unit.disembarked','unit.combat_disembarked','unit.emergency_disembarked']){
+   const s=custodesReminderState({phase:'movement',activePlayer:'p1'});
+   s.history.push({type,payload:{unitId:'sentinel',round:1,turn:1,phase:'movement'}});
+   assert.equal(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),'',type);
+   assert.throws(()=>use(s,'save'),undefined,type);
+   s.history.push({type:'turn.phase_changed',payload:{phase:'fight'}});s.phase='fight';
+   assert.match(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),/data-rule-choice="attacks"/);
+  }
+ });
