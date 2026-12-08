@@ -1,4 +1,4 @@
-import { getDamageOutcomeDistribution, getUniformAllocationDistribution } from "./damage-outcome-distribution.js";
+import { getDamageOutcomeDistribution, getUniformAllocationDistribution, getMixedShieldAllocationBounds } from "./damage-outcome-distribution.js";
 import { getLiveUnitVitals } from "./live-unit-vitals.js";
 import { getBattleUnitDatasheet, getCombatFormationMembers, hasInvalidWargear } from "./battle-unit-reference.js";
 import { getRavenerModelState } from "./ravener-model-state.js";
@@ -42,7 +42,7 @@ export function inspectAttackDamageForecast(state, { attackerId, targetId, weapo
       0
     );
 
-    const allocation = includeAllocation ? inspectUniformAllocation(state,target,{attacker:getProbabilisticUnitProfile(state,sourceAttacker),target:defensiveTarget,weapon:withShootingEngagementModifier(weapon,engagement)}) : null;
+    const allocation = includeAllocation ? inspectModelAllocation(state,target,{attacker:getProbabilisticUnitProfile(state,sourceAttacker),target:defensiveTarget,weapon:withShootingEngagementModifier(weapon,engagement)}) : null;
     return {reason:null,forecast:Object.freeze({
       ...(includeAllocation?{allocation}:{}),
       appliedRules: distribution.contextualAbilities?.appliedRules ?? [],
@@ -66,7 +66,7 @@ export function getAttackDamageForecast(state,options={}) {
 
 // Only opt in from callers that explicitly display the allocation assumption.
 // Formation-wide or mixed-defense allocation is deliberately not inferred.
-function inspectUniformAllocation(state,unit,args){
+function inspectModelAllocation(state,unit,args){
   const unavailable=reason=>({available:false,reason});
   try {
     if(unit.status!=='deployed'||getCombatFormationMembers(state,unit).length!==1)
@@ -75,12 +75,20 @@ function inspectUniformAllocation(state,unit,args){
         (getBattleUnitDatasheet(state,unit)?.modelProfiles?.length??0)>1)
       return unavailable('Mixed or unconfirmed model profiles require tabletop allocation.');
     const v=getLiveUnitVitals(state,unit);
-    if(v.stormShields?.mixed)
-      return unavailable('Mixed Storm Shield survivors require confirmed allocation order.');
+    if(v.stormShields?.mixed && !Number.isInteger(v.stormShields.activeShields))
+      return unavailable('Surviving Storm Shield identities are unknown; confirm casualties in the existing controls.');
     if(!Number.isInteger(v.models)||v.models<1||!Number.isInteger(v.startingModels)||v.startingModels<1||
        !Number.isInteger(v.startingWounds)||!Number.isInteger(v.woundCap)||
        !Number.isInteger(unit.wounds)||unit.wounds!==v.wounds)
       return unavailable('Confirmed remaining wounds and model counts are required.');
+    if(v.stormShields){
+      const shieldCount=v.stormShields.activeShields;
+      if(!Number.isInteger(shieldCount)||shieldCount<0||shieldCount>v.models||v.woundCap!==3*v.models+shieldCount)
+        return unavailable('Confirmed surviving shield count and wound capacity are required.');
+      if(shieldCount>0&&shieldCount<v.models)
+        return getMixedShieldAllocationBounds({...args,shieldCount,modelCount:v.models});
+      return getUniformAllocationDistribution({...args,woundsPerModel:shieldCount===v.models?4:3,modelCount:v.models});
+    }
     const perModel=v.startingWounds/v.startingModels;
     if(!Number.isInteger(perModel)||perModel<1||v.woundCap!==v.models*perModel)
       return unavailable('Uniform wound capacity is not established.');

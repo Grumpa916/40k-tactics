@@ -256,6 +256,41 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
       !Number.isInteger(wounds)||wounds<1||wounds>modelCount*woundsPerModel||
       wounds<=(modelCount-1)*woundsPerModel)
     return unavailable('Confirmed uniform models and at most one wounded model are required.');
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds});
+  if(!inputs.available)return inputs;
+  const {one,woundCounts}=inputs;
+  const states=[new Map([[wounds,1]])];
+  function remainingAfter(n){
+    while(states.length<=n){
+      const next=new Map();
+      for(const [remaining,p] of states.at(-1)){
+        if(remaining===0){addProbability(next,0,p);continue;}
+        const allocated=(remaining-1)%woundsPerModel+1;
+        for(const [loss,q] of one)if(p*q>0)addProbability(next,remaining-Math.min(allocated,loss),p*q);
+      }
+      states.push(next);
+    }
+    return states[n];
+  }
+  const result=new Map();
+  for(const [n,p] of woundCounts)if(p>0)for(const [remaining,q] of remainingAfter(n))
+    addProbability(result,remaining,p*q);
+  const outcomes=[...result].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
+    damage:wounds-remainingWounds,remainingWounds,remainingModels:Math.ceil(remainingWounds/woundsPerModel),probability
+  }));
+  const mass=outcomes.reduce((sum,o)=>sum+o.probability,0);
+  if(!Number.isFinite(mass)||Math.abs(mass-1)>1e-6)return unavailable('Allocation distribution is invalid.');
+  return {available:true,model:'uniform-no-spillover',assumption:'Uniform model defenses; at most one wounded model; recorded attack modifiers and reroll availability.',outcomes,totalProbability:mass,
+    expectedDamage:outcomes.reduce((sum,o)=>sum+o.damage*o.probability,0),
+    expectedModelsDestroyed:outcomes.reduce((sum,o)=>sum+(modelCount-o.remainingModels)*o.probability,0),
+    destructionProbability:outcomes.filter(o=>o.remainingWounds===0).reduce((sum,o)=>sum+o.probability,0)};
+}
+
+
+// Shared wound-count and one-wound loss kernel for allocation-aware estimates.
+function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds}){
+  const wounds=target?.wounds;
+  const unavailable=reason=>({available:false,reason});
   const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
   if(profile.devastatingWounds||profile.saveRerollCount!=null)
     return unavailable('Devastating Wounds or limited save rerolls require a separate allocation audit.');
@@ -305,29 +340,71 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
   // Each wound uses the same save and damage distribution in this supported
   // uniform, non-Devastating case. A saved wound is a zero-loss transition.
   const one=oneSavedWoundDamageDistribution(profile,fail);
-  const states=[new Map([[wounds,1]])];
-  function remainingAfter(n){
-    while(states.length<=n){
-      const next=new Map();
-      for(const [remaining,p] of states.at(-1)){
-        if(remaining===0){addProbability(next,0,p);continue;}
-        const allocated=(remaining-1)%woundsPerModel+1;
-        for(const [loss,q] of one)if(p*q>0)addProbability(next,remaining-Math.min(allocated,loss),p*q);
+  return {available:true,one,woundCounts};
+}
+
+// Mixed 3W/4W models share the reviewed Terminator defensive characteristics.
+// Bounds allow a choice of the next model after each casualty, and optimize
+// each metric independently conditional on wound count. They are conservative
+// envelopes, not probabilities for an assumed allocation policy.
+export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCount,modelCount,attackerRemainingWounds=attacker?.wounds}={}){
+  const unavailable=reason=>({available:false,reason});
+  if(!Number.isInteger(modelCount)||modelCount<2||modelCount>10||
+      !Number.isInteger(shieldCount)||shieldCount<1||shieldCount>=modelCount)
+    return unavailable('Confirmed mixed Terminator survivors (up to ten) are required.');
+  const ordinary=modelCount-shieldCount,capacity=3*ordinary+4*shieldCount,wounds=target?.wounds;
+  const missing=capacity-wounds;
+  if(!Number.isInteger(wounds)||wounds<1||missing<0||missing>3)
+    return unavailable('Wound totals do not establish at most one partially wounded Terminator.');
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds});
+  if(!inputs.available)return inputs;
+  const {one,woundCounts}=inputs;
+  // Vector: min/max future wounds removed, min/max future models lost,
+  // min/max probability of destruction. Values may come from different policies.
+  const memo=new Map(),zero=[0,0,0,0,0,0],dead=[0,0,0,0,1,1];
+  const combine=(a,b)=>a.map((v,i)=>i%2?Math.max(v,b[i]):Math.min(v,b[i]));
+  function solve(n,a,b,hp){
+    if(a+b===0&&hp===0)return dead;
+    if(n===0)return zero;
+    const key=[n,a,b,hp].join(':');
+    if(memo.has(key))return memo.get(key);
+    let value;
+    if(hp===0){
+      // Select before resolving the next wound, including a successful save.
+      const choices=[];
+      if(a)choices.push(solve(n,a-1,b,3));
+      if(b)choices.push(solve(n,a,b-1,4));
+      value=choices.reduce(combine);
+    }else{
+      value=[0,0,0,0,0,0];
+      for(const [loss,p] of one){
+        if(p<=0)continue;
+        const removed=Math.min(hp,loss),killed=Number(removed===hp);
+        const future=solve(n-1,a,b,hp-removed);
+        for(let i=0;i<6;i++)value[i]+=p*(future[i]+(i<2?removed:i<4?killed:0));
       }
-      states.push(next);
     }
-    return states[n];
+    memo.set(key,value);return value;
   }
-  const result=new Map();
-  for(const [n,p] of woundCounts)if(p>0)for(const [remaining,q] of remainingAfter(n))
-    addProbability(result,remaining,p*q);
-  const outcomes=[...result].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
-    damage:wounds-remainingWounds,remainingWounds,remainingModels:Math.ceil(remainingWounds/woundsPerModel),probability
-  }));
-  const mass=outcomes.reduce((sum,o)=>sum+o.probability,0);
-  if(!Number.isFinite(mass)||Math.abs(mass-1)>1e-6)return unavailable('Allocation distribution is invalid.');
-  return {available:true,model:'uniform-no-spillover',assumption:'Uniform model defenses; at most one wounded model; recorded attack modifiers and reroll availability.',outcomes,totalProbability:mass,
-    expectedDamage:outcomes.reduce((sum,o)=>sum+o.damage*o.probability,0),
-    expectedModelsDestroyed:outcomes.reduce((sum,o)=>sum+(modelCount-o.remainingModels)*o.probability,0),
-    destructionProbability:outcomes.filter(o=>o.remainingWounds===0).reduce((sum,o)=>sum+o.probability,0)};
+  const totals=[0,0,0,0,0,0];
+  let mass=0;
+  for(const [n,p] of woundCounts){
+    if(p<=0)continue;
+    let result;
+    if(missing===0)result=solve(n,ordinary,shieldCount,0);
+    else{
+      const choices=[];
+      if(ordinary&&missing<3)choices.push(solve(n,ordinary-1,shieldCount,3-missing));
+      if(shieldCount&&missing<4)choices.push(solve(n,ordinary,shieldCount-1,4-missing));
+      result=choices.reduce(combine);
+    }
+    for(let i=0;i<6;i++)totals[i]+=p*result[i];
+    mass+=p;
+  }
+  if(!Number.isFinite(mass)||Math.abs(mass-1)>1e-6||totals.some(v=>!Number.isFinite(v)))
+    return unavailable('Allocation bounds are invalid.');
+  const pair=(i,max)=>({min:Math.max(0,Math.min(max,totals[i])),max:Math.max(0,Math.min(max,totals[i+1]))});
+  return {available:true,model:'mixed-shield-bounds',ordinaryCount:ordinary,shieldCount,totalProbability:mass,
+    assumption:'Known surviving 3W and 4W models; identical defenses apart from wounds; at most one wounded model; unknown allocation order. Conservative per-metric bounds.',
+    expectedDamageRange:pair(0,wounds),expectedModelsDestroyedRange:pair(2,modelCount),destructionProbabilityRange:pair(4,1)};
 }
