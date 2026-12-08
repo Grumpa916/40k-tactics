@@ -1,7 +1,6 @@
 import { getShootingCandidates } from "./shooting-candidates.js";
 import { getCombatFormationWeaponOptions, getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
-import { getDamageOutcomeDistribution } from "./damage-outcome-distribution.js";
-import { getPostFightTargetStates } from "./post-fight-target-states.js";
+import { getTacticalAllocationImpact } from "./tactical-allocation-impact.js";
 import { getSpatialContext } from "./spatial-context.js";
 import { getShootingEngagementContext, withShootingEngagementModifier } from './shooting-engagement-rules.js';
 import { clamp01, unitById } from "./tactical-context-utils.js";
@@ -30,11 +29,8 @@ function evaluateWeapon(state, attacker, target, weapon, distance = null) {
   try {
     const attackerProfile = getProbabilisticUnitProfile(state, source);
     const targetProfile = getProbabilisticUnitProfile(state, target);
-    const distribution = getDamageOutcomeDistribution({
-      attacker: attackerProfile, target: targetProfile,
-      weapon: withShootingEngagementModifier(weapon, engagement)
-    });
-    const post = getPostFightTargetStates({ target: targetProfile, attacker: attackerProfile, weapon, distribution });
+    const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon:withShootingEngagementModifier(weapon,engagement)});
+    if(!Number.isFinite(impact.expectedDamage))return null;
     return Object.freeze({
       unitId: attacker.id,
       unitName: attacker.name ?? attacker.id,
@@ -42,8 +38,9 @@ function evaluateWeapon(state, attacker, target, weapon, distance = null) {
       sourceUnitName: source.name ?? source.id,
       weaponId: weapon.id,
       weaponName: weapon.displayName ?? weapon.name ?? weapon.id,
-      expectedDamage: distribution.expectedDamage,
-      destructionProbability: post.destructionProbability,
+      expectedDamage: impact.expectedDamage,
+      destructionProbability: impact.destructionProbability,
+      damageModel:impact.model, targetWounds:impact.targetWounds,
       distance,
       range
     });
@@ -88,7 +85,7 @@ export function getFireCoordinationContext(state, {
   targetUnitId,
   currentWeapon = null,
   currentExpectedDamage = null,
-  currentDestructionProbability = null
+  currentDestructionProbability = null, currentDamageModel = null, currentRawExpectedDamage = null
 } = {}) {
   if (!playerId || !attackerId || !targetUnitId) {
     return Object.freeze({ score: 0, alternatives: Object.freeze([]), reason: "Fire-coordination context is incomplete." });
@@ -122,8 +119,9 @@ export function getFireCoordinationContext(state, {
   const currentKill = Number.isFinite(currentDestructionProbability) ? clamp01(currentDestructionProbability) : 0;
   const best = alternatives[0] ?? null;
   const targetProfile = getProbabilisticUnitProfile(state, target);
-  const targetWounds = Number(targetProfile?.wounds);
-  const betterMatch = Boolean(best && (
+  const targetWounds = best?.targetWounds??Number(targetProfile?.wounds);
+  const currentKnown=currentDamageModel!=='allocation-unknown';
+  const betterMatch = Boolean(currentKnown && best && (
     (best.expectedDamage >= currentExpected + 1.5 && best.expectedDamage >= currentExpected * 1.35) ||
     best.destructionProbability >= currentKill + 0.25
   ));
@@ -132,14 +130,14 @@ export function getFireCoordinationContext(state, {
   const coverage = Number.isFinite(targetWounds) && targetWounds > 0
     ? combinedExpectedDamage / targetWounds
     : null;
-  const concentratedFireViable = topContributors.length > 0 && currentKill < 0.8 &&
+  const concentratedFireViable = currentKnown && topContributors.length > 0 && currentKill < 0.8 &&
     Number.isFinite(coverage) && coverage >= 0.8;
-  const likelyOverkill = Number.isFinite(targetWounds) && targetWounds > 0 && currentExpected >= targetWounds * 1.35 &&
+  const likelyOverkill = Number.isFinite(targetWounds) && targetWounds > 0 && (Number.isFinite(currentRawExpectedDamage)?currentRawExpectedDamage:currentExpected) >= targetWounds * 1.35 && currentKill>=0.7 &&
     Boolean(best && best.destructionProbability >= 0.7);
 
   let reason = "No substantially better unresolved friendly shooting match is established.";
   if (betterMatch) {
-    reason = `${best.unitName} with ${best.weaponName} is a stronger saved-profile match for this target (${best.expectedDamage.toFixed(1)} expected damage, ${Math.round(best.destructionProbability * 100)}% destruction).`;
+    reason = `${best.unitName} with ${best.weaponName} is a stronger saved-profile match for this target (${best.expectedDamage.toFixed(1)} expected wounds removed, ${Math.round(best.destructionProbability * 100)}% ${best.damageModel==='mixed-shield-bounds'?'lower destruction bound':'destruction'}).`;
   }
   if (concentratedFireViable) {
     const names = topContributors.map((item) => item.unitName).join(" + ");
@@ -171,6 +169,6 @@ export function getFireCoordinationContext(state, {
     consideredCandidateCount: candidates.length,
     candidateLimit: MAX_COORDINATION_CANDIDATES,
     reason,
-    assumption: `Combined-fire planning sums expected damage from separate unresolved activations; it is not an exact combined destruction probability. To keep live-play ranking responsive, at most ${MAX_COORDINATION_CANDIDATES} unresolved friendly activations are compared, prioritizing approximate proximity to the target.`
+    assumption: `Combined-fire planning sums expected allocated wound loss (lower bounds for mixed shields) from separate unresolved activations; it is not an exact combined destruction probability. To keep live-play ranking responsive, at most ${MAX_COORDINATION_CANDIDATES} unresolved friendly activations are compared, prioritizing approximate proximity to the target.`
   });
 }
