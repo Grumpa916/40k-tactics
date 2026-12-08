@@ -110,13 +110,13 @@ export function getShootingTargetComparison(state, {
       targetUnitId: item.targetUnitId
     });
 
-    const distribution = item.damageDistribution;
+    const distribution = item.allocationDistribution;
 
     const expectedDamage = item.expectedDamage;
     const expectedDamageThreshold = Number.isFinite(expectedDamage) && expectedDamage > 0
       ? Math.max(1, Math.ceil(expectedDamage))
       : 1;
-    const targetProfile = target ? getProbabilisticUnitProfile(state, target) : null;
+    const targetProfile = target ? {...getProbabilisticUnitProfile(state, target),wounds:item.targetWounds??getProbabilisticUnitProfile(state,target)?.wounds} : null;
     const severeDamageThreshold = Number.isFinite(targetProfile?.wounds) && targetProfile.wounds > 0
       ? Math.max(1, Math.ceil(targetProfile.wounds * 0.5))
       : null;
@@ -141,7 +141,8 @@ export function getShootingTargetComparison(state, {
       targetUnitId: item.targetUnitId,
       currentWeapon: weapon,
       currentExpectedDamage: expectedDamage,
-      currentDestructionProbability: item.destructionProbability
+      currentDestructionProbability: item.destructionProbability,
+      currentDamageModel:item.damageModel, currentRawExpectedDamage:item.rawExpectedDamage
     });
     const strategyWeights = strategicContext.gameStrategy.weights;
     const primaryMissionPoints = strategicContext.primary.score * 3.5 * strategyWeights.primary * Math.max(killLeverage, degradationLeverage * 0.7);
@@ -220,6 +221,9 @@ export function getShootingTargetComparison(state, {
       assumptions: Object.freeze([
         "Battlefield distances and objective proximity are approximate; tabletop measurement and actual contesting models remain authoritative.",
         "Probabilities use saved profiles and known weapon characteristics only.",
+        ...(item.damageModel==="mixed-shield-bounds"?["Mixed shields: ranking uses conservative lower bounds, not an exact probability."]:[]),
+        ...(item.damageModel==="allocation-unknown"?["Model allocation is unknown; no offensive damage or kill bonus is assigned."]:[]),
+        ...(item.damageModel==="attached-bodyguard-first"?["Attached formation: normal bodyguard-first scenario, not conditional Precision."]:[]),
         ...(weapon?.quantityUncertain ? ["Remaining models are known, but the surviving mixed-weapon models are not; probability is withheld until weapon casualties are known."] : []),
         "Mission impact never awards VP automatically.",
         "Only verified secondary-card rules alter target ranking; unverified VP references remain manual-review-only.",
