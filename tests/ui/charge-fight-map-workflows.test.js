@@ -221,6 +221,11 @@ test('Do not fight excludes attack entry, wrong-phase rejection is visible and l
 
 test('Fight advisor resolves enemy catalog weapons without mutating the live state', () => {
   const initial=engage(state('fight'),['enemy']);
+  // Explicit single-model fixtures establish that a surviving bearer retains its catalog weapons.
+  for(const unit of initial.units){
+    Object.assign(unit,{startingStrength:1,currentStrength:1,startingWounds:20});
+    unit.profile.characteristics.wounds=20;
+  }
   const before=JSON.stringify(initial), enriched=getFightAdvisorContext(initial,gameData);
   const advice=getFightOpportunityRecommendations(enriched,{playerId:'p1',options:[{unitId:'fighter',targetUnitId:'enemy',weapon:blade}]});
   assert.equal(JSON.stringify(initial),before);
