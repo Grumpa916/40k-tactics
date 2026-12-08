@@ -1,7 +1,8 @@
 import { getDamageOutcomeDistribution } from "./damage-outcome-distribution.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { getPostFightTargetStates } from "./post-fight-target-states.js";
-import { getBestFightRetaliation } from "./tactical-fight-retaliation.js";
+import { inspectBestFightRetaliation } from "./tactical-fight-retaliation.js";
+import {getTacticalAllocationImpact} from "./tactical-allocation-impact.js";
 
 function unitById(state, unitId) {
   return (Array.isArray(state?.units) ? state.units : [])
@@ -37,49 +38,44 @@ export function getProbabilisticFightRetaliation(
 
   const sourceProfile = getProbabilisticUnitProfile(state, sourceAttacker);
   const targetProfile = getProbabilisticUnitProfile(state, target);
-  const resolvedDistribution = distribution ?? getDamageOutcomeDistribution({
-    attacker: sourceProfile,
-    target: targetProfile,
-    weapon,
-    attackerRemainingWounds: sourceProfile?.wounds
+  let postAttack,model='explicit-aggregate';
+  if(distribution){
+    // Preserve the explicit caller-supplied distribution contract; it does
+    // not establish casualty identity or a model-aware forecast.
+    postAttack=getPostFightTargetStates({target:targetProfile,distribution});
+  }else{
+    const impact=getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon});
+    model=impact.model;
+    if(model!=='uniform-no-spillover'){
+      // Do not remove a surviving attached leader or assume which mixed
+      // weapon bearer dies. Expose known destruction bounds but withhold
+      // casualty-weighted return attacks pending a richer projection.
+      return Object.freeze({outcomes:[],expectedRetaliationDamage:null,confidence:'low',
+        survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability,
+        model,reason:impact.reason??'Return attack depends on unresolved formation/casualty identity.'});
+    }
+    postAttack={states:impact.distribution.outcomes.map(o=>({...o,destroyed:o.remainingWounds===0})),
+      survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability};
+  }
+  const outcomes=postAttack.states.filter(o=>o.probability>0).map(postState=>{
+    const result=inspectBestFightRetaliation(state,{playerId,attackerId,
+      destroyedUnitIds:postState.destroyed?[target.id]:[],
+      remainingWoundsByUnit:{[target.id]:postState.remainingWounds},
+      remainingModelsByUnit: Number.isInteger(postState.remainingModels)?{[target.id]:postState.remainingModels}:{},
+      targetHitModifier});
+    return Object.freeze({...postState,retaliationExpectedDamage:result.best?.expectedDamage??0,
+      retaliation:result.best,incomplete:result.incomplete});
   });
-
-  const postAttack = getPostFightTargetStates({
-    target: targetProfile,
-    attacker: sourceProfile,
-    weapon,
-    distribution: resolvedDistribution
-  });
-
-  const outcomes = postAttack.states.map((postState) => {
-    const retaliation = getBestFightRetaliation(state, {
-      playerId,
-      attackerId,
-      destroyedUnitIds: postState.destroyed ? [target.id] : [],
-      remainingWoundsByUnit: {
-        [target.id]: postState.remainingWounds
-      },
-      targetHitModifier
-    });
-
-    return Object.freeze({
-      ...postState,
-      retaliationExpectedDamage: retaliation?.expectedDamage ?? 0,
-      retaliation
-    });
-  });
-
-  const expectedRetaliationDamage = outcomes.reduce(
-    (sum, outcome) => sum + outcome.probability * outcome.retaliationExpectedDamage,
-    0
-  );
-
+  const incomplete=outcomes.some(o=>o.incomplete);
+  const known=outcomes.some(o=>o.retaliation!==null);
+  const expectedRetaliationDamage=incomplete||!known?null:outcomes.reduce((s,o)=>s+o.probability*o.retaliationExpectedDamage,0);
   return Object.freeze({
     outcomes: Object.freeze(outcomes),
     expectedRetaliationDamage,
     survivalProbability: postAttack.survivalProbability,
     destructionProbability: postAttack.destructionProbability,
-    targetHitModifier,
-    confidence: outcomes.some((outcome) => outcome.retaliation !== null) ? "moderate" : "low"
+    targetHitModifier, model,
+    reason:incomplete?"At least one possible surviving weapon loadout is unconfirmed.":null,
+    confidence: Number.isFinite(expectedRetaliationDamage)?"moderate":"low"
   });
 }
