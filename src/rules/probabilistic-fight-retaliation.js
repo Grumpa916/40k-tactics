@@ -1,6 +1,6 @@
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { getPostFightTargetStates } from "./post-fight-target-states.js";
-import { inspectBestFightRetaliation } from "./tactical-fight-retaliation.js";
+import { inspectBestFightRetaliation, getMixedShieldReturnBounds } from "./tactical-fight-retaliation.js";
 import {getTacticalAllocationImpact} from "./tactical-allocation-impact.js";
 
 function unitById(state, unitId) {
@@ -45,6 +45,14 @@ export function getProbabilisticFightRetaliation(
   }else{
     const impact=getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon});
     model=impact.model;
+    if(model==='mixed-shield-bounds'){
+      const mixed=getMixedShieldReturnBounds(state,{playerId,attackerId,target,sourceProfile,targetProfile,weapon,targetHitModifier});
+      return Object.freeze({outcomes:[],model,confidence:'low',
+        survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability,
+        expectedRetaliationDamage:mixed.available?mixed.retaliationRange.max:null,
+        retaliationRange:mixed.available?mixed.retaliationRange:null,
+        reason:mixed.reason});
+    }
     if(model!=='uniform-no-spillover'&&model!=='attached-bodyguard-first'){
       // Do not remove a surviving attached leader or assume which mixed
       // weapon bearer dies. Expose known destruction bounds but withhold

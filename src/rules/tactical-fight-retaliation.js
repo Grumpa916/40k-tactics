@@ -1,5 +1,7 @@
+import {getMixedShieldAllocationBounds} from './damage-outcome-distribution.js';
+import {STORM_SHIELD_SELECTION} from './storm-shield-wounds.js';
 import {getLiveUnitVitals} from './live-unit-vitals.js';
-import {getCombatFormationRootId,getCombatFormationMembers,hasInvalidWargear} from './battle-unit-reference.js';
+import {getCombatFormationRootId,getCombatFormationMembers,hasInvalidWargear,getBattleRosterUnit} from './battle-unit-reference.js';
 import {getProbabilisticUnitProfile,getDatasheetWeaponOptions} from './saved-roster-combat-profile.js';
 import {getTacticalAllocationImpact} from './tactical-allocation-impact.js';
 import { getExpectedDamage } from "./expected-damage.js";
@@ -210,4 +212,93 @@ export function inspectBestFightRetaliation(
 
 export function getBestFightRetaliation(state,options={}){
   return inspectBestFightRetaliation(state,options).best;
+}
+
+
+// Return damage depends on which surviving Terminator carries a weapon.
+// Reviewed shield bearers always have Thunder Hammers. For ordinary models
+// with several legal weapons, bound each surviving pool's quantity instead
+// of inventing the particular casualties. The strongest one known pool is
+// the existing retaliation contract, not the sum of an entire activation.
+export function getMixedShieldReturnBounds(state,{playerId,attackerId,target,sourceProfile,weapon,targetProfile,targetHitModifier=0}={}){
+  const unavailable=reason=>({available:false,reason});
+  try{
+    const friendlyUnit=unitById(state,attackerId),v=getLiveUnitVitals(state,target),shields=v.stormShields?.activeShields;
+    if(!friendlyUnit||!Number.isInteger(shields)||!Number.isInteger(v.models)||shields<1||shields>=v.models||
+      hasInvalidWargear(state,target)||getCombatFormationMembers(state,target).length!==1)
+      return unavailable('Confirmed standalone mixed-shield survivors required.');
+    const roster=getBattleRosterUnit(state,target);
+    if(!['space-marines:deathwatch-terminator-squad','space-marines:terminator-assault-squad'].includes(roster?.datasheetId)||
+      !Array.isArray(roster.equippedWeapons)||!roster.equippedWeapons.length)
+      return unavailable('Confirmed reviewed Terminator weapon selections required.');
+    const knownEngaged=engagedOpponents(state,playerId,attackerId);
+    if(!knownEngaged.includes(target.id))return unavailable('Target engagement is unconfirmed.');
+    const other=inspectBestFightRetaliation(state,{playerId,attackerId,destroyedUnitIds:[target.id],targetHitModifier});
+    if(other.incomplete)return unavailable('Another engaged enemy return profile is incomplete.');
+    const otherMax=other.best?.expectedDamage??0;
+    const otherMin=other.best?.damageModel==='uniform-no-spillover'?otherMax:0;
+    const ordinary=v.models-shields;
+    const pools=getDatasheetWeaponOptions(state,target,{type:'melee'});
+    if(!pools.length||pools.some(w=>w.quantityUncertain||w.characteristics?.extraAttacks||!Number.isInteger(w.activeQuantity)||w.activeQuantity<1)||
+      pools.reduce((s,w)=>s+w.activeQuantity,0)!==v.models)
+      return unavailable('Current melee weapon quantities are not confirmed one per surviving Terminator.');
+    const hammer=w=>String(w.profileName??w.name).trim().toLowerCase()==='thunder hammer';
+    if(pools.filter(hammer).reduce((s,w)=>s+w.activeQuantity,0)!==shields)
+      return unavailable('Hammer quantities do not match confirmed Storm Shield bearers.');
+    function scaled(w,n){
+      const attacks=w.characteristics.attacks,q=w.activeQuantity;
+      if(!n)return null;
+      if(n===q)return w;
+      if(Number.isInteger(Number(attacks))&&Number(attacks)%q===0)
+        return {...w,activeQuantity:n,characteristics:{...w.characteristics,attacks:Number(attacks)/q*n}};
+      const dice=String(attacks).match(/^(\d*)D([36])(?:\+(\d+))?$/i);
+      if(dice){
+        const count=Number(dice[1]||1),plus=Number(dice[3]||0);
+        if(count%q===0&&plus%q===0)return {...w,activeQuantity:n,characteristics:{...w.characteristics,
+          attacks:(count/q*n)+'D'+dice[2]+(plus?'+'+(plus/q*n):'')}};
+      }
+      throw new Error('Cannot scale the confirmed melee pool per surviving model.');
+    }
+    const friendly=targetWithHitModifier(getProbabilisticUnitProfile(state,friendlyUnit),targetHitModifier);
+    const cache=new Map();let evaluations=0;
+    const complete=hasFinishedFighting(state,target.id);
+    function terminalValue({ordinaryCount,shieldCount,remainingWounds}){
+      if(complete||!remainingWounds)return {min:otherMin,max:otherMax};
+      const models=ordinaryCount+shieldCount,key=[ordinaryCount,shieldCount,remainingWounds].join(':');
+      if(cache.has(key))return cache.get(key);
+      if(++evaluations>120)throw new Error('Mixed-shield retaliation exceeds tablet calculation workload.');
+      const projected={...target,wounds:remainingWounds,currentStrength:models,
+        metadata:{...target.metadata,currentModelCount:models},
+        liveWargear:{modelsRemaining:models,activeSelections:{[STORM_SHIELD_SELECTION]:shieldCount}}};
+      const view={...state,units:state.units.map(u=>u.id===target.id?projected:u)};
+      const profile=getProbabilisticUnitProfile(view,projected);
+      let min=otherMin,max=otherMax;
+      const calc=(w,n)=>{
+        if(!n)return {min:0,max:0};
+        const impact=getTacticalAllocationImpact(state,friendlyUnit,{attacker:profile,target:friendly,weapon:scaled(w,n)});
+        if(impact.model==='uniform-no-spillover')return {min:impact.expectedDamage,max:impact.expectedDamage};
+        if(impact.model==='mixed-shield-bounds')return impact.allocation.expectedDamageRange;
+        if(impact.model==='attached-bodyguard-first'&&!targetHitModifier){
+          const p=impact.allocation.precision?.expectedDamage??impact.expectedDamage;
+          return {min:Math.min(p,impact.expectedDamage),max:Math.max(p,impact.expectedDamage)};
+        }
+        if(getCombatFormationMembers(state,friendlyUnit).length===1&&Number.isFinite(impact.rawExpectedDamage))
+          return {min:0,max:impact.rawExpectedDamage};
+        throw new Error('Incoming allocation is unconfirmed.');
+      };
+      for(const w of pools){
+        const qty=w.activeQuantity;
+        const lo=hammer(w)?shieldCount:Math.max(0,qty-(ordinary-ordinaryCount));
+        const hi=hammer(w)?shieldCount:Math.min(qty,ordinaryCount);
+        const low=calc(w,lo),high=hi===lo?low:calc(w,hi);
+        min=Math.max(min,low.min);max=Math.max(max,high.max);
+      }
+      const result={min,max};cache.set(key,result);return result;
+    }
+    const bounds=getMixedShieldAllocationBounds({attacker:sourceProfile,target:targetProfile,weapon,
+      shieldCount:shields,modelCount:v.models,terminalValue});
+    if(!bounds.available)return bounds;
+    return {available:true,retaliationRange:bounds.retaliationRange,destructionProbabilityRange:bounds.destructionProbabilityRange,
+      reason:'Mixed-shield retaliation range: strongest known surviving weapon pool; uncertain ordinary-weapon casualties bounded, not guessed.'};
+  }catch(error){return unavailable(error?.message??'Mixed-shield retaliation unavailable.');}
 }

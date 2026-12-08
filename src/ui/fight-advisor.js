@@ -25,7 +25,8 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
   const expectedDamage = Number.isFinite(recommendation.expectedDamage)
     ? recommendation.expectedDamage.toFixed(1)
     : "—";
-  const retaliation = recommendation.retaliationEstimateAvailable && Number.isFinite(recommendation.retaliationExpectedDamage)
+  const retaliationRange=recommendation.retaliationRange;
+  const retaliation = retaliationRange?retaliationRange.min.toFixed(1)+'–'+retaliationRange.max.toFixed(1):recommendation.retaliationEstimateAvailable && Number.isFinite(recommendation.retaliationExpectedDamage)
     ? recommendation.retaliationExpectedDamage.toFixed(1)
     : "—";
   const survival = Number.isFinite(recommendation.targetSurvivalProbability)
@@ -46,7 +47,7 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
       <p class="fight-advisory__recommendation"><strong>${escapeHtml(recommendation.recommendation ?? recommendation.reason)}</strong></p>
       <div class="fight-advisory__grid">
         <div><strong>${expectedDamage}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'wound lower bound':'expected wounds removed'}</span></div>
-        <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
+        <div><strong>${retaliation}</strong><span>${retaliationRange?'retaliation bounds':'expected retaliation'}</span></div>
       </div>
       ${recommendation.retaliationReason?`<small>${escapeHtml(recommendation.retaliationReason)}</small>`:''}
       ${renderAllocationOutlook({allocation:recommendation.allocationImpact?.allocation})}
@@ -72,7 +73,7 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
       </div>
       <div class="fight-advisory__grid">
         <div><strong>${expectedDamage}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'wound lower bound':'expected wounds removed'}</span></div>
-        <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
+        <div><strong>${retaliation}</strong><span>${retaliationRange?'retaliation bounds':'expected retaliation'}</span></div>
         <div><strong>${survival}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'survival upper bound':'survival estimate'}</span></div>
         <div><strong>${destruction}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'destruction lower bound':'destruction estimate'}</span></div>
       </div>
