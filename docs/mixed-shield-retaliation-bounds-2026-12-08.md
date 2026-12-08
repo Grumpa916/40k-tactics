@@ -1,0 +1,7 @@
+# Mixed shield retaliation bounds — Issue #848
+
+For reviewed standalone Deathwatch and Assault Terminators with confirmed 3W/4W survivors and one confirmed normal melee weapon per model, the mixed-shield DP now retains the identity of a partially wounded allocated model and its surviving group. It evaluates min/max expected strongest return pool across possible allocation orders. Storm Shield bearers are tied to Thunder Hammers (reviewed datasheet equipment); ordinary mixed melee weapon counts are bounded by surviving ordinary model count and confirmed current quantities, not guessed. Other confirmed engaged unresolved enemies remain candidates. No per-model input, no battle mutation.
+
+The Fight Advisor displays a range, not a single claimed expected value. Ranking uses the adverse endpoint, and optional Kaptaris savings are not calculated by subtracting unrelated bounds. A raw incoming-damage diagnostic is only an upper bound if the friendly target is standalone and allocation is unconfirmed. Incomplete mixed loadouts, mixed attached bodyguards, multiple leaders/support groups, and oversized calculations remain explicitly unknown. The model assesses the strongest single return pool, not the entire Fight activation or fight-on-death. iPad performance unverified.
+
+Sources: https://wahapedia.ru/wh40k11ed/factions/space-marines/Deathwatch-Terminator-Squad ; https://wahapedia.ru/wh40k11ed/factions/space-marines/Terminator-Assault-Squad ; 11e Core Rules 05.03–05.04.
