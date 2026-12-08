@@ -1,0 +1,7 @@
+# Attached sequence and retaliation — Issue #848
+
+Supports one confirmed uniform Bodyguard group and one Character model. Each legal ordered attack pool carries Bodyguard/Character wound totals and shared Magna Imperator expenditure. Preserve target selection model count for Blast and recorded unit-wide effects within an activation; after a member group is removed use surviving Toughness and keywords (19.02–19.04). No spillover from a normal hit. Normal bodyguard-first is the tactical default; optional conditional Precision must be specified by the caller. Full Attack uses separate shooting survivor states and re-evaluates Fight profiles in a projected copy; no new tabletop input. Does not assume charge distance/LOS after casualties.
+
+For Fight retaliation, project both members in one hypothetical state. A surviving character remains a candidate after the bodyguard is killed. Recompute recorded member effects and confirmed per-model weapon quantities; unknown mixed loadouts still withhold a weighted estimate. Strongest single known return pool only; not a sum of all potential attacks.
+
+Limits: mixed shield bodyguards, leaders with support models, unconfirmed identities, Devastating Wounds, limited save rerolls, fight-on-death and oversized cases remain separate work. iPad performance unverified. See 11e core rules 05.03–05.04, 19.02–19.04 and 24.28 (https://wahapedia.ru/wh40k11ed/the-rules/core-rules/).
