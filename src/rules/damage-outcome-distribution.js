@@ -382,31 +382,47 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
   const missing=capacity-wounds;
   if(!Number.isInteger(wounds)||wounds<1||missing<0||missing>3)
     return unavailable('Wound totals do not establish at most one partially wounded Terminator.');
-  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds});
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,allowSpecial:true});
   if(!inputs.available)return inputs;
   const {one,woundCounts}=inputs;
+  if(inputs.special&&([...inputs.jointCounts].some(([k,p])=>p>0&&k.split(':').slice(0,2).map(Number).reduce((a,b)=>a+b,0)>16)||inputs.saveBudget>4))
+    return unavailable('Mixed special allocation exceeds supported tablet workload.');
+  const packets=new Map();
+  if(inputs.special){
+    for(const [k,p] of inputs.jointCounts){const [n,m]=k.split(':').map(Number);addProbability(packets,n+':'+m,p);}
+  }else for(const [n,p] of woundCounts)addProbability(packets,n+':0',p);
+  const transitionCache=new Map();
+  function transitions(n,save){
+    if(!n)return inputs.mortalLosses.map(([loss,p])=>({loss,p,spent:0}));
+    if(!inputs.special)return [...one].map(([loss,p])=>({loss,p,spent:0}));
+    if(transitionCache.has(save))return transitionCache.get(save);
+    const {fail,eligible,normalLosses}=inputs,reroll=save>0?eligible:0;
+    const result=[{loss:0,p:1-fail,spent:0},{loss:0,p:reroll*(1-fail),spent:1}];
+    for(const [loss,p] of normalLosses){result.push({loss,p:p*(fail-reroll),spent:0},{loss,p:p*reroll*fail,spent:1});}
+    transitionCache.set(save,result);return result;
+  }
   // Vector: min/max future wounds removed, min/max future models lost,
   // min/max probability of destruction. Values may come from different policies.
   const memo=new Map(),zero=[0,0,0,0,0,0],dead=[0,0,0,0,1,1];
   const combine=(a,b)=>a.map((v,i)=>i%2?Math.max(v,b[i]):Math.min(v,b[i]));
-  function solve(n,a,b,hp){
+  function solve(n,m,a,b,hp,save){
     if(a+b===0&&hp===0)return dead;
-    if(n===0)return zero;
-    const key=[n,a,b,hp].join(':');
+    if(n===0&&m===0)return zero;
+    const key=[n,m,a,b,hp,save].join(':');
     if(memo.has(key))return memo.get(key);
     let value;
     if(hp===0){
       // Select before resolving the next wound, including a successful save.
       const choices=[];
-      if(a)choices.push(solve(n,a-1,b,3));
-      if(b)choices.push(solve(n,a,b-1,4));
+      if(a)choices.push(solve(n,m,a-1,b,3,save));
+      if(b)choices.push(solve(n,m,a,b-1,4,save));
       value=choices.reduce(combine);
     }else{
       value=[0,0,0,0,0,0];
-      for(const [loss,p] of one){
+      for(const {loss,p,spent} of transitions(n,save)){
         if(p<=0)continue;
         const removed=Math.min(hp,loss),killed=Number(removed===hp);
-        const future=solve(n-1,a,b,hp-removed);
+        const future=solve(n? n-1:0,n?m:m-1,a,b,hp-removed,save-spent);
         for(let i=0;i<6;i++)value[i]+=p*(future[i]+(i<2?removed:i<4?killed:0));
       }
     }
@@ -414,14 +430,15 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
   }
   const totals=[0,0,0,0,0,0];
   let mass=0;
-  for(const [n,p] of woundCounts){
+  for(const [key,p] of packets){
     if(p<=0)continue;
+    const [n,m]=key.split(':').map(Number),save=inputs.saveBudget??0;
     let result;
-    if(missing===0)result=solve(n,ordinary,shieldCount,0);
+    if(missing===0)result=solve(n,m,ordinary,shieldCount,0,save);
     else{
       const choices=[];
-      if(ordinary&&missing<3)choices.push(solve(n,ordinary-1,shieldCount,3-missing));
-      if(shieldCount&&missing<4)choices.push(solve(n,ordinary,shieldCount-1,4-missing));
+      if(ordinary&&missing<3)choices.push(solve(n,m,ordinary-1,shieldCount,3-missing,save));
+      if(shieldCount&&missing<4)choices.push(solve(n,m,ordinary,shieldCount-1,4-missing,save));
       result=choices.reduce(combine);
     }
     for(let i=0;i<6;i++)totals[i]+=p*result[i];
