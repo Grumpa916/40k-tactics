@@ -37,7 +37,7 @@ export function getProbabilisticFightRetaliation(
 
   const sourceProfile = getProbabilisticUnitProfile(state, sourceAttacker);
   const targetProfile = getProbabilisticUnitProfile(state, target);
-  let postAttack,model='explicit-aggregate';
+  let postAttack,model='explicit-aggregate',attached=null;
   if(distribution){
     // Preserve the explicit caller-supplied distribution contract; it does
     // not establish casualty identity or a model-aware forecast.
@@ -45,7 +45,7 @@ export function getProbabilisticFightRetaliation(
   }else{
     const impact=getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon});
     model=impact.model;
-    if(model!=='uniform-no-spillover'){
+    if(model!=='uniform-no-spillover'&&model!=='attached-bodyguard-first'){
       // Do not remove a surviving attached leader or assume which mixed
       // weapon bearer dies. Expose known destruction bounds but withhold
       // casualty-weighted return attacks pending a richer projection.
@@ -53,15 +53,18 @@ export function getProbabilisticFightRetaliation(
         survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability,
         model,reason:impact.reason??'Return attack depends on unresolved formation/casualty identity.'});
     }
-    postAttack={states:impact.distribution.outcomes.map(o=>({...o,destroyed:o.remainingWounds===0})),
-      survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability};
+    if(model==='attached-bodyguard-first')attached=impact.allocation;
+    postAttack={states:impact.distribution.outcomes.map(o=>({
+      ...o,remainingWounds:attached?o.bodyguardWounds+o.leaderWounds:o.remainingWounds,
+      destroyed:attached?o.bodyguardWounds+o.leaderWounds===0:o.remainingWounds===0
+    })),survivalProbability:impact.survivalProbability,destructionProbability:impact.destructionProbability};
   }
   const outcomes=postAttack.states.filter(o=>o.probability>0).map(postState=>{
-    const result=inspectBestFightRetaliation(state,{playerId,attackerId,
-      destroyedUnitIds:postState.destroyed?[target.id]:[],
-      remainingWoundsByUnit:{[target.id]:postState.remainingWounds},
-      remainingModelsByUnit: Number.isInteger(postState.remainingModels)?{[target.id]:postState.remainingModels}:{},
-      targetHitModifier});
+    const remainingWoundsByUnit=attached?{[attached.bodyguardId]:postState.bodyguardWounds,[attached.leaderId]:postState.leaderWounds}:{[target.id]:postState.remainingWounds};
+    const remainingModelsByUnit=attached?{[attached.bodyguardId]:Math.ceil(postState.bodyguardWounds/attached.bodyguardWoundsPerModel),
+      [attached.leaderId]:Number(postState.leaderWounds>0)}:Number.isInteger(postState.remainingModels)?{[target.id]:postState.remainingModels}:{};
+    const destroyedUnitIds=Object.keys(remainingWoundsByUnit).filter(id=>remainingWoundsByUnit[id]===0);
+    const result=inspectBestFightRetaliation(state,{playerId,attackerId,destroyedUnitIds,remainingWoundsByUnit,remainingModelsByUnit,targetHitModifier});
     return Object.freeze({...postState,retaliationExpectedDamage:result.best?.expectedDamage??0,
       retaliation:result.best,incomplete:result.incomplete});
   });

@@ -15,13 +15,13 @@ export function renderFullAttackAdvisor(state, options) {
     <p>${advice.exact ? 'Measured charge roll' : 'Approximate map charge scenarios (±3″); casualty removal can change the distance.'}</p>
     ${advice.scenarios.map(item => `<div class="shoot-advisory__grid">
       <div><strong>${esc(Math.ceil(item.requiredRoll))}+</strong><span>charge roll · ${percent(item.chargeProbability)}</span></div>
-      <div><strong>${item.expectedDamage.toFixed(1)}</strong><span>combined baseline damage</span></div>
-      <div><strong>${percent(item.destructionProbability)}</strong><span>baseline destruction chance</span></div>
+      <div><strong>${item.expectedDamage.toFixed(1)}</strong><span>${advice.modelAwareOnly?'combined wounds removed':'combined baseline damage'}</span></div>
+      <div><strong>${percent(item.destructionProbability)}</strong><span>${advice.modelAwareOnly?'formation destruction chance':'baseline destruction chance'}</span></div>
       <div><strong>${percent(item.meleeKillProbability)}</strong><span>additional kill chance from melee</span></div>
       <div><strong>${percent(item.exposureProbability)}</strong><span>charge succeeds and target survives</span></div>
       <div><strong>${item.retaliationExpectedDamage == null ? 'Unknown' : item.retaliationExpectedDamage.toFixed(1)}</strong><span>weighted target fight-back damage</span></div>
     </div>`).join('')}
-    ${advice.allocationPreview?.available?`<p><strong>Model-aware Full Attack</strong> · wounds removed, not raw damage.</p>
+    ${advice.modelAwareOnly?'':advice.allocationPreview?.available?`<p><strong>Model-aware Full Attack</strong> · wounds removed, not raw damage.</p>
     ${advice.allocationPreview.scenarios.map(item=>`<div class="shoot-advisory__grid" data-model-aware-full-attack>
       <div><strong>${esc(Math.ceil(item.requiredRoll))}+</strong><span>charge roll</span></div>
       <div><strong>${item.expectedDamage.toFixed(1)}</strong><span>combined wounds removed</span></div>

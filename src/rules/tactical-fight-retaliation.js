@@ -135,6 +135,21 @@ export function inspectBestFightRetaliation(
     }catch{return null;}
   }
   const destroyed = new Set(Array.isArray(destroyedUnitIds) ? destroyedUnitIds : []);
+  // Keep engagement and activation history from the real state, but resolve
+  // surviving members and their abilities from a single hypothetical view.
+  // A destroyed bodyguard must not remove a living attached leader's return.
+  const projectedUnits=state.units.map(unit=>{
+    const remaining=remainingWoundsByUnit[unit.id],models=remainingModelsByUnit[unit.id];
+    if(destroyed.has(unit.id))return {...unit,status:'destroyed',wounds:0,currentStrength:0,
+      metadata:{...unit.metadata,currentModelCount:0}};
+    if(remaining==null&&models==null)return unit;
+    const v=getLiveUnitVitals(state,unit),lost=Number.isInteger(models)&&Number.isInteger(v.models)&&models<v.models;
+    const projected={...unit,...(Number.isFinite(remaining)?{wounds:remaining}:{}),
+      ...(Number.isInteger(models)?{currentStrength:models,metadata:{...unit.metadata,currentModelCount:models}}:{})};
+    if(lost)delete projected.liveWargear;
+    return projected;
+  });
+  const view={...state,units:projectedUnits};
 
   for (const option of Array.isArray(retaliationOptions) ? retaliationOptions : []) {
     const enemy = unitById(state, option?.unitId);
@@ -161,18 +176,14 @@ export function inspectBestFightRetaliation(
 
   for (const enemyId of engagedOpponents(state,playerId,attackerId)) {
     const root=unitById(state,enemyId);
-    if(!root||destroyed.has(root.id)||hasFinishedFighting(state,root.id))continue;
+    if(!root||hasFinishedFighting(state,root.id))continue;
     for(const enemy of getCombatFormationMembers(state,root)){
       if(destroyed.has(enemy.id)||hasFinishedFighting(state,enemy.id))continue;
-      const vitals=getLiveUnitVitals(state,enemy),remaining=remainingWoundsByUnit[enemy.id]??vitals.wounds;
-      const models=remainingModelsByUnit[enemy.id]??vitals.models;
+      const vitals=getLiveUnitVitals(state,enemy),models=remainingModelsByUnit[enemy.id]??vitals.models;
       const lost=Number.isInteger(models)&&Number.isInteger(vitals.models)&&models<vitals.models;
       if(lost&&models===0)continue;
-      const projected={...enemy,wounds:remaining,...(Number.isInteger(models)?{currentStrength:models,metadata:{...enemy.metadata,currentModelCount:models}}:{})};
-      // A hypothetical casualty cannot inherit the identity of a previously
-      // confirmed survivor. Only reviewed uniform per-model quantities scale.
-      if(lost)delete projected.liveWargear;
-      const view={...state,units:state.units.map(u=>u.id===enemy.id?projected:u)};
+      const projected=unitById(view,enemy.id);
+      if(projected?.status==='destroyed')continue;
       if(hasInvalidWargear(state,enemy)){incomplete=true;continue;}
       const saved=getDatasheetWeaponOptions(view,projected,{type:'melee'});
       const weapons=saved.length?saved:availableMeleeWeapons(enemy);

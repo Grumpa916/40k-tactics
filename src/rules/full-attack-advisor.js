@@ -1,3 +1,4 @@
+import {getAttachedWeaponSequenceDistribution} from './attached-weapon-sequence.js';
 import {getUniformWeaponSequenceDistribution} from './uniform-weapon-sequence.js';
 import {getAttackDamageForecast} from './attack-damage-forecast.js';
 import {getLiveUnitVitals} from './live-unit-vitals.js';
@@ -72,7 +73,7 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
       if (movement === 'fall_back' && isFallBackActionRestricted(state, attackerId)) return unknown('Fell Back: no recorded permission to charge.');
       if (movement === 'advance' && !chargeRules.advanceChargePermission) return unknown('Advanced: no recorded permission to charge.');
     }
-    if (getCombatFormationMembers(state, target).length > 1) return unknown('Attached enemy formation: allocation between Leader and Bodyguard needs table review.');
+    const attached=getCombatFormationMembers(state,target).length>1;
     if (fightOrderUncertain(state, target)) return unknown('Enemy Fights First or fight-on-death requires a different sequence; combined forecast withheld.');
     if (!weapon || weapon.quantityUncertain || hasInvalidWargear(state, attacker)) return unknown('Confirm the selected weapon loadout and surviving models.');
     if (!shooting?.damageDistribution?.outcomes || shooting.impactClassification === 'unknown') return unknown('Shooting probability unavailable.');
@@ -85,6 +86,7 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
     if (!Number.isFinite(distance) || distance < 0) return unknown('Place both units on the map to estimate the charge.');
     const exact = Number.isFinite(measuredDistance);
     const distances = exact ? [distance] : [...new Set([Math.max(2, distance - 3), Math.max(2, distance), distance + 3])];
+    if(attached)return attachedFullAttackPreview(state,{attacker,target,weapon,shooting,plan,distances,exact,chargeRules});
     const meleeCache = new Map(), returnCache = new Map();
     const meleeForRemainingWounds = wounds => {
       if (!meleeCache.has(wounds)) meleeCache.set(wounds, meleeOutcomes(state, attacker, { ...targetProfile, wounds }, plan, true));
@@ -159,4 +161,54 @@ function uniformFullAttackPreview(state,{attackerId,targetId,weapon,target,targe
     if(corrected.some(item=>!item.available))return unknown(reason??'Allocation-aware sequence unavailable.');
     return {available:true,scenarios:corrected,assumptions:'Selected shot and ordered melee pools only; no spillover. Conditional on the same charge distances and selected melee plan. No newly activated abilities, changed position/cover or model-aware retaliation forecast.'};
   } catch(error){return unknown(error?.message??'Allocation-aware sequence unavailable.');}
+}
+
+
+function attachedFullAttackPreview(state,{attacker,target,weapon,shooting,plan,distances,exact,chargeRules}){
+ const shot=getAttackDamageForecast(state,{attackerId:attacker.id,targetId:target.id,weapon,includeAllocation:true})?.allocation;
+ if(!shot?.available||shot.model!=='attached-ordered-saves')return unknown(shot?.reason??'Confirmed attached allocation required.');
+ const b=unitById(state,shot.bodyguardId),l=unitById(state,shot.leaderId),per=shot.bodyguardWoundsPerModel;
+ const rows=shot.normal.outcomes.filter(o=>o.probability>0);
+ if(rows.length*plan.length>48)return unknown('Attached Full Attack exceeds the supported tablet workload.');
+ const initial=getLiveUnitVitals(state,b).wounds+getLiveUnitVitals(state,l).wounds;
+ const cache=new Map();
+ function fight(row){
+   const key=row.bodyguardWounds+':'+row.leaderWounds;
+   if(cache.has(key))return cache.get(key);
+   const project=(u,w,n)=>({...u,wounds:w,status:w?'deployed':'destroyed',currentStrength:n,
+     metadata:{...u.metadata,currentModelCount:n}});
+   const bodyguard=project(b,row.bodyguardWounds,Math.ceil(row.bodyguardWounds/per)),leader=project(l,row.leaderWounds,Number(row.leaderWounds>0));
+   const view={...state,phase:'fight',units:state.units.map(u=>u.id===b.id?bodyguard:u.id===l.id?leader:u)};
+   const batches=plan.map(weapon=>{
+     const p=getProbabilisticUnitProfile(view,unitById(view,weapon.sourceUnitId));
+     return {attacker:{...p,combatRules:{...p.combatRules,chargedThisTurn:true}},weapon};
+   });
+   const r=getAttachedWeaponSequenceDistribution({bodyguard:getProbabilisticUnitProfile(view,bodyguard),
+     leader:getProbabilisticUnitProfile(view,leader),bodyguardWoundsPerModel:per,batches});
+   cache.set(key,r);return r;
+ }
+ const scenarios=[];
+ for(const requiredRoll of distances){
+   const chargeProbability=getCustodesChargeAdvisorContext(state,{playerId:attacker.ownerId,unitId:attacker.id,
+     baseProbability:getChargeSuccessProbability(requiredRoll)}).adjustedProbability;
+   let expectedDamage=0,shootingKillProbability=0,meleeKillProbability=0,exposureProbability=0;
+   for(const row of rows){
+     const p=row.probability,remaining=row.bodyguardWounds+row.leaderWounds;
+     expectedDamage+=row.damage*p;
+     if(!remaining){shootingKillProbability+=p;continue;}
+     if(!chargeProbability)continue;
+     const r=fight(row);
+     if(!r.available)return unknown(r.reason);
+     expectedDamage+=p*chargeProbability*r.expectedDamage;
+     meleeKillProbability+=p*chargeProbability*r.destructionProbability;
+     exposureProbability+=p*chargeProbability*(1-r.destructionProbability);
+   }
+   scenarios.push({requiredRoll,chargeProbability,expectedDamage,shootingKillProbability,meleeKillProbability,
+     destructionProbability:shootingKillProbability+meleeKillProbability,exposureProbability,retaliationExpectedDamage:null});
+ }
+ const strategy=shooting?.strategicContext;
+ return {available:true,modelAwareOnly:true,scenarios,exact,weaponName:weapon.name,meleeWeapons:plan.map(w=>w.name),
+   mission:{primary:strategy?.primary?.reason,secondary:strategy?.secondary?.reason,objective:null,killVp:strategy?.primaryStrategy?.nextKillVpLeverage??0},
+   chargeRule:chargeRules.reason,
+   assumptions:'Model-aware attached target: selected shot, normal bodyguard-first allocation, separate surviving character and bodyguard across ordered melee pools. No assumed Precision, new abilities, fight-back, changed range or charge distance after casualties. Confirm exact legality at the tabletop. VP remains manual.'};
 }

@@ -129,6 +129,7 @@ function inspectAttachedAllocation(state,unit,args,members){
   const applyGolden=profile=>(state.history??[]).some(event=>event.type==='custodes.detachment_stratagem_used'&&isGoldenLightActive(state,event,profile.id))
     ?{...profile,combatRules:{...profile.combatRules,goldenLightOfMoirades:true}}:profile;
   bodyguard=applyGolden(bodyguard);character=applyGolden(character);
-  return getAttachedAllocationForecast({attacker:args.attacker,bodyguard,leader:character,weapon:args.weapon,
+  const result=getAttachedAllocationForecast({attacker:args.attacker,bodyguard,leader:character,weapon:args.weapon,
     bodyguardWoundsPerModel:per,bodyguardModels:b.models});
+  return result.available?{...result,bodyguardId:root.id,leaderId:leader.id,bodyguardWoundsPerModel:per}:result;
 }
