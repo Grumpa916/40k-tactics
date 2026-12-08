@@ -35,13 +35,13 @@ export function renderHeroicIntervention(state,{endConfirmed=false}={}) {
  return '<section class="heroic-intervention-form" data-heroic-intervention data-heroic-key="'+esc(offer.triggerKey)+'"><strong>Heroic Intervention · End of Charge</strong>'+
  '<p>Choose the mode before rolling. Select your intervening unit below; the map selection is separate.</p>'+
  field('1. Friendly unit','<select data-heroic-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(label(unit))+'</option>').join('')+'</select>')+
- field('2. Mode','<select data-heroic-mode>'+(offer.canLeap?'<option value="leap-to-defend">Leap to Defend · 1 CP</option>':'')+(offer.canIntoFray?'<option value="into-the-fray">Into the Fray · 2 CP</option>':'')+'</select>')+
+ field('2. Mode','<select data-heroic-mode>'+(offer.canLeap?'<option value="leap-to-defend">Leap to Defend · 1 CP</option>':'')+(offer.canIntoFray?'<option value="into-the-fray">Into the Fray · 2 CP · 6″ restriction</option>':'')+'</select>')+
  '<p data-heroic-mode-help>'+ (offer.canLeap?'Only enemies that charged this phase are listed.':'Only targets measured within 6 inches qualify; modified roll is capped at 6.') +'</p>'+
  field('3. Nearest enemy distance (inches)','<input type="number" inputmode="decimal" min="0" max="12" step="any" data-heroic-nearest>')+
  '<small>Measure from the friendly unit to the closest enemy, even if it is not the charge target.</small>'+
  '<strong>4. Charge target and distance</strong><small>Check the actual target and enter its measured pre-move distance. A failed charge can have no targets.</small>'+
  '<div class="heroic-target-list">'+targets+'</div>'+
- field('5. Modified charge roll','<input type="number" inputmode="numeric" min="0" step="1" data-heroic-roll>')+
+ field('5. Modified charge roll','<input type="number" inputmode="numeric" min="0" step="1" data-heroic-roll>')+'<small>2D6 plus applicable charge-roll modifiers, before applying Into the Fray’s cap of 6.</small>'+
  field('6. Outcome','<select data-heroic-outcome><option value="successful">Successful</option><option value="failed">Failed</option></select>')+
  check('data-heroic-eligible','Eligibility, distances, end-of-Charge timing and legal move confirmed on the tabletop')+
  check('data-heroic-mode-confirmed','Mode selected before rolling the charge')+

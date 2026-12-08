@@ -1,3 +1,4 @@
+import { renderQuickHeroic, quickHeroicCommand } from './heroic-quick-controls.js';
 import { heroicInterventionOffer } from '../rules/fight-maneuvers.js';
 import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
@@ -62,7 +63,9 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
   let targetIds = new Set();
   let distances = new Map();
   let error = '';
-  let heroicEndOpen=false;
+  let heroicEndOpen=false,heroicDetailed=false;
+  let heroicSelection={unitId:null,mode:null,targetIds:[]};
+  const resetHeroic=()=>{heroicDetailed=false;heroicSelection={unitId:null,mode:null,targetIds:[]};};
   let livePointerDrag = null;
   const clearSelection = () => { selectedUnitId = null; targetIds = new Set(); distances = new Map(); };
   const completeMeasurements = () => targetIds.size > 0 && [...targetIds].every(id => Number.isFinite(distances.get(id)));
@@ -72,6 +75,8 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const state = session.getState();
     const activePlayerId = state.activePlayer ?? state.battle?.activePlayerId;
     const defending = isOpponentTurnFor(state, perspectivePlayerId ?? state.players?.[0]?.id);
+    const heroicOffer=heroicEndOpen?heroicInterventionOffer(state,{endConfirmed:true}):null;
+    if(heroicEndOpen&&!heroicOffer){heroicEndOpen=false;resetHeroic();}
     const model = getChargeViewModel(state, { perspectivePlayerId: perspectivePlayerId ?? state.activePlayer });
     if (!model.candidates.some(item => item.unit.unitId === selectedUnitId)) clearSelection();
     const candidate = model.candidates.find(item => item.unit.unitId === selectedUnitId);
@@ -86,7 +91,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       measuredDistances:distances,
       limit:3
     }) : [];
-    const selectableIds = [...model.candidates.map(item => item.unit.unitId), ...valid];
+    const selectableIds = heroicOffer?[...heroicOffer.units.map(u=>u.id),...heroicOffer.enemies.map(u=>u.id)]:[...model.candidates.map(item => item.unit.unitId), ...valid];
     const rosterSections = [{ label:'Eligible chargers', unitIds:new Set(model.candidates.map(item => item.unit.unitId)) }];
     const topControls = `${!candidate && !heroicEndOpen ? '<h1>Select a charging unit</h1>' : ''}
       ${state.phase !== 'charge' ? '<p class="combat-workspace__error" role="status">Viewing Charge. Return to the current game phase and advance to Charge to record an outcome.</p>' : ''}
@@ -155,12 +160,12 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
         }).join('')}` : ''}
 `;
     const controls = `${advisor}
-      <details><summary>Charge history · ${model.outcomes.length}</summary><ol>${model.outcomes.map(item => `<li>${esc(item.unit.name)} · ${esc(item.outcome)} · ${item.targets.map(t => esc(t.name) + ' (' + esc(item.measuredDistances?.[t.unitId]) + '″)').join(', ')}</li>`).join('')}</ol></details>`;
+      <details><summary>Charge history · ${model.outcomes.length}</summary><ol>${model.outcomes.map(item => `<li>${esc(item.unit.name)} · ${esc(item.outcome)} · ${item.targets.map(t => esc(t.name) + (Number.isFinite(item.measuredDistances?.[t.unitId])?' ('+esc(item.measuredDistances[t.unitId])+'″)':' (tabletop confirmed)')).join(', ')}</li>`).join('')}</ol></details>`;
     container.innerHTML = renderCombatWorkspace({
       state, mapView, phase:'charge', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
-      interactivePlayerId:state.phase === 'charge' ? activePlayerId : null,
-      selectedUnitId, selectableIds, targetIds:[...targetIds], rosterSections, controls, topControls,
-      leadControls:heroicEndOpen?'<button type="button" data-heroic-cancel>Return to Charge</button>'+renderHeroicIntervention(state,{endConfirmed:true}):leadControls,
+      interactivePlayerId:state.phase === 'charge' ? heroicOffer?.playerId??activePlayerId : null,
+      selectedUnitId:heroicEndOpen?heroicSelection.unitId:selectedUnitId, selectableIds, targetIds:heroicEndOpen?heroicSelection.targetIds:[...targetIds], rosterSections, controls, topControls,
+      leadControls:heroicEndOpen?'<button type="button" data-heroic-cancel>Return to Charge</button>'+(heroicDetailed?'<button type="button" data-heroic-quick-back>Quick result instead</button>'+renderHeroicIntervention(state,{endConfirmed:true}):renderQuickHeroic(state,heroicOffer,heroicSelection)):leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
       footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}${heroicEndOpen?'':`<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
     });
@@ -182,7 +187,13 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       error = '';
       render();
     };
-    bindCombatMap(container, { state, selectedUnitId, targetIds:[...targetIds], selectableIds, onSelect:id => {
+    bindCombatMap(container, { state, selectedUnitId:heroicEndOpen?heroicSelection.unitId:selectedUnitId, targetIds:heroicEndOpen?heroicSelection.targetIds:[...targetIds], selectableIds, onSelect:id => {
+      if(heroicEndOpen){
+        if(heroicDetailed)return;
+        if(heroicOffer?.units.some(u=>u.id===id)){changeHeroicUnit(id);return;}
+        if(heroicSelection.unitId&&heroicSelection.mode&&heroicOffer?.enemies.some(u=>u.id===id&&(heroicSelection.mode!=='leap-to-defend'||u.charged))){toggleHeroicTarget(id);return;}
+        return;
+      }
       if (valid.has(id)) toggleTarget(id);
       else if (model.candidates.some(item => item.unit.unitId === id)) chooseUnit(id);
       else { error = 'Select an available charger, then one of its recommended enemy targets. Map range remains approximate.'; render(); }
@@ -210,15 +221,24 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     });
-    bindHeroicInterventionControls(container);
+    if(heroicDetailed)bindHeroicInterventionControls(container);
+    const changeHeroicUnit=id=>{heroicSelection={unitId:id,mode:null,targetIds:[]};error='';render();};
+    const changeHeroicMode=mode=>{heroicSelection={...heroicSelection,mode,targetIds:[]};error='';render();};
+    const toggleHeroicTarget=id=>{heroicSelection={...heroicSelection,targetIds:heroicSelection.targetIds.includes(id)?heroicSelection.targetIds.filter(t=>t!==id):[...heroicSelection.targetIds,id]};error='';render();};
+    for(const [attr,handler] of [['data-heroic-quick-unit',changeHeroicUnit],['data-heroic-quick-mode',changeHeroicMode],['data-heroic-quick-target',toggleHeroicTarget]])container.querySelectorAll('['+attr+']').forEach(button=>button.addEventListener('click',()=>handler(button.getAttribute(attr))));
+    const quickResult=succeeded=>{try{session.dispatch(quickHeroicCommand(session.getState(),heroicSelection,succeeded));heroicEndOpen=false;resetHeroic();error='';}catch(cause){error=cause?.message??String(cause);}render();};
+    container.querySelector('[data-heroic-quick-success]')?.addEventListener('click',()=>quickResult(true));
+    container.querySelector('[data-heroic-quick-fail]')?.addEventListener('click',()=>quickResult(false));
+    container.querySelector('[data-heroic-detailed]')?.addEventListener('click',()=>{heroicDetailed=true;render();});
+    container.querySelector('[data-heroic-quick-back]')?.addEventListener('click',()=>{heroicDetailed=false;render();});
     container.querySelector('[data-heroic-record]')?.addEventListener('click', event => {
       const command = fightManeuverCommand(event);
       if (!command) return;
-      try { session.dispatch(command); heroicEndOpen=false; error = ''; }
+      try { session.dispatch(command); heroicEndOpen=false; resetHeroic(); error = ''; }
       catch (cause) { error = cause?.message ?? String(cause); }
       render();
     });
-    container.querySelector('[data-heroic-cancel]')?.addEventListener('click',()=>{heroicEndOpen=false;render();});
+    container.querySelector('[data-heroic-cancel]')?.addEventListener('click',()=>{heroicEndOpen=false;resetHeroic();render();});
     const overwatch = event => {
       const command = overwatchInterruptCommand(event);
       if (!command) return;
@@ -236,7 +256,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     });
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
       if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
-         heroicEndOpen=true;render();
+         resetHeroic();heroicEndOpen=true;render();
          const scroll=container.querySelector('.combat-workspace__scroll');
          if(scroll)scroll.scrollTop=0;
          return;
@@ -267,7 +287,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const unitId = marker.getAttribute('data-map-unit-id');
     const unit = state.units.find(item => item.id === unitId);
     if (state.phase !== 'charge' || state.battle?.status !== 'active') return;
-    if (!unit || unit.ownerId !== activePlayerId || unit.status !== 'deployed') return;
+    if (!unit || unit.ownerId !== (heroicEndOpen?heroicInterventionOffer(state,{endConfirmed:true})?.playerId:activePlayerId) || unit.status !== 'deployed') return;
     const board = marker.closest('[data-battlefield-map-board]');
     if (!board) return;
     livePointerDrag = {

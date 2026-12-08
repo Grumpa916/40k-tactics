@@ -128,26 +128,33 @@ export function heroicInterventionOffer(state,{endConfirmed=false}={}) {
  return {triggerKey:'heroic:'+rulesContextKey(state),playerId,units,enemies:enemies.map(unit=>({id:unit.id,name:unit.name??unit.id,charged:charged.has(unit.id)})),canLeap:enemies.some(unit=>charged.has(unit.id)),canIntoFray:cp>=2};
 }
 
-export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleConfirmed=false,endConfirmed=false,modeConfirmedBeforeRoll=false,nearestEnemyDistance,modifiedChargeRoll,succeeded,targetIds=[],measuredDistances={}}={}) {
+export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleConfirmed=false,endConfirmed=false,modeConfirmedBeforeRoll=false,nearestEnemyDistance,modifiedChargeRoll,succeeded,targetIds=[],measuredDistances={},tabletopConfirmedResult=false}={}) {
  const offer=heroicInterventionOffer(state,{endConfirmed});
  if(!offer||offer.triggerKey!==triggerKey)throw new Error('Heroic Intervention is available at the end of the opponent’s Charge phase only.');
  if(eligibleConfirmed!==true||modeConfirmedBeforeRoll!==true)throw new Error('Confirm eligibility and mode selection before rolling on the tabletop.');
  if(!offer.units.some(unit=>unit.id===unitId))throw new Error('Choose an eligible unengaged friendly formation.');
  if(!['leap-to-defend','into-the-fray'].includes(mode)||(mode==='leap-to-defend'&&!offer.canLeap)||(mode==='into-the-fray'&&!offer.canIntoFray))throw new Error('Choose an available Heroic Intervention mode and confirm enough CP.');
- if(!Number.isFinite(nearestEnemyDistance)||nearestEnemyDistance<=2||nearestEnemyDistance>12)throw new Error('Confirm the unengaged unit is within 12 inches of an enemy.');
- if(!Number.isInteger(modifiedChargeRoll)||modifiedChargeRoll<0||typeof succeeded!=='boolean')throw new Error('Enter the modified physical charge roll and outcome.');
- const maximumDistance=mode==='into-the-fray'?Math.min(6,modifiedChargeRoll):modifiedChargeRoll;
- if(!Array.isArray(targetIds)||new Set(targetIds).size!==targetIds.length||Object.keys(measuredDistances??{}).length!==targetIds.length||succeeded&&!targetIds.length)throw new Error('Record unique charge targets and one measured distance for each; a successful charge requires a target.');
+ if(typeof tabletopConfirmedResult!=='boolean')throw new TypeError('Tabletop confirmation must be boolean.');
+ if(typeof succeeded!=='boolean')throw new Error('Record the physical charge outcome.');
+ if(!Array.isArray(targetIds)||new Set(targetIds).size!==targetIds.length||succeeded&&!targetIds.length)throw new Error('Record unique charge targets; a successful charge requires a target.');
+ if(tabletopConfirmedResult&&(nearestEnemyDistance!=null||modifiedChargeRoll!=null||Object.keys(measuredDistances??{}).length))throw new Error('Use detailed recording for measured distances and rolls.');
+ if(!tabletopConfirmedResult){
+   if(!Number.isFinite(nearestEnemyDistance)||nearestEnemyDistance<=2||nearestEnemyDistance>12)throw new Error('Confirm the unengaged unit is within 12 inches of an enemy.');
+   if(!Number.isInteger(modifiedChargeRoll)||modifiedChargeRoll<0)throw new Error('Enter the modified physical charge roll and outcome.');
+   if(Object.keys(measuredDistances??{}).length!==targetIds.length)throw new Error('Record one measured distance for each charge target.');
+ }
+ const maximumDistance=tabletopConfirmedResult?null:mode==='into-the-fray'?Math.min(6,modifiedChargeRoll):modifiedChargeRoll;
  for(const id of targetIds){
    const target=offer.enemies.find(unit=>unit.id===id),distance=measuredDistances[id];
    if(!target||(mode==='leap-to-defend'&&!target.charged))throw new Error('Leap to Defend can only target enemies that charged this phase.');
-   if(!Number.isFinite(distance)||distance<=2||distance>Math.min(12,maximumDistance,mode==='into-the-fray'?6:12))throw new Error('A charge target exceeds the legal maximum distance.');
+   if(!tabletopConfirmedResult&&(!Number.isFinite(distance)||distance<=2||distance>Math.min(12,maximumDistance,mode==='into-the-fray'?6:12)))throw new Error('A charge target exceeds the legal maximum distance.');
  }
  const cpSpent=mode==='into-the-fray'?2:1;
  const next=recordCommandPointChange(state,{playerId:offer.playerId,amount:-cpSpent,reason:'spend',note:'Heroic Intervention · '+mode});
  const payload={unitId,playerId:offer.playerId,stratagemId:'heroic-intervention',ruleName:'Heroic Intervention',mode,
    triggerKey,cpSpent,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
-   eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance,modifiedChargeRoll,maximumDistance,
+   eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,
+   ...(tabletopConfirmedResult?{recordingMode:'tabletop-confirmed',nearestEnemyDistance:null,modifiedChargeRoll:null,maximumDistance:null}:{nearestEnemyDistance,modifiedChargeRoll,maximumDistance}),
    outcome:succeeded?'successful':'failed',targetIds:[...targetIds],measuredDistances:{...measuredDistances}};
  const used=appendHistoryEntry(next,createEvent('fight.heroic_intervention_recorded',payload));
  // A completed charge is the same fight-eligibility and Fights First event as a normal charge.
