@@ -11,24 +11,34 @@ export function getFormationAttackDistribution(batches,{damageCap=Infinity}={}){
   const hits=flags('hit'),wounds=flags('wound');
   if(hits.size>1||wounds.size>1)throw new Error('Conflicting initial shared reroll budgets.');
   const hitAvailable=hits.has(true),woundAvailable=wounds.has(true);
-  let rows=[{damage:0,hit:hitAvailable,wound:woundAvailable,probability:1}];
+  const saveCount=batch=>batch.target?.characteristics?.saveRerollCount??batch.target?.profile?.characteristics?.saveRerollCount??null;
+  const budgets=new Set(batches.map(saveCount));
+  const limitedSave=batches.some(b=>saveCount(b)!=null);
+  if(batches.some(b=>b.weapon?.characteristics?.saveRerollCount!=null))throw new Error('Weapon-specific save budget requires separate review.');
+  if(limitedSave&&(budgets.size!==1||new Set(batches.map(b=>b.target?.id??b.target)).size!==1))
+    throw new Error('Limited save rerolls require one confirmed target and shared budget.');
+  const saveBudget=limitedSave?saveCount(batches[0]):0;
+  if(!Number.isInteger(saveBudget)||saveBudget<0||saveBudget>10)throw new Error('Unsupported limited save budget.');
+  let rows=[{damage:0,hit:hitAvailable,wound:woundAvailable,save:saveBudget,probability:1}];
   for(const batch of batches){
     const next=new Map(),cache=new Map();
     for(const row of rows){
-      const key=Number(row.hit)+':'+Number(row.wound);
+      const key=[Number(row.hit),Number(row.wound),row.save].join(':');
       if(!cache.has(key)){
         const attacker={...batch.attacker,combatRules:{...batch.attacker?.combatRules,
           magnaImperatorBudget:{hit:row.hit,wound:row.wound}}};
-        cache.set(key,getDamageOutcomeDistribution({...batch,attacker,trackLimitedRerolls:true}).budgetOutcomes);
+        const target=limitedSave?{...batch.target,characteristics:{...(batch.target.characteristics??batch.target.profile?.characteristics),saveRerollCount:row.save}}:batch.target;
+        cache.set(key,getDamageOutcomeDistribution({...batch,attacker,target,trackLimitedRerolls:true}).budgetOutcomes);
       }
       for(const outcome of cache.get(key)){
         const probability=row.probability*outcome.probability;
         if(probability<=0)continue;
         const damage=Math.min(damageCap,row.damage+outcome.damage);
         const hit=row.hit&&!outcome.hitSpent,wound=row.wound&&!outcome.woundSpent;
-        const k=[damage,Number(hit),Number(wound)].join(':');
+        const save=row.save-(outcome.saveSpent??0);
+        const k=[damage,Number(hit),Number(wound),save].join(':');
         if(next.has(k))next.get(k).probability+=probability;
-        else next.set(k,{damage,hit,wound,probability});
+        else next.set(k,{damage,hit,wound,save,probability});
       }
     }
     rows=[...next.values()];
@@ -40,5 +50,6 @@ export function getFormationAttackDistribution(batches,{damageCap=Infinity}={}){
     totalProbability:outcomes.reduce((sum,o)=>sum+o.probability,0),
     hitRerollUsedProbability:rows.reduce((sum,r)=>sum+(hitAvailable&&!r.hit?r.probability:0),0),
     woundRerollUsedProbability:rows.reduce((sum,r)=>sum+(woundAvailable&&!r.wound?r.probability:0),0),
+    expectedSaveRerollsUsed:rows.reduce((sum,r)=>sum+(saveBudget-r.save)*r.probability,0),
     policy:'Ordered weapon batches; use each limited reroll on first eligible failure.'};
 }
