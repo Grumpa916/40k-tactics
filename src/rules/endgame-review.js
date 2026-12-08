@@ -100,6 +100,19 @@ export function getEndgameReview(state, { playerId = state.players?.[0]?.id, uni
   for(const round of evidence.rounds) for(const player of round.players) {
     player.lost=[...new Map(context.losses.filter(l=>l.destroyed && l.round===round.round && l.ownerId===player.playerId).map(l=>[l.unitId,l.unitName])).values()];
   }
+  // A visible, read-only destruction ledger for both sides. Keep historical
+  // evidence separate from final status; do not infer timing or kill credit.
+  const destructions=context.losses.filter(l=>l.destroyed).map(l=>({
+    ...l,attackerName:l.attackerId ? roster.get(l.attackerId)?.name ?? l.attackerId : null
+  }));
+  const recordedIds=new Set(destructions.map(l=>l.unitId));
+  for(const unit of roster.values()) {
+    if(unit.status==='destroyed' && !recordedIds.has(unit.id)) destructions.push({
+      unitId:unit.id,unitName:unit.name,ownerId:unit.ownerId ?? null,
+      round:null,turn:null,phase:null,index:null,source:'Saved destroyed status only',
+      destroyed:true,attackerId:null,attackerName:null,modelsLost:null
+    });
+  }
   const lessons=getEvidenceLessons(evidence,playerId);
   if (own && enemy && own.unallocated === 0 && enemy.unallocated === 0 && own.entries && enemy.entries && enemy.categories.primary > own.categories.primary) {
     lessons.push({kind:'Possible improvement',evidence:`Recorded Primary scoring: ${own.categories.primary} VP for ${own.name}, ${enemy.categories.primary} VP for ${enemy.name}.`,
@@ -119,6 +132,6 @@ export function getEndgameReview(state, { playerId = state.players?.[0]?.id, uni
   if(attacks !== comparisons) evidenceGaps.push(`${attacks-comparisons} of ${attacks} attack entries lack a usable expected-versus-actual comparison.`);
   if(unknownOwners) evidenceGaps.push(`${unknownOwners} attack entries have incomplete unit ownership; no side-specific conclusion is drawn from those entries.`);
   if(scores.length && players.some(p=>p.entries > 0 && (p.total == null || p.unallocated !== 0))) evidenceGaps.push('Some saved score totals do not reconcile with the scoring history. Unallocated VP are shown separately, without assigning them to a round or mission.');
-  return {largestSwing,complete:state.battle?.status === 'complete',playerId,players,rounds,scores,units:[...units.values()],moments,
+  return {largestSwing,complete:state.battle?.status === 'complete',playerId,players,rounds,scores,units:[...units.values()],moments,destructions,
     lessons:lessons.slice(0,6),evidence,context,evidenceGaps,coverage:{attacks,comparisons,scoreEntries:scores.length}};
 }
