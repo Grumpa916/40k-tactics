@@ -160,3 +160,5 @@
 .combat-workspace[data-combat-phase="charge"] .combat-workspace__scroll > [data-heroic-cancel] {
   width:100%; min-height:44px; margin-bottom:10px;
 }
+
+.heroic-quick-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:5px}.heroic-quick-choices button,.heroic-intervention-form [data-heroic-detailed]{min-height:44px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}.heroic-quick-choices button[aria-pressed=true]{background:#c4e99b;color:#17212b;font-weight:700}
