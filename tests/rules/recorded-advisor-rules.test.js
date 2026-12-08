@@ -227,7 +227,7 @@ test('Shooting and Fight forecasts use reviewed defence and expose included rule
   const forecast = getAttackDamageForecast(state,{attackerId:'enemy',targetId:'custodes',weapon:w});
   assert.ok(forecast.appliedRules.some(rule => rule.startsWith('Living Fortress')));
   const ranking = getShootingTargetPriorities(state,{playerId:'p2',attackerId:'enemy',weapon:w}).priorities[0];
-  close(ranking.expectedDamage,forecast.expectedDamage);
+  close(ranking.rawExpectedDamage,forecast.expectedDamage);
   const fight = getFightOpportunityRecommendations(state,{playerId:'p2',options:[{unitId:'enemy',targetUnitId:'custodes',weapon:weapon()}]})[0];
   assert.ok(fight.appliedRules.some(rule => rule.startsWith('Living Fortress')));
   const html = renderAdvisorAppliedRules(['Living Fortress','<script>']);
