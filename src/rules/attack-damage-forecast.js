@@ -1,6 +1,7 @@
 import { getDamageOutcomeDistribution, getUniformAllocationDistribution, getMixedShieldAllocationBounds } from "./damage-outcome-distribution.js";
+import { getAttachedAllocationForecast } from './attached-allocation-forecast.js';
 import { getLiveUnitVitals } from "./live-unit-vitals.js";
-import { getBattleUnitDatasheet, getCombatFormationMembers, hasInvalidWargear } from "./battle-unit-reference.js";
+import { getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot, hasInvalidWargear } from "./battle-unit-reference.js";
 import { getRavenerModelState } from "./ravener-model-state.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { isGoldenLightActive } from './stratagem-use-state.js';
@@ -69,8 +70,9 @@ export function getAttackDamageForecast(state,options={}) {
 function inspectModelAllocation(state,unit,args){
   const unavailable=reason=>({available:false,reason});
   try {
-    if(unit.status!=='deployed'||getCombatFormationMembers(state,unit).length!==1)
-      return unavailable('Attached or off-battlefield targets require separate allocation review.');
+    if(unit.status!=='deployed')return unavailable('Target must be deployed.');
+    const members=getCombatFormationMembers(state,unit);
+    if(members.length>1)return inspectAttachedAllocation(state,unit,args,members);
     if(hasInvalidWargear(state,unit)||getRavenerModelState(state,unit)||
         (getBattleUnitDatasheet(state,unit)?.modelProfiles?.length??0)>1)
       return unavailable('Mixed or unconfirmed model profiles require tabletop allocation.');
@@ -96,4 +98,37 @@ function inspectModelAllocation(state,unit,args){
   } catch(error) {
     return unavailable('Allocation forecast unavailable: '+(error?.message??String(error)));
   }
+}
+
+
+function inspectAttachedAllocation(state,unit,args,members){
+  const unavailable=reason=>({available:false,reason});
+  const root=getCombatFormationRoot(state,unit);
+  if(members.length!==2||!root)return unavailable('Multiple leaders or support groups require separate allocation review.');
+  const leader=members.find(m=>m.id!==root.id);
+  if(members.some(m=>hasInvalidWargear(state,m)||getRavenerModelState(state,m)||
+    (getBattleUnitDatasheet(state,m)?.modelProfiles?.length??0)>1))
+    return unavailable('Mixed or unconfirmed formation profiles require tabletop allocation.');
+  const b=getLiveUnitVitals(state,root),l=getLiveUnitVitals(state,leader);
+  if(b.stormShields?.mixed && (!Number.isInteger(b.stormShields.activeShields)||
+    (b.stormShields.activeShields>0&&b.stormShields.activeShields<b.models)))
+    return unavailable('Mixed surviving bodyguard wound groups need formation allocation review.');
+  if(!Number.isInteger(b.models)||b.models<1||l.models!==1||l.startingModels!==1||
+    !Number.isInteger(root.wounds)||root.wounds!==b.wounds||
+    !Number.isInteger(leader.wounds)||leader.wounds!==l.wounds||
+    !Number.isInteger(l.woundCap)||l.wounds<1||l.wounds>l.woundCap)
+    return unavailable('Confirmed remaining bodyguard and character wounds and models are required.');
+  const per=b.stormShields?(b.stormShields.activeShields===b.models?4:3):b.startingWounds/b.startingModels;
+  if(!Number.isInteger(per)||b.woundCap!==per*b.models)
+    return unavailable('Uniform bodyguard wound capacity is not established.');
+  let bodyguard=getProbabilisticUnitProfile(state,root),character=getProbabilisticUnitProfile(state,leader);
+  if(!(character.keywords??[]).some(k=>String(k).toLowerCase()==='character')||
+    (bodyguard.keywords??[]).some(k=>String(k).toLowerCase()==='character'))
+    return unavailable('Exactly one confirmed Character model and non-Character bodyguards are required.');
+  // Reuse existing recorded Golden Light check for either allocated member.
+  const applyGolden=profile=>(state.history??[]).some(event=>event.type==='custodes.detachment_stratagem_used'&&isGoldenLightActive(state,event,profile.id))
+    ?{...profile,combatRules:{...profile.combatRules,goldenLightOfMoirades:true}}:profile;
+  bodyguard=applyGolden(bodyguard);character=applyGolden(character);
+  return getAttachedAllocationForecast({attacker:args.attacker,bodyguard,leader:character,weapon:args.weapon,
+    bodyguardWoundsPerModel:per,bodyguardModels:b.models});
 }

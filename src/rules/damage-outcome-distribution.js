@@ -288,7 +288,7 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
 
 
 // Shared wound-count and one-wound loss kernel for allocation-aware estimates.
-function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds}){
+export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds}){
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
   const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
@@ -340,7 +340,7 @@ function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=att
   // Each wound uses the same save and damage distribution in this supported
   // uniform, non-Devastating case. A saved wound is a zero-loss transition.
   const one=oneSavedWoundDamageDistribution(profile,fail);
-  return {available:true,one,woundCounts};
+  return {available:true,one,woundCounts,profile};
 }
 
 // Mixed 3W/4W models share the reviewed Terminator defensive characteristics.
