@@ -244,8 +244,8 @@
   }
 }
 
-/* Active Shooting — B: one continuous landscape panel. All controls retain
-   natural height; the map remains in its separate grid track. */
+/* Active Shooting — B: one continuous landscape reference, with a compact
+   sticky recording bar. No independent header, target-list or footer scroll. */
 .shoot-tabletop__footer > [data-workspace-panel-close] { display:none; }
 .shoot-tabletop__phase-navigation { display:grid; gap:4px; margin-top:6px; }
 .shoot-tabletop__phase-navigation > button { min-height:44px; width:100%; }
@@ -264,10 +264,11 @@
     max-height:none; overflow:visible;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer {
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start;
+    position:sticky; bottom:0; z-index:6; margin-top:auto;
+    display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:stretch;
     gap:4px; flex:none; min-height:0; min-width:0; max-height:none;
     box-sizing:border-box; padding:6px 8px; overflow:visible;
-    border-left:0; border-top:1px solid #465840;
+    background:#19251f; border-left:0; border-top:1px solid #465840;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > * {
     grid-column:1/-1; min-width:0;
@@ -277,20 +278,32 @@
     height:auto; padding:5px 7px; white-space:normal; word-break:normal; overflow-wrap:break-word;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage {
-    display:flex; flex-direction:row; align-items:center; justify-content:space-between;
-    gap:6px; padding:0; order:0;
+    display:grid; grid-column:1/4; grid-template-columns:minmax(0,1fr);
+    align-content:center; gap:2px; padding:0; order:0;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage .damage-control__buttons {
-    display:grid; grid-template-columns:56px minmax(48px,1fr) 56px; gap:4px;
-    width:auto; flex:0 1 190px; min-width:168px;
+    display:grid; grid-template-columns:44px minmax(25px,1fr) 44px; gap:2px;
+    width:100%; min-width:0; min-height:44px;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > .shoot-tabletop__record { order:1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage .damage-control__buttons button {
+    min-width:44px; min-height:44px; font-size:24px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer .shoot-tabletop__damage .damage-control__buttons strong {
+    min-height:44px; font-size:18px;
+  }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > .shoot-tabletop__record { grid-column:4/7; order:1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer:not(:has(.shoot-tabletop__damage)) > .shoot-tabletop__record { grid-column:1/-1; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-shoot-record-total] {
+    grid-column:1/3; order:2;
+  }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-finish-unit] {
-    grid-column:1; order:2;
+    grid-column:3/5; order:2;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer > [data-workspace-panel-close] {
-    display:block; grid-column:2; order:2;
+    display:block; grid-column:5/7; order:2;
   }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer:not(:has([data-shoot-record-total])) > [data-finish-unit] { grid-column:1/4; }
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.is-recording-attack .shoot-tabletop__footer:not(:has([data-shoot-record-total])) > [data-workspace-panel-close] { grid-column:4/7; }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]):has(.shoot-screen--tabletop.is-recording-attack) .prototype-workspace-tools > [data-workspace-panel] {
     display:none;
   }
@@ -412,3 +425,19 @@
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-reference-dialog[open] :is(.shoot-target-picker__choices button,.shoot-weapon-picker__choices button) {
   min-height:48px; font-size:14px;
 }
+
+/* Live target corrections are in the same reference flow, never another scroll area. */
+.shoot-screen--tabletop .shoot-target-picker__selected > summary { min-height:44px; cursor:pointer; overflow-wrap:anywhere; }
+.shoot-screen--tabletop .combat-attack-reference__live-vitals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; margin:6px 0; }
+.shoot-screen--tabletop .combat-attack-reference__live-vitals > div { padding:5px; background:#263a30; border:1px solid #657b6b; border-radius:6px; min-width:0; }
+.shoot-screen--tabletop .combat-attack-reference__live-vitals small { display:block; font-size:10px; overflow-wrap:anywhere; }
+.shoot-screen--tabletop .combat-attack-reference__live-vitals strong { display:block; font-size:15px; line-height:1.25; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.shoot-screen--tabletop .shoot-target-correction { margin-top:6px; border-top:1px solid #657b6b; }
+.shoot-screen--tabletop .shoot-target-correction .unit-quick-adjust { max-height:none; overflow:visible; padding:6px; }
+.shoot-screen--tabletop .shoot-target-correction [data-target-vitals-editor] { display:grid; gap:6px; padding:6px 0; border-top:1px solid #657b6b; }
+.shoot-screen--tabletop .shoot-target-correction__inputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.shoot-screen--tabletop .shoot-target-correction__inputs label { display:grid; gap:3px; min-width:0; font-size:12px; }
+.shoot-screen--tabletop .shoot-target-correction__inputs input { min-height:44px; min-width:0; width:100%; box-sizing:border-box; font:inherit; }
+.shoot-screen--tabletop .shoot-target-correction button { min-height:44px; }
+.shoot-screen--tabletop.is-recording-attack .combat-attack-reference__columns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.shoot-screen--tabletop.is-recording-attack .combat-attack-reference { padding:6px; margin:4px 0; }
