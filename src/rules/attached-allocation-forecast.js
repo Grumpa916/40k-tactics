@@ -20,11 +20,12 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
     return unknown('Critical-only Precision requires separate attack pools.');
   const keywords=[...new Set([...(bodyguard.keywords??[]),...(leader.keywords??[])])];
   const target={...bodyguard,keywords,modelCount:selectionModelCount,wounds:bw+lw};
-  const args={attacker,target,weapon,trackLimitedRerolls};
+  const args={attacker,target,weapon,trackLimitedRerolls,allowSpecial:true,forceSpecial:true};
   const inputs=getAllocationInputs(args);
   if(!inputs.available)return inputs;
-  const {profile,woundCounts,woundBudgetCounts}=inputs;
-  if([...woundCounts].some(([n,p])=>p>0&&n>24))return unknown('Attached allocation exceeds the supported wound-roll count.');
+  const {profile,jointCounts}=inputs;
+  if([...jointCounts].some(([k,p])=>p>0&&k.split(':').slice(0,2).map(Number).reduce((a,b)=>a+b,0)>24)||inputs.saveBudget>4)
+    return unknown('Attached allocation exceeds supported wound-roll count or save budget.');
   const allocatedLeader={...leader,keywords,modelCount:target.modelCount,
     characteristics:{...leader.characteristics,toughness:bodyguard.characteristics.toughness,cover:bodyguard.characteristics.cover}};
   const lp=getContextualWeaponProfile({attacker,target:allocatedLeader,profile:buildAttackProfile({attacker,target:allocatedLeader,weapon})});
@@ -32,15 +33,34 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   // allocation. Withhold if member-specific effects disagree in that stage.
   const attackKeys=['attacks','strength','toughness','hitTarget','hitModifier','woundModifier','hitReroll','woundReroll','singleHitReroll','singleWoundReroll','lethalHits','sustainedHits','criticalWoundTarget','devastatingWounds','ignoreHitModifiers'];
   if(attackKeys.some(k=>profile[k]!==lp[k]))return unknown('Member-specific hit/wound effects require separate attack-pool review.');
-  if([profile,lp].some(p=>p.devastatingWounds||p.saveRerollCount!=null||p.saveReroll!=='none'))
-    return unknown('Devastating Wounds and save rerolls require separate sorted-save review.');
+  const activeReroll=p=>p.saveReroll!=='none'&&p.saveRerollCount!==0;
+  const rerolls=activeReroll(profile)||activeReroll(lp);
   function group(p,unit){
     const mod=p.saveModifier;
     const armour=Math.min(7,Math.max(2,p.save-p.ap+Math.min(1,Math.max(-1,mod))));
     const threshold=Math.min(armour,p.invulnerableSave??7);
-    return {threshold,losses:getWoundLossValues(p)};
+    return {threshold,losses:getWoundLossValues(p),mortalLosses:getWoundLossValues({...p,damagePrevention:p.mortalDamagePrevention})};
   }
   const bg=group(profile,bodyguard),lg=group(lp,leader);
+  if(rerolls&&(bg.threshold!==lg.threshold||profile.saveReroll!==lp.saveReroll||profile.saveRerollCount!==lp.saveRerollCount))
+    return unknown('Different member saves or reroll budgets need an explicit sorted-save reroll policy.');
+  // With the same save threshold, count failures after original-die rerolls;
+  // all failed dice precede successful dice in the sorted allocation.
+  const failedLayers=[new Map([['0:0',1]])];
+  function failedCounts(n){
+    while(failedLayers.length<=n){
+      const next=new Map();
+      for(const [k,p] of failedLayers.at(-1)){
+        const [f,spent]=k.split(':').map(Number),r=spent<inputs.saveBudget?inputs.eligible:0;
+        add(next,f+':'+spent,p*(1-inputs.fail));
+        add(next,(f+1)+':'+spent,p*(inputs.fail-r));
+        add(next,f+':'+(spent+1),p*r*(1-inputs.fail));
+        add(next,(f+1)+':'+(spent+1),p*r*inputs.fail);
+      }
+      failedLayers.push(next);
+    }
+    return failedLayers[n];
+  }
   // Binomial number of remaining dice showing the current face given that
   // earlier faces were exhausted. This preserves the order of a single pool.
   const bins=new Map();
@@ -81,21 +101,42 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
       }
       memo.set(key,out);return out;
     }
-    for(const [n,p] of woundCounts)if(p>0)
-      for(const [key,q] of resolve(1,n,bw,lw))add(result,key,p*q);
-    let budgetOutcomes;
-    if(trackLimitedRerolls){
-      const budget=new Map();
-      for(const [key,p] of woundBudgetCounts){
-        if(p<=0)continue;
-        const [n,h,w]=key.split(':').map(Number);
-        for(const [state,q] of resolve(1,n,bw,lw))add(budget,state+':'+h+':'+w,p*q);
+    const packetMemo=new Map(),budget=new Map();
+    function applyPackets(n,b,l,mortal){
+      if(!n||(!b&&!l))return new Map([[b+':'+l,1]]);
+      const k=[n,b,l,Number(mortal)].join(':');
+      if(packetMemo.has(k))return packetMemo.get(k);
+      const out=new Map(),character=l>0&&(precision||b===0),g=character?lg:bg;
+      const hp=character?l:(b-1)%bodyguardWoundsPerModel+1;
+      for(const [loss,p] of (mortal?g.mortalLosses:g.losses)){
+        if(!p)continue;
+        const removed=Math.min(hp,loss);
+        for(const [end,q] of applyPackets(n-1,b-(character?0:removed),l-(character?removed:0),mortal))add(out,end,p*q);
       }
-      budgetOutcomes=[...budget].map(([key,probability])=>{
-        const [bodyguardWounds,leaderWounds,h,w]=key.split(':').map(Number);
-        return {bodyguardWounds,leaderWounds,hitSpent:!!h,woundSpent:!!w,probability};
-      });
+      packetMemo.set(k,out);return out;
     }
+    for(const [key,p] of jointCounts){
+      if(!p)continue;
+      const [n,m,h,w]=key.split(':').map(Number);
+      const normal=new Map();
+      if(rerolls){
+        for(const [k,q] of failedCounts(n)){
+          const [failed,spent]=k.split(':').map(Number);
+          for(const [end,r] of applyPackets(failed,bw,lw,false))add(normal,end+':'+spent,q*r);
+        }
+      }else for(const [end,q] of resolve(1,n,bw,lw))add(normal,end+':0',q);
+      for(const [k,q] of normal){
+        const [b,l,spent]=k.split(':').map(Number);
+        for(const [end,r] of applyPackets(m,b,l,true)){
+          add(result,end,p*q*r);
+          if(trackLimitedRerolls)add(budget,end+':'+h+':'+w+':'+spent,p*q*r);
+        }
+      }
+    }
+    const budgetOutcomes=trackLimitedRerolls?[...budget].map(([key,probability])=>{
+      const [bodyguardWounds,leaderWounds,h,w,saveSpent]=key.split(':').map(Number);
+      return {bodyguardWounds,leaderWounds,hitSpent:!!h,woundSpent:!!w,saveSpent,probability};
+    }):undefined;
     const outcomes=[...result].map(([key,probability])=>{
       const [bodyguardWounds,leaderWounds]=key.split(':').map(Number);
       return {bodyguardWounds,leaderWounds,remainingModels:Math.ceil(bodyguardWounds/bodyguardWoundsPerModel)+Number(leaderWounds>0),
@@ -113,5 +154,5 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   return {available:true,model:'attached-ordered-saves',leaderName:leader.name??'Character',
     bodyguardName:bodyguard.name??'Bodyguard',normal:scenario(false),
     ...(profile.precision?{precision:scenario(true)}:{}),
-    assumption:'One identical attack pool; bodyguard Toughness; lowest saves first; one uniform bodyguard and one character. Precision conditional on visibility and selection.'};
+    assumption:'One identical attack pool; bodyguard Toughness; lowest saves first, then capped mortal packets. Limited rerolls supported for shared identical save threshold. Precision conditional on visibility and selection.'};
 }
