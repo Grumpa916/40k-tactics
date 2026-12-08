@@ -17,9 +17,13 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
     return unknown('Weapon bearer, profile or surviving weapon quantity is unconfirmed.');
   if(new Set(batches.map(b=>b.weapon.type)).size!==1)
     return unknown('One activation at a time; do not mix Shooting and Fight pools.');
-  if(batches.some(b=>b.attacker?.combatRules?.effects?.includes('magna-imperator')&&
-      (b.attacker.combatRules.magnaImperatorBudget?.hit!==false||b.attacker.combatRules.magnaImperatorBudget?.wound!==false)))
-    return unknown('Available shared Magna Imperator rerolls require a joint allocation budget.');
+  const formationIds=new Set(batches.map(b=>b.attacker?.combatRules?.formationRootId).filter(Boolean));
+  if(formationIds.size>1)return unknown('Shared rerolls require weapon pools from one formation activation.');
+  const magna=batches.filter(b=>b.attacker?.combatRules?.effects?.includes('magna-imperator'));
+  const initialBudget=key=>new Set(magna.map(b=>b.attacker.combatRules.magnaImperatorBudget?.[key]!==false));
+  const h=initialBudget('hit'),w=initialBudget('wound');
+  if(h.size>1||w.size>1)return unknown('Conflicting initial shared reroll budgets.');
+  const hitAvailable=h.has(true),woundAvailable=w.has(true);
   // A conservative synchronous-work guard; variable attacks must have a
   // supported expression and a bounded maximum, including known modifiers.
   let work=0;
@@ -30,20 +34,30 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
     if(!Number.isFinite(max)||max>40)return unknown('Weapon sequence exceeds supported calculation size.');
     work+=max*max;
   }
-  if(work*initial>30000)return unknown('Weapon sequence exceeds supported tablet calculation workload.');
-  let states=new Map([[initial,1]]);
+  if(work*initial*(magna.length?4:1)>30000)return unknown('Weapon sequence exceeds supported tablet calculation workload.');
+  const key=(remaining,hit,wound)=>[remaining,Number(hit),Number(wound)].join(':');
+  let states=new Map([[key(initial,hitAvailable,woundAvailable),1]]);
   for(const {attacker,weapon} of batches){
     const next=new Map();
-    for(const [remaining,p] of states){
-      if(!remaining){add(next,0,p);continue;}
-      const r=getUniformAllocationDistribution({attacker,weapon,target:{...target,wounds:remaining},
-        woundsPerModel,modelCount:Math.ceil(remaining/woundsPerModel)});
+    for(const [k,p] of states){
+      const [remaining,hit,wound]=k.split(':').map(Number);
+      if(!remaining){add(next,k,p);continue;}
+      const source={...attacker,combatRules:{...attacker.combatRules,magnaImperatorBudget:{hit:!!hit,wound:!!wound}}};
+      const r=getUniformAllocationDistribution({attacker:source,weapon,target:{...target,wounds:remaining},
+        woundsPerModel,modelCount:Math.ceil(remaining/woundsPerModel),trackLimitedRerolls:true});
       if(!r.available)return unknown(r.reason);
-      for(const o of r.outcomes)add(next,o.remainingWounds,p*o.probability);
+      for(const o of r.budgetOutcomes)add(next,key(o.remainingWounds,hit&&!o.hitSpent,wound&&!o.woundSpent),p*o.probability);
     }
     states=next;
   }
-  const outcomes=[...states].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
+  const totals=new Map();let hitRerollUsedProbability=0,woundRerollUsedProbability=0;
+  for(const [k,p] of states){
+    const [remaining,hit,wound]=k.split(':').map(Number);
+    add(totals,remaining,p);
+    if(hitAvailable&&!hit)hitRerollUsedProbability+=p;
+    if(woundAvailable&&!wound)woundRerollUsedProbability+=p;
+  }
+  const outcomes=[...totals].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
     remainingWounds,remainingModels:Math.ceil(remainingWounds/woundsPerModel),damage:initial-remainingWounds,probability
   }));
   const totalProbability=outcomes.reduce((s,o)=>s+o.probability,0);
@@ -51,6 +65,6 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
   return {available:true,model:'uniform-sequential-pools',outcomes,totalProbability,
     expectedDamage:outcomes.reduce((s,o)=>s+o.damage*o.probability,0),
     expectedModelsDestroyed:outcomes.reduce((s,o)=>s+(models-o.remainingModels)*o.probability,0),
-    destructionProbability:states.get(0)??0,
-    assumption:'One ordered legal activation; no shared unspent limited rerolls; uniform defenses and frozen target-selection context.'};
+    destructionProbability:totals.get(0)??0,hitRerollUsedProbability,woundRerollUsedProbability,
+    assumption:'One ordered legal activation; shared Magna Imperator rerolls spent on first eligible original failure; uniform defenses and frozen target-selection context.'};
 }
