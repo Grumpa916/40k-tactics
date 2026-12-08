@@ -14,5 +14,5 @@ export function isRulesPhaseOpening(state) {
   for (let i = history.length - 1; i >= 0; i--) {
     if (['turn.phase_changed', 'turn.started', 'battle.round_advanced'].includes(history[i]?.type)) { boundary = i; break; }
   }
-  return !history.slice(boundary + 1).some(event => /^(combat\.attack_resolved|shooting\.unit_activated|fight\.unit_activated|charge\.|unit\.(normal_move_resolved|advanced|fell_back|stationary_recorded))/.test(event.type));
+  return !history.slice(boundary + 1).some(event => /^(combat\.attack_resolved|shooting\.unit_activated|fight\.unit_activated|charge\.|unit\.(normal_move_resolved|advanced|fell_back|stationary_recorded|arrived_from_reserves|entered_reserves|embarked|disembarked|combat_disembarked|emergency_disembarked))/.test(event.type));
 }
