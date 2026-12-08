@@ -615,3 +615,25 @@ test('tabletop Shooting records total damage without choosing a weapon and retai
   assert.ok(root.node('[data-finish-unit]'));
  }finally{screen.destroy();}
 });
+
+
+test('live Shooting reference exposes target totals and in-place corrections while preserving weapon selection',()=>{
+ clearCommandHandlers(); registerCoreCommandHandlers();
+ const state=testState();
+ state.units[1]={...state.units[1],startingStrength:5,currentStrength:5,startingWounds:10,wounds:10,profile:{characteristics:{toughness:4,save:3,wounds:2}}};
+ const session=createGameSession(state),root=fakeDom();
+ const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
+ try {
+   root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+   root.click('[data-shoot-weapon-choice]','bio');root.click('[data-shoot-target-choice]','marine');
+   assert.match(root.innerHTML,/Wounds left<\/small><strong>10 \/ 10/);
+   assert.match(root.innerHTML,/Models left<\/small><strong>5 \/ 5/);
+   assert.match(root.innerHTML,/Correct target status/);
+   assert.match(root.innerHTML,/data-confirm-target-vitals/);
+   session.dispatch({type:'unit.confirm_vitals',payload:{unitId:'marine',models:4,wounds:7}});
+   assert.match(root.innerHTML,/Wounds left<\/small><strong>7 \/ 10/);
+   assert.match(root.innerHTML,/Models left<\/small><strong>4 \/ 5/);
+   assert.match(root.innerHTML,/data-shoot-weapon-choice="bio" aria-pressed="true"/);
+   assert.match(root.innerHTML,/data-shoot-target-choice="marine" aria-pressed="true"/);
+ } finally {screen.destroy();}
+});

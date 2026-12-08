@@ -4,6 +4,8 @@ import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { groupWeaponCards, weaponAllocationQuantity } from './weapon-mode-card-groups.js';
 import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
+import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
+import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 
 const esc = value => String(value ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -25,7 +27,9 @@ function stat(label, value, { save = false } = {}) {
   return `<div><dt>${esc(label)}</dt><dd>${esc(shown)}</dd></div>`;
 }
 
-function targetMember(state, unit) {
+const remainingText = (value, initial) => (Number.isInteger(value)?String(value):'Unknown') + (Number.isInteger(initial)?' / '+initial:'');
+
+function targetMember(state, unit, liveVitals = false) {
   const roster = getBattleRosterUnit(state, unit);
   const saved = roster?.datasheet?.characteristics;
   const battle = unit.profile?.characteristics ?? unit.characteristics;
@@ -39,8 +43,26 @@ function targetMember(state, unit) {
     ${stat('Invulnerable', characteristic(profile, ['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
     ${stat('W', characteristic(profile, ['wounds', 'W']))}
     ${stat('FNP', Number.isInteger(fnp) && fnp >= 2 && fnp <= 6 ? fnp : null, { save:true })}
-    ${stat('Remaining', vitals.wounds)}
-    ${stat('Models', vitals.models)}</dl></div>`;
+    ${liveVitals ? stat('Battle-shock',isUnitBattleShocked(unit)?'On':'Off') : stat('Remaining', vitals.wounds)+stat('Models', vitals.models)}</dl>
+    ${liveVitals ? `<div class="combat-attack-reference__live-vitals"><div><small>Wounds left</small><strong>${esc(remainingText(vitals.wounds,vitals.startingWounds))}</strong></div><div><small>Models left</small><strong>${esc(remainingText(vitals.models,vitals.startingModels))}</strong></div></div>` : ''}</div>`;
+}
+
+function targetCorrection(state, members, targetId) {
+  if(state.battle?.status!=='active') return '';
+  const editable=members.filter(unit=>unit.status==='deployed');
+  if(!editable.length) return '';
+  const sheet=new URL('./styles/selected-unit-quick-adjust.css',import.meta.url).href;
+  return '<link rel="stylesheet" href="'+esc(sheet)+'"><details class="shoot-target-correction" data-view-key="target-correction-'+esc(targetId)+'"><summary>Correct target status</summary>'+
+    '<small>Record confirmed tabletop values only. Corrections do not record an attack.</small>'+
+    editable.map(unit=>{
+      const v=getLiveUnitVitals(state,unit);
+      const direct=Number.isInteger(v.startingModels)&&Number.isInteger(v.startingWounds)&&v.startingModels>0&&v.startingWounds>0;
+      const field=(attr,label,value,max)=>'<label>'+label+'<input type="number" inputmode="numeric" min="1" max="'+max+'" step="1" '+attr+' value="'+esc(Number.isInteger(value)&&value>0?value:'')+'" placeholder="Unknown"></label>';
+      return '<div class="unit-quick-adjust"><strong>'+esc(unitDisplayName(state,unit))+'</strong>'+
+        renderRosterUnitQuickAdjust(state,unit,{confirmedVitalsOnly:true}).replaceAll('data-view-key="','data-view-key="target-')+
+        (direct?'<div data-target-vitals-editor data-global-state-controls data-unit-id="'+esc(unit.id)+'"><small>Confirm exact totals (living unit). For mixed equipment use the casualty controls above.</small><div class="shoot-target-correction__inputs">'+
+        field('data-confirm-target-wounds','Wounds left',v.wounds,v.startingWounds)+field('data-confirm-target-models','Models left',v.models,v.startingModels)+'</div><button type="button" data-confirm-target-vitals>Confirm correction</button><span data-global-state-message role="status"></span></div>':'<small>Starting totals unavailable; use verified adjustments above.</small>')+'</div>';
+    }).join('')+'</details>';
 }
 
 function weaponCard(weapon, selectedId, phase, selectable = false) {
@@ -86,7 +108,7 @@ function modeCard(group,phase,interactive){
 
 // The active weapon options already account for the saved loadout. This view
 // displays their characteristics without inferring rolls or changing the game.
-export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false } = {}) {
+export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false } = {}) {
   const interactive = selectableWeapons && ['shooting','fight'].includes(phase);
   if (!attackerId || !['shooting', 'fight'].includes(phase) || (!targetId && !interactive)) return '';
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
@@ -104,8 +126,8 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>
         ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
       <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
-        ${members.map(member => targetMember(state, member)).join('')}
+        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)).join('')}
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
-    </div></section>`;
+    </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }
 

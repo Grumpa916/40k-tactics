@@ -95,3 +95,19 @@ test('persistent unit status controls expose live corrections for deployed and r
   assert.match(heroControls, /data-live-reserve-transfer="reserves"/);
   assert.match(reserveControls, /data-live-reserve-transfer="battlefield"/);
 });
+
+
+test('confirmed target totals use the manual correction path and reject impossible totals', () => {
+  const initial=state('shooting');
+  initial.units[1]={...initial.units[1],startingWounds:15,wounds:8,startingStrength:5,currentStrength:5,profile:{characteristics:{wounds:3}}};
+  const game=session(initial);
+  assert.throws(()=>game.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:'enemyField',models:2,wounds:8}}),/do not fit/);
+  game.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:'enemyField',models:3,wounds:8}});
+  const corrected=game.getState().units.find(u=>u.id==='enemyField');
+  assert.equal(corrected.currentStrength,3);
+  assert.equal(corrected.wounds,8);
+  assert.equal(game.getState().history.at(-1).type,'unit.wounds_adjusted');
+  assert.equal(game.getState().history.at(-1).payload.confirmedTotals,true);
+  assert.equal(game.getState().history.filter(e=>e.type==='combat.attack_resolved').length,0);
+  assert.equal(game.getLastCorrection()?.label,'target status correction');
+});

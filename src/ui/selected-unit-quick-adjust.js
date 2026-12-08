@@ -33,12 +33,12 @@ function casualtyPicker(state, unit, casualty) {
     '<span data-casualty-message role="status"></span></div></details>';
 }
 
-function renderUnitControls(state, unit, { member = false } = {}) {
+function renderUnitControls(state, unit, { member = false, confirmedVitalsOnly = false } = {}) {
   const vitals=getLiveUnitVitals(state,unit);
   const casualty=getCasualtyLoadoutState(state,unit);
   const wounds=Number.isFinite(vitals.wounds)?vitals.wounds:null;
   const max=Number.isFinite(vitals.startingWounds)?vitals.startingWounds:null;
-  const models=unit.status==='destroyed'?0:Number.isInteger(casualty?.currentModels)?casualty.currentModels:
+  const models=unit.status==='destroyed'?0:confirmedVitalsOnly?(Number.isInteger(vitals.models)?vitals.models:null):Number.isInteger(casualty?.currentModels)?casualty.currentModels:
     Number.isInteger(vitals.models)?vitals.models:null;
   const initialModels=Number.isInteger(casualty?.startingModels)?casualty.startingModels:
     Number.isInteger(vitals.startingModels)?vitals.startingModels:null;
@@ -106,8 +106,8 @@ export function renderSelectedUnitQuickAdjust(state, selectedUnitId) {
 
 // Reuse the same verified controls inside an army-list row. The existing
 // global casualty-state binder handles wounds, model losses and Battle-shock.
-export function renderRosterUnitQuickAdjust(state, unit) {
+export function renderRosterUnitQuickAdjust(state, unit, options = {}) {
   if (!unit || state?.battle?.status !== 'active' ||
       !['deployed','reserves','destroyed'].includes(unit.status)) return '';
-  return renderUnitControls(state, unit);
+  return renderUnitControls(state, unit, options);
 }
