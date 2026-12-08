@@ -1,3 +1,4 @@
+import { renderAllocationOutlook, renderLiveAllocationOutlook } from './advisor-allocation-outlook.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { renderFullAttackAdvisor } from './full-attack-advisor.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
@@ -24,7 +25,7 @@ export function shootingTargetComparisonCards(attackerId, weaponId, selectedTarg
         : item.primaryMissionImpact?.label ?? 'none';
     return `<button type="button" class="shoot-tabletop__comparison${item.targetUnitId === selectedTargetId ? ' is-selected' : ''}" data-advisor-target="${escapeHtml(item.targetUnitId)}">
       <span><strong>#${item.rank} ${escapeHtml(state.units?.some(u=>u.id===item.targetUnitId)?unitDisplayName(state,item.targetUnitId):item.targetName)}</strong><small>${escapeHtml(item.recommendation)}</small></span>
-      <span class="shoot-tabletop__comparison-stats"><b>${expected}</b><small>mean</small><b>${destroy}</b><small>destroy</small><b>${escapeHtml(mission)}</b><small>mission</small></span>
+      <span class="shoot-tabletop__comparison-stats"><b>${expected}</b><small>mean</small><b>${destroy}</b><small>aggregate kill</small><b>${escapeHtml(mission)}</b><small>mission</small></span>
     </button>`;
   });
   return '<div class="shoot-tabletop__comparison-list">' + cards.slice(0,3).join('') +
@@ -62,8 +63,9 @@ export function shootingAdvisory(attackerId, weaponId, targetId, state, weapons,
       <div class="shoot-advisory__grid">
         <div><strong>${expected}</strong><span>expected damage</span></div>
         <div><strong>${expectedOrMore}</strong><span>chance of ${escapeHtml(recommendation.expectedDamageThreshold ?? "expected")}+ damage</span></div>
-        <div><strong>${destruction}</strong><span>destruction chance</span></div>
+        <div><strong>${destruction}</strong><span>aggregate destruction estimate</span></div>
       </div>
+      ${renderLiveAllocationOutlook(state,{attackerId,targetId,weapon})}
       ${renderAdvisorDecisionSummary(recommendation)}
       ${renderFullAttackAdvisor(state, { attackerId, targetId, weapon, shooting: recommendation, mapDistance: recommendation.targetDistance })}
       ${renderAdvisorDamageReduction(recommendation.damageDistribution?.contextualAbilities)}
@@ -91,7 +93,7 @@ export function shootingDamageForecast(attackerId, weaponId, targetId, state, we
   if (!attackerId || !weaponId || !targetId) return "";
   const weapon = weapons.find((item) => item.id === weaponId);
   if (!weapon) return "";
-  const forecast = getAttackDamageForecast(state, { attackerId, targetId, weapon });
+  const forecast = getAttackDamageForecast(state, { attackerId, targetId, weapon, includeAllocation:true });
   if (!forecast) {
     return `
       <aside class="shoot-advisory" data-shoot-damage-forecast>
@@ -111,6 +113,7 @@ export function shootingDamageForecast(attackerId, weaponId, targetId, state, we
         <div><strong>${escapeHtml(thresholdChance)}</strong><span>chance of ${escapeHtml(forecast.thresholdDamage)}+ damage</span></div>
         <div><strong>${escapeHtml(anyDamageChance)}</strong><span>chance to cause any damage</span></div>
       </div>
+      ${renderAllocationOutlook(forecast)}
       ${renderAdvisorDamageReduction(forecast)}
       ${renderAdvisorAppliedRules(forecast.appliedRules)}
       <small>Uses saved profiles and known weapon characteristics. Exact tabletop modifiers and dice remain authoritative.</small>

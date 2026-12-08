@@ -1,9 +1,12 @@
-import { getDamageOutcomeDistribution } from "./damage-outcome-distribution.js";
+import { getDamageOutcomeDistribution, getUniformAllocationDistribution } from "./damage-outcome-distribution.js";
+import { getLiveUnitVitals } from "./live-unit-vitals.js";
+import { getBattleUnitDatasheet, getCombatFormationMembers, hasInvalidWargear } from "./battle-unit-reference.js";
+import { getRavenerModelState } from "./ravener-model-state.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { isGoldenLightActive } from './stratagem-use-state.js';
 import { getShootingEngagementContext, withShootingEngagementModifier, withShootingEngagementExplanation } from './shooting-engagement-rules.js';
 
-export function inspectAttackDamageForecast(state, { attackerId, targetId, weapon } = {}) {
+export function inspectAttackDamageForecast(state, { attackerId, targetId, weapon, includeAllocation = false } = {}) {
   if (!attackerId || !targetId || !weapon) return {forecast:null,reason:'Select attacker, target and weapon.'};
   const attacker = state?.units?.find((unit) => unit?.id === attackerId);
   const sourceAttacker = weapon?.sourceUnitId
@@ -39,7 +42,9 @@ export function inspectAttackDamageForecast(state, { attackerId, targetId, weapo
       0
     );
 
+    const allocation = includeAllocation ? inspectUniformAllocation(state,target,{attacker:getProbabilisticUnitProfile(state,sourceAttacker),target:defensiveTarget,weapon:withShootingEngagementModifier(weapon,engagement)}) : null;
     return {reason:null,forecast:Object.freeze({
+      ...(includeAllocation?{allocation}:{}),
       appliedRules: distribution.contextualAbilities?.appliedRules ?? [],
       damageReduction: distribution.contextualAbilities?.damageReduction ?? 0,
       damageCharacteristic: distribution.contextualAbilities?.damageCharacteristic ?? null,
@@ -56,4 +61,31 @@ export function inspectAttackDamageForecast(state, { attackerId, targetId, weapo
 
 export function getAttackDamageForecast(state,options={}) {
   return inspectAttackDamageForecast(state,options).forecast;
+}
+
+
+// Only opt in from callers that explicitly display the allocation assumption.
+// Formation-wide or mixed-defense allocation is deliberately not inferred.
+function inspectUniformAllocation(state,unit,args){
+  const unavailable=reason=>({available:false,reason});
+  try {
+    if(unit.status!=='deployed'||getCombatFormationMembers(state,unit).length!==1)
+      return unavailable('Attached or off-battlefield targets require separate allocation review.');
+    if(hasInvalidWargear(state,unit)||getRavenerModelState(state,unit)||
+        (getBattleUnitDatasheet(state,unit)?.modelProfiles?.length??0)>1)
+      return unavailable('Mixed or unconfirmed model profiles require tabletop allocation.');
+    const v=getLiveUnitVitals(state,unit);
+    if(v.stormShields?.mixed)
+      return unavailable('Mixed Storm Shield survivors require confirmed allocation order.');
+    if(!Number.isInteger(v.models)||v.models<1||!Number.isInteger(v.startingModels)||v.startingModels<1||
+       !Number.isInteger(v.startingWounds)||!Number.isInteger(v.woundCap)||
+       !Number.isInteger(unit.wounds)||unit.wounds!==v.wounds)
+      return unavailable('Confirmed remaining wounds and model counts are required.');
+    const perModel=v.startingWounds/v.startingModels;
+    if(!Number.isInteger(perModel)||perModel<1||v.woundCap!==v.models*perModel)
+      return unavailable('Uniform wound capacity is not established.');
+    return getUniformAllocationDistribution({...args,woundsPerModel:perModel,modelCount:v.models});
+  } catch(error) {
+    return unavailable('Allocation forecast unavailable: '+(error?.message??String(error)));
+  }
 }
