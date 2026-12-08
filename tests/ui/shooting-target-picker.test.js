@@ -43,3 +43,12 @@ test('live Shooting uses tap choices; classic mode retains its native target sel
   assert.match(screenSource,/<label>Target<select data-target/);
   assert.match(screenSource,/const targetId = container.querySelector\("\[data-target\]"\)\?\.value \|\| selectedTargetId/);
 });
+
+
+test('selected target list collapses into a change-target disclosure without hiding the choices from reopening',()=>{
+ const html=renderShootingTargetChoices(targets,'enemy-b',{collapseSelected:true});
+ assert.match(html,/<details class="shoot-target-picker__selected"><summary>Change target · Second enemy<\/summary>/);
+ assert.match(html,/data-shoot-target-choice="enemy-a" aria-pressed="false"/);
+ assert.match(html,/data-shoot-target-clear/);
+ assert.doesNotMatch(renderShootingTargetChoices(targets,null,{collapseSelected:true}),/shoot-target-picker__selected/);
+});
