@@ -1,3 +1,4 @@
+import { renderLiveAllocationOutlook } from './advisor-allocation-outlook.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { renderFightAbilityImpact } from './fight-option-impact.js';
@@ -47,13 +48,14 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
         <div><strong>${expectedDamage}</strong><span>expected damage</span></div>
         <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
       </div>
+      ${renderLiveAllocationOutlook(state,{attackerId,targetId,weapon})}
       ${renderFightAbilityImpact(state,recommendation)}
       ${renderAdvisorDamageReduction(recommendation.damageMitigation)}
       <details class="fight-advisory__more" data-view-key="fight-advisor-details">
         <summary>More analysis · survival, destruction &amp; rules</summary>
         <div class="fight-advisory__grid">
-          <div><strong>${survival}</strong><span>target survival</span></div>
-          <div><strong>${destruction}</strong><span>target destruction</span></div>
+          <div><strong>${survival}</strong><span>aggregate survival estimate</span></div>
+          <div><strong>${destruction}</strong><span>aggregate destruction estimate</span></div>
         </div>
         <p><strong>Strategic value: ${escapeHtml(strategicLabel)}</strong>${scoringRole ? ` · ${escapeHtml(scoringRole.replaceAll("-", " "))}` : ""}${escapeHtml(objectiveSwing)}</p>
         ${renderAdvisorAppliedRules(recommendation.appliedRules)}
@@ -70,9 +72,10 @@ export function fightAdvisory(attackerId, weaponId, targetId, state, weapons, pe
       <div class="fight-advisory__grid">
         <div><strong>${expectedDamage}</strong><span>expected damage</span></div>
         <div><strong>${retaliation}</strong><span>expected retaliation</span></div>
-        <div><strong>${survival}</strong><span>target survival</span></div>
-        <div><strong>${destruction}</strong><span>target destruction</span></div>
+        <div><strong>${survival}</strong><span>aggregate survival estimate</span></div>
+        <div><strong>${destruction}</strong><span>aggregate destruction estimate</span></div>
       </div>
+      ${renderLiveAllocationOutlook(state,{attackerId,targetId,weapon})}
       ${renderFightAbilityImpact(state,recommendation)}
       ${renderAdvisorDamageReduction(recommendation.damageMitigation)}
       ${renderAdvisorAppliedRules(recommendation.appliedRules)}
