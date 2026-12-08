@@ -1,3 +1,7 @@
+import {getLiveUnitVitals} from './live-unit-vitals.js';
+import {getCombatFormationRootId,getCombatFormationMembers,hasInvalidWargear} from './battle-unit-reference.js';
+import {getProbabilisticUnitProfile,getDatasheetWeaponOptions} from './saved-roster-combat-profile.js';
+import {getTacticalAllocationImpact} from './tactical-allocation-impact.js';
 import { getExpectedDamage } from "./expected-damage.js";
 import { getFightEngagementState } from "./fight-engagement-state.js";
 import { isCombatActivationFinished } from "./combat-activation-state.js";
@@ -61,12 +65,14 @@ function engagedOpponents(state, playerId, attackerId) {
   const engagement = getFightEngagementState(state);
   const ids = new Set();
 
+  const root=getCombatFormationRootId(state,attackerId);
   for (const relationship of engagement.relationships) {
-    if (!relationship.unitIds.includes(attackerId)) continue;
+    if (!relationship.unitIds.some(id=>getCombatFormationRootId(state,id)===root)) continue;
 
     for (const unitId of relationship.unitIds) {
-      if (unitId === attackerId) continue;
-      const unit = unitById(state, unitId);
+      const relatedRoot=getCombatFormationRootId(state,unitId);
+      if (relatedRoot === root) continue;
+      const unit = unitById(state, relatedRoot);
       if (unit && unit.ownerId !== playerId && unit.status !== "destroyed") {
         ids.add(unit.id);
       }
@@ -87,13 +93,14 @@ function engagedOpponents(state, playerId, attackerId) {
  * friendly unit (for example Kaptaris -1 to Hit). The normal ±1 roll-modifier
  * cap remains enforced by the damage engine.
  */
-export function getBestFightRetaliation(
+export function inspectBestFightRetaliation(
   state,
   {
     playerId,
     attackerId,
     retaliationOptions = [],
     remainingWoundsByUnit = {},
+    remainingModelsByUnit = {},
     destroyedUnitIds = [],
     targetHitModifier = 0
   } = {}
@@ -103,10 +110,30 @@ export function getBestFightRetaliation(
 
   const attacker = unitById(state, attackerId);
   if (!attacker || attacker.ownerId !== playerId || attacker.status === "destroyed") {
-    return null;
+    return {best:null,incomplete:true};
   }
 
   const candidates = [];
+  let incomplete=false;
+  const friendly=getProbabilisticUnitProfile(state,attacker);
+  function returnDamage(enemy,weapon,projectedState=state){
+    try {
+      const profile=getProbabilisticUnitProfile(projectedState,enemy);
+      const input={attacker:profile,target:targetWithHitModifier(friendly,targetHitModifier),weapon};
+      // An attached friendly target requires a formation-specific incoming
+      // preview; do not leak a root-only kill probability into retaliation.
+      const impact=getTacticalAllocationImpact(state,attacker,input);
+      if(impact.model==='uniform-no-spillover')return {damage:impact.expectedDamage,model:impact.model};
+      if(impact.model==='mixed-shield-bounds')return {damage:impact.allocation.expectedDamageRange.max,model:'mixed-shield-upper-bound'};
+      if(impact.model==='attached-bodyguard-first'&&!targetHitModifier){
+        return {damage:Math.max(impact.expectedDamage,impact.allocation.precision?.expectedDamage??0),model:'attached-conditional-upper-estimate'};
+      }
+      // Legacy profiles without reliable allocation: retain the raw attack
+      // baseline only as a labeled return threat, never as a kill estimate.
+      if(getCombatFormationMembers(state,attacker).length===1)return {damage:impact.rawExpectedDamage,model:'raw-return-baseline'};
+      return null;
+    }catch{return null;}
+  }
   const destroyed = new Set(Array.isArray(destroyedUnitIds) ? destroyedUnitIds : []);
 
   for (const option of Array.isArray(retaliationOptions) ? retaliationOptions : []) {
@@ -132,21 +159,31 @@ export function getBestFightRetaliation(
     });
   }
 
-  for (const enemyId of engagedOpponents(state, playerId, attackerId)) {
-    const enemy = unitById(state, enemyId);
-    if (destroyed.has(enemy.id) || hasFinishedFighting(state, enemy.id)) continue;
-    for (const weapon of availableMeleeWeapons(enemy)) {
-      const damage = expectedDamage(enemy, attacker, weapon, remainingWoundsByUnit[enemy.id] ?? enemy.wounds, targetHitModifier);
-      if (!Number.isFinite(damage)) continue;
-
-      candidates.push({
-        unitId: enemy.id,
-        weaponId: weapon.id ?? null,
-        expectedDamage: damage,
-        confidence: "moderate",
-        source: "engagement",
-        targetHitModifier
-      });
+  for (const enemyId of engagedOpponents(state,playerId,attackerId)) {
+    const root=unitById(state,enemyId);
+    if(!root||destroyed.has(root.id)||hasFinishedFighting(state,root.id))continue;
+    for(const enemy of getCombatFormationMembers(state,root)){
+      if(destroyed.has(enemy.id)||hasFinishedFighting(state,enemy.id))continue;
+      const vitals=getLiveUnitVitals(state,enemy),remaining=remainingWoundsByUnit[enemy.id]??vitals.wounds;
+      const models=remainingModelsByUnit[enemy.id]??vitals.models;
+      const lost=Number.isInteger(models)&&Number.isInteger(vitals.models)&&models<vitals.models;
+      if(lost&&models===0)continue;
+      const projected={...enemy,wounds:remaining,...(Number.isInteger(models)?{currentStrength:models,metadata:{...enemy.metadata,currentModelCount:models}}:{})};
+      // A hypothetical casualty cannot inherit the identity of a previously
+      // confirmed survivor. Only reviewed uniform per-model quantities scale.
+      if(lost)delete projected.liveWargear;
+      const view={...state,units:state.units.map(u=>u.id===enemy.id?projected:u)};
+      const saved=hasInvalidWargear(state,enemy)?[]:getDatasheetWeaponOptions(view,projected,{type:'melee'});
+      const weapons=saved.length?saved:availableMeleeWeapons(enemy);
+      if(!weapons.length){incomplete=true;continue;}
+      const knownPerModel=new Set(['fixed-per-model','explicit-per-model','quantity-matches-model-count','all-or-none-per-model','homogeneous-slot']);
+      for(const weapon of weapons){
+        if(weapon.quantityUncertain||(lost&&(!saved.length||!knownPerModel.has(weapon.quantityBasis)))){incomplete=true;continue;}
+        const r=returnDamage(projected,weapon,view);
+        if(!r||!Number.isFinite(r.damage)){incomplete=true;continue;}
+        candidates.push({unitId:enemy.id,weaponId:weapon.id??null,expectedDamage:r.damage,
+          damageModel:r.model,confidence:r.model==='raw-return-baseline'?'low':'moderate',source:'engagement',targetHitModifier});
+      }
     }
   }
 
@@ -156,5 +193,9 @@ export function getBestFightRetaliation(
     String(a.weaponId).localeCompare(String(b.weaponId))
   );
 
-  return candidates[0] ?? null;
+  return {best:candidates[0]??null,incomplete};
+}
+
+export function getBestFightRetaliation(state,options={}){
+  return inspectBestFightRetaliation(state,options).best;
 }
