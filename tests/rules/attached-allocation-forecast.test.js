@@ -34,7 +34,7 @@ test('excess normal damage never transfers from one bodyguard or from character 
  assert.ok(r.precision.outcomes.every(o=>o.leaderWounds===0||o.bodyguardWounds===6));
 });
 test('inconsistent wounds or unsupported rules withhold estimates',()=>{
- for(const a of [args({bw:3,per:2}),args({extra:{devastatingWounds:true}}),args({extra:{saveReroll:'ones'}})]){
+ for(const a of [args({bw:3,per:2}),args({extra:{saveRerollCount:11}}),args({extra:{saveReroll:'ones'}})]){
    assert.equal(getAttachedAllocationForecast(a).available,false);
  }
 });
