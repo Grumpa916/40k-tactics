@@ -21,6 +21,14 @@ export function renderFullAttackAdvisor(state, options) {
       <div><strong>${percent(item.exposureProbability)}</strong><span>charge succeeds and target survives</span></div>
       <div><strong>${item.retaliationExpectedDamage == null ? 'Unknown' : item.retaliationExpectedDamage.toFixed(1)}</strong><span>weighted target fight-back damage</span></div>
     </div>`).join('')}
+    ${advice.allocationPreview?.available?`<p><strong>Model-aware Full Attack</strong> · wounds removed, not raw damage.</p>
+    ${advice.allocationPreview.scenarios.map(item=>`<div class="shoot-advisory__grid" data-model-aware-full-attack>
+      <div><strong>${esc(Math.ceil(item.requiredRoll))}+</strong><span>charge roll</span></div>
+      <div><strong>${item.expectedDamage.toFixed(1)}</strong><span>combined wounds removed</span></div>
+      <div><strong>${percent(item.destructionProbability)}</strong><span>unit destroyed</span></div>
+      <div><strong>${percent(item.exposureProbability)}</strong><span>charge succeeds, target survives</span></div>
+    </div>`).join('')}<small>${esc(advice.allocationPreview.assumptions)}</small>`:
+      `<small>Model-aware Full Attack unavailable: ${esc(advice.allocationPreview?.reason??'Unconfirmed allocation.')}</small>`}
     <p>Unknown fight-back means casualty allocation or weapon data cannot support an estimate; it does not mean safe.</p>
     ${mission.killVp > 0 ? `<p>A successful kill may unlock ${esc(mission.killVp)} Primary VP if the mission conditions are met.</p>` : ''}
     ${[mission.primary, mission.secondary, mission.objective].filter(Boolean).map(text => `<p>${esc(text)}</p>`).join('')}
