@@ -1,3 +1,4 @@
+import {getDamageOutcomeDistribution} from './damage-outcome-distribution.js';
 import { getReducedDamageValues } from './damage-mitigation.js';
 import { buildAttackProfile } from "./combat-profile.js";
 import { getContextualWeaponProfile } from "./contextual-weapon-abilities.js";
@@ -124,7 +125,7 @@ export function getExpectedDamage({ attacker, target, weapon, attackerRemainingW
   const devastatingWounds = profile.devastatingWounds ? criticalWounds : 0;
   const normalWounds = Math.max(0, normalWoundsTotal - devastatingWounds);
 
-  const saveFailure = saveFailureProbability(profile, saveModifier);
+  let saveFailure = saveFailureProbability(profile, saveModifier);
   const unsavedNormalWounds = normalWounds * saveFailure;
   const unsavedLethalWounds = lethalHitWounds * saveFailure;
   const damageValues = getReducedDamageValues(profile);
@@ -132,10 +133,15 @@ export function getExpectedDamage({ attacker, target, weapon, attackerRemainingW
   const preventionMultiplier = damagePreventionMultiplier(profile.damagePrevention);
 
   const mortalPreventionMultiplier = damagePreventionMultiplier(profile.mortalDamagePrevention);
-  const expectedDamage = damagePerUnsavedWound * (
+  let expectedDamage = damagePerUnsavedWound * (
     (unsavedNormalWounds + unsavedLethalWounds) * preventionMultiplier +
     devastatingWounds * mortalPreventionMultiplier
   );
+  if(profile.saveRerollCount!=null){
+    expectedDamage=getDamageOutcomeDistribution({attacker,target,weapon,attackerRemainingWounds}).expectedDamage;
+    const normalCapacity=(normalWounds+lethalHitWounds)*damagePerUnsavedWound*preventionMultiplier;
+    if(normalCapacity>0)saveFailure=Math.max(0,Math.min(1,(expectedDamage-devastatingWounds*damagePerUnsavedWound*mortalPreventionMultiplier)/normalCapacity));
+  }
 
   return Object.freeze({
     expectedDamage,

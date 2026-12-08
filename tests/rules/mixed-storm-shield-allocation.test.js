@@ -50,7 +50,7 @@ test('mixed ten-model squad is bounded, invalid or unsupported cases remain unav
   const r=evaluate(args(30,'D3',{models:10,shields:5,extra:{torrent:false,skill:2,sustainedHits:1}}));
   assert.ok(r.expectedDamageRange.min>=0&&r.expectedDamageRange.max<=35);
   assert.ok(r.expectedModelsDestroyedRange.min>=0&&r.expectedModelsDestroyedRange.max<=10);
-  for(const a of [args(2,3,{wounds:3}),args(2,3,{wounds:8}),args(2,3,{shields:0}),args(2,3,{models:11}),args(2,3,{extra:{devastatingWounds:true}})])
+  for(const a of [args(2,3,{wounds:3}),args(2,3,{wounds:8}),args(2,3,{shields:0}),args(2,3,{models:11}),args(2,3,{extra:{saveRerollCount:11}})])
     assert.equal(getMixedShieldAllocationBounds(a).available,false);
 });
 function state(datasheetId='space-marines:deathwatch-terminator-squad'){

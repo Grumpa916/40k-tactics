@@ -32,7 +32,7 @@ test('unknown composition, conflicting shared rerolls, unsupported attack pools 
  const magna={...batch(3),attacker:{...attacker,combatRules:{effects:['magna-imperator']}}};
  const conflicting={...magna,attacker:{...magna.attacker,combatRules:{...magna.attacker.combatRules,magnaImperatorBudget:{hit:false}}}};
  assert.match(getUniformWeaponSequenceDistribution({...inputs,batches:[magna,conflicting]}).reason,/Conflicting initial shared reroll budgets/);
- for(const x of [{...inputs,target:{...target,modelCount:null}},{...inputs,batches:[batch(3),batch(3,1,{devastatingWounds:true})]},
+ for(const x of [{...inputs,target:{...target,modelCount:null}},{...inputs,batches:[batch(3),batch(3,1,{saveRerollCount:11})]},
   {...inputs,batches:[batch(3),{...batch(4),weapon:{...batch(4).weapon,type:'melee'}}]},
   {...inputs,batches:[batch(3,100)]}])assert.equal(getUniformWeaponSequenceDistribution(x).available,false);
 });

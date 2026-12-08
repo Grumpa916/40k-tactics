@@ -199,7 +199,15 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
   const limited=hitStage?.eligibleFailure>0||woundStage.eligibleFailure>0
     ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage,trackLimitedRerolls):null;
   const perAttack=limited?null:oneAttackDistribution({...profile,hitModifier},woundTargetValue,saveFailure);
-  for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
+  if(profile.saveRerollCount!=null){
+    const inputs=getSpecialAllocationInputs(profile,attackCountValues(profile.attacks),hitStage,woundStage);
+    if(!inputs.available)throw new RangeError(inputs.reason);
+    for(const [key,probability] of specialDamageStates(inputs,{initial:0,cap:(total,loss)=>total+loss,trackLimitedRerolls})){
+      const damage=trackLimitedRerolls?Number(key.split(':')[0]):key;
+      if(trackLimitedRerolls)addProbability(budgetOutcomes,key,probability);
+      addProbability(outcomes,damage,probability);
+    }
+  }else for (const [attackCount, attackCountProbability] of attackCountValues(profile.attacks)) {
     let distribution = limited?limited(attackCount):new Map([[0,1]]);
     if(!limited)for(let index=0;index<attackCount;index++){
       distribution=convolve(distribution,perAttack);
@@ -219,7 +227,7 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
 
   return Object.freeze({
     outcomes: Object.freeze(entries),
-    ...(trackLimitedRerolls?{budgetOutcomes:[...budgetOutcomes].map(([key,probability])=>{const [damage,hitSpent,woundSpent]=key.split(':').map(Number);return {damage,hitSpent:!!hitSpent,woundSpent:!!woundSpent,probability};})}:{}),
+    ...(trackLimitedRerolls?{budgetOutcomes:[...budgetOutcomes].map(([key,probability])=>{const [damage,hitSpent,woundSpent,saveSpent]=key.split(':').map(Number);return {damage,hitSpent:!!hitSpent,woundSpent:!!woundSpent,...(saveSpent!=null?{saveSpent}:{}),probability};})}:{}),
     expectedDamage: entries.reduce((sum, outcome) => sum + outcome.damage * outcome.probability, 0),
     totalProbability: entries.reduce((sum, outcome) => sum + outcome.probability, 0),
     contextualAbilities: Object.freeze({
@@ -255,8 +263,9 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
       !Number.isInteger(wounds)||wounds<1||wounds>modelCount*woundsPerModel||
       wounds<=(modelCount-1)*woundsPerModel)
     return unavailable('Confirmed uniform models and at most one wounded model are required.');
-  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,trackLimitedRerolls});
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,trackLimitedRerolls,allowSpecial:true});
   if(!inputs.available)return inputs;
+  if(inputs.special)return uniformSpecialDistribution(inputs,{wounds,woundsPerModel,modelCount,trackLimitedRerolls});
   const {one,woundCounts,woundBudgetCounts}=inputs;
   const states=[new Map([[wounds,1]])];
   function remainingAfter(n){
@@ -300,12 +309,12 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
 
 
 // Shared wound-count and one-wound loss kernel for allocation-aware estimates.
-export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false}){
+export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false,forceSpecial=false}){
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
   const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
-  if(profile.devastatingWounds||profile.saveRerollCount!=null)
-    return unavailable('Devastating Wounds or limited save rerolls require a separate allocation audit.');
+  const special=forceSpecial||profile.devastatingWounds||profile.saveRerollCount!=null;
+  if(special&&!allowSpecial)return unavailable('Devastating Wounds or limited save rerolls require separate allocation-group review.');
   const attacks=attackCountValues(profile.attacks);
   // Bound synchronous work on a tablet; the baseline remains available.
   if(attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>80)||wounds>300||(profile.sustainedHits??0)>3)
@@ -315,6 +324,7 @@ export function getAllocationInputs({attacker,target,weapon,attackerRemainingWou
   const woundStage=rollStage(targetAfterModifier(woundTarget(profile.strength,profile.toughness),profile.woundModifier),
     profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const fail=singleSaveFailureProbability(profile,profile.saveModifier);
+  if(special)return getSpecialAllocationInputs(profile,attacks,hitStage,woundStage);
   // Wound count DP: track whether one original, non-rerolled failure can
   // receive the limited wound reroll. Full/ones rerolls are already in base.
   const normalCache=new Map();
@@ -372,31 +382,47 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
   const missing=capacity-wounds;
   if(!Number.isInteger(wounds)||wounds<1||missing<0||missing>3)
     return unavailable('Wound totals do not establish at most one partially wounded Terminator.');
-  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds});
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,allowSpecial:true});
   if(!inputs.available)return inputs;
   const {one,woundCounts}=inputs;
+  if(inputs.special&&([...inputs.jointCounts].some(([k,p])=>p>0&&k.split(':').slice(0,2).map(Number).reduce((a,b)=>a+b,0)>16)||inputs.saveBudget>4))
+    return unavailable('Mixed special allocation exceeds supported tablet workload.');
+  const packets=new Map();
+  if(inputs.special){
+    for(const [k,p] of inputs.jointCounts){const [n,m]=k.split(':').map(Number);addProbability(packets,n+':'+m,p);}
+  }else for(const [n,p] of woundCounts)addProbability(packets,n+':0',p);
+  const transitionCache=new Map();
+  function transitions(n,save){
+    if(!n)return inputs.mortalLosses.map(([loss,p])=>({loss,p,spent:0}));
+    if(!inputs.special)return [...one].map(([loss,p])=>({loss,p,spent:0}));
+    if(transitionCache.has(save))return transitionCache.get(save);
+    const {fail,eligible,normalLosses}=inputs,reroll=save>0?eligible:0;
+    const result=[{loss:0,p:1-fail,spent:0},{loss:0,p:reroll*(1-fail),spent:1}];
+    for(const [loss,p] of normalLosses){result.push({loss,p:p*(fail-reroll),spent:0},{loss,p:p*reroll*fail,spent:1});}
+    transitionCache.set(save,result);return result;
+  }
   // Vector: min/max future wounds removed, min/max future models lost,
   // min/max probability of destruction. Values may come from different policies.
   const memo=new Map(),zero=[0,0,0,0,0,0],dead=[0,0,0,0,1,1];
   const combine=(a,b)=>a.map((v,i)=>i%2?Math.max(v,b[i]):Math.min(v,b[i]));
-  function solve(n,a,b,hp){
+  function solve(n,m,a,b,hp,save){
     if(a+b===0&&hp===0)return dead;
-    if(n===0)return zero;
-    const key=[n,a,b,hp].join(':');
+    if(n===0&&m===0)return zero;
+    const key=[n,m,a,b,hp,save].join(':');
     if(memo.has(key))return memo.get(key);
     let value;
     if(hp===0){
       // Select before resolving the next wound, including a successful save.
       const choices=[];
-      if(a)choices.push(solve(n,a-1,b,3));
-      if(b)choices.push(solve(n,a,b-1,4));
+      if(a)choices.push(solve(n,m,a-1,b,3,save));
+      if(b)choices.push(solve(n,m,a,b-1,4,save));
       value=choices.reduce(combine);
     }else{
       value=[0,0,0,0,0,0];
-      for(const [loss,p] of one){
+      for(const {loss,p,spent} of transitions(n,save)){
         if(p<=0)continue;
         const removed=Math.min(hp,loss),killed=Number(removed===hp);
-        const future=solve(n-1,a,b,hp-removed);
+        const future=solve(n? n-1:0,n?m:m-1,a,b,hp-removed,save-spent);
         for(let i=0;i<6;i++)value[i]+=p*(future[i]+(i<2?removed:i<4?killed:0));
       }
     }
@@ -404,14 +430,15 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
   }
   const totals=[0,0,0,0,0,0];
   let mass=0;
-  for(const [n,p] of woundCounts){
+  for(const [key,p] of packets){
     if(p<=0)continue;
+    const [n,m]=key.split(':').map(Number),save=inputs.saveBudget??0;
     let result;
-    if(missing===0)result=solve(n,ordinary,shieldCount,0);
+    if(missing===0)result=solve(n,m,ordinary,shieldCount,0,save);
     else{
       const choices=[];
-      if(ordinary&&missing<3)choices.push(solve(n,ordinary-1,shieldCount,3-missing));
-      if(shieldCount&&missing<4)choices.push(solve(n,ordinary,shieldCount-1,4-missing));
+      if(ordinary&&missing<3)choices.push(solve(n,m,ordinary-1,shieldCount,3-missing,save));
+      if(shieldCount&&missing<4)choices.push(solve(n,m,ordinary,shieldCount-1,4-missing,save));
       result=choices.reduce(combine);
     }
     for(let i=0;i<6;i++)totals[i]+=p*result[i];
@@ -423,4 +450,129 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
   return {available:true,model:'mixed-shield-bounds',ordinaryCount:ordinary,shieldCount,totalProbability:mass,
     assumption:'Known surviving 3W and 4W models; identical defenses apart from wounds; at most one wounded model; unknown allocation order. Conservative per-metric bounds.',
     expectedDamageRange:pair(0,wounds),expectedModelsDestroyedRange:pair(2,modelCount),destructionProbabilityRange:pair(4,1)};
+}
+
+
+// Preserve normal and critical wound counts, not their combined damage.
+// Normal damage resolves first (06.02, 24.10); each critical wound then
+// inflicts its own capped packet of mortal wounds with mortal-specific FNP.
+function getSpecialAllocationInputs(profile,attacks,hitStage,woundStage){
+  const unavailable=reason=>({available:false,reason});
+  const limited=profile.saveRerollCount!=null;
+  if(limited&&(!Number.isInteger(profile.saveRerollCount)||profile.saveRerollCount<0||profile.saveRerollCount>10||
+      !['none','ones','failed'].includes(profile.saveReroll)))
+    return unavailable('Unsupported limited saving throw reroll budget.');
+  if(attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>32))
+    return unavailable('Separate critical and normal wound forecast exceeds supported calculation size.');
+  const critical=p=>profile.devastatingWounds?p.critical:0;
+  const layers=[new Map([['0:0:0',1]])],cache=new Map();
+  const add=(map,k,p)=>{if(p>0)addProbability(map,k,p);};
+  const key=(n,c,e)=>[n,c,Number(e)].join(':');
+  function counts(n){
+    while(layers.length<=n){
+      const next=new Map();
+      for(const [k,p] of layers.at(-1)){
+        const [a,c,e]=k.split(':').map(Number),crit=critical(woundStage.base);
+        add(next,key(a+1,c,e),p*(woundStage.base.success-crit));
+        add(next,key(a,c+1,e),p*crit);
+        add(next,key(a,c,e),p*Math.max(0,woundStage.base.failure-woundStage.eligibleFailure));
+        add(next,key(a,c,1),p*woundStage.eligibleFailure);
+      }
+      layers.push(next);
+    }
+    if(!cache.has(n)){
+      const result=new Map();
+      for(const [k,p] of layers[n]){
+        const [a,c,e]=k.split(':').map(Number);
+        if(!e){add(result,key(a,c,0),p);continue;}
+        const crit=critical(woundStage.raw);
+        add(result,key(a+1,c,1),p*(woundStage.raw.success-crit));
+        add(result,key(a,c+1,1),p*crit);
+        add(result,key(a,c,1),p*woundStage.raw.failure);
+      }
+      cache.set(n,result);
+    }
+    return cache.get(n);
+  }
+  const jointCounts=new Map();
+  for(const [n,weight] of attacks)for(const hit of hitCountOutcomes(n,profile,hitStage,true)){
+    if(!hit.probability)continue;
+    for(const [k,p] of counts(hit.normalHits)){
+      const [normal,crit,spent]=k.split(':').map(Number);
+      add(jointCounts,[normal+hit.lethalHits,crit,Number(hit.hitSpent),spent].join(':'),p*hit.probability*weight);
+    }
+  }
+  const normalLosses=getWoundLossValues(profile),mortalLosses=getWoundLossValues({...profile,damagePrevention:profile.mortalDamagePrevention});
+  const fail=singleSaveFailureProbability(profile,profile.saveModifier);
+  const eligible=limited&&fail<1?(profile.saveReroll==='failed'?fail:profile.saveReroll==='ones'?1/6:0):0;
+  return {available:true,special:true,profile,jointCounts,normalLosses,mortalLosses,fail,eligible,saveBudget:limited?profile.saveRerollCount:0};
+}
+
+// For a homogeneous save group, the number of failed saves is independent
+// of their sorted order. Reroll original eligible dice, up to the explicit
+// budget, before applying normal damage. Track spent rerolls even on failure.
+function specialDamageStates(inputs,{initial,cap,trackLimitedRerolls=false}){
+  const {jointCounts,normalLosses,mortalLosses,fail,eligible,saveBudget}=inputs;
+  const add=(map,k,p)=>{if(p>0)addProbability(map,k,p);};
+  const normal=[new Map([[initial+':0',1]])],mortalCache=new Map(),result=new Map();
+  function normalAfter(n){
+    while(normal.length<=n){
+      const next=new Map();
+      for(const [key,p] of normal.at(-1)){
+        const [state,spent]=key.split(':').map(Number);
+        const reroll=spent<saveBudget?eligible:0;
+        add(next,state+':'+spent,p*(1-fail));
+        if(reroll)add(next,state+':'+(spent+1),p*reroll*(1-fail));
+        for(const [loss,q] of normalLosses){
+          const end=cap(state,loss);
+          add(next,end+':'+spent,p*(fail-reroll)*q);
+          if(reroll)add(next,end+':'+(spent+1),p*reroll*fail*q);
+        }
+      }
+      normal.push(next);
+    }
+    return normal[n];
+  }
+  function mortalAfter(state,n){
+    const k=state+':'+n;
+    if(mortalCache.has(k))return mortalCache.get(k);
+    let rows;
+    if(!n)rows=new Map([[state,1]]);
+    else{
+      rows=new Map();
+      for(const [loss,p] of mortalLosses)if(p>0)
+        for(const [end,q] of mortalAfter(cap(state,loss),n-1))add(rows,end,p*q);
+    }
+    mortalCache.set(k,rows);return rows;
+  }
+  for(const [key,p] of jointCounts){
+    const [n,m,h,w]=key.split(':').map(Number);
+    for(const [k,q] of normalAfter(n)){
+      const [state,spent]=k.split(':').map(Number);
+      for(const [end,r] of mortalAfter(state,m)){
+        add(result,trackLimitedRerolls?[end,h,w,spent].join(':'):end,p*q*r);
+      }
+    }
+  }
+  return result;
+}
+function uniformSpecialDistribution(inputs,{wounds,woundsPerModel,modelCount,trackLimitedRerolls}){
+  const cap=(remaining,loss)=>remaining===0?0:remaining-Math.min((remaining-1)%woundsPerModel+1,loss);
+  const rows=specialDamageStates(inputs,{initial:wounds,cap,trackLimitedRerolls});
+  const result=new Map(),budgetOutcomes=[];
+  for(const [k,p] of rows){
+    const [remainingWounds,h,w,saveSpent]=trackLimitedRerolls?k.split(':').map(Number):[k,0,0,0];
+    addProbability(result,remainingWounds,p);
+    if(trackLimitedRerolls)budgetOutcomes.push({remainingWounds,hitSpent:!!h,woundSpent:!!w,saveSpent,probability:p});
+  }
+  const outcomes=[...result].sort(([a],[b])=>b-a).map(([remainingWounds,probability])=>({
+    damage:wounds-remainingWounds,remainingWounds,remainingModels:Math.ceil(remainingWounds/woundsPerModel),probability
+  }));
+  const totalProbability=outcomes.reduce((s,o)=>s+o.probability,0);
+  if(!Number.isFinite(totalProbability)||Math.abs(totalProbability-1)>1e-6)return {available:false,reason:'Invalid special allocation distribution.'};
+  const mean=fn=>outcomes.reduce((s,o)=>s+fn(o)*o.probability,0);
+  return {available:true,model:'uniform-no-spillover',outcomes,totalProbability,
+    ...(trackLimitedRerolls?{budgetOutcomes}:{}),expectedDamage:mean(o=>o.damage),expectedModelsDestroyed:mean(o=>modelCount-o.remainingModels),
+    destructionProbability:mean(o=>Number(!o.remainingWounds)),
+    assumption:'Uniform defenses; normal damage first, then one capped mortal packet per critical wound; limited save rerolls use first eligible original dice.'};
 }

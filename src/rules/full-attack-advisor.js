@@ -73,7 +73,12 @@ export function getFullAttackAdvice(state, { attackerId, targetId, weapon, shoot
       if (movement === 'fall_back' && isFallBackActionRestricted(state, attackerId)) return unknown('Fell Back: no recorded permission to charge.');
       if (movement === 'advance' && !chargeRules.advanceChargePermission) return unknown('Advanced: no recorded permission to charge.');
     }
-    const attached=getCombatFormationMembers(state,target).length>1;
+    const targetMembers=getCombatFormationMembers(state,target);
+    const attached=targetMembers.length>1;
+    // A saved limited-save count does not say when it replenishes. Do not
+    // assume it resets across Shooting and Fight without a recorded rule.
+    if(targetMembers.some(member=>getProbabilisticUnitProfile(state,member)?.characteristics?.saveRerollCount!=null)||weapon?.characteristics?.saveRerollCount!=null)
+      return unknown('Full Attack cannot infer when a limited saving throw reroll resets between phases.');
     if (fightOrderUncertain(state, target)) return unknown('Enemy Fights First or fight-on-death requires a different sequence; combined forecast withheld.');
     if (!weapon || weapon.quantityUncertain || hasInvalidWargear(state, attacker)) return unknown('Confirm the selected weapon loadout and surviving models.');
     if (!shooting?.damageDistribution?.outcomes || shooting.impactClassification === 'unknown') return unknown('Shooting probability unavailable.');
