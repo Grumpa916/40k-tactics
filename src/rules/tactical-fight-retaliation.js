@@ -173,7 +173,8 @@ export function inspectBestFightRetaliation(
       // confirmed survivor. Only reviewed uniform per-model quantities scale.
       if(lost)delete projected.liveWargear;
       const view={...state,units:state.units.map(u=>u.id===enemy.id?projected:u)};
-      const saved=hasInvalidWargear(state,enemy)?[]:getDatasheetWeaponOptions(view,projected,{type:'melee'});
+      if(hasInvalidWargear(state,enemy)){incomplete=true;continue;}
+      const saved=getDatasheetWeaponOptions(view,projected,{type:'melee'});
       const weapons=saved.length?saved:availableMeleeWeapons(enemy);
       if(!weapons.length){incomplete=true;continue;}
       const knownPerModel=new Set(['fixed-per-model','explicit-per-model','quantity-matches-model-count','all-or-none-per-model','homogeneous-slot']);
