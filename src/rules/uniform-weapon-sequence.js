@@ -22,12 +22,15 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
     return unknown('Available shared Magna Imperator rerolls require a joint allocation budget.');
   // A conservative synchronous-work guard; variable attacks must have a
   // supported expression and a bounded maximum, including known modifiers.
+  let work=0;
   for(const {weapon} of batches){
     const a=weapon.characteristics.attacks;
     const m=String(a??'').toUpperCase().match(/^(\d*)D([36])(?:\+(\d+))?$/);
     const max=Number.isInteger(a)?a:m?Number(m[1]||1)*Number(m[2])+Number(m[3]||0):NaN;
     if(!Number.isFinite(max)||max>40)return unknown('Weapon sequence exceeds supported calculation size.');
+    work+=max*max;
   }
+  if(work*initial>30000)return unknown('Weapon sequence exceeds supported tablet calculation workload.');
   let states=new Map([[initial,1]]);
   for(const {attacker,weapon} of batches){
     const next=new Map();
