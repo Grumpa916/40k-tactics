@@ -59,7 +59,7 @@ test('11e: outside Ballistus can shoot an engaged Galatus at -1 Hit in forecasts
   }).priorities.find(option => option.targetUnitId === 'galatus');
   assert.ok(ranked, 'engaged Vehicle is retained for shooting advice');
   assert.equal(ranked.engagement.hitModifier, 1);
-  assert.ok(Math.abs(ranked.expectedDamage - engaged.expectedDamage) < 1e-9);
+  assert.ok(Math.abs(ranked.rawExpectedDamage - engaged.expectedDamage) < 1e-9);
 
   state.history.push({
     type: 'shooting.unit_activated',
