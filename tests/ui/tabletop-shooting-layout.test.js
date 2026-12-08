@@ -531,7 +531,7 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     root.click('[data-shoot-target-choice]','marine');
     assert.ok(root.node('[data-shoot-damage-plus]'));
     assert.equal(root.node('[data-attack]').disabled,false);
-    assert.match(root.innerHTML,/Record total damage/);
+    assert.match(root.innerHTML,/Record combined damage/);
     root.click('[data-shoot-weapon-choice]','bio');
     assert.ok(root.node('[data-shoot-damage-plus]'));
     assert.equal(root.node('[data-attack]').disabled,false);
