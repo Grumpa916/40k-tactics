@@ -23,10 +23,9 @@ export function getLivePhaseReminderEntries(state, { playerId, selectedUnitId = 
     if (!entry || REFERENCE_ONLY.has(entry.ruleId)) return [];
     if (ATTACK_RULES.has(entry.ruleId) && !attackingNow) return [];
     if (DEFENCE_RULES.has(entry.ruleId) && (ownTurn || !selectedFriendly)) return [];
-    if (entry.ruleId === 'moment-shackle' && !entry.used) {
-      const choices = (entry.choices ?? []).filter(choice => choice.id === (attackingNow ? 'attacks' : 'save'));
-      return choices.length ? [{...entry, choices, effect: choices[0].effect}] : [];
-    }
+    // The phase-opening Moment Shackle prompt is independent of selection.
+    // The full Rules reference retains every legal choice.
+    if (entry.ruleId === 'moment-shackle') return [];
     if (entry.ruleId === 'katah-fight-window') {
       const names = ownTurn ? ['Dacatarai', 'Rendax', 'Kaptaris']
         : isRulesPhaseOpening(state) ? ['Dacatarai', 'Kaptaris']

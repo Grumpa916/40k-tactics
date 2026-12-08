@@ -6,7 +6,7 @@ import { recordRulesReminderUse } from '../../src/engine/rules-reminder-transiti
 import { createGameSession } from '../../src/application/game-session.js';
 import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { registerCoreCommandHandlers } from '../../src/engine/register-core-commands.js';
-import { createRulesReminderController, renderRulesReminderDialog, renderUnitRulesReminders } from '../../src/ui/rules-reminder-panel.js';
+import { createRulesReminderController, renderRulesReminderDialog, renderUnitRulesReminders, renderMomentShacklePhasePrompt } from '../../src/ui/rules-reminder-panel.js';
 
 const use = (state, choice) => recordRulesReminderUse(state, {
   playerId: 'p1', unitId: 'trajann', ruleId: 'moment-shackle', choice
@@ -96,4 +96,30 @@ test('the choice button records Moment Shackle and immediate undo restores avail
   assert.ok(!getBattleRulesReminders(session.getState(), { playerId: 'p1' })
     .find(entry => entry.ruleId === 'moment-shackle').used);
   controller.destroy();
+});
+
+test('phase prompt retains only active bearer effect across later activations and reload; no CP or repeat use',()=>{
+  for(const choice of ['attacks','save']){
+    const initial=custodesReminderState({phase:'fight',activePlayer:'p2'});
+    const next=use(initial,choice);
+    assert.deepEqual(next.commandPoints,initial.commandPoints);
+    next.history.push({type:'fight.unit_activated',payload:{unitId:'marine',round:1,turn:1}});
+    const reloaded=JSON.parse(JSON.stringify(next));
+    const html=renderMomentShacklePhasePrompt(reloaded,{perspectivePlayerId:'p1'});
+    assert.match(html,/Active this phase/);
+    assert.match(html,choice==='attacks'?/Add 3 to the Attacks/:/Trajann has a 3\+ invulnerable save/);
+    assert.doesNotMatch(html,/data-record-rule-use/);
+    assert.throws(()=>use(reloaded,choice==='attacks'?'save':'attacks'));
+    reloaded.phase='command';reloaded.turn++;
+    assert.equal(renderMomentShacklePhasePrompt(reloaded,{perspectivePlayerId:'p1'}),'');
+  }
+});
+test('phase prompt does not offer a destroyed or reserved bearer; own Movement offers save for Overwatch',()=>{
+ const s=custodesReminderState({phase:'movement',activePlayer:'p1'});
+ assert.match(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),/Fire Overwatch[\s\S]*data-rule-choice="save"/);
+ for(const status of ['destroyed','reserves']){
+  s.units.find(u=>u.id==='trajann').status=status;
+  assert.equal(renderMomentShacklePhasePrompt(s,{perspectivePlayerId:'p1'}),'');
+ }
+ assert.equal(renderMomentShacklePhasePrompt(custodesReminderState({phase:'command',activePlayer:'p1'}),{perspectivePlayerId:'p1'}),'');
 });

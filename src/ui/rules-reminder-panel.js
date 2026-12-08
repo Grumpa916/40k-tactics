@@ -13,7 +13,7 @@ import { getSpaceMarineStratagemOpportunities } from '../engine/space-marine-str
 import { renderCustodesDetachmentStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
-const stylesheet=new URL('./styles/rules-reminders.css?v=defense-stack-dec03',import.meta.url).href;
+const stylesheet=new URL('./styles/rules-reminders.css?v=moment-shackle-phase-opening',import.meta.url).href;
 const style=()=>'<link rel="stylesheet" href="'+esc(stylesheet)+'">';
 const perspective=(state,id)=>id??state.players?.[0]?.id??state.activePlayer;
 
@@ -102,6 +102,37 @@ export function renderContextualUnitPrompts(state, {playerId, window, unitId=nul
       (entry.candidateTargetIds?.length?'<small>Recorded surviving targets: '+entry.candidateTargetIds.map(id=>esc(unitDisplayName(state,id))).join(', ')+'</small>':'')+
       '<small>Confirm this rule and its conditions at the table.</small></article>'
     ).join('')+'</section>';
+}
+
+// Moment Shackle is a phase-opening decision, not an incoming-attack reaction.
+ // Use the existing engine's eligibility and once-per-army history; never
+ // manufacture a new opportunity after an activation or target is recorded.
+export function renderMomentShacklePhasePrompt(state,{perspectivePlayerId=null}={}) {
+  const playerId=perspective(state,perspectivePlayerId);
+  const ownTurn=(state.activePlayer??state.battle?.activePlayerId)===playerId;
+  const entries=getBattleRulesReminders(state,{playerId}).filter(entry=>entry.ruleId==='moment-shackle' &&
+    (entry.available || (isActiveEffect(entry) && entry.used.unitId===entry.unitId)));
+  const choicesForPhase=state.phase==='fight'?['attacks','save']:
+    (state.phase==='shooting'&&!ownTurn || state.phase==='movement'&&ownTurn)?['save']:[];
+  const cards=entries.flatMap(entry=>{
+    const active=isActiveEffect(entry);
+    const choices=(entry.choices??[]).filter(choice=>choicesForPhase.includes(choice.id));
+    if(!active&&!choices.length)return [];
+    const context=' data-rule-id="moment-shackle" data-rule-unit="'+esc(entry.unitId)+'" data-rule-player="'+esc(playerId)+'"';
+    const benefit=entry.choices?.find(choice=>choice.id===entry.used?.choice)?.effect;
+    const buttons=active?'':'<div class="rules-reminder-actions">'+choices.map(choice=>
+      '<button type="button" data-record-rule-use'+context+' data-rule-choice="'+esc(choice.id)+'">'+
+      esc(choice.id==='attacks'?'+3 Axe attacks':'3+ invulnerable save')+'</button>').join('')+'</div>';
+    const timing=active?'Active this phase': 'Start of phase · once per battle · 0 CP';
+    const explanation=active?benefit:state.phase==='fight'?
+      'Choose one: Watcher’s Axe 6 → 9 attacks, or 3+ invulnerable save for Trajann only.':
+      state.phase==='movement'?'Consider protection against Fire Overwatch. 3+ invulnerable save for Trajann only.':
+      '3+ invulnerable save for Trajann only, not his bodyguard.';
+    return ['<section data-moment-shackle-prompt class="rules-reminder-card moment-shackle-prompt'+(active?' is-active':'')+
+      '" aria-label="Moment Shackle"><header><strong>Moment Shackle</strong><span>'+esc(timing)+'</span></header>'+
+      '<small>'+esc(unitDisplayName(state,entry.unitId))+'</small><p>'+esc(explanation)+'</p>'+buttons+'</section>'];
+  });
+  return cards.length?style()+cards.join(''):'';
 }
 
 export function renderUnitRulesReminders(state,{perspectivePlayerId=null,selectedUnitId=null,includeStratagems=true,livePanel=false,suppressFightKatah=false}={}) {
