@@ -179,10 +179,14 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     result.singleHitReroll = attacker?.combatRules?.magnaImperatorBudget?.hit !== false;
     result.singleWoundReroll = attacker?.combatRules?.magnaImperatorBudget?.wound !== false;
   });
+  // 11e Core Rules 13.08: Benefit of Cover worsens BS, not armour saves.
+  // It is a characteristic modifier, separate from the capped hit-roll modifier.
+  apply(profile.weaponType==='ranged' && profile.cover && !profile.torrent && !profile.psychic && !own.has('katah-salvus'),
+    'Benefit of Cover: worsen Ballistic Skill by 1', () => {result.hitTarget=Math.min(6,result.hitTarget+1);});
   // Salvus applies after other contextual modifiers, including target defenses.
   // Wound-bracket hit modifiers are handled separately by both damage calculators.
   apply(profile.weaponType==='ranged' && own.has('katah-salvus'),
-    'Salvus: ignore Hit and Wound roll modifiers', () => {
+    'Salvus: ignore BS, Hit and Wound roll modifiers', () => {
       result.hitModifier=0;
       result.woundModifier=0;
       result.ignoreHitModifiers=true;
