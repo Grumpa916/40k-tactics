@@ -27,7 +27,7 @@ export function unitChoiceLabel(unit, units = []) {
   const nickname = nicknameOf(unit);
   if (nickname) {
     const titled = nickname + ' · ' + base;
-    const sameNick = peers.filter(item => nicknameOf(item) === nickname);
+    const sameNick = list.filter(item => (unit.ownerId==null || item.ownerId===unit.ownerId) && nicknameOf(item).toLowerCase() === nickname.toLowerCase());
     if (sameNick.length < 2) return titled;
     const ordinal = sameNick.findIndex(item => item?.id === unit?.id) + 1;
     return titled + ' #' + (ordinal || 1) + ' · ' + stats;

@@ -84,6 +84,8 @@ export function recordUnitCasualty(state, {
     throw new Error('Only a deployed unit can record a model casualty.');
   }
 
+  const shieldVitals=getLiveUnitVitals(state,unit);
+  if(shieldVitals.stormShields?.mixed&&shieldVitals.models!=null&&shieldVitals.models<shieldVitals.startingModels&&shieldVitals.stormShields.activeShields==null)throw new Error('Surviving Terminator shield loadout is unknown; review the saved model identities before recording another casualty.');
   const casualty = getCasualtyLoadoutState(state, unit);
   if (!casualty?.canRecordCasualty) {
     throw new Error('This unit does not have another multi-model casualty to record.');
@@ -164,10 +166,12 @@ export function recordUnitCasualty(state, {
   const modelsAfter = modelsBefore - 1;
   const statusBefore = unit.status;
   const statusAfter = modelsAfter <= 0 ? UNIT_STATUS.DESTROYED : statusBefore;
+  const shieldWoundsAfter=shieldVitals.stormShields ? Math.min(shieldVitals.wounds??Infinity,3*modelsAfter+(activeSelections['thunder hammer and storm shield']??0)) : null;
   const casualtyEventId=crypto.randomUUID();
   const undoSnapshot = {
     casualtyEventId,
     ...(raveners?{ravenerWoundsBefore:getLiveUnitVitals(state,unit).wounds,ravenerWoundsAfter}:{}),
+    ...(shieldVitals.stormShields?{shieldWoundsBefore:shieldVitals.wounds,shieldWoundsAfter}:{}),
     hadCurrentStrength: Object.hasOwn(unit, 'currentStrength'),
     currentStrengthBefore: unit.currentStrength,
     statusBefore,
@@ -178,6 +182,7 @@ export function recordUnitCasualty(state, {
     ...unit,
     currentStrength: modelsAfter,
     ...(raveners?{wounds:ravenerWoundsAfter}:{}),
+    ...(shieldWoundsAfter!==null?{wounds:shieldWoundsAfter}:{}),
     status: statusAfter,
     liveWargear: {
       ...(unit.liveWargear ?? {}),
@@ -194,6 +199,7 @@ export function recordUnitCasualty(state, {
     modelsAfter,
     removedSelections,
     ...(removedRole?{modelRole:removedRole.name,woundsAfter:ravenerWoundsAfter}:{}),
+    ...(shieldWoundsAfter!==null?{woundsBefore:shieldVitals.wounds,woundsAfter:shieldWoundsAfter}:{}),
     activeSelectionsAfter: activeSelections,
     statusBefore,
     statusAfter,
@@ -220,6 +226,7 @@ export function undoUnitCasualty(state, { unitId } = {}) {
     ...unit,
     status: snapshot.statusBefore,
     ...(Number.isFinite(snapshot.ravenerWoundsBefore)&&unit.wounds===snapshot.ravenerWoundsAfter?{wounds:snapshot.ravenerWoundsBefore}:{}),
+    ...(Number.isFinite(snapshot.shieldWoundsBefore)&&unit.wounds===snapshot.shieldWoundsAfter?{wounds:snapshot.shieldWoundsBefore}:{}),
     ...(restoredLiveWargear ? { liveWargear: restoredLiveWargear } : {})
   };
   if (!restoredLiveWargear) delete unitAfter.liveWargear;

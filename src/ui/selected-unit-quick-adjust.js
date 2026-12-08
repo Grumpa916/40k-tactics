@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { getCombatFormationRoot, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
 import { getFightEngagementState } from '../rules/fight-engagement-state.js';
 import { getCombatFormationRootId } from '../rules/battle-unit-reference.js';
@@ -8,10 +9,10 @@ import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 
-function casualtyPicker(unit, casualty) {
+function casualtyPicker(state, unit, casualty) {
   if (!casualty?.canRecordCasualty) return '';
   if (!casualty.requiresIdentity) {
-    return '<button type="button" data-record-casualty data-unit-id="'+esc(unit.id)+'" aria-label="Remove one model from '+esc(unit.name ?? unit.id)+'">−1 model</button>';
+    return '<button type="button" data-record-casualty data-unit-id="'+esc(unit.id)+'" aria-label="Remove one model from '+esc(unitDisplayName(state,unit))+'">−1 model</button>';
   }
   // Never guess which weapons survive when casualties have different loadouts.
   const body=!casualty.complexIdentity && casualty.slotChoices.length===1
@@ -45,12 +46,12 @@ function renderUnitControls(state, unit, { member = false } = {}) {
   const valid=['deployed','reserves'].includes(unit.status);
   const woundButtons=active && (valid || unit.status==='destroyed') && wounds!=null
     ? '<div class="unit-quick-adjust__buttons">'+
-      '<button type="button" data-adjust-unit-wounds="-1" data-unit-id="'+esc(unit.id)+'" aria-label="Decrease wounds for '+esc(unit.name ?? unit.id)+'"'+(wounds<=0?' disabled':'')+'>−</button>'+
-      '<button type="button" data-adjust-unit-wounds="1" data-unit-id="'+esc(unit.id)+'" aria-label="Increase wounds for '+esc(unit.name ?? unit.id)+'"'+(max!=null&&wounds>=max?' disabled':'')+'>+</button></div>'
+      '<button type="button" data-adjust-unit-wounds="-1" data-unit-id="'+esc(unit.id)+'" aria-label="Decrease wounds for '+esc(unitDisplayName(state,unit))+'"'+(wounds<=0?' disabled':'')+'>−</button>'+
+      '<button type="button" data-adjust-unit-wounds="1" data-unit-id="'+esc(unit.id)+'" aria-label="Increase wounds for '+esc(unitDisplayName(state,unit))+'"'+(max!=null&&wounds>=max?' disabled':'')+'>+</button></div>'
     : '';
-  const casualtyButton=active && valid ? casualtyPicker(unit,casualty) : '';
+  const casualtyButton=active && valid ? casualtyPicker(state,unit,casualty) : '';
   const undo=active && casualty?.canUndo
-    ? '<button type="button" data-undo-casualty data-unit-id="'+esc(unit.id)+'" aria-label="Undo most recent casualty for '+esc(unit.name ?? unit.id)+'">Undo last casualty</button>'
+    ? '<button type="button" data-undo-casualty data-unit-id="'+esc(unit.id)+'" aria-label="Undo most recent casualty for '+esc(unitDisplayName(state,unit))+'">Undo last casualty</button>'
     : '';
   const shocked=isUnitBattleShocked(unit);
   const shock=active && valid
@@ -64,11 +65,11 @@ function renderUnitControls(state, unit, { member = false } = {}) {
         return roots.includes(rootId) ? roots.filter(id=>id!==rootId) : [];
       }))] : [];
   const engagement=engagedWith.length
-    ? '<details data-view-key="engagement-'+esc(unit.id)+'"><summary>Engaged · correct</summary><small>Recorded with '+esc(engagedWith.map(id=>state.units.find(item=>item.id===id)?.name??id).join(', '))+'. Only clear if this formation is not engaged on the tabletop.</small><div class="unit-quick-adjust__actions"><button type="button" data-clear-unit-engagement data-unit-id="'+esc(unit.id)+'">Clear engagement</button></div></details>' : '';
+    ? '<details data-view-key="engagement-'+esc(unit.id)+'"><summary>Engaged · correct</summary><small>Recorded with '+esc(engagedWith.map(id=>unitDisplayName(state,id)).join(', '))+'. Only clear if this formation is not engaged on the tabletop.</small><div class="unit-quick-adjust__actions"><button type="button" data-clear-unit-engagement data-unit-id="'+esc(unit.id)+'">Clear engagement</button></div></details>' : '';
   const hint=(!casualtyButton && initialModels!=null && initialModels>1 && models==null)
     ? '<small>Model count unknown · check at table</small>' : '';
   return '<section class="unit-quick-adjust__unit'+(member?' is-member':'')+'" data-global-state-controls data-casualty-controls data-quick-unit-id="'+esc(unit.id)+'">'+
-    (member?'<h4>'+esc(unit.name??unit.id)+'</h4>':'')+
+    (member?'<h4>'+esc(unitDisplayName(state,unit))+'</h4>':'')+
     (unit.status==='destroyed' ? '<small>Correct casualties: add wounds to restore an incorrectly destroyed unit. Use Undo last casualty when model equipment was recorded.</small>' : '')+
     '<div class="unit-quick-adjust__metric"><span>Wounds</span><strong>'+esc(wounds??'—')+
       (max!=null?' / '+esc(max):'')+'</strong>'+woundButtons+'</div>'+
@@ -98,7 +99,7 @@ export function renderSelectedUnitQuickAdjust(state, selectedUnitId) {
       '</details>' : '';
   const sheet = new URL('./styles/selected-unit-quick-adjust.css', import.meta.url).href;
   return '<link rel="stylesheet" href="'+esc(sheet)+'"><section class="unit-quick-adjust" aria-label="Quick adjust selected unit" data-selected-unit-quick-adjust>'+ 
-    '<header><span>SELECTED UNIT · QUICK ADJUST</span><strong>'+esc(root.name??root.id)+'</strong></header>'+
+    '<header><span>SELECTED UNIT · QUICK ADJUST</span><strong>'+esc(unitDisplayName(state,root))+'</strong></header>'+
     renderUnitControls(state,root)+extras+'</section>';
 }
 

@@ -173,7 +173,7 @@ test('Fight map permits delayed entry despite Fights First reminder; roster swit
     assert.match(x.root.innerHTML,/Fights First still pending/);
     x.root.click('[data-fight-weapon-choice]','blade'); click(x,'data-map-unit-id','fighter');
     assert.match(x.root.innerHTML,/Selected unit<\/strong><span>enemy/);
-    assert.match(x.root.innerHTML,/<h1>ENE · enemy<\/h1>/);
+    assert.match(x.root.innerHTML,/<h1>EN1 · enemy 1<\/h1>/);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().history.find(e => e.type === 'fight.unit_activated').payload.unitId,'enemy');
     click(x,'data-fight-finish-entry');
@@ -337,4 +337,125 @@ test('Heroic Intervention decline is above scroll, returns to Charge separately 
     assert.equal(next.commandPoints.p1,2);assert.equal(next.commandPoints.p2,2);
     assert.ok(!next.history.some(e=>e.type==='fight.heroic_intervention_recorded'));
   }finally{x.screen.destroy();}
+});
+
+test('tabletop Fight records split total damage with no selected melee profile',()=>{
+ const x=setup('fight',engage(state('fight')));
+ try{
+  click(x,'data-map-unit-id','fighter');
+  click(x,'data-fight-map-target');click(x,'data-map-unit-id','enemy');
+  assert.match(x.root.innerHTML,/Record total damage/);
+  assert.equal(x.root.node('[data-fight-attack]').disabled,false);
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy').wounds,19);
+  click(x,'data-map-unit-id','enemy2');
+  click(x,'data-fight-damage-plus');click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy2').wounds,18);
+  const attacks=x.session.getState().history.filter(e=>e.type==='combat.attack_resolved').map(e=>e.payload);
+  assert.deepEqual(attacks.map(p=>[p.attackerId,p.targetId,p.actualDamage,p.recordingMode,p.expectedDamage]),[['fighter','enemy',1,'combined',null],['fighter','enemy2',2,'combined',null]]);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.unit_activated').length,1);
+  assert.ok(x.root.node('[data-fight-finish-entry]'));
+ }finally{x.screen.destroy();}
+});
+
+// Exercise the actual Finish unit → reacting unit → target → damage flow,
+// without a dropdown, Rules menu, or weapon selection requirement.
+test('Counteroffensive appears after enemy finishes during own turn and one tap selects reacting unit',()=>{
+ const initial=engage(state('fight','p1'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const x=setup('fight',initial);
+ try{
+  click(x,'data-map-unit-id','enemy');click(x,'data-fight-map-target');click(x,'data-map-unit-id','fighter');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  click(x,'data-fight-finish-entry');
+  assert.match(x.root.innerHTML,/data-counteroffensive-use="fighter"/);
+  assert.ok(x.root.innerHTML.indexOf('data-counteroffensive-key=')<x.root.innerHTML.indexOf('class="combat-workspace__scroll"'));
+  click(x,'data-counteroffensive-use','fighter');
+  assert.equal(x.session.getState().commandPoints.p1,1);
+  assert.match(x.root.innerHTML,/Counteroffensive active/);
+  assert.match(x.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
+  click(x,'data-map-unit-id','enemy');
+  click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+  assert.equal(x.session.getState().units.find(u=>u.id==='enemy').wounds,19);
+  click(x,'data-fight-finish-entry');
+  assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
+ }finally{x.screen.destroy()}
+});
+test('Counteroffensive pending selection survives reload and keeps its reacting fighter selected',()=>{
+ const initial=engage(state('fight','p1'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const payload={phase:'fight',round:1,turn:1};
+ initial.history.push({type:'fight.unit_activated',payload:{...payload,unitId:'enemy',playerId:'p2',actionType:'fight'}},{type:'combat.activation_finished',payload:{...payload,unitId:'enemy'}});
+ const x=setup('fight',initial);
+ let restored;
+ try{
+  click(x,'data-counteroffensive-use','fighter');
+  restored=JSON.parse(JSON.stringify(x.session.getState()));
+ }finally{x.screen.destroy()}
+ const y=setup('fight',restored);
+ try{
+  assert.match(y.root.innerHTML,/<h1>FIG · fighter<\/h1>/);
+  assert.match(y.root.innerHTML,/Counteroffensive active/);
+  assert.equal(y.session.getState().commandPoints.p1,1);
+ }finally{y.screen.destroy()}
+});
+
+test('quick Heroic Intervention selects mode and target on the map and records a successful charge without exact measurements',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');
+  assert.match(x.root.innerHTML,/data-heroic-quick/);
+  assert.doesNotMatch(x.root.innerHTML,/data-heroic-nearest/);
+  click(x,'data-heroic-quick-unit','fighter');
+  click(x,'data-heroic-quick-mode','into-the-fray');
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,true);
+  click(x,'data-map-unit-id','enemy');
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,false);
+  click(x,'data-heroic-quick-success');
+  const result=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
+  assert.equal(result.unitId,'fighter');assert.deepEqual(result.targetIds,['enemy']);
+  assert.equal(result.recordingMode,'tabletop-confirmed');assert.equal(result.modifiedChargeRoll,null);
+  assert.equal(x.session.getState().commandPoints.p1,0);
+  assert.equal(x.session.getState().phase,'charge');
+  assert.match(x.root.innerHTML,/tabletop confirmed/);
+  click(x,'data-charge-complete');assert.equal(x.session.getState().phase,'fight');
+ }finally{x.screen.destroy()}
+});
+test('quick Heroic Intervention failure spends CP without creating a successful charge; detailed entry remains optional',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');
+  click(x,'data-heroic-quick-unit','fighter');click(x,'data-heroic-quick-mode','into-the-fray');
+  click(x,'data-heroic-quick-fail');
+  assert.equal(x.session.getState().commandPoints.p1,0);
+  assert.equal(x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload.outcome,'failed');
+ }finally{x.screen.destroy()}
+});
+
+test('Heroic target priorities use mode-specific approximate ranges without hard excluding map overrides',()=>{
+ const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
+ initial.units.find(u=>u.id==='enemy2').position={x:35,y:20};
+ const x=setup('charge',initial);
+ try{
+  click(x,'data-charge-complete');click(x,'data-heroic-quick-unit','fighter');
+  assert.match(x.root.innerHTML,/data-heroic-fray-limit>6″ distance restriction/);
+  click(x,'data-heroic-quick-mode','into-the-fray');
+  const html=x.root.innerHTML;
+  const other=html.indexOf('Other targets — confirm range');
+  assert.ok(other>0);
+  assert.ok(html.indexOf('data-heroic-quick-target="enemy"')<other);
+  assert.ok(html.indexOf('data-heroic-quick-target="enemy2"')>other);
+  click(x,'data-map-unit-id','enemy2');
+  assert.match(x.root.innerHTML,/Selected · confirm range/);
+  assert.equal(x.root.node('[data-heroic-quick-success]').disabled,false);
+  click(x,'data-heroic-quick-success');
+  const result=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
+  assert.deepEqual(result.targetIds,['enemy2']);
+  assert.deepEqual(result.measuredDistances,{});
+ }finally{x.screen.destroy()}
 });

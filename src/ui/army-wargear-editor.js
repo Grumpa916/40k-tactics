@@ -59,7 +59,7 @@ export function renderWargearEditor(unit) {
  if(String(unit?.datasheetId??'').startsWith('space-marines:')){
   html+='<p class="ab-muted" role="note">Reviewed 11th-edition loadout subset; complete October Codex and weapon-effect verification remains outstanding.</p>';
   for(const detail of rules.modelSpecificWargear??[])
-   html+=`<p role="note" class="ab-muted"><strong>${e(detail.selection)}:</strong> ${e(detail.effect)} The app does not automatically adjust mixed-model wounds.</p>`;
+   html+=`<p role="note" class="ab-muted"><strong>${e(detail.selection)}:</strong> ${e(detail.effect)} ${detail.automaticVitalsApplied?'Aggregate wound capacity is calculated from confirmed equipment; individual wound allocation remains manual.':'The app does not automatically adjust mixed-model wounds.'}</p>`;
   for(const note of rules.manualWargearNotes??[]) html+=`<p class="ab-muted" role="note">${e(note)}</p>`;
  }
  if(rules.fixed?.length) html+=`<p class="ab-fixed-wargear"><strong>Always equipped:</strong> ${rules.fixed.map(item=>`${(item.count??0)+(item.perModel??0)*unit.modelCount} × ${e(item.name)}`).join(' · ')}</p>`;

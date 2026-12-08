@@ -529,7 +529,9 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
     assert.equal(root.node('[data-attack]').disabled,true);
     root.click('[data-shoot-target-choice]','marine');
-    assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
+    assert.ok(root.node('[data-shoot-damage-plus]'));
+    assert.equal(root.node('[data-attack]').disabled,false);
+    assert.match(root.innerHTML,/Record total damage/);
     root.click('[data-shoot-weapon-choice]','bio');
     assert.ok(root.node('[data-shoot-damage-plus]'));
     assert.equal(root.node('[data-attack]').disabled,false);
@@ -589,4 +591,27 @@ test('recording a zero-damage attack locks alternative Shooting choices',()=>{
     assert.equal(root.node('[data-choice-action-toggle]').disabled,true);
     assert.equal(root.node('[data-choice-shoot]').getAttribute('aria-pressed'),'true');
   }finally{screen.destroy();}
+});
+
+test('tabletop Shooting records total damage without choosing a weapon and retains shooter for split fire',()=>{
+ clearCommandHandlers();registerCoreCommandHandlers();
+ const initial=testState();
+ initial.units[0].profile.weaponIds.push('sidearm');
+ initial.units.push({...initial.units[1],id:'marine2',name:'Second Intercessor Squad'});
+ const session=createGameSession(initial),root=fakeDom(),screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData:{weapons:[...gameData.weapons,{...gameData.weapons[0],id:'sidearm',name:'Sidearm'}]}});
+ try{
+  root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+  root.click('[data-shoot-target-choice]','marine');root.click('[data-shoot-damage-plus]');root.click('[data-shoot-damage-plus]');
+  root.click('[data-attack]');
+  assert.equal(session.getState().units.find(u=>u.id==='marine').wounds,8);
+  assert.equal(root.node('[data-attack]').disabled,true);
+  root.click('[data-shoot-target-choice]','marine2');
+  root.click('[data-shoot-weapon-choice]','bio');
+  root.click('[data-shoot-damage-plus]');root.click('[data-shoot-record-total]');
+  assert.equal(session.getState().units.find(u=>u.id==='marine2').wounds,9);
+  const attacks=session.getState().history.filter(e=>e.type==='combat.attack_resolved').map(e=>e.payload);
+  assert.deepEqual(attacks.map(p=>[p.attackerId,p.targetId,p.actualDamage,p.recordingMode,p.expectedDamage]),[['exo','marine',2,'combined',null],['exo','marine2',1,'combined',null]]);
+  assert.equal(session.getState().history.filter(e=>e.type==='shooting.unit_activated').length,1);
+  assert.ok(root.node('[data-finish-unit]'));
+ }finally{screen.destroy();}
 });

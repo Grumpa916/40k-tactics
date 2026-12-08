@@ -8,7 +8,7 @@ import { renderMovementEstimateLimitations } from './movement-advisor.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 import { getCombatFormationRoot, getCombatFormationRootId, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
-import { unitDisplayLabels } from './map-unit-labels.js';
+import { unitDisplayLabels, unitDisplayName } from './map-unit-labels.js';
 export { getSelectedUnitActiveStatuses } from '../rules/unit-active-statuses.js';
 
 export const escapeHtml = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -17,7 +17,7 @@ export function renderSelectedUnitActiveStatus(state, selectedUnitId) {
   const unit = (state?.units ?? []).find(item => item.id === selectedUnitId);
   const statuses = getSelectedUnitActiveStatuses(state, selectedUnitId);
   if (!unit || statuses.length === 0) return '';
-  return `<section class="combat-workspace__active-status" data-selected-unit-active-status aria-label="Active status for ${escapeHtml(unit.name ?? unit.id)}">
+  return `<section class="combat-workspace__active-status" data-selected-unit-active-status aria-label="Active status for ${escapeHtml(unitDisplayName(state,unit))}">
     <strong>Active Status</strong>
     <ul>${statuses.map(status => `<li><span class="combat-workspace__status-icon" aria-hidden="true">${escapeHtml(status.icon)}</span><span>${escapeHtml(status.label)}</span></li>`).join('')}</ul>
   </section>`;
@@ -43,7 +43,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
   const unit = (state?.units ?? []).find(item => item.id === selectedUnitId);
   const label = unit ? unitDisplayLabels(state.units ?? [], state).get(unit.id) ?? unit.name ?? unit.id : 'Choose a unit';
   const attached = unit ? getCombatFormationMembers(state, unit).filter(member => member.id !== unit.id) : [];
-  return `<div class="combat-workspace__unit-identity" aria-live="polite"><small>Selected unit</small><strong>${escapeHtml(label)}</strong>${attached.length ? `<span>With ${attached.map(member => escapeHtml(member.name ?? member.id)).join(', ')}</span>` : ''}</div>`;
+  return `<div class="combat-workspace__unit-identity" aria-live="polite"><small>Selected unit</small><strong>${escapeHtml(label)}</strong>${attached.length ? `<span>With ${attached.map(member => escapeHtml(unitDisplayName(state,member))).join(', ')}</span>` : ''}</div>`;
 }
 
 // Tabletop mode keeps the battlefield as the dominant surface. Phase-specific

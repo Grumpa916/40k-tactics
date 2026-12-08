@@ -1,3 +1,4 @@
+import { renderLiveDefenseControls, bindLiveDefenseControls } from './live-defense-controls.js';
 import { renderFiringDeckHazardControls, firingDeckHazardCommand } from './firing-deck-hazard-controls.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
 import { getShootingUnavailableReason, getRevisableShootingActivationIndex } from '../rules/shooting-candidates.js';
@@ -12,7 +13,7 @@ import { renderActionReceipt } from './action-receipt.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getPrecisionAllocationOptions } from '../rules/precision-allocation.js';
 import { renderCombatMapPanel, renderSelectedUnitIdentity } from './combat-workspace.js';
-import { unitDisplayLabels } from './map-unit-labels.js';
+import { unitDisplayLabels, unitDisplayName } from './map-unit-labels.js';
 import { renderAdaptiveExecutionPanel } from './adaptive-execution-panel.js';
 import { createMissionActionPicker } from "./mission-action-picker.js";
 import { getSecondaryMissionIntelligence } from "../rules/secondary-mission-intelligence.js";
@@ -73,7 +74,7 @@ export function renderShootingMapIdentity(state, shooterId, targetId = null) {
   const shooter = units.find(unit => unit.id === shooterId);
   const target = units.find(unit => unit.id === targetId);
   if (!shooter && !target) return '';
-  const displayLabels = unitDisplayLabels(units);
+  const displayLabels = unitDisplayLabels(units,state);
   const item = (caption, unit) => {
     const displayName = displayLabels.get(unit.id) ?? unit.name ?? unit.id;
     return '<span class="shoot-tabletop__map-identity-item" title="' +
@@ -113,7 +114,7 @@ export function renderShootingHistoryRow(item, state, gameData) {
   const result = item.targetStatusAfter === "destroyed"
     ? "Destroyed"
     : item.targetWoundsAfter == null ? `${item.actualDamage ?? item.totalDamage ?? 0} actual · ${expectedDamage}` : `${item.actualDamage ?? item.totalDamage ?? 0} actual · ${expectedDamage} · ${item.targetWoundsAfter} wounds`;
-  const labels = unitDisplayLabels(state.units ?? []);
+  const labels = unitDisplayLabels(state.units ?? [],state);
   const attackerLabel = labels.get(item.attackerId) ?? attacker?.name ?? item.attackerId;
   const baseTargetLabel = labels.get(item.targetId) ?? target?.name ?? item.targetId;
   const targetLabel = allocation
@@ -293,7 +294,9 @@ export function createShootingScreen(container, {
       const activeActivation = selectedAttackerId
         ? model.activations.find((activation) => activation.unitId === selectedAttackerId && activation.actionType === "shoot")
         : null;
-      const canRecordAttack = Boolean(activeActivation && selectedWeaponId && selectedTargetId);
+      const defenseContext={phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId};
+      const canRecordAttack = Boolean(activeActivation && selectedTargetId);
+      const canRecordCombined = canRecordAttack && !precisionAllocationId && !selectedWeapon?.firingDeck;
       const canExpandReference = state.phase === 'shooting' && Boolean(attackerId);
       const reminderUnitId = incomingAttackMode ? (activeActivation ? selectedTargetId : null) : activeUnitId;
       const remaining = model.candidates.length + openUnits.length;
@@ -336,6 +339,7 @@ export function createShootingScreen(container, {
             ${canExpandReference ? '<button class="shoot-tabletop__reference-expand" type="button" data-shoot-reference-expand aria-haspopup="dialog" aria-expanded="false" aria-controls="shoot-reference-dialog" aria-label="Expand combat reference">Expand</button>' : ""}
             <header class="shoot-tabletop__phase-heading"><h1>Shooting · Round ${escapeHtml(model.round)}</h1><span>${remaining === 0 ? "Ready to advance" : incomingAttackMode ? "Opponent turn" : "Your turn"}</span></header>
             ${activeUnit && state.phase === "shooting" ? `<div class="shoot-tabletop__unit-status">${renderPhaseSelectedVitals(state, activeUnitId)}</div>` : ""}
+            ${activeActivation ? renderLiveDefenseControls(state,defenseContext) : ""}
           </div>
           <div class="shoot-tabletop__control-scroll">
             ${state.phase === 'shooting' ? renderAdaptiveExecutionPanel(state, {selectedUnitId:activeUnitId, playerId:perspectivePlayerId ?? state.activePlayer, targetId:selectedTargetId}) : ''}
@@ -360,7 +364,7 @@ export function createShootingScreen(container, {
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets })}
               <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true })}</div>
               ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false})}
-              ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
+              ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
 
             </div>` : ""}
 
@@ -368,7 +372,7 @@ export function createShootingScreen(container, {
             <div class="shoot-tabletop__abilities">
             ${renderCustodesKatahPhasePanel(state, { phase: "shooting", unitId: activeUnitId, playerId: viewingPlayerId })}
             ${state.phase === 'shooting' ? renderStratagemOpportunityReminders(state, {perspectivePlayerId,selectedUnitId:reminderUnitId,livePanel:true}) : ''}
-              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId})}</div>` : ''}
+              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId,quickControls:true})}</div>` : ''}
               ${activeActivation && selectedTargetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Shooter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? selectedTargetId,rollTypes:['save'],label:'Defender'}) : ''}
               ${activeActivation ? renderCombatHazardRerollControl(state,attackerId) + renderFiringDeckHazardControls(state,attackerId) : ''}
               ${beforeAttackPrompt}
@@ -388,8 +392,8 @@ export function createShootingScreen(container, {
             </details>
           </div>
           <footer class="shoot-tabletop__footer">${activeActivation ? "" : renderActionReceipt(session, { compact:true })}${state.phase !== 'shooting' ? '' : activeActivation ? `${canRecordAttack ? `<div class="damage-control shoot-tabletop__damage"><span class="damage-control__label">Actual damage</span><div class="damage-control__buttons"><button type="button" data-shoot-damage-minus aria-label="Decrease actual damage">−</button><strong data-shoot-damage-value>${escapeHtml(actualDamage)}</strong><button type="button" data-shoot-damage-plus aria-label="Increase actual damage">+</button></div></div>` : ""}
-              ${!selectedWeaponId || !selectedTargetId ? `<small role="status">${!selectedWeaponId ? "Choose a ranged weapon." : "Choose an eligible target."}</small>` : ""}
-              <button class="shoot-tabletop__record" type="button" data-attack ${canRecordAttack ? "" : "disabled"}>Record shooting attack →</button>
+              ${!selectedTargetId ? `<small role="status">Choose an eligible target.</small>` : !selectedWeaponId ? `<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>` : ""}
+              <button class="shoot-tabletop__record" type="button" data-attack ${canRecordAttack ? "" : "disabled"}>${selectedWeaponId ? "Record shooting attack →" : "Record total damage →"}</button>${selectedWeaponId && canRecordCombined ? '<button type="button" data-shoot-record-total>Record total instead</button>' : ""}
               <button class="shoot-tabletop__finish" type="button" data-finish-unit>Finish unit</button><button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>` : remaining === 0 ? '<button class="complete phase-end__primary" type="button" data-complete>End Shooting · Charge →</button>' : endReview ? `
               <section class="combat-end-review phase-end__review shoot-tabletop__end-review" role="region" aria-label="End Shooting review">
                 <strong>End Shooting?</strong>
@@ -437,7 +441,7 @@ export function createShootingScreen(container, {
             ${renderShootingWeaponChoices(weapons, selectedWeaponId, { disabled:!selectedAttackerId })}
              ${selectedAttackerId ? renderCombatHazardRerollControl(state,selectedAttackerId)+renderFiringDeckHazardControls(state,selectedAttackerId) : ''}
             <label>Target<select data-target ${selectedAttackerId ? "" : "disabled"}><option value="" ${selectedTargetId ? "" : "selected"}>Select enemy target</option>${targets.map((target) => `<option value="${escapeHtml(target.unitId)}" ${target.unitId === selectedTargetId ? "selected" : ""}>${escapeHtml(target.name)} · ${escapeHtml(ownerLabel(target))}</option>`).join("")}</select></label>
-            ${precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(option.name)}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
+            ${precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
             <div class="damage-control">
               <span class="damage-control__label">Actual damage</span>
               <div class="damage-control__buttons">
@@ -468,6 +472,7 @@ export function createShootingScreen(container, {
 
     restoreView();
     bindCommandRerollControls(container,session,message=>{attackError=message;render();});
+    if(layoutMode==='tabletop')bindLiveDefenseControls(container,session,{phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId},message=>{attackError=message;render();});
     const renderedActiveUnitId = selectedAttackerId ?? pendingUnitId ?? null;
     if (renderedActiveUnitId !== lastRenderedActiveUnitId) {
       const controls = container.querySelector?.('.shoot-tabletop__control-scroll');
@@ -703,11 +708,12 @@ export function createShootingScreen(container, {
       const root=event.target.closest('[data-firing-deck-hazard-root]');
       try { session.dispatch(firingDeckHazardCommand(root)); } catch(error) { const msg=root.querySelector('[data-firing-deck-error]');if(msg)msg.textContent=error?.message??String(error); }
     });
-    container.querySelector("[data-attack]")?.addEventListener("click", () => {
+    const recordDamage = (forceCombined=false) => {
       const weaponId = selectedWeaponId;
       const targetId = container.querySelector("[data-target]")?.value || selectedTargetId;
       const weapon = weapons.find((item) => item.id === weaponId);
-      if (!selectedAttackerId || !weaponId || !weapon || !targetId) {
+      const combined = layoutMode === "tabletop" && (forceCombined || !weaponId);
+      if (!selectedAttackerId || (!combined && !weapon) || !targetId || (combined && (precisionAllocationId || weapon?.firingDeck))) {
         attackError = "Select a shooter, ranged weapon, and target before recording the attack.";
         render();
         return;
@@ -719,9 +725,9 @@ export function createShootingScreen(container, {
         return;
       }
       try {
-        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon, actualDamage: damage, firingDeckSelectionConfirmed:container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
-        selectedWeaponId = weaponId;
-        if (layoutMode !== "tabletop") selectedTargetId = null;
+        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage: damage, firingDeckSelectionConfirmed:!combined&&container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
+        selectedWeaponId = combined ? null : weaponId;
+        if (layoutMode !== "tabletop" || combined) selectedTargetId = null;
         precisionAllocationId = null;
         actualDamage = "0";
         attackError = "";
@@ -729,7 +735,9 @@ export function createShootingScreen(container, {
         attackError = error?.message ?? String(error);
       }
       render();
-    });
+    };
+    container.querySelector("[data-attack]")?.addEventListener("click", () => recordDamage());
+    container.querySelector("[data-shoot-record-total]")?.addEventListener("click", () => recordDamage(true));
     container.querySelector("[data-skip-shooting]")?.addEventListener("click", () => {
       try { skipRemainingShootingUnits(session); }
       catch (error) { attackError = error?.message ?? String(error); render(); }

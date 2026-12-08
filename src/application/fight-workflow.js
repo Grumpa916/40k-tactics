@@ -15,7 +15,7 @@ function playerName(player) {
 
 function describeUnit(state, unitId, perspectivePlayerId) {
   const unit = state.units.find((item) => item?.id === unitId);
-  const displayName = unitDisplayLabels(state.units).get(unitId);
+  const displayName = unitDisplayLabels(state.units,state).get(unitId);
   if (!unit) {
     return {
       unitId,
@@ -234,6 +234,7 @@ export function resolveFightAttack(session, {
   targetId,
   allocationTargetId = null,
   weapon,
+  combinedResult = false,
   actualDamage = null
 } = {}, context = {}) {
   if (!session || typeof session.dispatch !== "function") {
@@ -246,6 +247,7 @@ export function resolveFightAttack(session, {
       targetId,
       allocationTargetId,
       weapon,
+      ...(combinedResult?{combinedResult:true}:{}),
       actualDamage
     }),
     context

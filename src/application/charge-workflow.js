@@ -16,7 +16,7 @@ function playerName(player) {
 
 function describeUnit(state, unitId, perspectivePlayerId) {
   const unit = state.units.find((item) => item?.id === unitId);
-  const displayName = unitDisplayLabels(state.units).get(unitId);
+  const displayName = unitDisplayLabels(state.units,state).get(unitId);
   if (!unit) return { unitId, name: unitId, ownerId: null, ownerName: "Unknown", side: null, status: null };
   const owner = state.players.find((player) => player?.id === unit.ownerId);
   return {

@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { attachmentParent } from '../rules/event-preparation.js';
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { renderBattlefieldMap } from "./battlefield-map.js";
@@ -65,7 +66,7 @@ export function createDeploymentScreen(container, {
     const unitOptions = eligible.map((unit) => {
       const status = actual[unit.id] ? "Deployed" : reserves[unit.id] ? "Declared reserve" : "Not recorded";
       return '<option value="' + escapeHtml(unit.id) + '"' +
-        (unit.id === selectedUnitId ? " selected" : "") + ">" + escapeHtml(unit.name ?? unit.id) +
+        (unit.id === selectedUnitId ? " selected" : "") + ">" + escapeHtml(unitDisplayName(state,unit)) +
         " — " + status + "</option>";
     }).join("");
     const selected = eligible.find((unit) => unit.id === selectedUnitId);
@@ -85,7 +86,7 @@ export function createDeploymentScreen(container, {
       '<p>Drag any unit marker to its actual starting location. Tap a marker to select it, then tap an empty point as a fallback. Dashed markers are awaiting placement; planned positions are not copied automatically.</p>' +
       '<style>.deployment-reserve-tray__unit{display:inline-flex;flex-direction:column;gap:5px;min-height:44px;margin:4px;padding:9px 12px;border:1px solid #8b6aa8;border-radius:7px;background:#21182b;color:#fff;text-align:left;font-weight:700;cursor:pointer}.deployment-reserve-tray__unit small{font-size:11px;font-weight:400}</style><section class="deployment-reserve-tray" aria-label="Units declared in reserves"><h3>Reserves</h3>' +
       ((state.units ?? []).filter((unit) => unit && unit.status !== "destroyed" && reserves[unit.id]).map((unit) =>
-        '<button type="button" class="deployment-reserve-tray__unit" data-reserve-select="' + escapeHtml(unit.id) + '" aria-pressed="' + String(selectedUnitId === unit.id) + '">' + escapeHtml(unit.name ?? unit.id) + ' · ' +
+        '<button type="button" class="deployment-reserve-tray__unit" data-reserve-select="' + escapeHtml(unit.id) + '" aria-pressed="' + String(selectedUnitId === unit.id) + '">' + escapeHtml(unitDisplayName(state,unit)) + ' · ' +
         escapeHtml(players.find((player) => player.id === unit.ownerId)?.name ?? unit.ownerId) + '<small>Tap to select, then tap the map to deploy</small></button>'
       ).join("") || '<p>No units declared in reserves. Select a unit above and use “Declare selected unit in reserves”.</p>') +
       '</section></section>' +

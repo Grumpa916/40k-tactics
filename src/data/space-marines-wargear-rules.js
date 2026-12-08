@@ -1065,13 +1065,11 @@ export const SPACE_MARINES_WARGEAR_RULES=Object.freeze({
       "Twin Lightning Claws",
       {name:"Thunder Hammer and Storm Shield",profiles:["Thunder Hammer"]}
     ])]),
-    // The shield increases W for the equipped model, not every member.
-    // This engine currently has no per-model wounds for mixed units, so
-    // that effect must be applied on the physical tabletop.
+    // Shield wound capacity follows the recorded equipment and casualty identities.
     modelSpecificWargear:Object.freeze([Object.freeze({
       selection:"Thunder Hammer and Storm Shield",
-      effect:"Each model with a storm shield has +1 W; track which models have shields on the tabletop.",
-      automaticVitalsApplied:false
+      effect:"Each model with a storm shield has +1 W. The unit wound capacity includes equipped shields; identify removed models in mixed squads.",
+      automaticVitalsApplied:true
     })]),
     pointsAdjustment:Object.freeze({selection:"Thunder Hammer and Storm Shield",perModel:5,
       sourceUrl:"https://www.wahapedia.ru/wh40k11ed/factions/space-marines/Terminator-Assault-Squad"})

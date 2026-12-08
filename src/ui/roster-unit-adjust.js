@@ -1,3 +1,4 @@
+import { unitDisplayName } from './map-unit-labels.js';
 import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
 
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;')
@@ -13,7 +14,7 @@ export function renderRosterUnitEditor(state, unit, {enabled = true} = {}) {
   if (!enabled) return '';
   const controls = renderRosterUnitQuickAdjust(state, unit);
   if (!controls) return '';
-  const id = esc(unit.id), name = esc(unit.name ?? unit.id);
+  const id = esc(unit.id), name = esc(unitDisplayName(state,unit));
   return '<details class="roster-unit-editor" id="roster-unit-editor-' + id +
     '" data-view-key="roster-unit-editor-' + id +
     '"><summary class="roster-unit-editor__summary">Wounds, models and Battle-shock for ' + name +

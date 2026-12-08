@@ -138,15 +138,53 @@ test('custom map labels distinguish same-prefix nicknames and preserve canonical
     {...unit('c','p1'),name:'Allarus Custodians'}
   ];
   const before=JSON.stringify(units);
-  assert.equal(liveUnitSymbolLabels(units).get('a'),'~ANC');
-  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANV');
+  assert.equal(liveUnitSymbolLabels(units).get('a'),'Anchor');
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'Anvil');
   assert.equal(unitDisplayLabels(units).get('a'),'Anchor · Allarus Custodians');
   units[1].metadata.nickname='Anchor';
-  assert.equal(liveUnitSymbolLabels(units).get('a'),'~ANC1');
-  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANC2');
+  assert.equal(liveUnitSymbolLabels(units).get('a'),'Anchor1');
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'Anchor2');
   units[0].status='destroyed';
-  assert.equal(liveUnitSymbolLabels(units).get('b'),'~ANC2');
+  assert.equal(liveUnitSymbolLabels(units).get('b'),'Anchor2');
   units[1].metadata.nickname='';
   assert.equal(unitDisplayLabels(units).get('b'),'Allarus Custodians 1');
   assert.equal(units[1].name,JSON.parse(before)[1].name);
+});
+
+test('full custom labels and stable map limits preserve case, upgrades, and collision suffixes',()=>{
+ const units=[
+  {...unit('a','p1'),name:'Prosecutors',metadata:{nickname:'PRO9',modelCount:9}},
+  {...unit('b','p1'),name:'Prosecutors',metadata:{nickname:'PRO5',modelCount:5}},
+  {...unit('c','p1'),name:'Allarus Custodians',metadata:{nickname:'LongNameAlpha'}},
+  {...unit('d','p1'),name:'Allarus Custodians',metadata:{nickname:'LongNameBeta'}},
+  {...unit('e','p1'),name:'Telemon Dreadnought',metadata:{rosterUnitId:'telemon'}},
+  {...unit('f','p1'),name:'Allarus Custodians',metadata:{nickname:'TEL'}},
+  {...unit('g','p2'),name:'Prosecutors',metadata:{nickname:'PRO9'}}
+ ];
+ const state={units,armyRosters:{p1:{units:[{id:'telemon',nickname:'IronAnchor',unitUpgrades:['Augury Uplink']}]}}};
+ const before=JSON.stringify(state);
+ const deploy=mapUnitLabels(units,state),live=liveUnitSymbolLabels(units,state),full=unitDisplayLabels(units,state);
+ assert.equal(live.get('a'),'PRO9');assert.equal(live.get('b'),'PRO5');assert.equal(live.get('g'),'PRO9');
+ assert.notEqual(live.get('c'),live.get('d'));assert.match(full.get('c'),/^LongNameAlpha · Allarus Custodians 1$/);
+ assert.match(full.get('d'),/^LongNameBeta · Allarus Custodians 2$/);
+ assert.equal(live.get('e'),'IronA/AU');assert.match(full.get('e'),/IronAnchor · Telemon Dreadnought · Augury Uplink/);
+ assert.ok([...deploy.values()].every(n=>Array.from(n).length<=12));
+ assert.ok([...live.values()].every(n=>Array.from(n).length<=8));
+ assert.equal(JSON.stringify(state),before);
+ units[0].currentStrength=5;units[1].status='destroyed';units[3].status='reserves';
+ assert.deepEqual(liveUnitSymbolLabels(units,state),live);assert.deepEqual(unitDisplayLabels(units,state),full);
+ const reloaded=JSON.parse(JSON.stringify(state));assert.deepEqual(liveUnitSymbolLabels(reloaded.units,reloaded),live);
+});
+test('generated nickname ordinals cannot collide with natural markers or normal designators',()=>{
+ const units=[
+  {...unit('a','p1'),metadata:{nickname:'Anchor'}},
+  {...unit('b','p1'),metadata:{nickname:'Anchor'}},
+  {...unit('c','p1'),metadata:{nickname:'Anchor1'}},
+  {...unit('d','p1'),metadata:{nickname:'TEL'}},
+  {...unit('e','p1'),name:'Telemon Dreadnought'}
+ ];
+ const labels=liveUnitSymbolLabels(units);
+ assert.equal(new Set(labels.values()).size,5);
+ assert.equal(labels.get('c'),'Anchor1');
+ assert.equal(labels.get('a'),'Anchor2');assert.equal(labels.get('b'),'Anchor3');
 });

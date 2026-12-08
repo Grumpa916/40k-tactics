@@ -55,10 +55,9 @@ export function unitNickname(unit, state = null) {
   return String(unit?.metadata?.nickname ?? unit?.nickname ?? rosterUnit?.nickname ?? '').trim().replace(/\s+/g,' ').slice(0,40);
 }
 
-export function preferredMapUnitDesignator(unit, state = null) {
+export function preferredMapUnitDesignator(unit, state = null, limit = 8) {
   const nickname=unitNickname(unit,state);
-  // Prefix nickname tokens to keep them distinct from canonical abbreviations.
-  if(nickname) return '~'+(nickname.normalize('NFKD').replace(/[^a-z0-9]/gi,'').slice(0,3).toUpperCase()||'U');
+  if(nickname) return Array.from(nickname).slice(0,limit).join('').trimEnd();
   const datasheetId = unit?.metadata?.datasheetId ?? unit?.datasheetId;
   const sources = [
     normalizeLabel(String(datasheetId ?? '').split(':').at(-1)),
@@ -89,9 +88,9 @@ export function mapUnitUpgradeTag(unit, state = null) {
 }
 
 export function shortMapUnitName(unit, state = null) {
-  const preferred = preferredMapUnitDesignator(unit, state);
+  const preferred = preferredMapUnitDesignator(unit, state, 12);
   const upgrade = state ? mapUnitUpgradeTag(unit, state) : '';
-  if (preferred) return upgrade ? preferred + '/' + upgrade : preferred;
+  if (preferred) return unitNickname(unit,state) ? nicknameMarker(unit,state,12) : upgrade ? preferred + '/' + upgrade : preferred;
   const name = String(unit?.name || unit?.id || 'Unit').trim().replace(/\s+/g, ' ');
   const known = SHORT_NAMES[name.toLowerCase()];
   if (known) return known;
@@ -107,45 +106,80 @@ export function shortMapUnitName(unit, state = null) {
   return first + ' ' + (second.length <= available ? second : second.slice(0, available - 1) + '.');
 }
 
-export function mapUnitLabels(units = [], state = null) {
-  const groups = new Map();
-  for (const unit of units) {
-    if (!unit?.id) continue;
-    const label = shortMapUnitName(unit, state);
-    const key = JSON.stringify([unit.ownerId, label.toLowerCase()]);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ id: unit.id, label });
+function compactSymbol(label) {
+  const text = String(label ?? '').trim();
+  const match = text.match(/^(.*?)(?:\s+(\d+))?$/);
+  const base = (match?.[1] ?? text).replace(/[^A-Za-z0-9\s]/g, ' ').trim();
+  const suffix = match?.[2] ?? '';
+  const words = base.split(/\s+/).filter(Boolean);
+  let symbol = '';
+  if (words.length <= 1) symbol = (words[0] ?? 'U').slice(0, 3).toUpperCase();
+  else symbol = words.slice(0, 3).map((word) => word[0]).join('').toUpperCase();
+  if (suffix) symbol = (symbol.length > 2 ? symbol.slice(0, 2) : symbol) + suffix;
+  return symbol || 'U';
+}
+
+
+// Use one roster-based suffix across surfaces. Reserve natural symbols first,
+// so duplicate numbering cannot shadow another unit's existing label.
+function nicknameMarker(unit,state,limit,suffix=''){
+  const upgrade=state?mapUnitUpgradeTag(unit,state):'';
+  const tail=(upgrade?'/'+upgrade:'')+suffix;
+  return Array.from(unitNickname(unit,state)).slice(0,Math.max(0,limit-tail.length)).join('').trimEnd()+tail;
+}
+function identityAssignments(units,state){
+  const groups=new Map(), assigned=new Map(), occupied=new Set();
+  const owned=(unit,label)=>JSON.stringify([unit.ownerId??null,label.toLowerCase()]);
+  const baseFor=unit=>unitNickname(unit,state)?nicknameMarker(unit,state,8):
+    preferredMapUnitDesignator(unit,state)?shortMapUnitName(unit,state):compactSymbol(shortMapUnitName(unit,state));
+  for(const unit of units){
+    if(!unit?.id)continue;
+    const base=baseFor(unit),key=owned(unit,base);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push({unit,base});
+    occupied.add(key);
   }
-  const labels = new Map();
-  // Use the complete roster, including reserves and casualties, so labels do not
-  // change as markers disappear or when the map perspective changes.
-  for (const group of groups.values()) {
-    group.forEach(({ id, label }, index) => labels.set(id, label + (group.length > 1 ? ' ' + (index + 1) : '')));
+  for(const group of groups.values()){
+    let next=1;
+    for(const {unit,base} of group){
+      const nickname=unitNickname(unit,state);
+      const short=shortMapUnitName(unit,state);
+      let ordinal='',live=base;
+      if(group.length>1){
+        do {
+          ordinal=String(next++);
+          live=nickname?nicknameMarker(unit,state,8,ordinal):
+            preferredMapUnitDesignator(unit,state)?short+ordinal:compactSymbol(short+' '+ordinal);
+        }while(occupied.has(owned(unit,live)));
+        occupied.add(owned(unit,live));
+      }
+      const deployment=nickname?nicknameMarker(unit,state,12,ordinal?' '+ordinal:''):short+(ordinal?' '+ordinal:'');
+      assigned.set(unit.id,{deployment,live,ordinal});
+    }
+  }
+  return assigned;
+}
+export function mapUnitLabels(units=[],state=null){
+  return new Map([...identityAssignments(units,state)].map(([id,label])=>[id,label.deployment]));
+}
+export function liveMapUnitLabels(units=[],state=null){
+  return new Map([...identityAssignments(units,state)].map(([id,label])=>[id,label.live]));
+}
+export function unitDisplayLabels(units=[],state=null){
+  const assignments=identityAssignments(units,state), labels=new Map();
+  for(const unit of units){
+    if(!unit?.id)continue;
+    const name=String(unit.name||unit.id||'Unit').trim().replace(/\s+/g,' ');
+    const nickname=unitNickname(unit,state);
+    const upgrades=state?mapUnitUpgradeNames(unit,state):[];
+    const ordinal=assignments.get(unit.id)?.ordinal;
+    const identity=nickname?nickname+' · '+name:name;
+    labels.set(unit.id,identity+(upgrades.length?' · '+upgrades.join(', '):'')+(ordinal?' '+ordinal:''));
   }
   return labels;
 }
-
-// Full names for selectors and advisor text, using the same stable suffixes as
-// the map so a player can identify a duplicate consistently across the UI.
-export function unitDisplayLabels(units = [], state = null) {
-  const groups = new Map();
-  for (const unit of units) {
-    if (!unit?.id) continue;
-    const label = shortMapUnitName(unit, state);
-    const key = JSON.stringify([unit.ownerId, label.toLowerCase()]);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(unit);
-  }
-  const labels = new Map();
-  for (const group of groups.values()) {
-    group.forEach((unit, index) => {
-      const name = String(unit.name || unit.id || 'Unit').trim().replace(/\s+/g, ' ');
-      const upgrades = state ? mapUnitUpgradeNames(unit, state) : [];
-      const nickname=unitNickname(unit,state);
-      const identity=nickname ? nickname + ' · ' + name : name;
-      const shown = upgrades.length ? identity + ' · ' + upgrades.join(', ') : identity;
-      labels.set(unit.id, shown + (group.length > 1 ? ' ' + (index + 1) : ''));
-    });
-  }
-  return labels;
+export function unitDisplayName(state,unitOrId){
+  const id=typeof unitOrId==='object'?unitOrId?.id:unitOrId;
+  const unit=typeof unitOrId==='object'?unitOrId:state?.units?.find(u=>u?.id===id);
+  return unitDisplayLabels(state?.units??[],state).get(id)??unit?.name??id??'Unknown unit';
 }

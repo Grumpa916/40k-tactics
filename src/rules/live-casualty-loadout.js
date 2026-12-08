@@ -112,7 +112,7 @@ export function getCasualtyLoadoutState(state, unit) {
     unitId: unit.id,
     startingModels,
     currentModels,
-    canRecordCasualty: (!raveners || !!raveners.active) && unit.status !== 'destroyed' && Number.isInteger(startingModels) && startingModels > 1 && Number.isInteger(currentModels) && currentModels > 0,
+    canRecordCasualty: !(vitals.stormShields?.mixed && vitals.models!=null && vitals.models<startingModels && vitals.stormShields.activeShields==null) && (!raveners || !!raveners.active) && unit.status !== 'destroyed' && Number.isInteger(startingModels) && startingModels > 1 && Number.isInteger(currentModels) && currentModels > 0,
     canUndo: Boolean(unit?.liveWargear?.undoSnapshot),
     activeSelections: Object.freeze({ ...values }),
     selectionNames: Object.freeze({ ...names }),

@@ -85,8 +85,8 @@ export const DEATHWATCH_TERMINATOR_WARGEAR = Object.freeze({
   })]),
   modelSpecificWargear: Object.freeze([Object.freeze({
     selection: 'Thunder Hammer and Storm Shield',
-    effect: 'Equipped model has Wounds 4, +5 points. Pair this weapon with its shield on the same model.',
-    automaticVitalsApplied: false
+    effect: 'Equipped model has Wounds 4, +5 points. Unit wound capacity follows equipped shields and recorded casualties.',
+    automaticVitalsApplied: true
   })]),
   manualWargearNotes: Object.freeze([
     'Five models: one Sergeant plus four Terminators. Up to three non-Sergeant Terminators per five models can exchange their storm bolter for a heavy weapon.',
