@@ -66,7 +66,7 @@ function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, tar
         weapon,
         targetHitModifier: 1
       });
-      if (probabilistic?.confidence === "moderate") {
+      if (Number.isFinite(probabilistic?.expectedRetaliationDamage)) {
         return Object.freeze({
           expectedDamage: probabilistic.expectedRetaliationDamage,
           source: "probabilistic",
@@ -74,6 +74,7 @@ function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, tar
           details: probabilistic
         });
       }
+      if(probabilistic)return null;
     }
     const best = getBestFightRetaliation(state, {
       playerId,
