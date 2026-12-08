@@ -239,6 +239,8 @@ test("objective-linked target outranks an otherwise equivalent target", () => {
 test("shooting comparison exposes probabilities and strategic context without mutating state", () => {
   const state = baseState();
   state.scoring.secondaryMissions = [activeSecondary("p1", assassination)];
+  // Confirm the fixture is one model before asking for exact allocation probabilities.
+  Object.assign(state.units.find(unit=>unit.id==="character-target"),{startingStrength:1,currentStrength:1,startingWounds:10});
   const before = JSON.stringify(state);
   const comparison = getShootingTargetComparison(state, {
     playerId: "p1",
