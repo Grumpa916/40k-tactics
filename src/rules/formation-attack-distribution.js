@@ -6,7 +6,12 @@ import {getDamageOutcomeDistribution} from './damage-outcome-distribution.js';
 // Different activations must call this function separately.
 export function getFormationAttackDistribution(batches,{damageCap=Infinity}={}){
   if(!Array.isArray(batches)||!batches.length)throw new TypeError('Provide ordered weapon batches for one formation activation.');
-  let rows=[{damage:0,hit:true,wound:true,probability:1}];
+  const magna=batches.filter(batch=>batch.attacker?.combatRules?.effects?.includes('magna-imperator'));
+  const flags=key=>new Set(magna.map(batch=>batch.attacker.combatRules.magnaImperatorBudget?.[key]!==false));
+  const hits=flags('hit'),wounds=flags('wound');
+  if(hits.size>1||wounds.size>1)throw new Error('Conflicting initial shared reroll budgets.');
+  const hitAvailable=hits.has(true),woundAvailable=wounds.has(true);
+  let rows=[{damage:0,hit:hitAvailable,wound:woundAvailable,probability:1}];
   for(const batch of batches){
     const next=new Map(),cache=new Map();
     for(const row of rows){
@@ -33,7 +38,7 @@ export function getFormationAttackDistribution(batches,{damageCap=Infinity}={}){
   const outcomes=[...totals].sort((a,b)=>a[0]-b[0]).map(([damage,probability])=>({damage,probability}));
   return {outcomes,expectedDamage:outcomes.reduce((sum,o)=>sum+o.damage*o.probability,0),
     totalProbability:outcomes.reduce((sum,o)=>sum+o.probability,0),
-    hitRerollUsedProbability:rows.reduce((sum,r)=>sum+(r.hit?0:r.probability),0),
-    woundRerollUsedProbability:rows.reduce((sum,r)=>sum+(r.wound?0:r.probability),0),
+    hitRerollUsedProbability:rows.reduce((sum,r)=>sum+(hitAvailable&&!r.hit?r.probability:0),0),
+    woundRerollUsedProbability:rows.reduce((sum,r)=>sum+(woundAvailable&&!r.wound?r.probability:0),0),
     policy:'Ordered weapon batches; use each limited reroll on first eligible failure.'};
 }

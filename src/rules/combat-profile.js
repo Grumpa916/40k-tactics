@@ -1,4 +1,4 @@
-import { inspectCombatCharacteristics, describeCombatIssues } from "./combat-characteristic-validation.js";
+import { inspectCombatCharacteristics, describeCombatIssues, combatInteger } from "./combat-characteristic-validation.js";
 import { strongestReroll } from "./attack-roll-probabilities.js";
 
 export function buildAttackProfile({ attacker, target, weapon } = {}) {
@@ -17,6 +17,12 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
   if (issues.length) throw new Error("Attack profile: "+describeCombatIssues(issues));
   const characteristics = {...targetCharacteristics,...weaponCharacteristics};
   const hitTarget=values.hitTarget;
+  const optionalInteger=(value,field,{min=-99,max=99,save=false}={})=>{
+    if(value==null||value==='')return 0;
+    const parsed=combatInteger(value,{min,max,save});
+    if(parsed===null)throw new RangeError('Invalid combat modifier: '+field);
+    return parsed;
+  };
 
   return Object.freeze({
     weaponType: weapon.type,
@@ -28,22 +34,23 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     attacks: values.attacks,
     hitTarget,
     hitTargetKey,
-    hitModifier: characteristics.hitModifier ?? 0,
+    hitModifier: optionalInteger(characteristics.hitModifier,'Hit modifier'),
     hitReroll: strongestReroll(weaponCharacteristics.hitReroll, attackerCharacteristics.hitReroll),
     range: Number.isFinite(weaponCharacteristics.range) ? weaponCharacteristics.range : null,
     strength: values.strength,
     toughness: values.toughness,
-    woundModifier: characteristics.woundModifier ?? 0,
+    woundModifier: optionalInteger(characteristics.woundModifier,'Wound modifier'),
     woundReroll: strongestReroll(weaponCharacteristics.woundReroll, attackerCharacteristics.woundReroll),
     save: values.save,
     invulnerableSave: values.invulnerableSave,
-    cover: weaponCharacteristics.ignoresCover ? false : characteristics.cover ?? false,
+    cover: weapon.type==='ranged' && weaponCharacteristics.ignoresCover!==true && characteristics.cover===true,
+    saveModifier: optionalInteger(targetCharacteristics.saveModifier??weaponCharacteristics.saveModifier,'Save modifier'),
     saveReroll: characteristics.saveReroll ?? "none",
     saveRerollCount: characteristics.saveRerollCount ?? null,
     ap: values.ap,
     damage: values.damage,
-    damageReduction: targetCharacteristics.damageReduction ?? 0,
-    damagePrevention: targetCharacteristics.damagePrevention ?? 0,
+    damageReduction: optionalInteger(targetCharacteristics.damageReduction,'Damage reduction',{min:0}),
+    damagePrevention: optionalInteger(targetCharacteristics.damagePrevention,'Feel No Pain',{min:0,max:7,save:true}),
     sustainedHits: characteristics.sustainedHits ?? 0,
     lethalHits: characteristics.lethalHits ?? false,
     devastatingWounds: characteristics.devastatingWounds ?? false,

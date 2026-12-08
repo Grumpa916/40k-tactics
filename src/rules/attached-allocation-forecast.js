@@ -26,7 +26,7 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   const {profile,woundCounts}=inputs;
   if([...woundCounts].some(([n,p])=>p>0&&n>24))return unknown('Attached allocation exceeds the supported wound-roll count.');
   const allocatedLeader={...leader,keywords,modelCount:target.modelCount,
-    characteristics:{...leader.characteristics,toughness:bodyguard.characteristics.toughness}};
+    characteristics:{...leader.characteristics,toughness:bodyguard.characteristics.toughness,cover:bodyguard.characteristics.cover}};
   const lp=getContextualWeaponProfile({attacker,target:allocatedLeader,profile:buildAttackProfile({attacker,target:allocatedLeader,weapon})});
   // Hit/wound modifiers are resolved for the formation, not chosen by
   // allocation. Withhold if member-specific effects disagree in that stage.
@@ -35,8 +35,8 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   if([profile,lp].some(p=>p.devastatingWounds||p.saveRerollCount!=null||p.saveReroll!=='none'))
     return unknown('Devastating Wounds and save rerolls require separate sorted-save review.');
   function group(p,unit){
-    const mod=unit.characteristics?.saveModifier??weapon.characteristics?.saveModifier??0;
-    const armour=Math.min(7,Math.max(2,p.save-p.ap+Math.min(1,Math.max(-1,mod))-(p.cover?1:0)));
+    const mod=p.saveModifier;
+    const armour=Math.min(7,Math.max(2,p.save-p.ap+Math.min(1,Math.max(-1,mod))));
     const threshold=Math.min(armour,p.invulnerableSave??7);
     return {threshold,losses:getWoundLossValues(p)};
   }

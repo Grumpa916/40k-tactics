@@ -27,10 +27,11 @@ test('Blast retains model count from target selection across weapon pools',()=>{
  const result=run([batch(1),batch(1,1,{blast:1})],{target:t,woundsPerModel:1});
  near(prob(result,3),p**3);
 });
-test('unknown composition, unspent shared rerolls, unsupported attack pools and mixed phases are explicit',()=>{
+test('unknown composition, conflicting shared rerolls, unsupported attack pools and mixed phases are explicit',()=>{
  const inputs={target,woundsPerModel:3,batches:[batch(2),batch(4)]};
  const magna={...batch(3),attacker:{...attacker,combatRules:{effects:['magna-imperator']}}};
- assert.match(getUniformWeaponSequenceDistribution({...inputs,batches:[magna,batch(4)]}).reason,/shared Magna/);
+ const conflicting={...magna,attacker:{...magna.attacker,combatRules:{...magna.attacker.combatRules,magnaImperatorBudget:{hit:false}}}};
+ assert.match(getUniformWeaponSequenceDistribution({...inputs,batches:[magna,conflicting]}).reason,/Conflicting initial shared reroll budgets/);
  for(const x of [{...inputs,target:{...target,modelCount:null}},{...inputs,batches:[batch(3),batch(3,1,{devastatingWounds:true})]},
   {...inputs,batches:[batch(3),{...batch(4),weapon:{...batch(4).weapon,type:'melee'}}]},
   {...inputs,batches:[batch(3,100)]}])assert.equal(getUniformWeaponSequenceDistribution(x).available,false);

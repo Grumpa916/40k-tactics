@@ -43,8 +43,7 @@ function saveFailureProbability(profile, saveModifier = 0) {
     Math.max(
       2,
       profile.save + (-profile.ap) +
-        Math.min(1, Math.max(-1, saveModifier)) +
-        (profile.cover ? -1 : 0)
+        Math.min(1, Math.max(-1, saveModifier))
     )
   );
 
@@ -86,7 +85,7 @@ function woundProbabilities(profile, woundTargetValue) {
 export function getExpectedDamage({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds } = {}) {
   const baseProfile = buildAttackProfile({ attacker, target, weapon });
   const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
-  const saveModifier = target?.characteristics?.saveModifier ?? target?.profile?.characteristics?.saveModifier ?? weapon?.characteristics?.saveModifier ?? 0;
+  const saveModifier = profile.saveModifier;
   const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
   const attacks = expectedDice(profile.attacks);
 
