@@ -121,15 +121,54 @@ export function bindLiveCasualtyControls(container, { session } = {}) {
       } catch(error) { showGlobalMessage(engagement,error?.message ?? String(error)); }
       return;
     }
+    const resetDraft = panel => {
+      for (const input of panel?.querySelectorAll?.('[data-confirm-target-wounds], [data-confirm-target-models]') ?? []) input.value = input.defaultValue;
+      for (const message of panel?.querySelectorAll?.('[data-global-state-message]') ?? []) message.textContent = '';
+    };
+    const cancel = event.target?.closest?.('[data-cancel-target-vitals]');
+    if (cancel && container.contains(cancel)) {
+      const panel = cancel.closest('[data-target-correction-draft]');
+      resetDraft(panel);
+      if (panel) panel.open = false;
+      return;
+    }
+    const summary = event.target?.closest?.('summary');
+    const summaryPanel = summary?.closest?.('[data-target-correction-draft]');
+    if (summaryPanel && container.contains(summaryPanel) && summaryPanel.open) {
+      resetDraft(summaryPanel);
+      return; // Native details toggle closes the draft.
+    }
+    const step = event.target?.closest?.('[data-target-vitals-step]');
+    if (step && container.contains(step)) {
+      const editor = step.closest('[data-target-vitals-editor]');
+      const field = step.getAttribute('data-target-vitals-field');
+      const amount = Number(step.getAttribute('data-target-vitals-step'));
+      if (!['data-confirm-target-wounds','data-confirm-target-models'].includes(field) || ![-1,1].includes(amount)) return;
+      const input = editor?.querySelector('['+field+']');
+      if (!input || !input.value.trim() || !Number.isInteger(Number(input.value))) {
+        showGlobalMessage(step,'Enter a known total before adjusting it.');
+        return;
+      }
+      input.value = String(Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value)+amount)));
+      showGlobalMessage(step,'');
+      return;
+    }
     const confirm = event.target?.closest?.('[data-confirm-target-vitals]');
     if (confirm && container.contains(confirm)) {
       const editor=confirm.closest('[data-target-vitals-editor]');
+      const panel=confirm.closest('[data-target-correction-draft]');
       const wounds=editor?.querySelector('[data-confirm-target-wounds]')?.value;
       const models=editor?.querySelector('[data-confirm-target-models]')?.value;
       try {
         if(!editor||!wounds?.trim()||!models?.trim()) throw new Error('Enter confirmed wounds and models remaining.');
+        // Collapse before dispatch so synchronous redraw does not restore the open disclosure.
+        if(panel) panel.open=false;
         session.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:editor.getAttribute('data-unit-id'),wounds:Number(wounds),models:Number(models)}});
-      } catch(error) { showGlobalMessage(confirm,error?.message??String(error)); }
+        resetDraft(panel);
+      } catch(error) {
+        if(panel) panel.open=true;
+        showGlobalMessage(confirm,error?.message??String(error));
+      }
       return;
     }
     const wound = event.target?.closest?.('[data-adjust-unit-wounds]');
