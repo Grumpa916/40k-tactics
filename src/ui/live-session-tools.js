@@ -10,11 +10,18 @@ export function mountLiveSessionTools({
   onRetryCloud = () => {},
   document = root.ownerDocument,
   window = globalThis.window,
-  recoveryEmergencyKey = undefined
+  recoveryEmergencyKey = undefined,
+  downloadDiagnostics = (json) => {
+    const url = window.URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = '40k-tactics-recovery-diagnostics.json';
+    try { document.body.append(link); link.click(); }
+    finally { link.remove(); window.setTimeout(() => window.URL.revokeObjectURL(url), 60000); }
+  }
 }) {
   const overlay = document.createElement('div');
   overlay.className = 'live-session-overlay'; overlay.hidden = true; document.body.append(overlay);
-  let details = false, incompatibleDismissed = false, cloudMessage = 'Cloud connecting…', recovery;
+  let details = false, incompatibleDismissed = false, cloudMessage = 'Cloud connecting…', recovery, exportMessage = '';
   const dismiss = () => { details = false; incompatibleDismissed = true; dialog.close(); };
   const dialog = createDialogLifecycle({ overlay, document, onDismiss: dismiss,
     getReturnFocus: () => root.querySelector('.prototype-phase-menu > summary') });
@@ -45,7 +52,7 @@ export function mountLiveSessionTools({
       (report.ready ? '<p>No missing fields found by the baseline checks. Special rules and tabletop modifiers still need confirmation.</p>' :
       '<p>These items can limit Advisor estimates. Recording actual results remains available.</p><ul>' + report.issues.map(i => '<li>' + esc(i.name) + ': ' + esc(i.detail) + '</li>').join('') + '</ul>') +
       (correction ? '<p>Last action: ' + esc(correction.detail) + '</p><button type="button" data-dialog-key="undo" data-live-undo>Undo ' + esc(correction.label) + '</button>' : '') +
-      (status.mode === 'incompatible' ? '<button type="button" data-dialog-key="new" data-live-new>Use new session</button>' : status.conflict ? '<button type="button" data-dialog-key="use-window" data-live-use-window>Use this window for device recovery</button>' : '<button type="button" data-dialog-key="save" data-live-save>Save on device now</button>') + '<button type="button" data-dialog-key="close" data-live-close>Close</button>') + '</section>';
+      (status.mode === 'incompatible' ? '<p>Export a local copy of the rejected battle records for troubleshooting. This includes battle data; share only with someone you trust.</p><button type="button" data-dialog-key="export-recovery" data-live-export-recovery>Export recovery diagnostics</button>' + (exportMessage ? '<p role="status">' + esc(exportMessage) + '</p>' : '') + '<button type="button" data-dialog-key="new" data-live-new>Use new session</button>' : status.conflict ? '<button type="button" data-dialog-key="use-window" data-live-use-window>Use this window for device recovery</button>' : '<button type="button" data-dialog-key="save" data-live-save>Save on device now</button>') + '<button type="button" data-dialog-key="close" data-live-close>Close</button>') + '</section>';
     dialog.render(html, { canDismiss: !resume });
   }
   let emergencyStorage = null;
@@ -59,6 +66,15 @@ export function mountLiveSessionTools({
     if (event.target.closest?.('[data-live-close]')) dismiss();
     if (event.target.closest?.('[data-live-resume]')) { recovery.resume(); details = false; refresh(); }
     if (event.target.closest?.('[data-live-new]')) { recovery.startFresh(); details = false; refresh(); }
+    if (event.target.closest?.('[data-live-export-recovery]')) {
+      try {
+        const json = recovery.exportDiagnostics();
+        if (!json) throw new Error('No rejected recovery records available');
+        downloadDiagnostics(json);
+        exportMessage = 'Export requested. Check your downloads or Files app.';
+      } catch (error) { exportMessage = 'Export failed: ' + error.message; }
+      refresh();
+    }
     if (event.target.closest?.('[data-live-save]')) recovery.save();
     if (event.target.closest?.('[data-live-use-window]')) void recovery.useThisWindow();
     if (event.target.closest?.('[data-live-undo]')) session.undoLastAction?.();
