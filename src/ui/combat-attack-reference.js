@@ -52,8 +52,8 @@ function targetCorrection(state, members, targetId) {
   const editable=members.filter(unit=>unit.status==='deployed');
   if(!editable.length) return '';
   const sheet=new URL('./styles/selected-unit-quick-adjust.css',import.meta.url).href;
-  const field=(attr,label,value,max)=>'<label>'+label+'<input type="number" inputmode="numeric" min="1" max="'+max+'" step="1" '+attr+' value="'+esc(Number.isInteger(value)&&value>0?value:'')+'" placeholder="Unknown"></label>'+
-    '<div class="unit-quick-adjust__buttons"><button type="button" data-target-vitals-step="-1" data-target-vitals-field="'+attr+'" aria-label="Decrease draft '+label+'">−</button><button type="button" data-target-vitals-step="1" data-target-vitals-field="'+attr+'" aria-label="Increase draft '+label+'">+</button></div>';
+  const field=(attr,label,value,max)=>'<div><label>'+label+'<input type="number" inputmode="numeric" min="1" max="'+max+'" step="1" '+attr+' value="'+esc(Number.isInteger(value)&&value>0?value:'')+'" placeholder="Unknown"></label>'+
+    '<div class="unit-quick-adjust__buttons"><button type="button" data-target-vitals-step="-1" data-target-vitals-field="'+attr+'" aria-label="Decrease draft '+label+'">−</button><button type="button" data-target-vitals-step="1" data-target-vitals-field="'+attr+'" aria-label="Increase draft '+label+'">+</button></div></div>';
   return '<link rel="stylesheet" href="'+esc(sheet)+'"><details class="shoot-target-correction" data-target-correction-draft data-view-key="target-correction-'+esc(targetId)+'"><summary>Correct target status</summary>'+
     '<small>Draft only. Changes are saved only when you select Confirm correction. Closing discards unconfirmed edits.</small>'+
     editable.map(unit=>{
