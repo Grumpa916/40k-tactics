@@ -2,11 +2,20 @@ import { GAME_STATE_VERSION } from '../state/version.js';
 import { getTurnClockElapsedMs } from '../state/turn-clock.js';
 import { TURN_STEPS } from '../state/turn.js';
 
-export function validateRecoveryRecord(record) {
+export function diagnoseRecoveryRecord(record) {
   const state = record?.state;
-  return record?.schemaVersion === 1 && state?.version === GAME_STATE_VERSION &&
-    Array.isArray(state.units) && Array.isArray(state.players) && Array.isArray(state.history) &&
-    Array.isArray(state.objectives) && ['setup', 'deployment', 'end_battle_round', ...TURN_STEPS].includes(state.phase);
+  const reasons = [];
+  if (record?.schemaVersion !== 1) reasons.push('schemaVersion: expected 1, found ' + String(record?.schemaVersion));
+  if (state?.version !== GAME_STATE_VERSION) reasons.push('state.version: expected ' + GAME_STATE_VERSION + ', found ' + String(state?.version));
+  for (const field of ['units', 'players', 'history', 'objectives']) {
+    if (!Array.isArray(state?.[field])) reasons.push('state.' + field + ': expected array');
+  }
+  if (!['setup', 'deployment', 'end_battle_round', ...TURN_STEPS].includes(state?.phase)) reasons.push('state.phase: unsupported ' + String(state?.phase));
+  return reasons;
+}
+
+export function validateRecoveryRecord(record) {
+  return diagnoseRecoveryRecord(record).length === 0;
 }
 
 export function createRecoveryRecord(state, now = Date.now()) {
@@ -84,7 +93,7 @@ export function createLocalBattleRecovery({
       const emergency = readEmergency();
       const record = emergency && (!stored || emergency.savedAt >= stored.savedAt) ? emergency : stored;
       if (record) publish({ mode: 'resume', record, message: 'A saved battle is available on this device.' });
-      else if (records.latest || records.previous) publish({ mode: 'incompatible', message: 'The saved recovery file cannot be loaded by this app version. It has been preserved. Use a compatible cloud save.' });
+      else if (records.latest || records.previous) publish({ mode: 'incompatible', message: 'The saved recovery file cannot be loaded. It has been preserved. ' + [ ['Latest', records.latest], ['Previous', records.previous] ].filter(([, value]) => value).map(([label, value]) => label + ': ' + diagnoseRecoveryRecord(value).join('; ')).join(' | ') });
       else {
         enabled = true;
         publish({ mode: 'ready', message: 'Device recovery ready' });
