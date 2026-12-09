@@ -47,6 +47,7 @@ export function createLocalBattleRecovery({
   let status = { mode: 'loading', message: 'Checking device recovery…' };
   let pending = null, writing = null, enabled = false, destroyed = false, dirtyBeforeReady = false;
   let expectedRevision = null, ownedEmergencyRevision = null;
+  let rejectedRecords = null;
   const publish = next => { status = { ...status, ...next }; if (!destroyed) onChange(status); };
   async function drain() {
     while (pending) {
@@ -93,8 +94,10 @@ export function createLocalBattleRecovery({
       const emergency = readEmergency();
       const record = emergency && (!stored || emergency.savedAt >= stored.savedAt) ? emergency : stored;
       if (record) publish({ mode: 'resume', record, message: 'A saved battle is available on this device.' });
-      else if (records.latest || records.previous) publish({ mode: 'incompatible', message: 'The saved recovery file cannot be loaded. It has been preserved. ' + [ ['Latest', records.latest], ['Previous', records.previous] ].filter(([, value]) => value).map(([label, value]) => label + ': ' + diagnoseRecoveryRecord(value).join('; ')).join(' | ') });
-      else {
+      else if (records.latest || records.previous) {
+        rejectedRecords = structuredClone({ latest: records.latest ?? null, previous: records.previous ?? null });
+        publish({ mode: 'incompatible', message: 'The saved recovery file cannot be loaded. It has been preserved. ' + [ ['Latest', records.latest], ['Previous', records.previous] ].filter(([, value]) => value).map(([label, value]) => label + ': ' + diagnoseRecoveryRecord(value).join('; ')).join(' | ') });
+      } else {
         enabled = true;
         publish({ mode: 'ready', message: 'Device recovery ready' });
         if (dirtyBeforeReady) save();
@@ -109,6 +112,13 @@ export function createLocalBattleRecovery({
   return {
     ready,
     getStatus: () => status,
+    exportDiagnostics() {
+      if (status.mode !== 'incompatible' || !rejectedRecords) return null;
+      return JSON.stringify({ format: '40k-tactics-recovery-diagnostics', schemaVersion: 1,
+        expectedGameStateVersion: GAME_STATE_VERSION,
+        records: Object.fromEntries(Object.entries(rejectedRecords).map(([slot, record]) => [slot,
+          record == null ? null : { reasons: diagnoseRecoveryRecord(record), record }])) }, null, 2);
+    },
     save,
     saveForExternalReference() {
       if (status.mode === 'resume' || status.mode === 'incompatible') return;
@@ -138,7 +148,7 @@ export function createLocalBattleRecovery({
       session.replaceState(structuredClone(status.record.state));
       enabled = true; save(); return true;
     },
-    startFresh() { clearEmergency(); ownedEmergencyRevision=null; enabled = true; publish({ mode: 'ready', record: null, message: 'New session · previous recovery retained until your next action' }); },
+    startFresh() { rejectedRecords = null; clearEmergency(); ownedEmergencyRevision=null; enabled = true; publish({ mode: 'ready', record: null, message: 'New session · previous recovery retained until your next action' }); },
     destroy() { destroyed = true; unsubscribe(); }
   };
 }
