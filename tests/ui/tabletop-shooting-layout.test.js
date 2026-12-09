@@ -630,6 +630,11 @@ test('live Shooting reference exposes target totals and in-place corrections whi
    assert.match(root.innerHTML,/Models left<\/small><strong>5 \/ 5/);
    assert.match(root.innerHTML,/Correct target status/);
    assert.match(root.innerHTML,/data-confirm-target-vitals/);
+   const draft=root.innerHTML.split('data-target-correction-draft')[1].split('data-view-key="target-live-adjustments-')[0];
+   assert.match(draft,/data-target-vitals-step="-1"/);
+   assert.match(draft,/data-cancel-target-vitals/);
+   assert.doesNotMatch(draft,/data-adjust-unit-wounds|data-record-casualty|data-toggle-live-battle-shock/);
+   assert.match(root.innerHTML,/Live adjustments · apply immediately/);
    session.dispatch({type:'unit.confirm_vitals',payload:{unitId:'marine',models:4,wounds:7}});
    assert.match(root.innerHTML,/Wounds left<\/small><strong>7 \/ 10/);
    assert.match(root.innerHTML,/Models left<\/small><strong>4 \/ 5/);
