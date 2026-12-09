@@ -123,3 +123,28 @@ test('resume dialog requires a choice and restores the saved battle before enabl
   assert.equal(writes.at(-1).state.turn, 4);
   tools.destroy();
 });
+
+test('incompatible recovery export downloads the rejected records without modifying storage or enabling writes', async () => {
+  const f = fixture(), s = session(), writes = [], downloads = [];
+  const latest = {...createRecoveryRecord(s.getState(),1000), schemaVersion: 99};
+  const previous = {...latest, state:{...latest.state, phase:'bogus'}};
+  const original = structuredClone({latest, previous});
+  const tools = mountLiveSessionTools({root:f.root, session:s, document:f.document, window:null,
+    downloadDiagnostics:json => downloads.push(JSON.parse(json)),
+    store:{load:async()=>({latest,previous}),save:async r=>writes.push(r)}});
+  await tools.recovery.ready;
+  const overlay = f.document.body.children[0];
+  const button = overlay.querySelector('[data-live-export-recovery]');
+  assert.ok(button);
+  overlay.events.click({target:button});
+  assert.equal(downloads.length,1);
+  assert.deepEqual(downloads[0].records.latest.record,latest);
+  assert.deepEqual(downloads[0].records.previous.record,previous);
+  assert.match(downloads[0].records.latest.reasons.join('; '),/schemaVersion/);
+  assert.match(downloads[0].records.previous.reasons.join('; '),/state.phase/);
+  assert.equal(tools.recovery.getStatus().mode,'incompatible');
+  s.dispatch({type:'advance'}); await tools.recovery.flush();
+  assert.deepEqual(writes,[]);
+  assert.deepEqual({latest,previous},original);
+  tools.destroy();
+});
