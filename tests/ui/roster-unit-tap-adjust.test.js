@@ -90,3 +90,38 @@ test('opening another roster row closes the previous editor without changing bat
   assert.equal(current.open,true);
   assert.equal(row.attributes['aria-expanded'],'true');
 });
+
+test('target correction draft steps, cancel and summary close do not dispatch; confirm dispatches once',()=>{
+  const wounds={value:'9',defaultValue:'9',min:'1',max:'11'};
+  const models={value:'1',defaultValue:'1',min:'1',max:'1'};
+  const message={textContent:''};
+  const panel={open:true,querySelectorAll(selector){
+    return selector==='[data-global-state-message]'?[message]:[wounds,models];
+  }};
+  const editor={
+    getAttribute:key=>key==='data-unit-id'?'impulsor':null,
+    querySelector:selector=>selector==='[data-confirm-target-wounds]'?wounds:selector==='[data-confirm-target-models]'?models:message
+  };
+  const commands=[],listeners={};
+  const container={contains:()=>true,addEventListener(name,fn,capture){if(!capture)listeners[name]=fn;},removeEventListener(){}};
+  const binding=bindLiveCasualtyControls(container,{session:{dispatch(command){
+    assert.equal(panel.open,false,'close draft before state redraw');
+    commands.push(command);
+  }}});
+  function click(selector,attrs={}){
+    const button={getAttribute:k=>attrs[k],closest:key=>key==='[data-target-vitals-editor]'||key==='[data-global-state-controls]'?editor:key==='[data-target-correction-draft]'?panel:null};
+    listeners.click({target:{closest:key=>key===selector?button:null}});
+  }
+  const minus={'data-target-vitals-field':'data-confirm-target-wounds','data-target-vitals-step':'-1'};
+  click('[data-target-vitals-step]',minus);click('[data-target-vitals-step]',minus);
+  assert.equal(wounds.value,'7');assert.equal(commands.length,0);
+  click('[data-cancel-target-vitals]');
+  assert.equal(panel.open,false);assert.equal(wounds.value,'9');assert.equal(commands.length,0);
+  panel.open=true;wounds.value='5';click('summary');panel.open=false;
+  assert.equal(wounds.value,'9');assert.equal(commands.length,0);
+  panel.open=true;click('[data-target-vitals-step]',minus);click('[data-target-vitals-step]',minus);
+  click('[data-confirm-target-vitals]');
+  assert.deepEqual(commands,[{type:'unit.confirm_vitals',payload:{unitId:'impulsor',wounds:7,models:1}}]);
+  assert.equal(panel.open,false);
+  binding.destroy();
+});
