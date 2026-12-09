@@ -52,17 +52,19 @@ function targetCorrection(state, members, targetId) {
   const editable=members.filter(unit=>unit.status==='deployed');
   if(!editable.length) return '';
   const sheet=new URL('./styles/selected-unit-quick-adjust.css',import.meta.url).href;
+  const canConfirm = v => Number.isInteger(v.startingModels)&&Number.isInteger(v.startingWounds)&&v.startingModels>0&&v.startingWounds>0;
+  const cancelButton = '<button type="button" data-cancel-target-vitals>Cancel correction</button>';
   const field=(attr,label,value,max)=>'<div><label>'+label+'<input type="number" inputmode="numeric" min="1" max="'+max+'" step="1" '+attr+' value="'+esc(Number.isInteger(value)&&value>0?value:'')+'" placeholder="Unknown"></label>'+
     '<div class="unit-quick-adjust__buttons"><button type="button" data-target-vitals-step="-1" data-target-vitals-field="'+attr+'" aria-label="Decrease draft '+label+'">−</button><button type="button" data-target-vitals-step="1" data-target-vitals-field="'+attr+'" aria-label="Increase draft '+label+'">+</button></div></div>';
   return '<link rel="stylesheet" href="'+esc(sheet)+'"><details class="shoot-target-correction" data-target-correction-draft data-view-key="target-correction-'+esc(targetId)+'"><summary>Correct target status</summary>'+
     '<small>Draft only. Changes are saved only when you select Confirm correction. Closing discards unconfirmed edits.</small>'+
     editable.map(unit=>{
       const v=getLiveUnitVitals(state,unit);
-      const direct=Number.isInteger(v.startingModels)&&Number.isInteger(v.startingWounds)&&v.startingModels>0&&v.startingWounds>0;
+      const direct=canConfirm(v);
       return '<div class="unit-quick-adjust"><strong>'+esc(unitDisplayName(state,unit))+'</strong>'+
         (direct?'<div data-target-vitals-editor data-global-state-controls data-unit-id="'+esc(unit.id)+'"><small>Confirm exact totals (living unit). For mixed equipment use the separate live adjustments below.</small><div class="shoot-target-correction__inputs">'+
-        field('data-confirm-target-wounds','Wounds left',v.wounds,v.startingWounds)+field('data-confirm-target-models','Models left',v.models,v.startingModels)+'</div><button type="button" data-confirm-target-vitals>Confirm correction</button><span data-global-state-message role="status"></span></div>':'<small>Starting totals unavailable; use separate live adjustments below.</small>')+'</div>';
-    }).join('')+'<button type="button" data-cancel-target-vitals>Cancel correction</button></details>'+
+        field('data-confirm-target-wounds','Wounds left',v.wounds,v.startingWounds)+field('data-confirm-target-models','Models left',v.models,v.startingModels)+'</div><div class="shoot-target-correction__actions"><button type="button" data-confirm-target-vitals>Confirm correction</button>'+cancelButton+'</div><span data-global-state-message role="status"></span></div>':'<small>Starting totals unavailable; use separate live adjustments below.</small>')+'</div>';
+    }).join('')+(editable.some(unit=>canConfirm(getLiveUnitVitals(state,unit)))?'':cancelButton)+'</details>'+
     '<details class="shoot-target-correction" data-view-key="target-live-adjustments-'+esc(targetId)+'"><summary>Live adjustments · apply immediately</summary><small>These separate controls change battle state immediately. Use them for equipment-aware casualties, Battle-shock, or wound adjustments outside the draft.</small>'+
     editable.map(unit=>'<div class="unit-quick-adjust"><strong>'+esc(unitDisplayName(state,unit))+'</strong>'+
       renderRosterUnitQuickAdjust(state,unit,{confirmedVitalsOnly:true}).replaceAll('data-view-key="','data-view-key="target-')+'</div>').join('')+'</details>';
