@@ -21,8 +21,8 @@ export function mountLiveSessionTools({
 }) {
   const overlay = document.createElement('div');
   overlay.className = 'live-session-overlay'; overlay.hidden = true; document.body.append(overlay);
-  let details = false, incompatibleDismissed = false, cloudMessage = 'Cloud connecting…', recovery, exportMessage = '';
-  const dismiss = () => { details = false; incompatibleDismissed = true; dialog.close(); };
+  let details = false, cloudMessage = 'Cloud connecting…', recovery, exportMessage = '';
+  const dismiss = () => { if (['resume', 'incompatible'].includes(recovery?.getStatus().mode)) return; details = false; dialog.close(); };
   const dialog = createDialogLifecycle({ overlay, document, onDismiss: dismiss,
     getReturnFocus: () => root.querySelector('.prototype-phase-menu > summary') });
   let reportState = null, report = null;
@@ -41,19 +41,19 @@ export function mountLiveSessionTools({
     if (tools) tools.innerHTML = '<button type="button" data-live-tools-open>Game Tools</button>' +
       (correction ? '<button type="button" data-live-undo title="' + esc(correction.detail) + '">Undo ' + esc(correction.label) + '</button>' : '');
     const resume = status.mode === 'resume';
-    if (!(resume || details || (status.mode === 'incompatible' && !incompatibleDismissed))) { dialog.close(); return; }
+    if (!(resume || details || status.mode === 'incompatible')) { dialog.close(); return; }
     const state = session.getState();
     if (reportState !== state) { report = getCombatDataReadiness(state); reportState = state; }
     const html = '<section class="live-session-dialog" role="dialog" aria-modal="true" aria-label="Battle recovery and data"><h2>' +
-      (resume ? 'Resume saved battle?' : 'Game Tools') + '</h2><p>' + esc(status.message) + '</p>' +
+      (resume ? (status.record.state.phase === 'complete' ? 'Open completed battle?' : 'Resume saved battle?') : 'Game Tools') + '</h2><p>' + esc(status.message) + '</p>' +
       (status.savedAt || status.record?.savedAt ? '<p>Last device save: ' + esc(new Date(status.savedAt ?? status.record.savedAt).toLocaleString()) + '</p>' : '') +
-      (resume ? '<p>Round ' + esc(status.record.state.battle?.round ?? 0) + ' · ' + esc(status.record.state.phase) + '. The restored clock will be paused.</p><button type="button" data-dialog-key="resume" data-live-resume>Resume battle</button><button type="button" data-dialog-key="new" data-live-new>Use new session</button>' :
+      (resume ? '<p>Round ' + esc(status.record.state.battle?.round ?? 0) + ' · ' + esc(status.record.state.phase) + '. The restored clock will be paused.</p><button type="button" data-dialog-key="resume" data-live-resume>' + (status.record.state.phase === 'complete' ? 'Open completed battle' : 'Resume battle') + '</button><button type="button" data-dialog-key="new" data-live-new>Use new session</button>' :
       '<p>' + esc(cloudMessage) + ' · Device saves and cloud saves are separate.</p><button type="button" data-dialog-key="retry-cloud" data-live-retry-cloud>Retry cloud connection</button><h3>Combat data check</h3>' +
       (report.ready ? '<p>No missing fields found by the baseline checks. Special rules and tabletop modifiers still need confirmation.</p>' :
       '<p>These items can limit Advisor estimates. Recording actual results remains available.</p><ul>' + report.issues.map(i => '<li>' + esc(i.name) + ': ' + esc(i.detail) + '</li>').join('') + '</ul>') +
       (correction ? '<p>Last action: ' + esc(correction.detail) + '</p><button type="button" data-dialog-key="undo" data-live-undo>Undo ' + esc(correction.label) + '</button>' : '') +
-      (status.mode === 'incompatible' ? '<p>Export a local copy of the rejected battle records for troubleshooting. This includes battle data; share only with someone you trust.</p><button type="button" data-dialog-key="export-recovery" data-live-export-recovery>Export recovery diagnostics</button>' + (exportMessage ? '<p role="status">' + esc(exportMessage) + '</p>' : '') + '<button type="button" data-dialog-key="new" data-live-new>Use new session</button>' : status.conflict ? '<button type="button" data-dialog-key="use-window" data-live-use-window>Use this window for device recovery</button>' : '<button type="button" data-dialog-key="save" data-live-save>Save on device now</button>') + '<button type="button" data-dialog-key="close" data-live-close>Close</button>') + '</section>';
-    dialog.render(html, { canDismiss: !resume });
+      (status.mode === 'incompatible' ? '<p>Automatic device saving is paused until you choose Use new session. Export a local copy of the rejected battle records for troubleshooting. This includes battle data; share only with someone you trust.</p><button type="button" data-dialog-key="export-recovery" data-live-export-recovery>Export recovery diagnostics</button>' + (exportMessage ? '<p role="status">' + esc(exportMessage) + '</p>' : '') + '<button type="button" data-dialog-key="new" data-live-new>Use new session</button>' : status.conflict ? '<button type="button" data-dialog-key="use-window" data-live-use-window>Use this window for device recovery</button>' : '<button type="button" data-dialog-key="save" data-live-save>Save on device now</button>') + (status.mode === 'incompatible' ? '' : '<button type="button" data-dialog-key="close" data-live-close>Close</button>')) + '</section>';
+    dialog.render(html, { canDismiss: !resume && status.mode !== 'incompatible' });
   }
   let emergencyStorage = null;
   try { emergencyStorage = window?.localStorage ?? null; } catch { /* Safari can deny local storage. */ }
@@ -82,11 +82,11 @@ export function mountLiveSessionTools({
   };
   root.addEventListener('click', click); overlay.addEventListener('click', click);
   const flush = () => { if (document.visibilityState === 'hidden') recovery.save(); };
-  document.addEventListener('visibilitychange', flush); window?.addEventListener('pagehide', recovery.save);
+  document.addEventListener('visibilitychange', flush); const saveOnPageHide = () => recovery.save(); window?.addEventListener('pagehide', saveOnPageHide);
   return {
     recovery,
     refresh,
     setCloudStatus(message) { cloudMessage = message; refresh(); },
-    destroy() { recovery.destroy(); unsubscribe(); dialog.destroy(); overlay.removeEventListener('click', click); overlay.remove(); root.removeEventListener('click', click); document.removeEventListener('visibilitychange', flush); window?.removeEventListener('pagehide', recovery.save); }
+    destroy() { recovery.destroy(); unsubscribe(); dialog.destroy(); overlay.removeEventListener('click', click); overlay.remove(); root.removeEventListener('click', click); document.removeEventListener('visibilitychange', flush); window?.removeEventListener('pagehide', saveOnPageHide); }
   };
 }

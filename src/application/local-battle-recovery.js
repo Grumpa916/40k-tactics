@@ -10,7 +10,7 @@ export function diagnoseRecoveryRecord(record) {
   for (const field of ['units', 'players', 'history', 'objectives']) {
     if (!Array.isArray(state?.[field])) reasons.push('state.' + field + ': expected array');
   }
-  if (!['setup', 'deployment', 'end_battle_round', ...TURN_STEPS].includes(state?.phase)) reasons.push('state.phase: unsupported ' + String(state?.phase));
+  if (!['setup', 'deployment', 'end_battle_round', 'complete', ...TURN_STEPS].includes(state?.phase)) reasons.push('state.phase: unsupported ' + String(state?.phase));
   return reasons;
 }
 

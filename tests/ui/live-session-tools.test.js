@@ -83,29 +83,26 @@ function session() {
   });
 }
 
-test('dismissed incompatible warning stays closed after updates without allowing recovery overwrite', async () => {
+test('incompatible recovery requires an explicit choice before allowing gameplay and device saves', async () => {
   const f = fixture(), s = session(), writes = [];
   const tools = mountLiveSessionTools({ root: f.root, session: s, document: f.document, window: null,
     store: { load: async () => ({ latest: { incompatible: true } }), save: async record => writes.push(record) } });
   await tools.recovery.ready;
   const overlay = f.document.body.children[0];
   assert.equal(overlay.hidden, false);
-  overlay.events.click({ target: overlay.querySelector('[data-live-close]') });
-  assert.equal(overlay.hidden, true);
-  tools.setCloudStatus('Cloud unavailable'); s.dispatch({ type: 'advance' }); tools.refresh();
-  assert.equal(overlay.hidden, true); assert.equal(tools.recovery.getStatus().mode, 'incompatible');
-  const menu=f.holder.querySelector('[data-live-session-tools]');
-  assert.match(menu.innerHTML,/data-live-tools-open>Game Tools<\/button>/);
-  assert.doesNotMatch(menu.innerHTML,/data-live-tools-open>[^<]*Saved on this device/);
-  const opener = menu.querySelector('[data-live-tools-open]');
-  f.root.events.click({ target: opener });
-  assert.equal(overlay.hidden, false);
-  assert.match(overlay.innerHTML,/<h2>Game Tools<\/h2>/);
-  assert.ok(overlay.innerHTML.includes(tools.recovery.getStatus().message));
-  assert.match(overlay.innerHTML,/Combat data check/);
+  assert.equal(overlay.querySelector('[data-live-close]'), null);
   overlay.events.keydown({ key: 'Escape', preventDefault() {} });
-  assert.equal(overlay.hidden, true);
-  tools.destroy(); assert.equal(writes.length, 0);
+  assert.equal(overlay.hidden, false);
+  tools.setCloudStatus('Cloud unavailable'); tools.refresh();
+  assert.equal(overlay.hidden, false);
+  assert.match(overlay.innerHTML,/Automatic device saving is paused/);
+  assert.equal(writes.length,0);
+  overlay.events.click({ target: overlay.querySelector('[data-live-new]') });
+  assert.equal(overlay.hidden,true);
+  s.dispatch({ type: 'advance' }); await tools.recovery.flush();
+  assert.equal(tools.recovery.getStatus().mode,'saved');
+  assert.equal(writes.at(-1).state.turn,1);
+  tools.destroy();
 });
 
 test('resume dialog requires a choice and restores the saved battle before enabling writes', async () => {
@@ -146,5 +143,23 @@ test('incompatible recovery export downloads the rejected records without modify
   s.dispatch({type:'advance'}); await tools.recovery.flush();
   assert.deepEqual(writes,[]);
   assert.deepEqual({latest,previous},original);
+  tools.destroy();
+});
+
+test('completed battle is offered for review or explicit new session; pagehide saves a snapshot not an event', async () => {
+  const f=fixture(), s=session(), writes=[], events={};
+  const completed=createRecoveryRecord({...s.getState(),phase:'complete',turn:7,battle:{...s.getState().battle,status:'complete',round:4}},1000);
+  const win={addEventListener:(key,fn)=>{events[key]=fn},removeEventListener:(key)=>{delete events[key]}};
+  const tools=mountLiveSessionTools({root:f.root,session:s,document:f.document,window:win,store:{load:async()=>({latest:completed}),save:async r=>writes.push(r)}});
+  await tools.recovery.ready;
+  const overlay=f.document.body.children[0];
+  assert.match(overlay.innerHTML,/Open completed battle/);
+  assert.equal(writes.length,0);
+  overlay.events.click({target:overlay.querySelector('[data-live-new]')});
+  s.dispatch({type:'advance'});
+  events.pagehide({type:'pagehide'});
+  await tools.recovery.flush();
+  assert.ok(writes.length);
+  assert.ok(writes.every(r=>r.schemaVersion===1 && r.state?.phase==='shooting'));
   tools.destroy();
 });

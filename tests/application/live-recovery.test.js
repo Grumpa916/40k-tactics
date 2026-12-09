@@ -249,3 +249,28 @@ test('full local recovery retains battle ledger, attached formation, pending tra
   assert.deepEqual(bad,original);
   recovery.destroy();
 });
+
+test('completed battle snapshots restore intact and explicit new session re-enables autosave', async () => {
+  const s=session(), writes=[];
+  const completed=createRecoveryRecord({...s.getState(),phase:'complete',turn:7,battle:{...s.getState().battle,status:'complete',round:4}},1000);
+  assert.deepEqual(diagnoseRecoveryRecord(completed),[]);
+  assert.equal(validateRecoveryRecord(completed),true);
+  const store={load:async()=>({latest:completed}),save:async r=>writes.push(r)};
+  const review=createLocalBattleRecovery({session:s,store});
+  await review.ready; assert.equal(review.getStatus().mode,'resume');
+  assert.equal(writes.length,0); assert.equal(review.resume(),true);
+  await review.flush();
+  assert.deepEqual(s.getState(),completed.state);
+  assert.equal(writes.at(-1).state.phase,'complete');
+  review.destroy();
+  const next=session(), fresh=createLocalBattleRecovery({session:next,store});
+  await fresh.ready; assert.equal(fresh.getStatus().mode,'resume');
+  fresh.startFresh(); next.dispatch({type:'advance'}); await fresh.flush();
+  const active=writes.at(-1);
+  assert.equal(active.state.phase,'shooting'); assert.equal(active.state.turn,1);
+  fresh.destroy();
+  const restored=session(), reopened=createLocalBattleRecovery({session:restored,store:{load:async()=>({latest:active,previous:completed}),save:async()=>{}}});
+  await reopened.ready; assert.equal(reopened.resume(),true); await reopened.flush();
+  assert.equal(restored.getState().turn,1); assert.equal(restored.getState().phase,'shooting');
+  reopened.destroy();
+});
