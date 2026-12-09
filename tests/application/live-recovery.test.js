@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
 import { createGameSession } from '../../src/application/game-session.js';
-import { createLocalBattleRecovery, createRecoveryRecord, validateRecoveryRecord } from '../../src/application/local-battle-recovery.js';
+import { createLocalBattleRecovery, createRecoveryRecord, validateRecoveryRecord, diagnoseRecoveryRecord } from '../../src/application/local-battle-recovery.js';
 import { startLiveApp } from '../../src/application/live-startup.js';
 import { createLocalBattleStore } from '../../src/persistence/local-battle-store.js';
 
@@ -226,5 +226,26 @@ test('full local recovery retains battle ledger, attached formation, pending tra
   assert.deepEqual(getPendingVenatariIngress(placed),[]);
   assert.deepEqual(getPendingEmergencyDisembarks(placed).map(u=>u.id),['eradicators']);
   assert.equal(placed.commandPoints.p1,2);
+  recovery.destroy();
+});
+
+ test('recovery diagnostics identify rejected fields without writing preserved records', async () => {
+  const s = session(), valid = createRecoveryRecord(s.getState(), 1000), writes = [];
+  assert.deepEqual(diagnoseRecoveryRecord(valid), []);
+  const bad = {...valid, state:{...valid.state, version:-1, phase:'bogus', history:null}};
+  const original = structuredClone(bad);
+  const reasons = diagnoseRecoveryRecord(bad);
+  assert.equal(reasons.length, 3);
+  assert.match(reasons.join('; '), /state.version: expected .*found -1/);
+  assert.match(reasons.join('; '), /state.phase: unsupported bogus/);
+  assert.match(reasons.join('; '), /state.history: expected array/);
+  const recovery = createLocalBattleRecovery({session:s,store:{load:async()=>({latest:bad}),save:async r=>writes.push(r)}});
+  await recovery.ready;
+  assert.equal(recovery.getStatus().mode,'incompatible');
+  assert.match(recovery.getStatus().message,/Latest:.*state.version/);
+  assert.equal(recovery.resume(),false);
+  await recovery.flush();
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(bad,original);
   recovery.destroy();
 });
