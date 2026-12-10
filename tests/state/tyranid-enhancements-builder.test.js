@@ -24,10 +24,10 @@ const roster=(detachments,units,pointsLimit=2000)=>({
  faction:'Tyranids',pointsLimit,detachments,detachment:detachments[0]??null,units
 });
 
-test('Tyranid enhancements index all 10 detachments and 30 enhancements + 4 Upgrades',()=>{
+test('Tyranid enhancements index all 10 detachments and 29 enhancements + 5 Upgrades',()=>{
  assert.equal(TYRANID_ENHANCEMENTS.length,34);
  assert.equal(Object.keys(TYRANID_ENHANCEMENTS_BY_DETACHMENT).length,10);
- assert.equal(TYRANID_ENHANCEMENTS.filter(item=>item.upgrade).length,4);
+ assert.equal(TYRANID_ENHANCEMENTS.filter(item=>item.upgrade).length,5);
  assert.equal(new Set(TYRANID_ENHANCEMENTS.map(item=>item.name)).size,34);
  for(const enhancement of TYRANID_ENHANCEMENTS){
    assert.ok(enhancement.points>=10&&enhancement.points<=30);
