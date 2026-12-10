@@ -722,7 +722,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
  if (declaredPoints != null && (totalPoints !== declaredPoints || units.some(u => u.points == null))) warnings.push('Imported unit costs total ' + totalPoints + ' points; export declares ' + declaredPoints + '. Review missing units and costs.');
  const commitBlockReason = assessImportCommitBlock({declaredPoints, totalPoints, format});
  for (let index = 0; index < units.length; index += 1) units[index] = classifyImportedAlliedUnit(units[index], selectedFaction);
- const alliedAssessment = assessAlliedDetachments({ faction: selectedFaction, units });
+ const alliedAssessment = assessAlliedDetachments({ faction: selectedFaction, units, detachment, detachments:selectedDetachments });
  for (const issue of alliedAssessment.issues) warnings.push(issue.message);
  const sharedUnitContent = foldDuplicateUnitContent(units);
  const importReport = buildImportedRosterReport({faction: selectedFaction, units}, {source: 'import', assessCost: assessSavedUnitCost, generatedAt: createdAt});
