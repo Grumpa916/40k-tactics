@@ -2,7 +2,7 @@ import { refreshPhaseArmyRoster } from './phase-army-roster.js';
 
 // Preserve the player's place when a phase view refreshes.
 export function captureViewContinuity(container) {
-  const selectors = ['.shoot-tabletop__control-panel', '.shoot-tabletop__control-scroll', '.combat-workspace__scroll',
+  const selectors = ['.shoot-tabletop__control-panel', '.shoot-tabletop__control-scroll', '.combat-workspace__scroll', '.combat-workspace[data-combat-phase="fight"] > .combat-workspace__panel',
     '[data-phase-army-list="mine"]', '[data-phase-army-list="opponent"]'];
   const scroll = selectors.map(selector => [selector, container.querySelector?.(selector)?.scrollTop ?? 0]);
   const armySide = container.querySelector?.('[data-phase-army-view][aria-pressed="true"]')
