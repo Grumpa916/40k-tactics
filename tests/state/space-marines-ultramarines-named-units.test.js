@@ -34,7 +34,7 @@ test('Calgar and Sicarius fixed weapons are loaded as equipped weapons, not extr
   assert.ok(result.equippedWeapons.length>=2);
   assert.ok(result.equippedWargear.length<=2);
  }
- assert.equal(calgar.defaultPoints,180);
+ assert.equal(calgar.defaultPoints,200);
  assert.equal(qty(readWargearChoiceState(calgar,createWargearChoiceState(calgar)),'Gauntlets of Ultramar'),1);
  assert.equal(cato.defaultPoints,115);
  assert.equal(cato.datasheet.characteristics.Toughness,'5');
@@ -82,7 +82,7 @@ test('Victrix role selection enforces one Ancient and Champion and prices banner
 test('Wardens have a complete six-individual model reference and fixed weapons without invented aggregate wounds',()=>{
  const wardens=make('Wardens of Ultramar','wardens');
  assert.equal(wardens.modelCount,6);
- assert.equal(wardens.defaultPoints,115);
+ assert.equal(wardens.defaultPoints,135);
  assert.equal(WARDENS_OF_ULTRAMAR_MODELS.length,6);
  assert.equal(new Set(WARDENS_OF_ULTRAMAR_MODELS.map(m=>m.name)).size,6);
  assert.equal(wardens.datasheet.modelSpecificStatline,true);
