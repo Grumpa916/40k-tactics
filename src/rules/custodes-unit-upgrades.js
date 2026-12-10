@@ -1,3 +1,4 @@
+import { getAdeptusCustodesDatasheetDetails } from '../data/adeptus-custodes-datasheet-details.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS } from '../data/adeptus-custodes-faction-rules.js';
 import { getTyranidEnhancementNames, getTyranidEnhancementCost, validateTyranidRosterEnhancements } from './tyranid-enhancements.js';
 import { getSpaceMarineEnhancementNames, getSpaceMarineEnhancementCost, validateSpaceMarineEnhancements } from './space-marines-enhancements.js';
@@ -122,13 +123,34 @@ export function setMoritoiUpgrade(roster,unitId,nameOrId) {
   if(problems.length)throw new Error(problems.join(' '));
   return updated;
 }
+// The pre-December datasheet module remains the reviewed historical base-price
+// reference. Only use it for an explicitly named Moritoi upgrade and an exact
+// recorded total. Never turn a historical import into a newly priced unit.
+function resolveRecordedMoritoiPrice(unit,def){
+  if(!def||!isEligibleMoritoiDreadnought(unit)||!Number.isFinite(unit.points))return null;
+  const current=publishedBasePoints(unit,def.points);
+  const legacyOptions=getAdeptusCustodesDatasheetDetails(unit.datasheetId)?.pointsOptions??[];
+  const legacy=publishedBasePoints({...unit,pointsOptions:legacyOptions},30);
+  const matches=new Map();
+  if(current!==null)matches.set(current+':'+def.points,{basePoints:current,upgradePoints:def.points});
+  if(legacy!==null)matches.set(legacy+':30',{basePoints:legacy,upgradePoints:30});
+  return matches.size===1?[...matches.values()][0]:null;
+}
 export function reconcileUpgradePoints(unit) {
   if(!unit?.unitUpgrades?.length)return unit;
+  const names=getUnitUpgradeNames(unit);
+  const def=names.length===1?getUnitUpgradeDefinition(names[0]):null;
+  if(def&&isEligibleMoritoiDreadnought(unit)&&!Number.isFinite(unit.basePoints)){
+    const price=resolveRecordedMoritoiPrice(unit,def);
+    if(price)return {...unit,basePoints:price.basePoints,
+      unitUpgrades:[{...unit.unitUpgrades[0],id:def.id,name:def.name,detachment:def.detachment,points:price.upgradePoints}]};
+  }
   const cost=getUnitUpgradeCost(unit);
-  const base=Number.isFinite(unit.basePoints)?unit.basePoints
-    : publishedBasePoints(unit,cost);
+  const base=Number.isFinite(unit.basePoints)?unit.basePoints:publishedBasePoints(unit,cost);
   if(base===null||!Number.isFinite(base)||base<0)return unit;
-  return {...unit,basePoints:base,points:base+cost};
+  // Source total is authoritative evidence, even if current rules now differ.
+  if(Number.isFinite(unit.points)&&unit.points!==base+cost)return unit;
+  return {...unit,basePoints:base,points:Number.isFinite(unit.points)?unit.points:base+cost};
 }
 export function detectImportMoritoiUpgrade(line) {
   const normalized=clean(line).replace(/^[•◦·*]\s*/,'')
@@ -142,7 +164,7 @@ export function detectImportMoritoiUpgrade(line) {
 /**
  * Migrate a previously saved Warhammer App roster only when its own exported
  * unit block names the upgrade and the stored total matches a unique,
- * reviewed base+30 price. Never infer from total points alone.
+ * reviewed historical or current base+Upgrade price. Never infer from total points alone.
  */
 export function hydrateLegacyCustodesUpgrades(roster) {
   if(!roster||!Array.isArray(roster.units)||
@@ -154,9 +176,10 @@ export function hydrateLegacyCustodesUpgrades(roster) {
     const names=[...new Set(matches.map(item=>item.name))];
     if(names.length!==1 || matches.length!==1)return unit;
     const def=getUnitUpgradeDefinition(names[0]);
-    const base=publishedBasePoints(unit,def.points);
-    if(base===null)return unit;
-    const upgrade={id:def.id,name:def.name,points:def.points,detachment:def.detachment};
+    const price=resolveRecordedMoritoiPrice(unit,def);
+    if(!price)return unit;
+    const base=price.basePoints;
+    const upgrade={id:def.id,name:def.name,points:price.upgradePoints,detachment:def.detachment};
     const legacyUnmatched=(unit.unmatchedWargear??[]);
     const unrelated=legacyUnmatched.filter(item=>detectImportMoritoiUpgrade(item.sourceName??'')?.name!==def.name);
     const fixed={...unit,basePoints:base,unitUpgrades:[upgrade]};
