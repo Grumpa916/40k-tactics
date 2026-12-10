@@ -1,3 +1,4 @@
+import { decemberPriceFor, addDecemberPriceOnlyCandidates } from "./mfm-points-december-v17.js";
 import { getTyranidAttachmentMetadata } from "./tyranid-leader-bodyguard-compatibility.js";
 import { getTyranidDatasheetDetails } from "./tyranid-datasheet-details.js";
 import { getRulesDataRevisionForFaction } from "./rules-data-revisions.js";
@@ -24,7 +25,7 @@ function applyReviewedTyranidCorrections(id, details) {
 
 // Tyranid roster catalog. Full profiles are source-reviewed from linked datasheet references;
 // official GW cross-check remains explicit metadata and may still be pending.
-export const ARMY_UNIT_CATALOG = Object.freeze([
+const BASE_ARMY_UNIT_CATALOG = Object.freeze([
   ...ADEPTUS_CUSTODES_ARMY_CATALOG,
   ...SPACE_MARINES_ARMY_CATALOG,
   ...DEATHWATCH_TERMINATOR_CATALOG,
@@ -127,6 +128,11 @@ export const ARMY_UNIT_CATALOG = Object.freeze([
     sourceUrl: "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/",
     verificationStatus: "name-only-unverified"
   }))
+]);
+
+export const ARMY_UNIT_CATALOG = Object.freeze([
+  ...BASE_ARMY_UNIT_CATALOG.map(decemberPriceFor),
+  ...addDecemberPriceOnlyCandidates(BASE_ARMY_UNIT_CATALOG)
 ]);
 
 export function getArmyUnitCandidateLabel(unit) {
