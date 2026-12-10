@@ -38,16 +38,19 @@ const currentNames=[
   'Storm Speeder Thunderstrike','Thunderhawk Gunship','Drop Pod','Impulsor','Rhino'
 ];
 
+const newPriceOnlyNames=['Damned Legionnaires','Corvus Blackstar','Deathwatch Veterans','Decimus Kill Team','Fortis Kill Team','Indomitor Kill Team','Spectrus Kill Team','Talonstrike Kill Team','Watch Captain Artemis','Watch Master'];
 const current=()=>findArmyUnitCandidates({faction:'Space Marines'}).filter(unit=>!unit.legends);
 const roster={id:'marine-roster',name:'Ultramarines',faction:'Space Marines',
   pointsLimit:2000,units:[]};
 
-test('the 87-unit baseline and Deathwatch Terminators are discoverable without Legends, with no duplicates',()=>{
+test('the 88 previously reviewed units and 10 December price-only additions remain discoverable without duplicate IDs',()=>{
  const units=current();
  assert.equal(currentNames.length,88);
- assert.equal(units.length,88);
- assert.deepEqual(new Set(units.map(unit=>unit.name)),new Set(currentNames));
- assert.equal(new Set(units.map(unit=>unit.id)).size,88);
+ assert.equal(units.length,98);
+ assert.deepEqual(units.filter(u=>u.verificationStatus==='name-and-points-reference-only').map(u=>u.name).sort(),[...newPriceOnlyNames].sort());
+ assert.ok(units.filter(u=>newPriceOnlyNames.includes(u.name)).every(u=>!u.datasheet&&u.officialRulesCrossCheck==='pending'));
+ assert.deepEqual(new Set(units.map(unit=>unit.name)),new Set([...currentNames,...newPriceOnlyNames]));
+ assert.equal(new Set(units.map(unit=>unit.id)).size,98);
  assert.equal(SPACE_MARINES_COVERAGE_SOURCE.expectedDatasheetNames,176);
  assert.equal(SPACE_MARINES_COVERAGE_SOURCE.officialRulesVerified,false);
  for(const unit of units)assert.ok(unit.defaultPoints!=null,unit.name+' needs a referenced points figure');
@@ -56,7 +59,7 @@ test('the 87-unit baseline and Deathwatch Terminators are discoverable without L
 test('Legends remain available only by explicit request and cannot masquerade as verified current units',()=>{
  const all=findArmyUnitCandidates({faction:'Space Marines'});
  const legends=all.filter(unit=>unit.legends);
- assert.equal(all.length,177,'Nov 2 reference plus the separately reviewed Deathwatch squad');
+ assert.equal(all.length,187,'88 previously reviewed current units, 10 December price-only additions and 89 Legends');
  assert.equal(legends.length,89);
  assert.equal(legends.filter(unit=>unit.legendaryProxy).length,5);
  assert.equal(legends.filter(unit=>!unit.legendaryProxy).length,84);
@@ -64,8 +67,8 @@ test('Legends remain available only by explicit request and cannot masquerade as
  assert.ok(legends.every(unit=>unit.defaultPoints==null));
  assert.ok(legends.every(unit=>!unit.datasheet));
  assert.ok(getArmyUnitCandidateLabel(legends[0]).includes('Legends'));
- assert.equal(filterCatalog({current:roster}).length,88);
- assert.equal(filterCatalog({current:roster,includeLegends:true}).length,177);
+ assert.equal(filterCatalog({current:roster}).length,98);
+ assert.equal(filterCatalog({current:roster,includeLegends:true}).length,187);
 });
 
 test('Calgar appears in the visible Army Builder search and among Epic Heroes',()=>{
@@ -73,7 +76,7 @@ test('Calgar appears in the visible Army Builder search and among Epic Heroes',(
  assert.equal(found.length,1);
  const calgar=found[0];
  assert.equal(calgar.id,'space-marines:marneus-calgar');
- assert.equal(calgar.defaultPoints,180);
+ assert.equal(calgar.defaultPoints,200);
  assert.ok(calgar.datasheet?.weapons?.length>0);
  assert.equal(getCatalogRoleGroup(calgar),'epic-hero');
  const matches=filterCatalog({current:roster,unitSearch:' calgar '});
