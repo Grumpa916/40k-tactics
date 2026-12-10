@@ -7,8 +7,8 @@
 // Up to 3 models in the unit (not 3 per 5) may replace the Storm Bolter only,
 // keeping the Power Fist, with an Assault Cannon, Heavy Flamer, Plasma Cannon,
 // or Cyclone Missile Launcher and Storm Bolter.
-// Points on that page: 190/380 for the 1st–2nd unit, 230/420 for the 3rd+,
-// +10 per Cyclone Missile Launcher, +5 per Storm Shield.
+// Points on that page: 190/400 for the 1st–2nd unit, 230/440 for the 3rd+,
+// +10 per Cyclone Missile Launcher, +10 per Storm Shield; +5 per Chainfist; +10 per Plasma Cannon.
 const sourceUrl = 'https://wahapedia.ru/wh40k11ed/factions/space-marines/Deathwatch-Terminator-Squad';
 const choice = (name, profiles) => Object.freeze({ name, profiles: Object.freeze(profiles) });
 const chainfist = ['Chainfist - Standard', 'Chainfist - Hunter'];
@@ -47,7 +47,7 @@ export const DEATHWATCH_TERMINATOR_WARGEAR_RULES = Object.freeze({
     manualWargearNotes: Object.freeze([
       'Every model is equipped with a Storm Bolter and a Power Fist. Up to 3 models in the unit, not 3 per 5, may replace the Storm Bolter with an Assault Cannon, Heavy Flamer, Plasma Cannon, or Cyclone Missile Launcher and Storm Bolter. The Power Fist stays.',
       'A heavy weapon cannot be paired with a Chainfist, Power Weapon, Thunder Hammer, or Twin Lightning Claws. Those options replace both the Storm Bolter and the Power Fist.',
-      'Thunder Hammer and Storm Shield gives that model +1 Wound. Cyclone Missile Launcher is +10 points. Thunder Hammer and Storm Shield is +5 points. The 3rd unit of this datasheet is 230 points for 5 models or 420 for 10.'
+      'Thunder Hammer and Storm Shield gives that model +1 Wound. Cyclone Missile Launcher is +10 points. Thunder Hammer and Storm Shield is +10 points. Chainfist is +5 and Plasma Cannon is +10. The 3rd unit of this datasheet is 230 points for 5 models or 440 for 10.'
     ])
   })
 });
