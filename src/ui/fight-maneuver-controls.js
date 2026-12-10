@@ -14,8 +14,11 @@ export function renderFightManeuvers(state, unitId, { only = null } = {}) {
   const pile = pileInOffer(state, unitId);
   const consolidate = consolidateOffer(state, unitId);
   if (!pile && !consolidate) return '';
-  const pileCard = pile ? '<section data-fight-pile-in><strong>Pile In</strong>' + notes(pile.pileIn) +
-    (pile.recorded ? '<p>Pile In recorded. The map was not moved.</p>' : '<button type="button" data-fight-pile-in="' + esc(unitId) + '">Record Pile In</button>') + '</section>' : '';
+  // Pile In is resolved on the tabletop. Only show a relevant stored rule
+  // allowance, without a separate action-entry control or inferred history.
+  const pileCard = pile?.pileIn.length
+    ? '<p class="fight-pile-in-note"><small><strong>Pile In:</strong> '+pile.pileIn.map(esc).join(' · ')+'</small></p>'
+    : '';
   const consolidateCard = consolidate ? '<section data-fight-consolidate><strong>Consolidate</strong>' + notes(consolidate.consolidate) +
     (consolidate.recorded ? '<p>Consolidate recorded. The map was not moved.</p>' : '<button type="button" data-fight-consolidate="' + esc(unitId) + '">Record Consolidate</button>') + '</section>' : '';
   return only === 'pile-in' ? pileCard : only === 'consolidate' ? consolidateCard : pileCard + consolidateCard;
@@ -69,8 +72,6 @@ export function bindHeroicInterventionControls(container) {
  sync();
 }
 export function fightManeuverCommand(event) {
-  const pile = event.target?.closest?.('[data-fight-pile-in]');
-  if (pile) return { type: COMMAND_TYPES.RECORD_PILE_IN, payload: { unitId: pile.getAttribute('data-fight-pile-in') } };
   const consolidate = event.target?.closest?.('[data-fight-consolidate]');
   if (consolidate) return { type: COMMAND_TYPES.RECORD_CONSOLIDATE, payload: { unitId: consolidate.getAttribute('data-fight-consolidate') } };
   const heroic = event.target?.closest?.('[data-heroic-record]');
