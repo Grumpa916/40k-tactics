@@ -175,7 +175,7 @@ export function renderTargetDefenseReminders(state,options={}) {
     passive+'</section>';
 }
 
-export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message='',canUndo=false}={}) {
+export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null,message=''}={}) {
   const entries=groupEntries(getBattleRulesReminders(state,{playerId}),state);
   const detachmentEntries=getCustodesDetachmentRuleReminders(state,{playerId});
   const units=state.units??[];
@@ -185,7 +185,6 @@ export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null
     '<p class="rules-reminder-phase">Current phase: '+esc(state.phase)+' · '+active.length+' current reminders</p>'+
     '<p class="rules-reminder-help">Confirm distances and rule conditions at the table. “Mark used” tracks a tabletop declaration. Venatari controls update recorded wounds, reserves and the CP cost you confirm; CP confirmation and Re-ready buttons also update their recorded resources.</p>'+
     (message?'<p role="status">'+esc(message)+'</p>':'')+
-    (canUndo?'<button type="button" data-undo-rule-use>Undo last reminder use</button>':'')+
     '<div class="rules-reminder-list">'+(active.map(entry=>renderEntry(entry,state)).join('')+detachmentEntries.map(entry=>renderEntry(entry,state)).join('')||'<p>No faction reminders are due in this phase.</p>')+'</div>'+
     (used.length?'<details><summary>Used abilities · '+used.length+'</summary>'+used.map(entry=>renderEntry(entry,state)).join('')+'</details>':'')+
     renderGuardiansStratagemOpportunities(state,{playerId})+renderDetachmentStratagemReminders(state,playerId)+
@@ -215,7 +214,7 @@ export function createRulesReminderController(container,{session,perspectivePlay
     if(!state.units?.some(unit=>unit.id===unitId))unitId=state.units?.find(unit=>unit.ownerId===playerId)?.id??state.units?.[0]?.id??null;
     if(state.battle?.status!=='active')open=false;
     const scroll=container.querySelector?.('.rules-reminder-dialog')?.scrollTop??0;
-    host.innerHTML=open?renderRulesReminderDialog(state,{playerId,unitId,draft:drafts.get(unitId),message,canUndo:session.getLastCorrection?.()?.label==='rule reminder use'}):'';
+    host.innerHTML=open?renderRulesReminderDialog(state,{playerId,unitId,draft:drafts.get(unitId),message}):'';
     const dialog=container.querySelector?.('.rules-reminder-dialog');if(dialog)dialog.scrollTop=scroll;
   }
   function close(){captureDraft();open=false;refresh();returnFocus?.focus?.();}
@@ -248,7 +247,6 @@ export function createRulesReminderController(container,{session,perspectivePlay
       catch(error){message=error.message;open=true;}
       refresh();return;
     }
-    if(event.target?.closest?.('[data-undo-rule-use]')){session.undoLastAction?.();message='Reminder use undone.';refresh();}
   }
   function input(event){if(event.target?.hasAttribute?.('data-unit-rules-note')&&unitId)drafts.set(unitId,event.target.value);}
   function change(event){if(!event.target?.hasAttribute?.('data-rules-note-unit'))return;captureDraft();unitId=event.target.value;message='';const field=container.querySelector?.('[data-unit-rules-note]');if(field)field.value=drafts.get(unitId)??getUnitBattleNote(session.getState(),unitId);event.target.blur?.();}
