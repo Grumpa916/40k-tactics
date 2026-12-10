@@ -19,7 +19,7 @@ const reviewed=[
  ['Chaplain',60,'6"','5','4'],
  ['Chaplain in Terminator Armour',75,'5"','6','5'],
  ['Librarian',75,'6"','5','4'],
- ['Librarian in Phobos Armour',75,'8"','4','4']
+ ['Librarian in Phobos Armour',85,'8"','4','4']
 ];
 function make(name,id=name){
  const entry=findArmyUnitCandidates({faction:'Space Marines'}).find(x=>x.name===name);
