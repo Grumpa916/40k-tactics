@@ -123,9 +123,9 @@ test('Assault Terminators handle individual shield choices without inventing mix
  assert.equal(built.equippedWeapons.find(x=>x.name==='Thunder Hammer').quantity,1);
  assert.equal(built.equippedWeapons.find(x=>x.name==='Twin Lightning Claws').quantity,4);
  assert.equal(assessUnitLoadoutReadiness({...squad,...built}).status,'complete');
- assert.equal(resolveBuilderUnitCost(squad,{units:[squad]},equip).points,175);
+ assert.equal(resolveBuilderUnitCost(squad,{units:[squad]},equip).points,180);
  const catalogEntry=findArmyUnitCandidates({faction:'Space Marines'}).find(x=>x.name==='Terminator Assault Squad');
- assert.equal(assessSavedUnitCost(catalogEntry,{...squad,points:175,equippedWargear:equip},{units:[squad]}).status,'matched');
+ assert.equal(assessSavedUnitCost(catalogEntry,{...squad,points:180,equippedWargear:equip},{units:[squad]}).status,'matched');
  assert.equal(assessSavedUnitCost(catalogEntry,{...squad,points:170,equippedWargear:equip},{units:[squad]}).status,'mismatch');
  const editor=renderWargearEditor(squad);
  assert.match(editor,/Aggregate wound capacity is calculated from confirmed equipment/);
@@ -134,14 +134,14 @@ test('Assault Terminators handle individual shield choices without inventing mix
  assert.equal(validateWargearLoadout(tooMany).status,'rules-invalid');
 });
 
-test('Assault Terminator base price and 5-point per-shield upgrade work with 3rd+ copy and 10 models',()=>{
+test('Assault Terminator base price and 10-point per-shield upgrade work with 3rd+ copy and 10 models',()=>{
  const squad=(_id,n=5)=>find('Terminator Assault Squad',_id,n);
  const first=squad('one'),second=squad('two'),third=squad('three'),large=squad('large',10);
  const roster={units:[first,second,third]};
  assert.deepEqual(getBuilderModelCounts(first),[5,10]);
  assert.deepEqual([first,second,third].map(u=>resolveBuilderUnitCost(u,roster,[]).points),[170,170,210]);
- assert.equal(resolveBuilderUnitCost(third,roster,[{name:'Thunder Hammer and Storm Shield',quantity:5}]).points,235);
- assert.equal(resolveBuilderUnitCost(large,{units:[large]},[{name:'Thunder Hammer and Storm Shield',quantity:10}]).points,390);
+ assert.equal(resolveBuilderUnitCost(third,roster,[{name:'Thunder Hammer and Storm Shield',quantity:5}]).points,260);
+ assert.equal(resolveBuilderUnitCost(large,{units:[large]},[{name:'Thunder Hammer and Storm Shield',quantity:10}]).points,460);
  assert.equal(resolveBuilderUnitCost(large,{units:[large]},[{name:'Thunder Hammer and Storm Shield',quantity:11}]).points,null);
 });
 
