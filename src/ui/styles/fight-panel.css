@@ -64,3 +64,21 @@
 @media (max-width:380px) {
   .combat-workspace[data-combat-phase="fight"] .combat-attack-reference__columns { grid-template-columns:minmax(0,1fr); }
 }
+
+/* Keep explanatory details readable but prevent routine maneuvers from creating
+   another full-width action stack. The recorded button remains accessible. */
+.combat-workspace[data-combat-phase="fight"] .fight-compact-consolidate {
+  display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-width:0;
+}
+.combat-workspace[data-combat-phase="fight"] .fight-compact-consolidate > button {
+  flex:1 1 130px; min-height:44px; width:auto;
+}
+.combat-workspace[data-combat-phase="fight"] .fight-compact-consolidate > :is(p,ul) {
+  flex:1 1 140px; margin:0; font-size:12px;
+}
+.combat-workspace[data-combat-phase="fight"] .fight-quick-navigation > button[data-fight-skip] {
+  background:#6e2930; border-color:#b66a63; color:#fff;
+}
+.combat-workspace[data-combat-phase="fight"] .fight-quick-attack > button[data-fight-attack]:not(:disabled) {
+  background:#c4e99b; border-color:#c4e99b; color:#17212b;
+}
