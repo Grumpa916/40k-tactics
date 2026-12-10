@@ -9,15 +9,18 @@ function warden(id, modelCount = 2) {
   return { ...structuredClone(candidate), id, datasheetId: candidate.id, modelCount };
 }
 
-test('Custodian Wardens resolve reviewed first-unit and second-plus prices at both published sizes', () => {
+test('Custodian Wardens resolve reviewed first-two and third-plus prices at both published sizes', () => {
   const first = warden('wardens-1', 3);
   const second = warden('wardens-2', 3);
-  const roster = { units: [first, second] };
+  const third = warden('wardens-3', 3);
+  const roster = { units: [first, second, third] };
 
-  assert.equal(resolveBuilderUnitCost(first, roster).points, 295);
-  assert.equal(resolveBuilderUnitCost(second, roster).points, 325);
-  assert.equal(resolveBuilderUnitCost({ ...first, modelCount: 2 }, roster).points, 200);
-  assert.equal(resolveBuilderUnitCost({ ...second, modelCount: 2 }, roster).points, 230);
+  assert.equal(resolveBuilderUnitCost(first, roster).points, 285);
+  assert.equal(resolveBuilderUnitCost(second, roster).points, 285);
+  assert.equal(resolveBuilderUnitCost(third, roster).points, 315);
+  assert.equal(resolveBuilderUnitCost({ ...first, modelCount: 2 }, roster).points, 190);
+  assert.equal(resolveBuilderUnitCost({ ...second, modelCount: 2 }, roster).points, 190);
+  assert.equal(resolveBuilderUnitCost({ ...third, modelCount: 2 }, roster).points, 220);
 });
 
 test('Army Builder can select and save a three-model first Custodian Warden unit', () => {
@@ -46,6 +49,6 @@ test('Army Builder can select and save a three-model first Custodian Warden unit
 
   const prepared = controller.prepareSave(existing);
   assert.equal(prepared.unit.modelCount, 3);
-  assert.equal(prepared.unit.points, 295);
+  assert.equal(prepared.unit.points, 285);
   assert.equal(prepared.selections.find(item => item.name === 'Guardian Spear')?.quantity, 3);
 });
