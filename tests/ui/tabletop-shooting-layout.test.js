@@ -640,7 +640,7 @@ test('live Shooting reference exposes target totals and in-place corrections whi
    assert.match(css,/\.shoot-target-correction__actions button\s*\{[^}]*min-height:44px/);
    assert.match(css,/\[data-confirm-target-vitals\]\s*\{[^}]*grid-column:1; grid-row:1/);
    assert.match(css,/\[data-cancel-target-vitals\]\s*\{[^}]*grid-column:2; grid-row:1/);
-   assert.match(root.innerHTML,/shooting-panel\.css\?v=target-correction-actions-2/);
+   assert.match(root.innerHTML,/shooting-panel\.css\?v=fight-width-dec10/);
    assert.doesNotMatch(draft,/data-adjust-unit-wounds|data-record-casualty|data-toggle-live-battle-shock/);
    assert.match(root.innerHTML,/Live adjustments · apply immediately/);
    session.dispatch({type:'unit.confirm_vitals',payload:{unitId:'marine',models:4,wounds:7}});
