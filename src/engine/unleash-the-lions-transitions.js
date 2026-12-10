@@ -29,7 +29,8 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
   const profile=getBattleUnitDatasheet(state,unit);
   const perModel=Number(profile?.characteristics?.Wounds??profile?.characteristics?.wounds);
   const leaderProfile=leader?getBattleUnitDatasheet(state,leader):null;
-  const leaderWounds=leader?Number(leaderProfile?.characteristics?.Wounds??leaderProfile?.characteristics?.wounds):null;
+  const leaderBaseWounds=leader?Number(leaderProfile?.characteristics?.Wounds??leaderProfile?.characteristics?.wounds):null;
+  const leaderWounds=leader&&Number.isInteger(leader.startingWounds)&&leader.startingWounds>=leaderBaseWounds?leader.startingWounds:leaderBaseWounds;
   if(!Number.isInteger(perModel)||perModel<1||(leader&&(!Number.isInteger(leaderWounds)||leaderWounds<1)))
     throw new Error('Confirm every model wound characteristic before splitting.');
   // Input order: bodyguard models first, then the attached Leader. Each has
@@ -46,6 +47,9 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
     throw new Error('Unleash the Lions cannot restore lost wounds. Correct the recorded wounds first if necessary.');
   if((models>1||leader) && (rosterUnit.unitUpgrades?.length||rosterUnit.importedEnhancement||rosterUnit.enhancement||rosterUnit.isWarlord))
     throw new Error('Confirm the individual enhancement or Warlord bearer before splitting a mixed or unverified bodyguard.');
+  const trackedModels=unit.models??[];
+  if(trackedModels.length===models&&trackedModels.some((model,index)=>Number.isFinite(model.wounds)&&woundsByModel[index]>model.wounds))
+    throw new Error('A tracked model cannot regain lost wounds during Unleash the Lions.');
   const predecessorIds=[unit.id,...(leader?[leader.id]:[])];
   const active=getCasualtyLoadoutState(state,unit)?.activeSelections??{};
   // Assign models' equipment before the units separate. A single Vexilla
@@ -93,9 +97,10 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
       ? {x:Math.max(0,Math.min(60,Math.round((unit.position.x+(index%2?1:-1)*Math.ceil(index/2)*.6)*10)/10)),
         y:Math.max(0,Math.min(44,Math.round((unit.position.y+(index%2?.4:-.4)*Math.ceil(index/2))*10)/10))}
       : unit.position;
-    const {battleRulesNote,...newMetadata}=unit.metadata??{};
-    children.push({...unit,id,name:unit.name+' '+(index+1),position,
-      models:Array.isArray(unit.models)&&unit.models[index]?[{...unit.models[index],position}]:[],
+    const {battleRulesNote,nickname,...newMetadata}=unit.metadata??{};
+    const {belowHalfStrength,strength,remainingStrength,...bodyguardState}=unit;
+    children.push({...bodyguardState,id,name:unit.name+' '+(index+1),position,
+      models:Array.isArray(unit.models)&&unit.models[index]?[{...unit.models[index],position,...(Number.isFinite(unit.models[index].wounds)?{wounds:woundsByModel[index]}:{})}]:[],
       wounds:woundsByModel[index],startingWounds:perModel,startingStrength:1,currentStrength:1,
       metadata:{...(isOriginal?unit.metadata:newMetadata),rosterUnitId:rosterId,modelCount:1,currentModelCount:1,
         splitOriginId:origin,splitModelNumber:index+1,splitRole:isOriginal?'original':'new'},
@@ -106,7 +111,7 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
       attachedLeaderIds:[],attachedToBodyguardId:null,
       equippedWeapons:equippedWeapons[index].map(item=>({...item})),
       equippedWargear:equippedWargear[index].map(item=>({...item})),
-      ...(index>0?{points:0,totalPoints:0}:{}),
+      ...(index>0?{points:0,totalPoints:0,...(Number.isFinite(rosterUnit.basePoints)?{basePoints:0}:{})}:{}),
       splitOriginId:originalRosterId});
   }
   // Preserve the Character's profile, wounds, roster record and actual position.
@@ -122,11 +127,15 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
     : leader?.position;
   const next={...state,units:state.units.flatMap(item=>{
     if(item.id===unitId) return children;
-    if(leader&&item.id===leader.id) return [{...item,id:origin,position:leaderPosition,
+    if(leader&&item.id===leader.id){
+      const {belowHalfStrength,strength,remainingStrength,...leaderState}=item;
+      return [{...leaderState,id:origin,position:leaderPosition,
+      models:item.models?.length?[{...item.models[0],position:leaderPosition,...(Number.isFinite(item.models[0].wounds)?{wounds:woundsByModel[models]}:{})}]:[],
       attachedToUnitId:null,wounds:woundsByModel[models],startingWounds:leaderWounds,
       startingStrength:1,currentStrength:1,
       metadata:{...item.metadata,modelCount:1,currentModelCount:1,
         splitOriginId:origin,splitModelNumber:models+1,splitRole:'original',splitFormerLeaderId:leader.id}}];
+    }
     return [item];
   }),
     armyRosters:{...state.armyRosters,[playerId]:{...roster,
@@ -136,7 +145,8 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
     playerId,unitId,unitIds:[...children.map(child=>child.id),...(leader?[origin]:[])],
     leaderUnitIds:leader?[origin]:[],originalUnitId:origin,predecessorIds,
     newUnitIds:children.filter(child=>child.id!==origin).map(child=>child.id),
-    formerLeaderUnitId:leader?.id??null,ruleRevision:'2026-12-09-v1.7',woundsByModel:[...woundsByModel],
+    formerLeaderUnitId:leader?.id??null,originalUnitName:leader?.name??children[0]?.name,
+    originalFormationName:unit.name,ruleRevision:'2026-12-09-v1.7',woundsByModel:[...woundsByModel],
     originalModels:totalModels,cpSpent:1,vexillaModelIndex,
     round:state.battle.round,turn:state.turn,phase:state.phase
   }));
