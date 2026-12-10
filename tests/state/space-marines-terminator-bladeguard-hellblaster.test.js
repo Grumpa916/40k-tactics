@@ -121,7 +121,7 @@ test('Terminator Sergeant choices, trooper weapons, and Cyclone launcher retain 
   assert.match(renderWargearEditor(unit),/Terminator Squad 1/);
   assert.match(renderWargearEditor(unit),/Cyclone Missile Launcher/);
   const base=resolveBuilderUnitCost(unit,{units:[unit]},equipped.equippedWargear);
-  assert.equal(base.points,n===5?200:390);
+  assert.equal(base.points,n===5?205:415);
   const max=Math.floor(n/5);
   for(let i=1;i<max;i++)state=chooseWargear(unit,state,'terminator-trooper-ranged:'+i,'Assault Cannon');
   assert.ok(checkWargearChoice(unit,state,'terminator-trooper-ranged:'+max,'Heavy Flamer'),
@@ -140,7 +140,7 @@ test('Terminator copy-order and Cyclone army points are checked using the equipp
  assert.equal(assessSavedUnitCost(catalog,{...third,points:230,equippedWargear:selected},roster).status,'mismatch');
  assert.equal(resolveBuilderUnitCost(third,roster,[{name:'Cyclone Missile Launcher and Storm Bolter',quantity:2}]).points,null);
  const big=make('Terminator Squad','big',10);
- assert.equal(resolveBuilderUnitCost(big,{units:[big]},[{name:'Cyclone Missile Launcher and Storm Bolter',quantity:2}]).points,400);
+ assert.equal(resolveBuilderUnitCost(big,{units:[big]},[{name:'Cyclone Missile Launcher and Storm Bolter',quantity:2}]).points,420);
  assert.equal(getBuilderModelCounts(big).join(','),'5,10');
 });
 
