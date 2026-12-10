@@ -233,7 +233,7 @@ export function decemberPriceFor(candidate){
   officialPointsCrossCheck:'verified-december-v1.7-base-and-listed-paid-equipment'});
 }
 export function addDecemberPriceOnlyCandidates(candidates){
- const existing=new Set(candidates.map(c=>c.id));
+ const existing=new Set(candidates.flatMap(c=>[c.id,String(c.id??'').split(':')[0]+':'+key(c.name)]));
  return Object.values(records).filter(row=>!existing.has(row.id)).map(row=>decemberPriceFor({
    id:row.id,name:row.name,faction:row.id.startsWith('space-marines:')?'Space Marines':row.id.startsWith('tyranids:')?'Tyranids':'Adeptus Custodes',
    ...(row.source==='deathwatch'?{factionTag:'Deathwatch'}:{}),
