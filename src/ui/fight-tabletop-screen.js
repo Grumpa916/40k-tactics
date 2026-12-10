@@ -31,7 +31,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
   let endReview = false;
   let attackerId = unitSelection?.get(session.getState()) ?? null, weaponId = null, targetId = null, precisionAllocationId = null;
   let inspectedId = attackerId, selectingTarget = false;
-  let damage = 0, error = '', dispatching = false;
+  let damage = 0, error = '', dispatching = false, resetPanelScroll = false;
   const reset = () => { attackerId = weaponId = targetId = precisionAllocationId = null; damage = 0; selectingTarget = false; };
 
   function render() {
@@ -146,12 +146,19 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`${renderActionReceipt(session, { compact:true })}<div class="fight-quick-attack">${attackControls}</div>${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }) : ''}<div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
+      footer:`${renderActionReceipt(session, { compact:true })}<div class="fight-quick-attack">${attackControls}</div>${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }).replace('<section data-fight-consolidate>', '<section class="fight-compact-consolidate" data-fight-consolidate>') : ''}<div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
     });
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');
     if (targetId) container.querySelector('.combat-workspace')?.classList.add('has-attack-reference');
     restoreView();
+    if(resetPanelScroll){
+      const panel=container.querySelector('.combat-workspace__panel');
+      if(panel)panel.scrollTop=0;
+      const body=container.querySelector('.combat-workspace__scroll');
+      if(body)body.scrollTop=0;
+      resetPanelScroll=false;
+    }
     bindCommandRerollControls(container,session,message=>{error=message;render();});
     bindLiveDefenseControls(container,session,defenseContext,message=>{error=message;render();});
     mapView.bind(container, undefined, undefined, session);
@@ -166,11 +173,12 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         reset(); unitSelection?.select(state, id);
         error = skipped || isCombatActivationFinished(state, id, 'fight') ? 'This unit has finished its Fight activation this turn.' : 'This unit is not available as a separate deployed Fight formation.'; render(); return;
       }
-      if (id !== attackerId) { reset(); attackerId = id; }
+      if (id !== attackerId) { reset(); attackerId = id; resetPanelScroll=true; }
       unitSelection?.select(state, id);
       error = ''; render();
     };
     const chooseTarget = id => {
+      resetPanelScroll=true;
       targetId = id; precisionAllocationId = null; damage = 0;
       // The selected map unit remains the fighter; targets have their own outline.
       inspectedId = attackerId;
@@ -184,7 +192,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     } });
     container.querySelector('[data-fight-change-fighter]')?.addEventListener('click', () => {
       if(pending){error='Resolve the Counteroffensive unit first.';render();return;}
-      reset(); inspectedId = null; error = ''; render();
+      reset(); inspectedId = null; resetPanelScroll=true; error = ''; render();
     });
     container.querySelector('[data-fight-map-target]')?.addEventListener('click', () => {
       selectingTarget = !selectingTarget; render();
