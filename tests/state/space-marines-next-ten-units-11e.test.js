@@ -52,14 +52,14 @@ test('Impulsor option roof is at most one of four including non-weapon Comms/Shi
  const picked=complete(u,single);
  assert.equal(qty(picked.equippedWeapons,'Orbital Comms Array'),0,'Scouts upgrade not a shooting weapon');
  assert.equal(qty(picked.equippedWeapons,'Ironhail Heavy Stubber'),1);
- assert.equal(resolveBuilderUnitCost(u,{units:[u]},picked.selections).points,80);
+ assert.equal(resolveBuilderUnitCost(u,{units:[u]},picked.selections).points,100);
  const illegal={...picked,selections:[...picked.selections,{name:'Shield Dome',quantity:1}]};
  assert.equal(validateWargearLoadout({...u,equippedWargear:illegal.selections}).status,'rules-invalid');
  assert.match(renderWargearEditor(u),/Shield Dome/);
  assert.equal(u.datasheet.characteristics.Wounds,'11');
  assert.match(u.datasheet.abilities.find(a=>a.name==='Transport Capacity').description,/7 ADEPTUS/);
 });
-test('Rhino has fixed Storm Bolter and optional one-shot missile; 4th copy costs 80',()=>{
+test('Rhino has fixed Storm Bolter and optional one-shot missile; 4th copy costs 85',()=>{
  const u=get('Rhino'),s=createWargearChoiceState(u);
  const base=complete(u,s);assert.equal(qty(base.selections,'Storm Bolter'),1);
  const missile={...s,optional:{...s.optional,'Hunter-killer Missile':1}};
@@ -81,8 +81,8 @@ test('Land Speeder swaps one main gun; three Storm Speeder variants have distinc
  assert.match(land.datasheet.abilities.find(a=>a.name==='Purgation Run').description,/D6 inches/);
  const variants=[
   ['Storm Speeder Hailstrike','Fragstorm Grenade Launchers','Hailstrike',110,120],
-  ['Storm Speeder Hammerstrike','Melta Destroyer','Hammerstrike',140,150],
-  ['Storm Speeder Thunderstrike','Thunderstrike Las-talon','Shattered Defences',140,150]
+  ['Storm Speeder Hammerstrike','Melta Destroyer','Hammerstrike',140,155],
+  ['Storm Speeder Thunderstrike','Thunderstrike Las-talon','Shattered Defences',155,170]
  ];
  for(const [name,weapon,ability,first,third] of variants){
   const u=get(name),rule=getTyranidWargearRuleSet(u.datasheetId),loadout=complete(u,createWargearChoiceState(u));
@@ -141,13 +141,13 @@ test('Techmarine fixed 11e weapons, vehicle healing and conditional lone operati
 test('All current 11e copy tiers: first 3/4th transport; 2+ superheavies; optional Impulsor Comms',()=>{
  for(const name of ['Drop Pod','Impulsor','Rhino']){
   const peers=['a','b','c','d'].map(id=>get(name,id));
-  const base=name==='Drop Pod'?60:70,high=base+10;
+  const base=name==='Drop Pod'?60:name==='Impulsor'?90:75,high=base+10;
   assert.deepEqual(peers.map(x=>resolveBuilderUnitCost(x,{units:peers}).points),[base,base,base,high]);
  }
  for(const [name,first,second] of [['Astraeus',550,650],['Thunderhawk Gunship',850,950]]){
   const peers=[get(name,'a'),get(name,'b')];
   assert.deepEqual(peers.map(x=>resolveBuilderUnitCost(x,{units:peers}).points),[first,second]);
  }
- assert.equal(resolveBuilderUnitCost(get('Land Speeder'),{units:[get('Land Speeder')]}).points,105);
+ assert.equal(resolveBuilderUnitCost(get('Land Speeder'),{units:[get('Land Speeder')]}).points,115);
  assert.equal(resolveBuilderUnitCost(get('Techmarine'),{units:[get('Techmarine')]}).points,55);
 });
