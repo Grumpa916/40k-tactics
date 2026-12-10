@@ -18,10 +18,11 @@ function compactRuleList(rows, label) {
 // Read-only; one set of reminders for the selected attack, not one reroll
 // budget per weapon. Use the actual selected source for attached profiles.
 function attackReminders(state, phase, attackerId, target, weapon) {
-  if (state.phase!==phase || state.battle?.status!=='active' || !weapon || weapon.firingDeck) return '';
+  if (state.phase!==phase || state.battle?.status!=='active' || weapon?.firingDeck) return '';
   const attacker=state.units?.find(u=>u.id===attackerId && u.status==='deployed');
-  const source=state.units?.find(u=>u.id===(weapon.sourceUnitId??attackerId) && u.status==='deployed');
+  const source=state.units?.find(u=>u.id===(weapon?.sourceUnitId??attackerId) && u.status==='deployed');
   if (!attacker || !source || attacker.ownerId!==source.ownerId) return '';
+  if(!weapon) return phase==='fight'?renderFightTargetRuleStatus(state,{attackerId,targetId:target?.id}):'';
   const rules=getRecordedCombatRules(state,source), effects=new Set(rules.effects), rows=[];
   const add=(id,title,effect)=>{if(effects.has(id)) rows.push([title,effect]);};
   add('magna-imperator','Magna Imperator','Re-roll one Hit and one Wound roll per activation (shared across weapons).');
@@ -43,6 +44,7 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     if(String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }
+  if(rows.some(([title])=>title==='Magna Imperator') && rows.some(([title])=>['Captain-General','Moritoi Ancients','Dacatarai active'].includes(title))) rows.push(['Re-roll limit','Never re-roll a die twice.']);
   return compactRuleList(rows,'Attack reminders')+
     (phase==='fight'?renderFightTargetRuleStatus(state,{attackerId:source.id,targetId:target?.id}):'');
 }
