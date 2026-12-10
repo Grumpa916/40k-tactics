@@ -22,7 +22,7 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.ok(source.includes('shooting-panel.css?v=readable-workspace-abcd'));
+  assert.equal((source.match(/shooting-panel\.css\?v=target-correction-actions-2/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   assert.match(rail,/--live-controls-track:clamp\(300px,36vw,460px\)/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
@@ -35,7 +35,7 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.ok(source.includes('shooting-panel.css?v=compact-damage-vitals-1'));
+  assert.match(source,/shooting-panel\.css\?v=target-correction-actions-2/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);

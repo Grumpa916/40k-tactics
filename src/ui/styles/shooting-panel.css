@@ -439,7 +439,9 @@
 .shoot-screen--tabletop .shoot-target-correction__inputs label { display:grid; gap:3px; min-width:0; font-size:12px; }
 .shoot-screen--tabletop .shoot-target-correction__inputs input { min-height:44px; min-width:0; width:100%; box-sizing:border-box; font:inherit; }
 .shoot-screen--tabletop .shoot-target-correction button { min-height:44px; }
-.shoot-target-correction__actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
-.shoot-target-correction__actions button { min-width:0; min-height:44px; white-space:normal; }
+.shoot-screen .shoot-target-correction [data-target-vitals-editor] > .shoot-target-correction__actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; width:100%; min-width:0; align-items:stretch; }
+.shoot-screen .shoot-target-correction .shoot-target-correction__actions button { min-width:0; min-height:44px; width:100%; margin:0; white-space:normal; box-sizing:border-box; }
+.shoot-screen .shoot-target-correction .shoot-target-correction__actions > [data-confirm-target-vitals] { grid-column:1; grid-row:1; }
+.shoot-screen .shoot-target-correction .shoot-target-correction__actions > [data-cancel-target-vitals] { grid-column:2; grid-row:1; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference__columns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference { padding:6px; margin:4px 0; }
