@@ -4,6 +4,9 @@ import { createDialogLifecycle } from '../../src/ui/dialog-lifecycle.js';
 import { mountLiveSessionTools } from '../../src/ui/live-session-tools.js';
 import { createGameState } from '../../src/state/game-state.js';
 import { createGameSession } from '../../src/application/game-session.js';
+import { clearCommandHandlers } from '../../src/engine/command-engine.js';
+import { registerCoreCommandHandlers } from '../../src/engine/register-core-commands.js';
+import { activateFightUnit, resolveFightAttack } from '../../src/application/fight-workflow.js';
 import { createRecoveryRecord } from '../../src/application/local-battle-recovery.js';
 
 // A narrow DOM fixture: exercises focus, events and replacement, not browser layout.
@@ -162,4 +165,33 @@ test('completed battle is offered for review or explicit new session; pagehide s
   assert.ok(writes.length);
   assert.ok(writes.every(r=>r.schemaVersion===1 && r.state?.phase==='shooting'));
   tools.destroy();
+});
+
+test('Game Tools dropdown can undo a recorded Fight attack without an inline Fight receipt', async () => {
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const f=fixture();
+  const unit=(id,ownerId,x)=>({id,name:id,ownerId,status:'deployed',wounds:10,maxWounds:10,position:{x,y:10},profile:{characteristics:{weaponSkill:3,toughness:4,save:3}}});
+  const s=createGameSession(createGameState({phase:'fight',turn:1,activePlayer:'p1',
+    battle:{id:'undo-fight',status:'active',round:1,firstPlayerId:'p1',activePlayerId:'p1'},
+    players:[{id:'p1'},{id:'p2'}],units:[unit('fighter','p1',10),unit('target','p2',11)]}));
+  const tools=mountLiveSessionTools({root:f.root,session:s,document:f.document,window:null,
+    store:{load:async()=>({}),save:async()=>{}}});
+  try {
+    await tools.recovery.ready;
+    const menu=()=>f.holder.querySelector('[data-live-session-tools]');
+    assert.ok(menu());
+    assert.equal(menu().querySelector('[data-live-undo]'),null);
+    activateFightUnit(s,{unitId:'fighter',actionType:'fight',tabletopConfirmed:true});
+    const before=s.getState();
+    const weapon={id:'blade',name:'Blade',type:'melee',characteristics:{attacks:4,weaponSkill:3,strength:5,ap:-1,damage:2}};
+    resolveFightAttack(s,{attackerId:'fighter',targetId:'target',weapon,actualDamage:3});
+    assert.equal(s.getState().units.find(u=>u.id==='target').wounds,7);
+    assert.match(menu().innerHTML,/Undo attack/);
+    const undo=menu().querySelector('[data-live-undo]');
+    assert.ok(undo);
+    f.root.events.click({target:undo});
+    assert.equal(s.getState().units.find(u=>u.id==='target').wounds,10);
+    assert.deepEqual(s.getState().history,before.history);
+    assert.equal(menu().querySelector('[data-live-undo]'),null);
+  } finally { tools.destroy(); }
 });
