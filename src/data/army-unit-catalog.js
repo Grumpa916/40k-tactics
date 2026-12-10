@@ -25,7 +25,8 @@ function applyReviewedTyranidCorrections(id, details) {
 
 // Tyranid roster catalog. Full profiles are source-reviewed from linked datasheet references;
 // official GW cross-check remains explicit metadata and may still be pending.
-const BASE_ARMY_UNIT_CATALOG = Object.freeze([
+// Unoverlaid historical price references; current builders must use ARMY_UNIT_CATALOG.
+export const BASE_ARMY_UNIT_CATALOG = Object.freeze([
   ...ADEPTUS_CUSTODES_ARMY_CATALOG,
   ...SPACE_MARINES_ARMY_CATALOG,
   ...DEATHWATCH_TERMINATOR_CATALOG,
