@@ -30,6 +30,8 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
   const perModel=Number(profile?.characteristics?.Wounds??profile?.characteristics?.wounds);
   const leaderProfile=leader?getBattleUnitDatasheet(state,leader):null;
   const leaderBaseWounds=leader?Number(leaderProfile?.characteristics?.Wounds??leaderProfile?.characteristics?.wounds):null;
+  if(leader&&!(leaderProfile?.keywords??[]).some(keyword=>String(keyword).trim().toLowerCase()==='character'))
+    throw new Error('The original attached unit must remain with a confirmed Character model.');
   const leaderWounds=leader&&Number.isInteger(leader.startingWounds)&&leader.startingWounds>=leaderBaseWounds?leader.startingWounds:leaderBaseWounds;
   if(!Number.isInteger(perModel)||perModel<1||(leader&&(!Number.isInteger(leaderWounds)||leaderWounds<1)))
     throw new Error('Confirm every model wound characteristic before splitting.');
@@ -45,7 +47,7 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
   if(Number.isFinite(unit.wounds)&&bodyguardWoundTotal>unit.wounds ||
      leader&&Number.isFinite(leader.wounds)&&woundsByModel[models]>leader.wounds)
     throw new Error('Unleash the Lions cannot restore lost wounds. Correct the recorded wounds first if necessary.');
-  if((models>1||leader) && (rosterUnit.unitUpgrades?.length||rosterUnit.importedEnhancement||rosterUnit.enhancement||rosterUnit.isWarlord))
+  if((models>1||Number(rosterUnit.modelCount)>1) && (rosterUnit.unitUpgrades?.length||rosterUnit.importedEnhancement||rosterUnit.enhancement||rosterUnit.isWarlord))
     throw new Error('Confirm the individual enhancement or Warlord bearer before splitting a mixed or unverified bodyguard.');
   const trackedModels=unit.models??[];
   if(trackedModels.length===models&&trackedModels.some((model,index)=>Number.isFinite(model.wounds)&&woundsByModel[index]>model.wounds))
@@ -133,7 +135,7 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
       models:item.models?.length?[{...item.models[0],position:leaderPosition,...(Number.isFinite(item.models[0].wounds)?{wounds:woundsByModel[models]}:{})}]:[],
       attachedToUnitId:null,wounds:woundsByModel[models],startingWounds:leaderWounds,
       startingStrength:1,currentStrength:1,
-      metadata:{...item.metadata,modelCount:1,currentModelCount:1,
+      metadata:{...item.metadata,...(unit.metadata?.battleRulesNote&&!item.metadata?.battleRulesNote?{battleRulesNote:unit.metadata.battleRulesNote}:{}),modelCount:1,currentModelCount:1,
         splitOriginId:origin,splitModelNumber:models+1,splitRole:'original',splitFormerLeaderId:leader.id}}];
     }
     return [item];
