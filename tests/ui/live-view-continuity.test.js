@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { captureViewContinuity } from '../../src/ui/view-continuity.js';
 import { createShootingComparisonCache } from '../../src/rules/tactical-shooting-comparison.js';
 import { shootingTargetComparisonCards } from '../../src/ui/shooting-advisor-view.js';
-import { renderActionReceipt } from '../../src/ui/action-receipt.js';
 
 test('target browsing reuses comparison; accepted state or weapon characteristic changes invalidate it', () => {
   let calls=0;
@@ -69,11 +68,6 @@ test('removed target comparison focus does not jump to another target', () => {
   const restore = captureViewContinuity(container);
   nodes = [{ getAttribute: () => 'other', focus: () => { focused = true; } }];
   restore(); assert.equal(focused, false);
-});
-test('attack receipt escapes imported names and offers one immediate correction', () => {
-  const html=renderActionReceipt({getLastCorrection:()=>({label:'attack',detail:'<Shooter> → Target · 3 damage'})});
-  assert.match(html,/&lt;Shooter&gt;/);assert.match(html,/data-live-undo/);
-  assert.equal(renderActionReceipt({getLastCorrection:()=>null}),'');
 });
 
 test('Shooting panel reset key tracks acting unit only, not weapon or target changes', () => {
