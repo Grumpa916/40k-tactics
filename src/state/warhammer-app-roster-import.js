@@ -1,6 +1,8 @@
 import { createArmyRoster } from './army-roster-library.js';
 import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
 import { createRulesDataRevisionStamp } from '../data/rules-data-revisions.js';
+import { resolveBuilderUnitCost } from '../rules/army-builder-cost.js';
+import { getUnitUpgradeCost } from '../rules/custodes-unit-upgrades.js';
 import { resolveInitialUnitPoints } from './army-roster-unit-costs.js';
 import { matchWargearSelection, summarizeWargearAudit, validateWargearLoadout, buildManualWargearLoadout, normalizeWargearName, wargearNamesEquivalent } from '../rules/wargear-loadout-validation.js';
 import { hydrateReviewedFixedCustodesLoadout } from '../rules/custodes-fixed-wargear.js';
@@ -689,8 +691,15 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   if (group) groups.get(group).push(current);
  }
  if (!units.length) throw new Error('No unit lines found in the export. Check the faction and pasted text.');
+ // Infer only missing costs. Current v1.7 copy/gear pricing must wait
+ // until structured equipment and all roster copies have been parsed.
+ const missingDecemberPrices=new Set();
  for (const unit of units) {
-  if (unit.points == null && unit.datasheetId) unit.points = resolveInitialUnitPoints(matchable.find(c => c.id === unit.datasheetId), unit.modelCount);
+  if(unit.points!=null||!unit.datasheetId)continue;
+  const candidate=matchable.find(c=>c.id===unit.datasheetId);
+  if(candidate?.officialPointsCrossCheck==='verified-december-v1.7-base-and-listed-paid-equipment')
+    missingDecemberPrices.add(unit.id);
+  else unit.points=resolveInitialUnitPoints(candidate,unit.modelCount);
  }
  for (const [number, members] of groups) {
   const leaders = members.filter(u => u.importedAttachmentRole === 'leader');
@@ -710,7 +719,19 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   finalizeLoadoutValidation(unit);
  });
  for(let index=0;index<units.length;index++){
-   if(units[index].unitUpgrades?.length)units[index]=reconcileUpgradePoints(units[index]);
+   const unit=units[index],candidate=matchable.find(c=>c.id===unit.datasheetId);
+   if(missingDecemberPrices.has(unit.id)){
+     const unresolved=candidate?.paidWargear?.length&&
+       (!(unit.equippedWargear??[]).length||(unit.unmatchedWargear??[]).length||
+        ['unverified','source-invalid','rules-invalid','manual-selection-required'].includes(unit.loadoutValidation?.status));
+     const price=unresolved?null:resolveBuilderUnitCost(unit,{units}).points;
+     if(Number.isFinite(price)){
+       const upgrades=getUnitUpgradeCost(unit);
+       unit.points=price+upgrades;
+       if(unit.unitUpgrades?.length)unit.basePoints=price;
+     }else warnings.push(unit.name+': current cost could not be inferred; confirm model count, copy order and paid equipment.');
+   }
+   if(unit.unitUpgrades?.length)units[index]=reconcileUpgradePoints(unit);
  }
  const manualUnits = units.filter(isUserEnteredUnit);
  if (!available.length) warnings.push(selectedFaction + ' has no reviewed catalog. Every imported unit is user-entered and unverified.');
