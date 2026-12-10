@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "edition": "11th",
   "baselineDate": "2026-12-09",
-  "baselineTree": "0f340434272c517b9ca12a563aba4332cf1a15ce",
+  "baselineTree": "70e59c4b3f31b054a23f98dbc96ff8540a18a27b",
   "integrityAlgorithm": "git-blob-sha1",
   "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
   "sourcePolicy": {
@@ -60,7 +60,7 @@
     },
     {
       "path": "src/data/army-unit-catalog.js",
-      "gitBlobSha1": "4868b8776454d1520bab513c6e02efe5a2d97e57"
+      "gitBlobSha1": "e3b54df05adbe468ef8937846f1f2321eb415a26"
     },
     {
       "path": "src/data/deathwatch-terminator-catalog.js",
