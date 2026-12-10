@@ -143,7 +143,9 @@ export function revalidateRosterRulesData(roster, { updatedAt = roster?.updatedA
     if (priceAssessment.status === "missing" || priceAssessment.status === "mismatch") {
       issues.push(`${unit.name}: ${priceAssessment.reason}`);
     } else if (priceAssessment.status === "unverified") {
-      warnings.push(`${unit.name}: ${priceAssessment.reason}`);
+      // Do not certify a December-priced roster whose paid equipment cost is unresolved.
+      const pending=candidate.officialPointsCrossCheck=== "verified-december-v1.7-base-and-listed-paid-equipment" && candidate.paidWargear?.length;
+      (pending?issues:warnings).push(`${unit.name}: ${priceAssessment.reason}`);
     }
 
     // Missing datasheets or loadout-rule coverage are reported, not silently
