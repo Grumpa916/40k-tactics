@@ -63,11 +63,12 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
   let targetIds = new Set();
   let distances = new Map();
   let error = '';
+  let selectionNotice = '';
   let heroicEndOpen=false,heroicDetailed=false;
   let heroicSelection={unitId:null,mode:null,targetIds:[]};
   const resetHeroic=()=>{heroicDetailed=false;heroicSelection={unitId:null,mode:null,targetIds:[]};};
   let livePointerDrag = null;
-  const clearSelection = () => { selectedUnitId = null; targetIds = new Set(); distances = new Map(); };
+  const clearSelection = () => { selectedUnitId = null; targetIds = new Set(); distances = new Map(); selectionNotice = ''; };
   const completeMeasurements = () => targetIds.size > 0 && [...targetIds].every(id => Number.isFinite(distances.get(id)));
 
   function render() {
@@ -96,6 +97,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const topControls = `${!candidate && !heroicEndOpen ? '<h1>Select a charging unit</h1>' : ''}
       ${state.phase !== 'charge' ? '<p class="combat-workspace__error" role="status">Viewing Charge. Return to the current game phase and advance to Charge to record an outcome.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
+      ${selectionNotice && !heroicEndOpen ? `<small data-charge-selection-notice role="status">${esc(selectionNotice)}</small>` : ''}
       ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}
       ${heroicEndOpen ? `<button class="phase-end__primary" type="button" data-heroic-decline ${model.canComplete ? '' : 'disabled'}>No Heroic Intervention · Fight →</button>` : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
@@ -174,17 +176,20 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     bindCommandRerollControls(container,session,message=>{error=message;render();});
     mapView.bind(container, undefined, undefined, session);
     const chooseUnit = id => {
-      if (id === selectedUnitId) return;
-      selectedUnitId = id; unitSelection?.select(state, id); targetIds = new Set(); distances = new Map(); error = ''; render();
+      if (id === selectedUnitId) {
+        if (selectionNotice) { selectionNotice = ''; render(); }
+        return;
+      }
+      selectedUnitId = id; unitSelection?.select(state, id); targetIds = new Set(); distances = new Map(); error = ''; selectionNotice = ''; render();
     };
     const toggleTarget = id => {
       if (targetIds.has(id)) { targetIds.delete(id); distances.delete(id); } else targetIds.add(id);
-      error = ''; render();
+      error = ''; selectionNotice = ''; render();
     };
     const selectPriorityTarget = id => {
       if (!valid.has(id)) return;
       targetIds.add(id);
-      error = '';
+      error = ''; selectionNotice = '';
       render();
     };
     bindCombatMap(container, { state, selectedUnitId:heroicEndOpen?heroicSelection.unitId:selectedUnitId, targetIds:heroicEndOpen?heroicSelection.targetIds:[...targetIds], selectableIds, onSelect:id => {
@@ -196,13 +201,24 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       }
       if (valid.has(id)) toggleTarget(id);
       else if (model.candidates.some(item => item.unit.unitId === id)) chooseUnit(id);
-      else { error = 'Select an available charger, then one of its recommended enemy targets. Map range remains approximate.'; render(); }
+      else {
+        const completed = model.outcomes.find(item => item.unit.unitId === id);
+        if (completed) {
+          error = '';
+          selectionNotice = completed.unit.name + ' already has a recorded charge outcome this phase.' +
+            (candidate ? ' ' + candidate.unit.name + ' remains selected.' : ' Select an available charger.');
+        } else {
+          selectionNotice = '';
+          error = 'Select an available charger, then one of its recommended enemy targets. Map range remains approximate.';
+        }
+        render();
+      }
     } });
     container.querySelectorAll('[data-charge-priority-target]').forEach(button => button.addEventListener('click', () => selectPriorityTarget(button.getAttribute('data-charge-priority-target'))));
     container.querySelectorAll('[data-charge-target-toggle]').forEach(button => button.addEventListener('click', () => toggleTarget(button.getAttribute('data-charge-target-toggle'))));
     container.querySelectorAll('[data-charge-distance-value]').forEach(button => button.addEventListener('click', () => {
       distances.set(button.getAttribute('data-charge-distance'), Number(button.getAttribute('data-charge-distance-value')));
-      error = ''; render();
+      error = ''; selectionNotice = ''; render();
     }));
     const record = succeeded => {
       if (!selectedUnitId || !completeMeasurements()) return;
@@ -256,7 +272,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     });
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
       if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
-         resetHeroic();heroicEndOpen=true;render();
+         resetHeroic();selectionNotice='';heroicEndOpen=true;render();
          const scroll=container.querySelector('.combat-workspace__scroll');
          if(scroll)scroll.scrollTop=0;
          return;
