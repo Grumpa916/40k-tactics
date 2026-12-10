@@ -1,7 +1,13 @@
 import { rulesContextKey } from './rules-phase-window.js';
 import { getCombatFormationRoot } from './battle-unit-reference.js';
 
-const rootId = (state, id) => getCombatFormationRoot(state, state.units?.find(unit => unit.id === id))?.id ?? id;
+const rootId = (state, id) => {
+  const unit=state.units?.find(unit=>unit.id===id);
+  if(unit)return getCombatFormationRoot(state,unit)?.id??id;
+  // Only the retained Character receives old formation-targeted uses.
+  // Earlier history keeps the exact marker ID it originally recorded.
+  return state.units?.find(unit=>unit.metadata?.splitRole==='original'&&unit.metadata?.splitFormerLeaderId===id)?.id??id;
+};
 export function getRecordedStratagemUses(state) {
   return (state.history ?? []).flatMap(event => {
     const p = event.payload ?? {};
