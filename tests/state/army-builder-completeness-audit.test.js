@@ -31,16 +31,17 @@ test("revalidation catches a legal price for the wrong copy number",()=>{
   const data=candidate("Adeptus Custodes","adeptus-custodes:telemon-heavy-dreadnought");
   const unit=(id,points)=>({id,name:"Telemon Heavy Dreadnought",datasheetId:data.id,
     modelCount:1,points,datasheet:data.datasheet,equippedWargear:[],equippedWeapons:[]});
-  const a=unit("telemon-1",280),b=unit("telemon-2",280);
-  const roster={name:"Cost check",faction:"Adeptus Custodes",units:[a,b],history:[]};
+  const a=unit("telemon-1",290),b=unit("telemon-2",290),c=unit("telemon-3",290);
+  const roster={name:"Cost check",faction:"Adeptus Custodes",units:[a,b,c],history:[]};
   assert.equal(assessSavedUnitCost(data,a,roster).status,"matched");
-  const second=assessSavedUnitCost(data,b,roster);
-  assert.equal(second.status,"mismatch");
-  assert.match(second.reason,/310 pts/);
+  assert.equal(assessSavedUnitCost(data,b,roster).status,"matched");
+  const third=assessSavedUnitCost(data,c,roster);
+  assert.equal(third.status,"mismatch");
+  assert.match(third.reason,/320 pts/);
   const result=revalidateRosterRulesData(roster);
   assert.equal(result.status,"review-required");
-  assert.ok(result.issues.some(text=>/Telemon.*310 pts/.test(text)));
-  assert.equal(result.roster.units[1].points,280,"saved roster is never silently changed");
+  assert.ok(result.issues.some(text=>/Telemon.*320 pts/.test(text)));
+  assert.equal(result.roster.units[2].points,290,"saved roster is never silently changed");
 });
 
 test("unknown and ambiguous prices are identified rather than accepted as verified",()=>{
