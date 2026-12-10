@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {DECEMBER_FACTION_POINTS,decemberPriceFor} from '../../src/data/mfm-points-december-v17.js';
 import {ARMY_UNIT_CATALOG} from '../../src/data/army-unit-catalog.js';
 import {resolveBuilderUnitCost} from '../../src/rules/army-builder-cost.js';
-import {assessRosterRulesData,assessSavedUnitCost} from '../../src/rules/roster-rules-data-validation.js';
+import {assessRosterRulesData,assessSavedUnitCost,revalidateRosterRulesData} from '../../src/rules/roster-rules-data-validation.js';
 import {getRulesDataRevisionForFaction} from '../../src/data/rules-data-revisions.js';
 import {getFactionDetachments} from '../../src/data/faction-detachments.js';
-import {getUnitUpgradeDefinition} from '../../src/rules/custodes-unit-upgrades.js';
+import {importWarhammerAppRoster} from '../../src/state/warhammer-app-roster-import.js';
+import {getUnitUpgradeDefinition,hydrateLegacyCustodesUpgrades,reconcileUpgradePoints} from '../../src/rules/custodes-unit-upgrades.js';
 import {getTyranidEnhancementDefinition,isEligibleTyranidEnhancementBearer} from '../../src/rules/tyranid-enhancements.js';
 import {assessAlliedDetachments} from '../../src/rules/allied-detachments.js';
 const candidate=id=>{const c=ARMY_UNIT_CATALOG.find(x=>x.id===id);assert.ok(c,id);return c;};
@@ -79,4 +80,35 @@ test('official Deathwatch Support limits known chapter allies by category not to
  assert.ok(assessAlliedDetachments({...r,units:[kt,ch,{...kt,id:'t2'}]}).issues.some(x=>x.code==='allied-kill-team-cap'));
  assert.ok(assessAlliedDetachments({...r,units:[kt,ch,{...ch,id:'w2'}]}).issues.some(x=>x.code==='allied-character-cap'));
  assert.ok(assessAlliedDetachments({...r,faction:'Adeptus Custodes'}).issues.some(x=>x.code==='allied-detachment-required'));
+});
+
+test('price-less December imports use actual copy order, not a repeated first-copy default',()=>{
+ const imported=importWarhammerAppRoster({text:'Adeptus Custodes\nOTHER DATASHEETS\nTelemon Heavy Dreadnought\nTelemon Heavy Dreadnought\nTelemon Heavy Dreadnought',faction:'Adeptus Custodes',id:'dec-copy-import',name:'Copy prices'});
+ assert.deepEqual(imported.roster.units.map(u=>u.points),[290,290,320]);
+});
+test('paid gear is inferred only from confirmed equipment and old explicit totals remain review-required',()=>{
+ const old=importWarhammerAppRoster({text:'Space Marines\nOTHER DATASHEETS\nDeathwatch Terminator Squad (380 Points)\n  • 10x Thunder Hammer and Storm Shield',faction:'Space Marines',id:'old-shield',name:'Old'});
+ assert.equal(old.roster.units[0].points,380);
+ assert.equal(assessRosterRulesData(old.roster).status,'review-required');
+ const before=JSON.stringify(old.roster);
+ const review=revalidateRosterRulesData(old.roster);
+ assert.equal(review.status,'review-required');
+ assert.equal(review.roster.units[0].points,380);
+ assert.equal(JSON.stringify(old.roster),before);
+ const current=importWarhammerAppRoster({text:'Space Marines\nOTHER DATASHEETS\n10x Deathwatch Terminator Squad\n  • 10x Thunder Hammer and Storm Shield',faction:'Space Marines',id:'new-shield',name:'New'});
+ assert.equal(current.roster.units[0].points,500);
+});
+test('explicit historical Moritoi record survives hydration/import without adopting December cost',()=>{
+ const d={id:'t',name:'Telemon Heavy Dreadnought',datasheetId:'adeptus-custodes:telemon-heavy-dreadnought',modelCount:1,points:310,
+   notes:'Telemon Heavy Dreadnought (310 Points)\n  • 1x Augury Uplink'};
+ const r={faction:'Adeptus Custodes',detachments:['Might of the Moritoi'],units:[d]};
+ const before=JSON.stringify(r),h=hydrateLegacyCustodesUpgrades(r);
+ assert.equal(h.units[0].points,310);
+ assert.equal(h.units[0].basePoints,280);
+ assert.equal(h.units[0].unitUpgrades[0].points,30);
+ assert.equal(JSON.stringify(r),before);
+ const imported=reconcileUpgradePoints({...d,unitUpgrades:[{name:'Augury Uplink',points:40}]});
+ assert.equal(imported.points,310);
+ assert.equal(imported.unitUpgrades[0].points,30);
+ assert.equal(assessSavedUnitCost(candidate(d.datasheetId),imported,{units:[imported]}).status,'mismatch');
 });
