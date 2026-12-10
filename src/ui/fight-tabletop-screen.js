@@ -4,7 +4,6 @@ import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRer
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { renderTargetDefenseReminders, renderContextualUnitPrompts } from './rules-reminder-panel.js';
-import { renderFightTargetRuleStatus } from './fight-target-rule-status.js';
 import { renderCombatAttackReference } from './combat-attack-reference.js';
 import { createLiveMapView } from './live-map-view.js';
 import { bindLiveMapPositionCorrection } from './live-map-position-correction.js';
@@ -117,7 +116,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
-        ${renderFightTargetRuleStatus(state, { attackerId, targetId })}
         ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(unitDisplayName(state,option.unitId))}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}
         ${!options.targets.length ? '<p>No deployed enemy formations remain.</p>' : ''}
         ` : ''}

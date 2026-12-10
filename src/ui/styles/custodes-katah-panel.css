@@ -295,3 +295,6 @@
   outline:3px solid #78bdff;
   outline-offset:2px;
 }
+
+.custodes-katah-phase__favoured { display:block; margin:3px 0 5px; padding:4px 6px; border-left:2px solid #c4e99b; background:#203529; color:#e8efe9; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere; }
+.custodes-katah-phase__favoured b { color:#c4e99b; }

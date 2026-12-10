@@ -6,6 +6,56 @@ import { groupWeaponCards, weaponAllocationQuantity } from './weapon-mode-card-g
 import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
 import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
+import { getTargetDefenseReminders } from '../rules/battle-rules-reminders.js';
+import { renderFightTargetRuleStatus } from './fight-target-rule-status.js';
+
+function compactRuleList(rows, label) {
+  if (!rows.length) return '';
+  return '<ul class="combat-attack-reference__reminders" aria-label="'+esc(label)+'">'+
+    rows.map(([title,effect])=>'<li><strong>'+esc(title)+'</strong> · '+esc(effect)+'</li>').join('')+'</ul>';
+}
+
+// Read-only; one set of reminders for the selected attack, not one reroll
+// budget per weapon. Use the actual selected source for attached profiles.
+function attackReminders(state, phase, attackerId, target, weapon) {
+  if (state.phase!==phase || state.battle?.status!=='active' || weapon?.firingDeck) return '';
+  const attacker=state.units?.find(u=>u.id===attackerId && u.status==='deployed');
+  const source=state.units?.find(u=>u.id===(weapon?.sourceUnitId??attackerId) && u.status==='deployed');
+  if (!attacker || !source || attacker.ownerId!==source.ownerId) return '';
+  if(!weapon) return phase==='fight'?renderFightTargetRuleStatus(state,{attackerId,targetId:target?.id}):'';
+  const rules=getRecordedCombatRules(state,source), effects=new Set(rules.effects), rows=[];
+  const add=(id,title,effect)=>{if(effects.has(id)) rows.push([title,effect]);};
+  add('magna-imperator','Magna Imperator','Re-roll one Hit and one Wound roll per activation (shared across weapons).');
+  add('captain-general-aura','Captain-General','Re-roll Hit and Wound rolls of 1. Confirm 6″ aura at the table.');
+  if(effects.has('moritoi-hit-ones')) rows.push(['Moritoi Ancients',effects.has('moritoi-wound-ones')?'Re-roll Hit and Wound rolls of 1.':'Re-roll Hit rolls of 1.']);
+  if(phase==='shooting') {
+    add('katah-salvus','Salvus active','Ignore BS, Hit and Wound roll modifiers.');
+    add('strike-from-skies','Strike from the Skies','Re-roll Hit rolls.');
+  }
+  if(phase==='fight') {
+    const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).toLowerCase());
+    const mv=keys.includes('monster')||keys.includes('vehicle');
+    if(mv||!keys.length) add('katah-rendax','Rendax active','Lethal Hits against Monsters/Vehicles only.');
+    if(!mv) add('katah-dacatarai','Dacatarai active','Re-roll melee Hit rolls of 1 against non-Monster/Vehicle targets.');
+    if(rules.chargedThisTurn) {
+      add('quicksilver-execution','Quicksilver Execution','Sustained Hits 1 after charging.');
+      add('death-blow','Death Blow','Improve AP by 1 after charging.');
+    }
+    if(String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
+      add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
+  }
+  if(rows.some(([title])=>title==='Magna Imperator') && rows.some(([title])=>['Captain-General','Moritoi Ancients','Dacatarai active'].includes(title))) rows.push(['Re-roll limit','Never re-roll a die twice.']);
+  return compactRuleList(rows,'Attack reminders')+
+    (phase==='fight'?renderFightTargetRuleStatus(state,{attackerId:source.id,targetId:target?.id}):'');
+}
+
+function defenseReminders(state,phase,attackerId,member,weapon) {
+  if(!weapon || state.phase!==phase || state.battle?.status!=='active') return '';
+  const rows=getTargetDefenseReminders(state,{targetUnitId:member.id,attackerId,weapon,phase})
+    .filter(entry=>!['personal-fnp','ap-zero'].includes(entry.id))
+    .map(entry=>[entry.title,entry.effect]);
+  return compactRuleList(rows,'Target defense reminders for '+member.name);
+}
 
 const esc = value => String(value ?? '—').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
@@ -125,13 +175,14 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=contextual-rules-dec10', import.meta.url).href;
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>
+        ${attackReminders(state,phase,attackerId,target,selected)}
         ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
       <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
-        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)).join('')}
+        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected)).join('')}
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
     </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }

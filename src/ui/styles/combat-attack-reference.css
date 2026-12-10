@@ -43,3 +43,8 @@
 .combat-workspace[data-combat-phase="fight"] button.combat-attack-reference__weapon[aria-pressed=true]{background:#263b32;border-color:#c4e99b;color:#fff}
 
 .combat-mode-card__quantity summary{min-height:44px;display:list-item;padding:12px 4px;cursor:pointer;box-sizing:border-box;touch-action:manipulation;font-size:12px}
+
+/* Compact passive reminders: no separate scrolling surface or interactive cards. */
+.combat-attack-reference__reminders { list-style:none; margin:4px 0 6px; padding:6px 8px; display:grid; gap:3px; border-left:2px solid #9ebf82; background:#24372c; border-radius:5px; min-width:0; }
+.combat-attack-reference__reminders li { font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
+.combat-attack-reference__reminders strong { color:#d5eab6; }

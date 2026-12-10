@@ -76,3 +76,21 @@ test('grouped weapon cards never combine distinct attached sources or Firing Dec
  assert.equal(groups[2].kind,'weapon');assert.equal(groups[3].kind,'weapon');
  assert.equal(weapons[0].id,'a1');
 });
+
+test('attack reference displays Magna Imperator for the selected eligible attack, never for Sisters',async()=>{
+  const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+  for(const phase of ['shooting','fight']){
+    const state=custodesReminderState({phase,activePlayer:'p1'});
+    state.armyRosters.p1.detachment="Emperor's Chosen";
+    state.armyRosters.p1.detachments=["Emperor's Chosen"];
+    const weapons=[{id:'w',name:'Weapon',characteristics:{attacks:1,skill:2,strength:5,ap:-1,damage:1}}];
+    const render=id=>renderCombatAttackReference(state,{phase,attackerId:id,targetId:'marine',weapons,selectedWeaponId:'w',selectableWeapons:true});
+    const before=JSON.stringify(state);
+    const html=render('galatus');
+    assert.match(html,/Magna Imperator/);
+    assert.equal((html.match(/Magna Imperator/g)||[]).length,1);
+    assert.match(html,/shared across weapons/);
+    assert.doesNotMatch(render('prosecutors'),/Magna Imperator/);
+    assert.equal(JSON.stringify(state),before);
+  }
+});
