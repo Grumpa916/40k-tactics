@@ -41,7 +41,7 @@ export function getReminderUse(state, entry) {
 function decorate(state, entry) {
   const used = entry.limit ? getReminderUse(state, entry) : null;
   const sourceUrl=entry.sourceUrl ?? (entry.unitId && entry.kind!=='stratagem'?'https://orpheax.github.io/custobuilder/datasheets.html':ADEPTUS_CUSTODES_RULE_SOURCES.currentReference);
-  return { ...entry, used, activeThisPhase: used?.contextKey===rulesContextKey(state), available: !used && (!entry.opening || isRulesPhaseOpening(state)), sourceUrl };
+  return { ...entry, used, activeThisPhase: used?.contextKey===rulesContextKey(state) && (!entry.unitId || entry.limit==='battle-army' || matchesLionsModelHistory(state,entry.unitId,used.unitId,(state.history??[]).findIndex(event=>event.payload===used))), available: !used && (!entry.opening || isRulesPhaseOpening(state)), sourceUrl };
 }
 
 export function getBattleRulesReminders(state, { playerId, unitId = null, includeUsed = true, includeContextual = false } = {}) {
