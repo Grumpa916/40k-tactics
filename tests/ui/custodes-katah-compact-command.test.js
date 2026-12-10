@@ -184,15 +184,15 @@ test('Fight Ka’tahs use one concise list and one group of thumb-sized activati
 });
 
 test('eligible Fight Ka’tah displays the selected Shield Host bonus, not unrelated bonuses',()=>{
-  const state=custodesReminderState({phase:'fight',activePlayer:'p1'});
-  state.armyRosters.p1.detachment="Emperor's Chosen";
-  state.armyRosters.p1.detachments=["Emperor's Chosen"];
-  const before=JSON.stringify(state);
-  const html=renderCustodesKatahPhasePanel(state,{phase:'fight',unitId:'allarus',playerId:'p1'});
+  const current=state('fight');
+  current.armyRosters.p1.detachment="Emperor's Chosen";
+  current.armyRosters.p1.detachments=["Emperor's Chosen"];
+  const before=JSON.stringify(current);
+  const html=renderCustodesKatahPhasePanel(current,{phase:'fight',unitId:'allarus',playerId:'p1'});
   assert.match(html,/Favoured · Emperor&#039;s Chosen/);
   assert.match(html,/engaged enemy Monster\/Vehicle/);
   assert.match(html,/1-2 = 1, 3-5 = D3, 6 = 3/);
   assert.doesNotMatch(html,/Favoured · Dread Host/);
   assert.match(html,/Use Rendax/);
-  assert.equal(JSON.stringify(state),before);
+  assert.equal(JSON.stringify(current),before);
 });
