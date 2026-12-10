@@ -65,22 +65,26 @@ test('Inactive Shooting retains fixed navigation and collapsed-panel behavior', 
   assert.match(compact,/not\(\[data-controls-collapsed=true\]\)/);
 });
 
-test('Active Fight keeps damage, recording, finish, close and phase navigation in full-width rows', () => {
+test('Active Fight gives attack profiles the reading area and uses compact touch-safe action rows', () => {
   const css = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/fight-tabletop-screen.js',import.meta.url),'utf8');
-  const active = css.slice(css.indexOf('/* Active Fight uses the same full-width'));
-  assert.ok(source.includes('fight-panel.css?v=stacked-actions-dec04'));
-  assert.match(active,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
-  assert.match(active,/display:grid; grid-template-columns:minmax\(0,1fr\); align-content:start/);
-  assert.match(active,/max-height:48dvh/);
-  assert.match(active,/padding:8px; overflow-y:auto; overscroll-behavior:contain/);
-  assert.doesNotMatch(active,/padding:[^;]*var\(--live-phase-action-width/);
-  assert.match(active,/footer > button \{\s*box-sizing:border-box; width:100% !important; min-height:44px/);
-  assert.match(active,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
-  assert.match(active,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
+  assert.ok(source.includes('fight-panel.css?v=compact-ipad-dec10'));
+  assert.match(css,/display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden/);
+  assert.match(css,/flex:1 0 auto; min-width:0; min-height:0; padding:6px 8px; overflow:visible/);
+  assert.match(css,/position:sticky; bottom:0; z-index:6/);
+  assert.match(css,/max-height:none; overflow:visible/);
+  assert.doesNotMatch(css,/max-height:48dvh|padding:8px 6px 126px|grid-template-columns:minmax\(0,1fr\) 184px/);
+  assert.match(css,/grid-template-columns:44px minmax\(28px,1fr\) 44px/);
+  assert.match(css,/min-width:44px; min-height:44px/);
+  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
+  assert.ok(source.includes('class="fight-quick-target"'));
+  assert.ok(source.includes('class="fight-quick-attack"'));
+  assert.ok(source.includes('class="fight-quick-navigation"'));
   assert.ok(source.includes('data-fight-attack'));
   assert.ok(source.includes('data-fight-finish-entry'));
-  assert.ok(source.indexOf('data-workspace-panel-close') < source.indexOf('\${endPrompt}\${endFightControl}'.replaceAll('\\','')));
+  assert.ok(source.indexOf('data-workspace-panel-close') < source.lastIndexOf('${endFightControl}'));
+  assert.ok(source.indexOf('${renderCombatAttackReference(state') < source.indexOf('${renderCustodesKatahPhasePanel(state'));
 });
 
 test('Inline Close uses the existing workspace collapse state and fixed toggle remains available when collapsed', () => {
@@ -94,6 +98,6 @@ test('Inline Close uses the existing workspace collapse state and fixed toggle r
     const css = readFileSync(new URL('../../src/ui/styles/'+file,import.meta.url),'utf8');
     assert.match(css,/\[data-workspace-panel-close\] \{ display:none; \}/);
     assert.match(css,/not\(\[data-controls-collapsed=true\]\):has\([^)]*\) \.prototype-workspace-tools > \[data-workspace-panel\] \{\s*display:none;/);
-    assert.match(css,/footer > \[data-workspace-panel-close\] \{\s*display:block/);
+    assert.match(css,file==='fight-panel.css'?/footer \.fight-quick-navigation > \[data-workspace-panel-close\] \{\s*display:block/:/footer > \[data-workspace-panel-close\] \{\s*display:block/);
   }
 });
