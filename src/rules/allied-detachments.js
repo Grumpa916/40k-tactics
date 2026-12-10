@@ -1,16 +1,17 @@
-/**
- * Allied-detachment structure.
- * Deathwatch datasheets and points are not in this repo, so no catalog rows are added here.
- * pointsCap and detachmentCost stay null until a rules source in the repo records them.
- * warlordAllowed: false is the 22 Nov 2026 owner decision for Deathwatch allies.
- */
+// December 9, 2026 official Update Log, Deathwatch Support (p26).
+// The one-Kill-Team / one-Character exception applies to Space Marine chapter allies only.
+import {getRosterDetachmentNames} from './roster-detachment-selection.js';
 export const ALLIED_DETACHMENT_RULES = Object.freeze({
   deathwatch: Object.freeze({
     id: 'deathwatch',
     name: 'Deathwatch',
-    confirmation: 'unconfirmed-needs-source',
+    confirmation: 'confirmed',
     pointsCap: null,
-    detachmentCost: null,
+    detachmentCost: 1,
+    sourceUrl:'https://40k-rules.warhammer-community.com/en/update-log',
+    detachment:'Deathwatch Support',
+    killTeamCap:1,
+    characterCap:1,
     warlordAllowed: false
   })
 });
@@ -66,6 +67,30 @@ export function assessAlliedDetachments(roster, rules = ALLIED_DETACHMENT_RULES)
         severity: 'error',
         message: rule.name + ' allies total ' + group.points + ' points, above the ' + rule.pointsCap + ' point cap.'
       });
+    }
+    if(rule.detachment){
+      const selected=getRosterDetachmentNames(roster);
+      if(String(roster?.faction??'').toLowerCase()!=='space marines'||!selected.includes(rule.detachment)){
+        issues.push({code:'allied-detachment-required',severity:'error',message:'Deathwatch chapter allies require the Space Marines Deathwatch Support detachment.'});
+      }
+      let killTeams=0,characters=0;
+      for(const unit of group.units){
+        const keys=new Set([...(unit.datasheet?.keywords??[]),...(unit.keywords??[])].map(k=>String(k).toLowerCase()));
+        const id=String(unit.datasheetId??'');
+        const killTeam=keys.has('kill team')||id==='space-marines:deathwatch-terminator-squad'||/^space-marines:(decimus|fortis|indomitor|spectrus|talonstrike)-kill-team$/.test(id);
+        const character=keys.has('character')||['space-marines:watch-master','space-marines:watch-captain-artemis'].includes(id);
+        if(killTeam)killTeams++;
+        if(character)characters++;
+        if(!killTeam&&!character)issues.push({code:'allied-role-unverified',severity:'warning',message:(unit.name??'Deathwatch unit')+': confirm Deathwatch Kill Team or Character keyword eligibility; other units are not permitted by this exception.'});
+        for(const upgrade of unit.unitUpgrades??[]){
+          if(typeof upgrade==='object'&&upgrade.detachment&&upgrade.detachment!==rule.detachment)
+            issues.push({code:'allied-enhancement-detachment',severity:'error',message:(unit.name??'Deathwatch unit')+': enhancements must come from Deathwatch Support.'});
+          else if(typeof upgrade==='string'||!upgrade?.detachment)
+            issues.push({code:'allied-enhancement-unverified',severity:'warning',message:(unit.name??'Deathwatch unit')+': confirm the enhancement belongs to Deathwatch Support.'});
+        }
+      }
+      if(killTeams>rule.killTeamCap)issues.push({code:'allied-kill-team-cap',severity:'error',message:'Deathwatch Support permits only one allied Deathwatch Kill Team unit.'});
+      if(characters>rule.characterCap)issues.push({code:'allied-character-cap',severity:'error',message:'Deathwatch Support permits only one allied Deathwatch Character unit.'});
     }
     if (rule.confirmation !== 'confirmed' && (rule.pointsCap == null || rule.detachmentCost == null)) {
       issues.push({
