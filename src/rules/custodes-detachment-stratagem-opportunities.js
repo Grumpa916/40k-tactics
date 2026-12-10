@@ -119,9 +119,9 @@ export function getUnleashTheLionsOpportunities(state,{playerId,unitId=null}={})
     if(!blockedReason&&getCommandPointBalance(state,playerId)<1) blockedReason='Needs 1 CP.';
     return {stratagemId:'unleash-the-lions',title:'Unleash the Lions',playerId,unitId:unit.id,
       unitName:unit.name,modelCount:count,cpCost:1,timing:'Your Command phase',
-      effect:'Split this unit into one-model units, each with Starting Strength 1.',
+      effect:'Each model becomes a single-model unit. The original unit remains with its Character if attached; only the original retains persisting effects. Expended once-per-battle abilities cannot be reused, and wounds, enhancements and Warlord remain with their models.',
       available:!blockedReason,blockedReason,
-      sourceUrl:'https://assets.warhammer-community.com/eng_may_2025_wh40k_adeptus_custodes_lions_of_the_emperor_detachment-5ej58wehjr-hin5cateh0.pdf'};
+      sourceUrl:'https://40k-rules.warhammer-community.com/en/update-log'};
   });
 }
 
