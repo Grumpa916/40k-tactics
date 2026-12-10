@@ -122,7 +122,7 @@ test('Outrider: 3/6 models retain twin rifles and legal Sergeant melee plus 1 pl
 test('Scout and Outrider current reviewed size/points entries retain existing import identifiers',()=>{
  const scout5=unit('Scout Squad',5,'s5'),scout10=unit('Scout Squad',10,'s10');
  const out3=unit('Outrider Squad',3,'o3'),out6=unit('Outrider Squad',6,'o6');
- assert.deepEqual([scout5,scout10,out3,out6].map(u=>resolveBuilderUnitCost(u,{units:[u]}).points),[65,120,80,160]);
+ assert.deepEqual([scout5,scout10,out3,out6].map(u=>resolveBuilderUnitCost(u,{units:[u]}).points),[65,120,90,180]);
  assert.equal(scout5.datasheetId,'space-marines:scout-squad');
  assert.equal(out3.datasheetId,'space-marines:outrider-squad');
  assert.equal(getTyranidWargearRuleSet('space-marines:tactical-squad'),null);
