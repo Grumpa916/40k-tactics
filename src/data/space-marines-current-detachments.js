@@ -28,7 +28,7 @@ export const SPACE_MARINES_CURRENT_11E_DETACHMENTS=Object.freeze([
  row('Stormlance Task Force',1,'Reconnaissance','Lightning-fast Strike',
    'Friendly Adeptus Astartes Mounted or Speeder units have +2 inches Move.'),
  row('Deathwatch Support',1,'Disruption','Mission Tactics',
-   'Kill Teams gain extra attacks benefits from their active Combat Doctrine. Includes restricted Deathwatch allies.'),
+   'Kill Teams gain extra attacks benefits from their active Combat Doctrine. Allows up to one Deathwatch Kill Team and one Deathwatch Character across Chapter restrictions; no Deathwatch Warlord unless otherwise stated, and Deathwatch units can only take this detachment’s enhancements.'),
  row('Gauntlet Task Force',1,'Reconnaissance','Combined Deployment',
    'Friendly Transports can mark a target they hit; recently disembarked Astartes gain Sustained Hits 1 against it.'),
  row('Phobos Shadow Force',1,'Disruption','Shadow Masters',
