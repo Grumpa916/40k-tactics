@@ -22,9 +22,13 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.equal((source.match(/shooting-panel\.css\?v=target-correction-actions-2/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
+  assert.equal((source.match(/shooting-panel\.css\?v=fight-width-dec10/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
-  assert.match(rail,/--live-controls-track:clamp\(300px,36vw,460px\)/);
+  const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
+  const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
+  assert.equal(rail.match(recordingWidth)?.[1], 'clamp(410px,48vw,680px)');
+  assert.equal(rail.match(recordingWidth)?.[1], fightCss.match(recordingWidth)?.[1], 'Shooting and Fight share the active panel width with the roster closed');
+  assert.match(rail,/not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster\.is-recording-attack/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
   assert.match(rail,/grid-template-areas:"roster map controls"/);
   assert.match(rail,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
@@ -35,7 +39,7 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=target-correction-actions-2/);
+  assert.match(source,/shooting-panel\.css\?v=fight-width-dec10/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
