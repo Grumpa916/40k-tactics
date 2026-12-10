@@ -2,7 +2,7 @@ import { isManualScoringEnabled } from "../config/feature-flags.js";
 import { getScoringOpportunityAdvisories } from "../rules/tactical-scoring-opportunities.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { getCommandPointBalance, getCommandPointHistory } from "../engine/command-points-ledger.js";
-import { getLatestUndoableVictoryPointsAward, getVictoryPointHistory, getVictoryPointScore, hasEffectiveVictoryPointOpportunity } from "../engine/victory-points-ledger.js";
+import { getVictoryPointHistory, getVictoryPointScore, hasEffectiveVictoryPointOpportunity } from "../engine/victory-points-ledger.js";
 import { SCORING_TIMINGS } from "../rules/mission-definition.js";
 import { evaluateScoringCheckpoint, SCORING_CHECKPOINTS } from "../engine/scoring-check-coordinator.js";
 import { getSecondaryMissionHistory, getSecondaryMissionMode, SECONDARY_MISSION_STATUS } from "../rules/secondary-mission-lifecycle.js";
@@ -89,7 +89,7 @@ export function createCommandScreen(container, {
   }
 
   function handleClick(event) {
-    const target = event.target?.closest?.("[data-cp-gain], [data-cp-spend], [data-aquila-gain], [data-mission-award], [data-secondary-mission-add], [data-secondary-rule-return], [data-vp-undo], [data-objective-control-set], [data-marine-doctrine-use]");
+    const target = event.target?.closest?.("[data-cp-gain], [data-cp-spend], [data-aquila-gain], [data-mission-award], [data-secondary-mission-add], [data-secondary-rule-return], [data-objective-control-set], [data-marine-doctrine-use]");
     if (!target || !container.contains(target)) return;
     if (target.hasAttribute('data-marine-doctrine-use')) {
       const state=session.getState();
@@ -103,29 +103,6 @@ export function createCommandScreen(container, {
         doctrineMessage='Combat Doctrine recorded for round '+(state.battle?.round??'?')+'.';
       }catch(error){doctrineMessage=error?.message??String(error);}
       render();return;
-    }
-    if (target.hasAttribute("data-vp-undo")) {
-      const state = session.getState();
-      const award = getLatestUndoableVictoryPointsAward(state);
-      if (!award) {
-        vpMessage = "No VP award is currently safe to undo.";
-        render();
-        return;
-      }
-      try {
-        session.dispatch({ type: COMMAND_TYPES.UNDO_LATEST_VICTORY_POINTS_AWARD, payload: {
-          playerId: award.playerId,
-          reason: "Corrected latest VP entry",
-          turn: state.turn ?? 0,
-          round: state.battle?.round ?? 0
-        }});
-        vpMessage = "Undid latest VP entry (" + (award.amount > 0 ? "+" : "−") + Math.abs(award.amount) +
-          " VP) for " + playerName(state, award.playerId) + ".";
-      } catch (error) {
-        vpMessage = error?.message ?? String(error);
-      }
-      render();
-      return;
     }
     if (target.hasAttribute("data-objective-control-set")) {
       const state = session.getState();
@@ -613,12 +590,6 @@ export function createCommandScreen(container, {
       '<article class="command-score-card"><span>' + escapeHtml(player.name ?? player.id) +
       '</span><strong>' + escapeHtml(getVictoryPointScore(state, player.id)) + ' VP</strong></article>'
     ).join("");
-    const undoableVpAward = getLatestUndoableVictoryPointsAward(state);
-    const undoVpMarkup = undoableVpAward
-      ? '<button type="button" data-vp-undo>Undo latest VP entry (' +
-        (undoableVpAward.amount > 0 ? "+" : "−") + escapeHtml(Math.abs(undoableVpAward.amount)) +
-        ' VP for ' + escapeHtml(playerName(state, undoableVpAward.playerId)) + ')</button>'
-      : '<p>Undo is available immediately after a VP award, before another game action is recorded.</p>';
     const vpHistory = (Array.isArray(state.history) ? state.history : [])
       .filter((event) => ["victory_points.awarded", "victory_points.adjusted",
         "victory_points.award_undone", "victory_points.adjustment_undone"].includes(event?.type))
