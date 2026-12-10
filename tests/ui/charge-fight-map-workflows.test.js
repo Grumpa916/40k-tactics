@@ -112,6 +112,26 @@ test('Fight panel omits routine copy while retaining active combat controls', ()
   } finally { x.screen.destroy(); }
 });
 
+test('Fight keeps target and weapon profiles ahead of optional advice, with compact controls and no premature damage entry',()=>{
+  const x=setup('fight',engage(state('fight'),['enemy']));
+  click(x,'data-map-unit-id','fighter');
+  let html=x.root.innerHTML;
+  assert.match(html,/class="fight-quick-target"/);
+  assert.match(html,/class="fight-quick-attack"/);
+  assert.match(html,/class="fight-quick-navigation"/);
+  assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-weapon-choice'));
+  assert.ok(html.indexOf('data-fight-weapon-choice')<html.indexOf('Fight Tactical Advisor'));
+  assert.equal(x.root.querySelector('[data-fight-damage-plus]'),null);
+  assert.equal(x.root.querySelector('[data-fight-attack]').disabled,true);
+  click(x,'data-fight-map-target');click(x,'data-map-unit-id','enemy');
+  assert.ok(x.root.querySelector('[data-fight-damage-plus]'));
+  assert.equal(x.root.querySelector('[data-fight-attack]').disabled,false);
+  assert.ok(x.root.querySelector('[data-fight-skip]'));
+  assert.ok(x.root.querySelector('[data-workspace-panel-close]'));
+  assert.ok(x.root.querySelector('[data-fight-complete]'));
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.unit_activated').length,0);
+});
+
 test('Fight weapon choices are visible once and require only one tap without changing combat state', () => {
   const x = setup('fight',engage(state('fight'),['enemy']));
   try {
