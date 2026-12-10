@@ -1,6 +1,6 @@
 // Deathwatch Terminator ally data. Wargear and points reviewed 4 December 2026
-// against the Wahapedia 11e Space Marines datasheet (1st–2nd unit 190/380,
-// 3rd+ unit 230/420). GW's June Faction Pack confirms the datasheet identity.
+// against the Wahapedia 11e Space Marines datasheet (1st–2nd unit 190/400,
+// 3rd+ unit 230/440). GW's June Faction Pack confirms the datasheet identity.
 const sourceUrl = 'https://warmind.online/d/deathwatch/codex-terminator-squad';
 const officialPack = 'https://assets.warhammer-community.com/eng_08-06_warhammer40000_faction_pack_deathwatch-z0ebavrfze-muhcibnets.pdf';
 const weapon = (name, range, attacks, skill, strength, ap, damage, abilities = '') =>
@@ -18,9 +18,9 @@ export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
     defaultPoints: 190,
     pointsOptions: Object.freeze([
       {models:5, points:190, condition:'1st–2nd units'},
-      {models:10, points:380, condition:'1st–2nd units'},
+      {models:10, points:400, condition:'1st–2nd units'},
       {models:5, points:230, condition:'3rd+ units'},
-      {models:10, points:420, condition:'3rd+ units'}
+      {models:10, points:440, condition:'3rd+ units'}
     ]),
     sourceName: 'Wahapedia 11e Space Marines Deathwatch Terminator Squad, reviewed 4 December 2026; GW June pack for rules identity',
     sourceUrl: 'https://wahapedia.ru/wh40k11ed/factions/space-marines/Deathwatch-Terminator-Squad',
