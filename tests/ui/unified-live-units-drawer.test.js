@@ -138,3 +138,43 @@ test('landscape phase roster uses explicit tracks for open and closed panels',()
   assert.match(layout,/#live-units \{[^}]*position:relative !important/);
   assert.doesNotMatch(layout,/#movement-units/,'old Movement drawer retained unchanged');
 });
+
+test('completed charge selection names the rejected unit without changing the eligible charge draft',()=>{
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const initial=state('charge');
+  initial.units.push({...initial.units[0],id:'finished',name:'Finished charger',position:{x:16,y:20}});
+  initial.history.push({type:'charge.outcome_recorded',
+    payload:{unitId:'finished',playerId:'p1',outcome:'successful',
+      targetIds:['marine'],measuredDistances:{marine:9},round:1,turn:1}});
+  const session=createGameSession(initial),root=fakeDom();
+  const screen=createChargeTabletopScreen(root,{session,perspectivePlayerId:'p1'});
+  try{
+    root.click('[data-map-unit-id]','custodian');
+    root.click('[data-charge-target-toggle]','marine');
+    root.click('[data-charge-distance-value]','5');
+    const before=session.getState();
+    const assertDraft=()=>{
+      assert.equal(root.node('[data-map-unit-id]','custodian').getAttribute('aria-pressed'),'true');
+      assert.equal(root.node('[data-map-unit-id]','finished').getAttribute('aria-pressed'),'false');
+      assert.equal(root.node('[data-charge-target-toggle]','marine').getAttribute('aria-pressed'),'true');
+      assert.equal(root.node('[data-charge-distance-value]','5').getAttribute('aria-pressed'),'true');
+      assert.equal(root.node('[data-charge-success]').disabled,false);
+      assert.deepEqual(session.getState(),before);
+    };
+    root.click('[data-map-unit-id]','finished');
+    assert.match(root.innerHTML,/<small data-charge-selection-notice role="status">Finished charger already has a recorded charge outcome this phase\. custodian remains selected\.<\/small>/);
+    assert.doesNotMatch(root.innerHTML,/class="combat-workspace__error" role="alert"/);
+    assertDraft();
+    root.click('[data-map-unit-id]','custodian');
+    assert.doesNotMatch(root.innerHTML,/data-charge-selection-notice/);
+    assertDraft();
+    root.click('[data-map-unit-id]','finished');
+    root.click('[data-select-phase-unit]','custodian');
+    assert.doesNotMatch(root.innerHTML,/data-charge-selection-notice/);
+    assertDraft();
+    root.click('[data-charge-success]');
+    const outcomes=session.getState().history.filter(e=>e.type==='charge.outcome_recorded');
+    assert.equal(outcomes.filter(e=>e.payload.unitId==='finished').length,1);
+    assert.equal(outcomes.filter(e=>e.payload.unitId==='custodian').length,1);
+  }finally{screen.destroy();}
+});
