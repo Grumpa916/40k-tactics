@@ -1,3 +1,4 @@
+import { DECEMBER_FACTION_POINTS } from '../data/mfm-points-december-v17.js';
 import { getAdeptusCustodesDatasheetDetails } from '../data/adeptus-custodes-datasheet-details.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS } from '../data/adeptus-custodes-faction-rules.js';
 import { getTyranidEnhancementNames, getTyranidEnhancementCost, validateTyranidRosterEnhancements } from './tyranid-enhancements.js';
@@ -128,7 +129,8 @@ export function setMoritoiUpgrade(roster,unitId,nameOrId) {
 // recorded total. Never turn a historical import into a newly priced unit.
 function resolveRecordedMoritoiPrice(unit,def){
   if(!def||!isEligibleMoritoiDreadnought(unit)||!Number.isFinite(unit.points))return null;
-  const current=publishedBasePoints(unit,def.points);
+  const currentOptions=DECEMBER_FACTION_POINTS[unit.datasheetId]?.pointsOptions??[];
+  const current=publishedBasePoints({...unit,pointsOptions:currentOptions},def.points);
   const legacyOptions=getAdeptusCustodesDatasheetDetails(unit.datasheetId)?.pointsOptions??[];
   const legacy=publishedBasePoints({...unit,pointsOptions:legacyOptions},30);
   const matches=new Map();
