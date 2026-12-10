@@ -18,6 +18,7 @@ function legacyHiveTyrant(points = 195) {
     units: [{
       id: 'ht', name: 'Hive Tyrant', modelCount: 1, points,
       pointsOptions: candidate.pointsOptions, datasheetId: candidate.id, datasheet: candidate.datasheet,
+      equippedWargear:[{name:'Monstrous bonesword and lash whip',quantity:1},{name:'Monstrous scything talons',quantity:1}],
       dataSource: { status: candidate.verificationStatus }
     }]
   });
@@ -27,9 +28,9 @@ test('current Tyranid rules revision tracks faction pack, live points revision a
   const revision = getRulesDataRevisionForFaction('Tyranids');
   assert.equal(revision.edition, '11th');
   assert.equal(revision.factionRules.version, '1.3');
-  assert.equal(revision.points.revision, '2026-10-14');
-  assert.equal(revision.catalog.revision, '2026-11-11.1');
-  assert.match(revision.revisionId, /mfm-2026-10-14/);
+  assert.equal(revision.points.revision, '2026-12-09');
+  assert.equal(revision.catalog.revision, '2026-12-09-points.1');
+  assert.match(revision.revisionId, /gw-points-v1\.7-2026-12-09/);
 });
 
 test('legacy tracked-faction roster loads normally but requires one explicit revalidation', () => {
@@ -48,14 +49,14 @@ test('revalidation refreshes a compatible legacy roster and records the current 
   assert.equal(result.roster.schemaVersion, 1);
   assert.equal(result.roster.rulesDataRevision.revisionId, getRulesDataRevisionForFaction('Tyranids').revisionId);
   assert.equal(result.roster.units[0].dataSource.rulesDataRevisionId, result.roster.rulesDataRevision.revisionId);
-  assert.match(result.roster.units[0].dataSource.pointsSourceName, /14\/10\/2026/);
+  assert.match(result.roster.units[0].dataSource.pointsSourceName, /9 December 2026/);
   assert.equal(assessRosterRulesData(result.roster).status, 'current');
 });
 
 test('revalidation refuses to stamp a roster whose saved points do not match current catalog options', () => {
   const result = revalidateRosterRulesData(legacyHiveTyrant(999));
   assert.equal(result.status, 'review-required');
-  assert.ok(result.issues.some((issue) => /does not match a current catalog points option/i.test(issue)));
+  assert.ok(result.issues.some((issue) => /expected 195 pts/i.test(issue)));
   assert.equal(result.roster.rulesDataRevision, null);
 });
 
@@ -70,14 +71,18 @@ test('changed points or catalog revisions are surfaced instead of silently accep
   assert.ok(assessment.reasons.some((reason) => /Local reviewed catalog changed/i.test(reason)));
 });
 
-test('large current Warhammer App Tyranid import is stamped as current and can be revalidated cleanly', async () => {
+test('large historical Warhammer App Tyranid export retains costs and needs December revalidation', async () => {
   const text = await readFile(new URL('../fixtures/warhammer-app-large-validation-roster.txt', import.meta.url), 'utf8');
   const imported = importWarhammerAppRoster({ text, faction: 'Tyranids', name: 'Current fixture', pointsLimit: 3000, id: 'current' });
-  assert.equal(assessRosterRulesData(imported.roster).status, 'current');
-  assert.equal(imported.roster.rulesDataRevision.points.revision, '2026-10-14');
+  assert.equal(assessRosterRulesData(imported.roster).status, 'review-required');
+  assert.equal(imported.roster.rulesDataRevision.points.revision, '2026-12-09');
+  const saved=imported.roster.units.map(u=>u.points);
   const revalidated = revalidateRosterRulesData(imported.roster);
-  assert.equal(revalidated.status, 'current', JSON.stringify({ issues: revalidated.issues, warnings: revalidated.warnings }));
-  assert.deepEqual(revalidated.issues, []);
+  assert.equal(revalidated.status, 'review-required');
+  assert.ok(revalidated.issues.some(s=>/Broodlord.*expected 85 pts/i.test(s)));
+  assert.ok(revalidated.issues.some(s=>/Exocrine.*expected 145 pts/i.test(s)));
+  assert.deepEqual(revalidated.roster.units.map(u=>u.points),saved);
+  assert.equal(imported.totalPoints,7025);
 });
 
 test('untracked factions remain usable without pretending they have versioned rules data', () => {
