@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findArmyUnitCandidates} from '../../src/data/army-unit-catalog.js';
+import {BASE_ARMY_UNIT_CATALOG,findArmyUnitCandidates} from '../../src/data/army-unit-catalog.js';
 import {resolveBuilderUnitCost} from '../../src/rules/army-builder-cost.js';
 import {getRulesDataRevisionForFaction} from '../../src/data/rules-data-revisions.js';
 import {SPACE_MARINES_MFM_PRICE_SOURCES} from '../../src/data/space-marines-mfm-price-options.js';
@@ -22,7 +22,7 @@ function priceAt(name,models,ordinal=1){
  const chosen=peers[ordinal-1];
  return resolveBuilderUnitCost(chosen,{units:peers}).points;
 }
-test('GW primary-source status remains explicitly partial until current live MFM and printed Codex are directly compared',()=>{
+test('Historical GW source status stays scoped to November while December prices and incomplete combat review remain distinct',()=>{
  const s=SPACE_MARINES_OFFICIAL_SOURCE_STATUS;
  assert.equal(s.currentUnitTypes,87);
  assert.equal(s.independentEleventhEditionLoadoutTypes,87);
@@ -36,7 +36,7 @@ test('GW primary-source status remains explicitly partial until current live MFM
  assert.match(s.codexAccessResult,/not been supplied/);
  assert.match(s.gwDownloadsUrl,/warhammer-community\.com/);
  assert.match(s.currentMfmUrl,/mfm\.warhammer-community\.com/);
- const catalog=findArmyUnitCandidates({faction:'Space Marines'}).filter(u=>!u.legends && u.id !== 'space-marines:deathwatch-terminator-squad');
+ const catalog=findArmyUnitCandidates({faction:'Space Marines'}).filter(u=>!u.legends && u.id !== 'space-marines:deathwatch-terminator-squad' && u.verificationStatus!=='name-and-points-reference-only');
  assert.equal(catalog.length,87);
  assert.equal(SPACE_MARINES_PER_UNIT_SOURCE_STATUS.length,87);
  assert.deepEqual(SPACE_MARINES_PER_UNIT_SOURCE_STATUS.map(u=>u.datasheetId).sort(),catalog.map(u=>u.id).sort());
@@ -48,20 +48,40 @@ test('GW primary-source status remains explicitly partial until current live MFM
  assert.equal(SPACE_MARINES_MFM_PRICE_SOURCES.officialPdfCurrentContentsIndependentlyChecked,false);
  assert.equal(getRulesDataRevisionForFaction('Space Marines').officialRevisionCheck.status,'pending-current-official-profile-and-points-comparison');
 });
-test('all 48 published Oct-2 first-copy price-change rows match app pricing, without mislabeling them official direct MFM',()=>{
+// Recheck the historical independent tables against the retained pre-overlay
+// price options, NOT today's Army Builder. Current pricing is tested separately.
+function historicalPriceAt(name,models,ordinal=1){
+ const u=BASE_ARMY_UNIT_CATALOG.find(c=>c.faction==='Space Marines'&&c.name===name&&!c.legends);
+ assert.ok(u,name);
+ const matches=u.pointsOptions.filter(o=>{
+  if(o.models!==models)return false;
+  if(!o.condition)return true;
+  const s=o.condition.replace(/[–—]/g,'-');
+  const band=s.match(/(\d+)(?:st|nd|rd|th)-(\d+)(?:st|nd|rd|th)/);
+  if(band)return ordinal>=Number(band[1])&&ordinal<=Number(band[2]);
+  const start=s.match(/(\d+)(?:st|nd|rd|th)\+/);
+  if(start)return ordinal>=Number(start[1]);
+  const exact=s.match(/(\d+)(?:st|nd|rd|th)/);
+  return exact&&ordinal===Number(exact[1]);
+ });
+ assert.equal(matches.length,1,name+' historical tier '+ordinal);
+ return matches[0].points;
+}
+test('all 48 Oct-2 first-copy rows match the historical source; December catalog uses official price evidence',()=>{
  assert.equal(SPACE_MARINES_OCT02_INDEPENDENT_FIRST_COPY.length,48);
- for(const [name,models,expected] of SPACE_MARINES_OCT02_INDEPENDENT_FIRST_COPY)
-  assert.equal(priceAt(name,models,1),expected,`${name} (${models} models, first copy) — independent Oct 2 source`);
+ for(const [name,models,expected] of SPACE_MARINES_OCT02_INDEPENDENT_FIRST_COPY){
+  assert.equal(historicalPriceAt(name,models),expected,name+' historical Oct 2');
+  assert.equal(find(name).officialPointsCrossCheck,'verified-december-v1.7-base-and-listed-paid-equipment');
+ }
 });
-test('all 23 Oct-2 independent additional-copy price-change rows match correct ordinal tiers',()=>{
+test('all 23 Oct-2 additional-copy rows match the historical source; December changes copy thresholds where stated',()=>{
  assert.equal(SPACE_MARINES_OCT02_INDEPENDENT_EXTRA_COPY.length,23);
  for(const [name,models,ordinal,expected] of SPACE_MARINES_OCT02_INDEPENDENT_EXTRA_COPY){
-  assert.equal(priceAt(name,models,ordinal),expected,`${name} (${models} models, copy ${ordinal}) — independent Oct 2 source`);
-  if(ordinal===3){
-   const first=priceAt(name,models,1),second=priceAt(name,models,2);
-   assert.equal(first,second,`${name}: extra-copy tier must not start on copy 2`);
-  }
+  assert.equal(historicalPriceAt(name,models,ordinal),expected,name+' historical copy '+ordinal);
+  if(ordinal===3)assert.equal(historicalPriceAt(name,models,1),historicalPriceAt(name,models,2),name);
  }
+ assert.deepEqual([1,2,3].map(n=>priceAt('Company Heroes',4,n)),[135,155,155]);
+ assert.deepEqual([1,2,3].map(n=>priceAt('Aggressor Squad',3,n)),[95,95,95]);
 });
 test('current GW September public balance article supports scoped Phobos speed and toughness, no assumptions about unpictured weapons',()=>{
  for(const name of ['Captain in Phobos Armour','Librarian in Phobos Armour',
@@ -99,14 +119,13 @@ test('Cato Sicarius currently matches independently transcribed Oct-14 sword ame
  assert.match(sweep.abilities,/Sustained Hits 1: Infantry/i);
  assert.equal(c.officialRulesCrossCheck,'pending','source comparison remains secondary-only');
 });
-test('source discrepancy gates: dated official GW release beats 4-month-old MFM web index, while October codex weapon conflict stays unresolved',()=>{
+test('source discrepancy gates: December official price rows supersede stale indices while October codex weapon conflict stays unresolved',()=>{
  const s=SPACE_MARINES_OFFICIAL_SOURCE_STATUS;
  assert.equal(s.staleMfmSearchIndexMustNeverOverrideLiveCosts,true);
  // The 4-month-old indexed GW page shows outdated costs for these units.
- // Do not overwrite Oct 2+ app prices with stale index: Ancient in Terminator
- // Armour 65 vs 75 in current catalog, or Roboute Guilliman 340 vs 415.
- assert.equal(priceAt('Ancient in Terminator Armour',1),75);
- assert.equal(priceAt('Roboute Guilliman',1),415);
+ // Do not overwrite the December official prices with older indexed values.
+ assert.equal(priceAt('Ancient in Terminator Armour',1),95);
+ assert.equal(priceAt('Roboute Guilliman',1),430);
  // Third-party Oct-14 data version 981 reports updates not yet reflected in
  // a separate 11e transcription. Do not silently promote either one to GW authority.
  const phobos=find('Captain in Phobos Armour').datasheet.weapons.find(w=>w.name==='Instigator Bolt Carbine');
