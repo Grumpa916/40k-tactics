@@ -50,9 +50,6 @@ function renderUnitControls(state, unit, { member = false, confirmedVitalsOnly =
       '<button type="button" data-adjust-unit-wounds="1" data-unit-id="'+esc(unit.id)+'" aria-label="Increase wounds for '+esc(unitDisplayName(state,unit))+'"'+(max!=null&&wounds>=max?' disabled':'')+'>+</button></div>'
     : '';
   const casualtyButton=active && valid ? casualtyPicker(state,unit,casualty) : '';
-  const undo=active && casualty?.canUndo
-    ? '<button type="button" data-undo-casualty data-unit-id="'+esc(unit.id)+'" aria-label="Undo most recent casualty for '+esc(unitDisplayName(state,unit))+'">Undo last casualty</button>'
-    : '';
   const shocked=isUnitBattleShocked(unit);
   const shock=active && valid
     ? '<button type="button" data-toggle-live-battle-shock data-unit-id="'+esc(unit.id)+
@@ -70,13 +67,13 @@ function renderUnitControls(state, unit, { member = false, confirmedVitalsOnly =
     ? '<small>Model count unknown · check at table</small>' : '';
   return '<section class="unit-quick-adjust__unit'+(member?' is-member':'')+'" data-global-state-controls data-casualty-controls data-quick-unit-id="'+esc(unit.id)+'">'+
     (member?'<h4>'+esc(unitDisplayName(state,unit))+'</h4>':'')+
-    (unit.status==='destroyed' ? '<small>Correct casualties: add wounds to restore an incorrectly destroyed unit. Use Undo last casualty when model equipment was recorded.</small>' : '')+
+    (unit.status==='destroyed' ? '<small>Correct casualties: add wounds to restore an incorrectly destroyed unit. For a recorded model casualty, use Undo in Game Tools.</small>' : '')+
     '<div class="unit-quick-adjust__metric"><span>Wounds</span><strong>'+esc(wounds??'—')+
       (max!=null?' / '+esc(max):'')+'</strong>'+woundButtons+'</div>'+
     '<div class="unit-quick-adjust__metric"><span>Models</span><strong>'+esc(models??'—')+
       (initialModels!=null?' / '+esc(initialModels):'')+'</strong>'+
       (casualtyButton&&!casualty?.requiresIdentity?casualtyButton:'')+
-      (undo?undo:'')+'</div>'+
+      '</div>'+
     (casualty?.requiresIdentity?casualtyButton:'')+hint+
     (shock?'<div class="unit-quick-adjust__actions">'+shock+'</div>':'')+engagement+
     '<span class="unit-quick-adjust__message" data-global-state-message role="status"></span><span data-casualty-message role="status"></span>'+ 
