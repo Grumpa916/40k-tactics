@@ -22,7 +22,7 @@ export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
       {models:5, points:230, condition:'3rd+ units'},
       {models:10, points:440, condition:'3rd+ units'}
     ]),
-    sourceName: 'Wahapedia 11e Space Marines Deathwatch Terminator Squad, reviewed 4 December 2026; GW June pack for rules identity',
+    sourceName: 'Wahapedia 11e Space Marines Deathwatch Terminator Squad, reviewed 4 December 2026; GW June pack for rules identity; GW v1.7 price review 9 December 2026',
     sourceUrl: 'https://wahapedia.ru/wh40k11ed/factions/space-marines/Deathwatch-Terminator-Squad',
     officialSourceUrl: officialPack,
     reviewedAt: '2026-12-04',
@@ -58,7 +58,7 @@ export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
       wargearOptions: Object.freeze([
         'Every model is equipped with a Storm Bolter and a Power Fist. Any number may replace that pair with Storm Bolter and Power Weapon, Storm Bolter and Chainfist, Twin Lightning Claws, or Thunder Hammer and Storm Shield.',
         'Up to 3 models in the unit may replace the Storm Bolter only, keeping the Power Fist, with an Assault Cannon, Heavy Flamer, Plasma Cannon, or Cyclone Missile Launcher and Storm Bolter. A heavy weapon paired with Chainfist or Power Weapon is not legal.',
-        'Cyclone Missile Launcher costs +10 points per model. Thunder Hammer and Storm Shield costs +5 points per model. The 3rd and later copies are 230 points for 5 models and 420 for 10.'
+        'Cyclone Missile Launcher costs +10 points per model. Thunder Hammer and Storm Shield costs +10 points per model. Chainfist costs +5 and Plasma Cannon +10 per model. The 3rd and later copies are 230 points for 5 models and 440 for 10.'
       ]),
       keywords: Object.freeze(['Infantry','Imperium','Terminator','Kill Team','Deathwatch Terminator Squad','Adeptus Astartes','Deathwatch']),
       sourceName: 'Warmind current 11e card, user screenshots 25 Nov 2026',
