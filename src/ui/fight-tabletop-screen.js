@@ -256,7 +256,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       finally {dispatching=false;}
       render();
     }));
-    container.querySelector('[data-fight-pile-in]')?.addEventListener('click', maneuver);
     container.querySelector('[data-fight-consolidate]')?.addEventListener('click', maneuver);
     const recordDamage=(forceCombined=false)=>{
       const weapon = weapons.find(item => item.id === weaponId);
