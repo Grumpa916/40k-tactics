@@ -19,12 +19,12 @@ const calgarBodyguards=[
  'Aggressor Squad','Assault Intercessor Squad','Bladeguard Veteran Squad',
  'Company Heroes','Eradicator Squad with Heavy Bolters','Eradicator Squad with Melta Rifles',
  'Heavy Intercessor Squad','Infernus Squad','Intercessor Squad',
- 'Sternguard Veteran Squad','Terminator Assault Squad','Terminator Squad',
+ 'Sternguard Veteran Squad','Terminator Assault Squad','Terminator Squad','Vanguard Veteran Squad',
  'Victrix Honour Guard'
 ];
 const gravisBodyguards=[
  'Aggressor Squad','Eradicator Squad with Heavy Bolters',
- 'Eradicator Squad with Melta Rifles','Heavy Intercessor Squad'
+ 'Eradicator Squad with Melta Rifles','Heavy Intercessor Squad','Indomitor Kill Team'
 ];
 const wardenBodyguards=[
  'Assault Intercessor Squad','Bladeguard Veteran Squad','Intercessor Squad',
