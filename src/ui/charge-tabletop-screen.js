@@ -6,7 +6,6 @@ import { createLiveMapView } from './live-map-view.js';
 import { getChargeViewModel, recordChargeOutcomeForSession, recordChargeDeclinedForSession, finishChargePhase } from '../application/charge-workflow.js';
 import { renderCombatWorkspace, bindCombatMap, escapeHtml as esc } from './combat-workspace.js';
 import { captureViewContinuity } from './view-continuity.js';
-import { renderActionReceipt } from './action-receipt.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getChargeOpportunity, getChargeTargetPriorities } from '../rules/tactical-charge-opportunity.js';
 import { getCombatFormationMembers } from '../rules/battle-unit-reference.js';
@@ -169,7 +168,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       selectedUnitId:heroicEndOpen?heroicSelection.unitId:selectedUnitId, selectableIds, targetIds:heroicEndOpen?heroicSelection.targetIds:[...targetIds], rosterSections, controls, topControls,
       leadControls:heroicEndOpen?'<button type="button" data-heroic-cancel>Return to Charge</button>'+(heroicDetailed?'<button type="button" data-heroic-quick-back>Quick result instead</button>'+renderHeroicIntervention(state,{endConfirmed:true}):renderQuickHeroic(state,heroicOffer,heroicSelection)):leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${renderActionReceipt(session, { compact:true })}${heroicEndOpen?'':`<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
+      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${heroicEndOpen?'':`<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
     });
 
     restoreView();

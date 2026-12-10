@@ -9,7 +9,6 @@ import { renderCombatAttackReference } from './combat-attack-reference.js';
 import { createLiveMapView } from './live-map-view.js';
 import { bindLiveMapPositionCorrection } from './live-map-position-correction.js';
 import { captureViewContinuity } from './view-continuity.js';
-import { renderActionReceipt } from './action-receipt.js';
 import { finishCombatUnit } from '../application/combat-activation-workflow.js';
 import { getPendingCounteroffensive } from '../rules/stratagem-use-state.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
@@ -145,7 +144,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`${renderActionReceipt(session, { compact:true })}<div class="fight-quick-attack">${attackControls}</div>${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }).replace('<section data-fight-consolidate>', '<section class="fight-compact-consolidate" data-fight-consolidate>') : ''}<div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
+      footer:`<div class="fight-quick-attack">${attackControls}</div>${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }).replace('<section data-fight-consolidate>', '<section class="fight-compact-consolidate" data-fight-consolidate>') : ''}<div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
     });
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');

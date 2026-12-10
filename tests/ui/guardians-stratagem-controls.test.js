@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {applyGameToolsUndo} from '../../src/ui/game-tools-undo.js';
 import assert from 'node:assert/strict';
 import { custodesReminderState } from '../helpers/custodes-reminder-state.js';
 import { renderTargetDefenseReminders, renderRulesReminderDialog, createRulesReminderController, renderUnitRulesReminders } from '../../src/ui/rules-reminder-panel.js';
@@ -91,7 +92,7 @@ test('a submitted stratagem form spends once, displays attacker-specific protect
   let html=renderTargetDefenseReminders(session.getState(),{targetUnitId:'sentinel',attackerId:'marine'});
   assert.match(html,/In Auramite Clad active/);
   events.get('submit')({target:form(),preventDefault(){}});assert.equal(session.getState().commandPoints.p1,2);
-  events.get('click')({target:{closest:s=>s==='[data-undo-rule-use]'?{}:null}});
+  applyGameToolsUndo(session,'latest');
   assert.equal(session.getState().commandPoints.p1,3);
   html=renderTargetDefenseReminders(session.getState(),{targetUnitId:'sentinel',attackerId:'marine'});assert.doesNotMatch(html,/In Auramite Clad active/);
   controller.destroy();assert.equal(events.size,0);
