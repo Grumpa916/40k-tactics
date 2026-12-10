@@ -1,3 +1,4 @@
+import { matchesLionsModelHistory } from './unleash-the-lions-lineage.js';
 import { getRecordedHyperAdaptation } from './tyranid-decision-reminders.js';
 import { ADEPTUS_CUSTODES_DATASHEET_DETAILS } from '../data/adeptus-custodes-datasheet-details.js';
 import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
@@ -173,8 +174,8 @@ export function getRecordedCombatRules(state, unit) {
     effects.push('strike-from-skies');
   const shackleDefinition=ADEPTUS_CUSTODES_DATASHEET_DETAILS['adeptus-custodes:trajann-valoris']?.abilities.find(ability=>ability.name==='Moment Shackle');
   const shackleUse=unit.status==='deployed' && shackleDefinition && matches(ownDatasheet,shackleDefinition)
-    ? (state.history??[]).find(event=>event.type==='rules.reminder_used' &&
-        event.payload?.unitId===unit.id && event.payload.playerId===unit.ownerId &&
+    ? (state.history??[]).find((event,index)=>event.type==='rules.reminder_used' &&
+        matchesLionsModelHistory(state,unit.id,event.payload?.unitId,index) && event.payload.playerId===unit.ownerId &&
         event.payload.ruleId==='moment-shackle' && event.payload.contextKey===rulesContextKey(state))
     : null;
   const shackleSave=shackleUse?.payload.choice==='save';
