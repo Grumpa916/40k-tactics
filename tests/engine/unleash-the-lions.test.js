@@ -378,3 +378,16 @@ test('Character enhancements and Warlord stay on their model, never on new Termi
  assert.ok(next.armyRosters.p1.units.filter(u=>u.id!==saved.id).every(u=>!u.isWarlord&&!u.unitUpgrades?.length));
  assert.equal(next.armyRosters.p1.units.reduce((sum,u)=>sum+u.points,0),555);
 });
+
+test('separate split controls cannot show the attached squad’s wound and Vexilla fields for another squad',()=>{
+ const start=withTrajannAttached();
+ const r=start.armyRosters.p1.units[0];
+ r.equippedWargear.push({name:'Vexilla',quantity:1});
+ start.armyRosters.p1.units.push({...r,id:'r2',modelCount:2,name:'Separate Allarus',attachedLeaderIds:[],equippedWargear:[{name:'Guardian Spear',quantity:2},{name:'Balistus Grenade Launcher',quantity:2}],equippedWeapons:[{name:'Guardian Spear',quantity:2},{name:'Balistus Grenade Launcher',quantity:2}]});
+ start.units.push({...start.units[0],id:'p1:u2',name:'Separate Allarus',wounds:12,metadata:{...start.units[0].metadata,rosterUnitId:'r2',modelCount:2}});
+ const html=renderCustodesDetachmentStratagemControls(start,{playerId:'p1',stratagemId:'unleash-the-lions'});
+ const forms=html.split('<form data-custodes-detachment-stratagem-form').slice(1);
+ assert.equal(forms.length,2);
+ assert.match(forms[0],/value="p1:u1"/);assert.match(forms[0],/6, 6, 6, 10/);assert.match(forms[0],/name="vexillaModelIndex"/);
+ assert.match(forms[1],/value="p1:u2"/);assert.match(forms[1],/e.g. 6, 6"/);assert.doesNotMatch(forms[1],/name="vexillaModelIndex"/);
+});
