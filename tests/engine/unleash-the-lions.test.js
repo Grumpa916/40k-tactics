@@ -9,6 +9,10 @@ import { getDatasheetWeaponOptions } from '../../src/rules/saved-roster-combat-p
 import { renderCustodesDetachmentStratagemControls } from '../../src/ui/custodes-detachment-stratagem-controls.js';
 import { renderPhaseArmyRoster } from '../../src/ui/phase-army-roster.js';
 import { renderBattlefieldMap } from '../../src/ui/battlefield-map.js';
+import { getReminderUse } from '../../src/rules/battle-rules-reminders.js';
+import { getRecordedCombatRules } from '../../src/rules/recorded-combat-rules.js';
+import { getActiveGuardiansEffects } from '../../src/rules/stratagem-use-state.js';
+import { rulesContextKey } from '../../src/rules/rules-phase-window.js';
 import { expandLiveSquadModels } from '../../src/engine/battlefield-map-transitions.js';
 
 function battle({sheet='allarus-custodians',detachment='Lions of the Emperor',status='deployed',phase='command',weapons=null}={}) {
@@ -119,7 +123,11 @@ test('attached Trajann plus three Allarus becomes four separate model-accurate u
   assert.deepEqual(next.units.map(unit=>unit.wounds),[6,4,6,9]);
   assert.ok(next.units.every(unit=>unit.startingStrength===1&&unit.currentStrength===1));
   assert.deepEqual(next.units.map(unit=>unit.startingWounds),[6,6,6,10]);
-  const trajann=next.units.find(unit=>unit.id==='p1:trajann');
+  const trajann=next.units.find(unit=>unit.id==='p1:u1');
+  assert.equal(trajann.metadata.splitRole,'original');
+  assert.equal(trajann.metadata.splitFormerLeaderId,'p1:trajann');
+  assert.ok(next.units.slice(0,3).every(u=>u.metadata.splitRole==='new'&&u.id!=='p1:u1'));
+  assert.equal(next.units.some(u=>u.id==='p1:trajann'),false);
   assert.equal(trajann.metadata.datasheetId,'adeptus-custodes:trajann-valoris');
   assert.notDeepEqual(trajann.position,next.units[0].position);
   assert.equal(getCombatFormationRoot(next,trajann).id,trajann.id);
@@ -135,10 +143,10 @@ test('attached Trajann plus three Allarus becomes four separate model-accurate u
   assert.match(roster,/Trajann Valoris/);
   assert.doesNotMatch(roster,/Attached unit/);
   const map=renderBattlefieldMap(next,{mode:'live',perspectivePlayerId:'p1'});
-  assert.equal((map.match(/data-map-unit-id="p1:u1(?::lions:[^"]*)?"/g)??[]).length,3);
-  assert.match(map,/data-map-unit-id="p1:trajann"/);
+  assert.equal((map.match(/data-map-unit-id="p1:u1:lions:[^"]*"/g)??[]).length,3);
+  assert.match(map,/data-map-unit-id="p1:u1"/);
   assert.deepEqual(next.history.at(-1).payload.unitIds,next.units.map(unit=>unit.id));
-  assert.deepEqual(next.history.at(-1).payload.leaderUnitIds,['p1:trajann']);
+  assert.deepEqual(next.history.at(-1).payload.leaderUnitIds,['p1:u1']);
   assert.equal(next.history.at(-1).payload.originalModels,4);
 });
 
@@ -307,4 +315,66 @@ test('single remaining Allarus without a Leader cannot use Unleash the Lions',()
     ...command,woundsByModel:[6]
   }),/at least two surviving models/);
   assert.equal(start.commandPoints.p1,2);
+});
+
+test('December split retains formation-targeted persisting effects only on the original Character and preserves pre-split bearer history',()=>{
+ const start=withTrajannAttached();
+ // A deliberately synthetic persisting effect exercises the generic recorded
+ // use mechanism independently of an actual detachment timing window.
+ start.history.push({type:'custodes.guardians_stratagem_used',payload:{playerId:'p1',unitId:'p1:u1',stratagemId:'unlimited-endurance',round:1,turn:1,contextKey:'earlier-phase'}});
+ start.history.push({type:'rules.reminder_used',payload:{playerId:'p1',unitId:'p1:trajann',ruleId:'moment-shackle',choice:'save',round:1,turn:1,contextKey:rulesContextKey(start)}});
+ const before=JSON.stringify(start.history);
+ const next=recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,4,6,9]});
+ const original=next.units.find(u=>u.id==='p1:u1');
+ assert.equal(original.name,'Trajann Valoris');
+ assert.equal(getRecordedCombatRules(next,original).temporaryInvulnerableSave,3);
+ assert.ok(getActiveGuardiansEffects(next,original.id).some(use=>use.stratagemId==='unlimited-endurance'));
+ for(const unit of next.units.filter(u=>u.id!==original.id)){
+   assert.equal(getRecordedCombatRules(next,unit).temporaryInvulnerableSave,null);
+   assert.equal(getActiveGuardiansEffects(next,unit.id).length,0);
+ }
+ assert.equal(JSON.stringify(next.history.slice(0,start.history.length)),before);
+ assert.equal(next.history.at(-1).payload.originalUnitId,original.id);
+ assert.equal(next.history.at(-1).payload.newUnitIds.length,3);
+ const restored=JSON.parse(JSON.stringify(next));
+ assert.equal(getRecordedCombatRules(restored,restored.units.find(u=>u.id===original.id)).temporaryInvulnerableSave,3);
+});
+test('pre-split once-per-battle usage is inherited, but post-split usage remains independent',()=>{
+ const start=withTrajannAttached();
+ // Generic recorded once-per-unit ability ledger, not a claim that this
+ // example rule is present on an Allarus datasheet.
+ start.history.push({type:'rules.reminder_used',payload:{playerId:'p1',unitId:'p1:u1',ruleId:'example-spent',round:1,turn:1}});
+ const next=recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,4,6,9]});
+ const entry={playerId:'p1',ruleId:'example-spent',limit:'battle-unit'};
+ for(const u of next.units)assert.ok(getReminderUse(next,{...entry,unitId:u.id}));
+ const child=next.units[0];
+ next.history.push({type:'rules.reminder_used',payload:{playerId:'p1',unitId:child.id,ruleId:'example-later',round:1,turn:1}});
+ for(const u of next.units)assert.equal(Boolean(getReminderUse(next,{...entry,ruleId:'example-later',unitId:u.id})),u.id===child.id);
+});
+test('split rejects restored wounds, including a Character or tracked individual model, without spending CP',()=>{
+ const start=withTrajannAttached();
+ start.units[0].wounds=16;
+ assert.throws(()=>recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,6,6,9]}),/cannot restore lost wounds/);
+ assert.throws(()=>recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,4,6,10]}),/cannot restore lost wounds/);
+ start.units[0].models=[{id:'a',wounds:4,position:{x:20,y:20}},{id:'b',wounds:6,position:{x:21,y:20}},{id:'c',wounds:6,position:{x:22,y:20}}];
+ assert.throws(()=>recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,4,6,9]}),/tracked model cannot regain/);
+ assert.equal(start.commandPoints.p1,2);
+ assert.equal(start.units.length,2);
+ const next=recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[4,6,6,9]});
+ assert.equal(next.units[0].wounds,4);
+ assert.equal(next.units[0].models[0].wounds,4);
+});
+test('Character enhancements and Warlord stay on their model, never on new Terminators',()=>{
+ const start=withTrajannAttached();
+ const leader=start.armyRosters.p1.units[1];
+ leader.unitUpgrades=[{name:'Example recorded enhancement',points:20}];
+ leader.points=285;
+ const next=recordCustodesDetachmentStratagemUse(start,{...command,woundsByModel:[6,4,6,9]});
+ const original=next.units.find(u=>u.id==='p1:u1');
+ const saved=next.armyRosters.p1.units.find(u=>u.id===original.metadata.rosterUnitId);
+ assert.equal(saved.isWarlord,true);
+ assert.deepEqual(saved.unitUpgrades,leader.unitUpgrades);
+ assert.equal(saved.points,285);
+ assert.ok(next.armyRosters.p1.units.filter(u=>u.id!==saved.id).every(u=>!u.isWarlord&&!u.unitUpgrades?.length));
+ assert.equal(next.armyRosters.p1.units.reduce((sum,u)=>sum+u.points,0),555);
 });
