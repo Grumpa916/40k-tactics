@@ -18,7 +18,7 @@ export function validateRecoveryRecord(record) {
   return diagnoseRecoveryRecord(record).length === 0;
 }
 
-export function createRecoveryRecord(state, now = Date.now()) {
+export function createRecoveryRecord(state, now = Date.now(), correctionSnapshot = null) {
   const snapshot = structuredClone(state);
   const clock = snapshot.timers?.turnClock;
   if (clock?.running) {
@@ -27,7 +27,7 @@ export function createRecoveryRecord(state, now = Date.now()) {
     clock.running = false;
     clock.startedAtMs = null;
   }
-  return { schemaVersion: 1, revision: globalThis.crypto?.randomUUID?.() ?? String(now) + '-' + Math.random(), savedAt: new Date(now).toISOString(), state: snapshot };
+  return { schemaVersion: 1, revision: globalThis.crypto?.randomUUID?.() ?? String(now) + '-' + Math.random(), savedAt: new Date(now).toISOString(), state: snapshot, ...(correctionSnapshot ? { correctionSnapshot: structuredClone(correctionSnapshot) } : {}) };
 }
 
 // Subscribe independently of UI rendering. Coalesce changes while a write is in flight.
@@ -80,7 +80,7 @@ export function createLocalBattleRecovery({
   function save(record = null) {
     if (destroyed) return;
     if (!enabled) { if (status.mode === 'loading') dirtyBeforeReady = true; return; }
-    try { pending = {record:record??createRecoveryRecord(session.getState(), now()),emergencyRevision:ownedEmergencyRevision}; }
+    try { pending = {record:record??createRecoveryRecord(session.getState(), now(), session.getCorrectionSnapshot?.()),emergencyRevision:ownedEmergencyRevision}; }
     catch (error) { publish({ mode: 'error', message: 'Device save failed: ' + error.message }); return; }
     publish({ mode: 'saving', message: 'Saving on device…' });
     startWrite();
@@ -124,7 +124,7 @@ export function createLocalBattleRecovery({
       if (status.mode === 'resume' || status.mode === 'incompatible') return;
       let record=null;
       try {
-        record=createRecoveryRecord(session.getState(),now());
+        record=createRecoveryRecord(session.getState(),now(),session.getCorrectionSnapshot?.());
         if(emergencyStorage){
           emergencyStorage.setItem(emergencyKey,JSON.stringify(record));
           ownedEmergencyRevision=record.revision;
@@ -145,7 +145,7 @@ export function createLocalBattleRecovery({
       if (status.mode !== 'resume' || !validateRecoveryRecord(status.record)) return false;
       // Enable only after replacement so no fresh setup can overwrite the recovery slot.
       if(readEmergency()?.revision===status.record.revision)ownedEmergencyRevision=status.record.revision;
-      session.replaceState(structuredClone(status.record.state));
+      session.replaceState(structuredClone(status.record.state),{correctionSnapshot:status.record.correctionSnapshot??null});
       enabled = true; save(); return true;
     },
     startFresh() { rejectedRecords = null; clearEmergency(); ownedEmergencyRevision=null; enabled = true; publish({ mode: 'ready', record: null, message: 'New session · previous recovery retained until your next action' }); },
