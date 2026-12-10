@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "edition": "11th",
-  "baselineDate": "2026-12-09",
+  "baselineDate": "2026-12-10",
   "baselineTree": "70e59c4b3f31b054a23f98dbc96ff8540a18a27b",
   "integrityAlgorithm": "git-blob-sha1",
   "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
@@ -17,7 +17,8 @@
       "https://github.com/EshanPrakash/openhammer-api"
     ],
     "officialIndex": "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/",
-    "decemberCurrentPoints": "Official GW v1.7 points portal prints, reviewed 2026-12-09; 179 published unit entries, base tiers and listed paid equipment; other rules/Legends certification pending."
+    "decemberCurrentPoints": "Official GW v1.7 points portal prints, reviewed 2026-12-09; 179 published unit entries, base tiers and listed paid equipment; other rules/Legends certification pending.",
+    "decemberCustodesLions": "Official GW Update Log v1.7 page 14, supplied December 9 portal print; split rule only, other Custodes errata tracked separately."
   },
   "factions": [
     {
@@ -48,7 +49,7 @@
     },
     {
       "path": "src/data/adeptus-custodes-faction-rules.js",
-      "gitBlobSha1": "644ece430b9a624b7f2d4fd62d931cc933f7fe0e"
+      "gitBlobSha1": "8eec4044b64527fbb0cd1709a31b81a2ea6ef1a3"
     },
     {
       "path": "src/data/adeptus-custodes-leader-bodyguard-compatibility.js",
