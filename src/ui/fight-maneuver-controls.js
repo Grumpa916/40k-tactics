@@ -6,21 +6,18 @@ import { liveUnitSymbolLabels } from './live-map-symbols.js';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-function notes(items) {
-  return items.length ? '<ul>' + items.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' : '<p>No stored distance modifier. Confirm the current-rules distance on the table.</p>';
-}
-
 export function renderFightManeuvers(state, unitId, { only = null } = {}) {
   const pile = pileInOffer(state, unitId);
   const consolidate = consolidateOffer(state, unitId);
   if (!pile && !consolidate) return '';
-  // Pile In is resolved on the tabletop. Only show a relevant stored rule
-  // allowance, without a separate action-entry control or inferred history.
+  // Both maneuvers are resolved on the tabletop. Show relevant stored rule
+  // allowances only, without separate input or inferred history.
   const pileCard = pile?.pileIn.length
     ? '<p class="fight-pile-in-note"><small><strong>Pile In:</strong> '+pile.pileIn.map(esc).join(' · ')+'</small></p>'
     : '';
-  const consolidateCard = consolidate ? '<section data-fight-consolidate><strong>Consolidate</strong>' + notes(consolidate.consolidate) +
-    (consolidate.recorded ? '<p>Consolidate recorded. The map was not moved.</p>' : '<button type="button" data-fight-consolidate="' + esc(unitId) + '">Record Consolidate</button>') + '</section>' : '';
+  const consolidateCard = consolidate?.consolidate.length
+    ? '<p class="fight-consolidate-note"><small><strong>Consolidate:</strong> '+consolidate.consolidate.map(esc).join(' · ')+'</small></p>'
+    : '';
   return only === 'pile-in' ? pileCard : only === 'consolidate' ? consolidateCard : pileCard + consolidateCard;
 }
 
@@ -72,8 +69,6 @@ export function bindHeroicInterventionControls(container) {
  sync();
 }
 export function fightManeuverCommand(event) {
-  const consolidate = event.target?.closest?.('[data-fight-consolidate]');
-  if (consolidate) return { type: COMMAND_TYPES.RECORD_CONSOLIDATE, payload: { unitId: consolidate.getAttribute('data-fight-consolidate') } };
   const heroic = event.target?.closest?.('[data-heroic-record]');
   if (!heroic) return null;
   const root = heroic.closest('[data-heroic-intervention]');
