@@ -54,8 +54,8 @@ const mean=a=>getDamageOutcomeDistribution(a).expectedDamage;
 test('Augury and Memento persist independently and neither changes the other Dreadnought',()=>{
   const r=army(),s=battle(),base=battle(false),saved=clone(s);
   assert.deepEqual(validateRosterUnitUpgrades(r),[]);
-  assert.equal(r.units.find(u=>u.id==='telemon').points,310);
-  assert.equal(r.units.find(u=>u.id==='galatus').points,250);
+  assert.equal(r.units.find(u=>u.id==='telemon').points,330);
+  assert.equal(r.units.find(u=>u.id==='galatus').points,260);
   assert.equal(profile(saved,'telemon').characteristics.damagePrevention,5);
   assert.notEqual(profile(saved,'galatus').characteristics.damagePrevention,5);
   assert.notEqual(profile(saved,'other').characteristics.damagePrevention,5);
