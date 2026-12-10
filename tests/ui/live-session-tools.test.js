@@ -180,7 +180,8 @@ test('Game Tools dropdown can undo a recorded Fight attack without an inline Fig
     await tools.recovery.ready;
     const menu=()=>f.holder.querySelector('[data-live-session-tools]');
     assert.ok(menu());
-    assert.equal(menu().querySelector('[data-live-undo]'),null);
+    assert.ok(menu().querySelector('[data-live-undo]'));
+    assert.match(menu().innerHTML,/data-live-undo[^>]* disabled>Undo last action/);
     activateFightUnit(s,{unitId:'fighter',actionType:'fight',tabletopConfirmed:true});
     const before=s.getState();
     const weapon={id:'blade',name:'Blade',type:'melee',characteristics:{attacks:4,weaponSkill:3,strength:5,ap:-1,damage:2}};
@@ -192,6 +193,7 @@ test('Game Tools dropdown can undo a recorded Fight attack without an inline Fig
     f.root.events.click({target:undo});
     assert.equal(s.getState().units.find(u=>u.id==='target').wounds,10);
     assert.deepEqual(s.getState().history,before.history);
-    assert.equal(menu().querySelector('[data-live-undo]'),null);
+    assert.ok(menu().querySelector('[data-live-undo]'));
+    assert.match(menu().innerHTML,/data-live-undo[^>]* disabled>Undo last action/);
   } finally { tools.destroy(); }
 });
