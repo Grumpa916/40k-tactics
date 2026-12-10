@@ -68,14 +68,14 @@ test('Executioner carries exactly one Heavy Laser Destroyer or plasma gun with t
 
 test('Repulsor copy tiers and Executioner Heavy Laser +10 are modeled without changing saved points',()=>{
  const a=find('Repulsor','r1'),b=find('Repulsor','r2'),c=find('Repulsor','r3'),list={units:[a,b,c]};
- assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,list).points),[190,190,210]);
+ assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,list).points),[200,200,220]);
  const e1=find('Repulsor Executioner','e1'),e2=find('Repulsor Executioner','e2'),e3=find('Repulsor Executioner','e3'),eList={units:[e1,e2,e3]};
- assert.deepEqual([e1,e2,e3].map(x=>resolveBuilderUnitCost(x,eList).points),[260,260,280]);
+ assert.deepEqual([e1,e2,e3].map(x=>resolveBuilderUnitCost(x,eList).points),[270,270,290]);
  const heavy=[{name:'Heavy Laser Destroyer',quantity:1}];
- assert.deepEqual([e1,e2,e3].map(x=>resolveBuilderUnitCost(x,eList,heavy).points),[270,270,290]);
+ assert.deepEqual([e1,e2,e3].map(x=>resolveBuilderUnitCost(x,eList,heavy).points),[280,280,300]);
  assert.equal(resolveBuilderUnitCost(e3,eList,[{name:'Heavy Laser Destroyer',quantity:2}]).points,null);
  const plasma=[{name:'Macro Plasma Incinerator',quantity:1}];
- assert.equal(resolveBuilderUnitCost(e3,eList,plasma).points,280);
+ assert.equal(resolveBuilderUnitCost(e3,eList,plasma).points,290);
 });
 test('Both Repulsors preserve manual, non-automated transport and damage behavior',()=>{
  for(const name of ['Repulsor','Repulsor Executioner']) {

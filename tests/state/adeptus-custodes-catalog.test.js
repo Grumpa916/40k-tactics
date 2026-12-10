@@ -28,11 +28,11 @@ test('Adeptus Custodes catalog has full current and Legends profile coverage', (
   const guard=candidates.find(unit=>unit.name==='Custodian Guard Sodality');
   assert.equal(guard.datasheet.characteristics.Toughness,7);
   assert.equal(guard.datasheet.characteristics.Wounds,5);
-  assert.equal(guard.defaultPoints,240);
+  assert.equal(guard.defaultPoints,230);
   const telemon=candidates.find(unit=>unit.name==='Telemon Heavy Dreadnought');
   assert.equal(telemon.datasheet.characteristics.Toughness,11);
   assert.equal(telemon.datasheet.characteristics.Wounds,14);
-  assert.equal(telemon.defaultPoints,280);
+  assert.equal(telemon.defaultPoints,290);
   const ares=candidates.find(unit=>unit.name==='Ares Gunship');
   assert.equal(ares.datasheet.weapons.find(w=>w.name==='Arachnus Magna-blaze Cannon')?.ap,-3);
   assert.equal(ares.datasheet.weapons.find(w=>w.name==='Arachnus Heavy Blaze Cannon')?.damage,'D3+3');
@@ -43,10 +43,10 @@ test('Adeptus Custodes catalog has full current and Legends profile coverage', (
   assert.ok(prosecutors.pointsOptions.some(option=>option.models===4&&option.points===45));
 });
 
-test('current Custodes rules track Codex, October MFM, six katahs and complete 13-detachment rules',()=>{
+test('current Custodes rules track Codex, December points, six katahs and complete 13-detachment rules',()=>{
   const revision=getRulesDataRevisionForFaction('Adeptus Custodes');
   assert.equal(revision.factionRules.publicationType,'Codex');
-  assert.equal(revision.points.revision,'2026-10-14');
+  assert.equal(revision.points.revision,'2026-12-09');
   assert.match(formatRulesDataRevision(revision),/Codex: Adeptus Custodes/);
   assert.equal(ADEPTUS_CUSTODES_KATAH.length,6);
   assert.deepEqual(new Set(ADEPTUS_CUSTODES_KATAH.map(item=>item.name)),new Set(['Conservai','Calistus','Salvus','Dacatarai','Kaptaris','Rendax']));

@@ -54,7 +54,7 @@ const TYRANIDS_RULES_DATA_REVISION = Object.freeze({
   })
 });
 
-const BY_FACTION = Object.freeze({
+const LEGACY_BY_FACTION = Object.freeze({
   tyranids: TYRANIDS_RULES_DATA_REVISION,
   "adeptus custodes": Object.freeze({
     schemaVersion: 1,
@@ -99,6 +99,21 @@ const BY_FACTION = Object.freeze({
   })
 });
 
+// Pricing is separately verified; the previous combat profile/rules review
+// remains visible until the December errata have also been applied.
+const BY_FACTION=Object.freeze(Object.fromEntries(Object.entries(LEGACY_BY_FACTION).map(([key,old])=>{
+ const slug=key.replaceAll(' ','-');
+ return [key,Object.freeze({...old,revisionId:slug+'-11e-gw-points-v1.7-2026-12-09',
+   points:Object.freeze({...old.points,name:'Games Workshop Faction Points',revision:'2026-12-09',
+     revisionLabel:'v1.7 · 9 December 2026 (official portal PDFs)',
+     sourceUrl:'https://40k-rules.warhammer-community.com/en/'+slug,
+     verificationStatus:'official-december-v1.7-published-base-prices-and-listed-paid-options',
+     ...(slug==='space-marines'?{deathwatchSourceUrl:'https://40k-rules.warhammer-community.com/en/deathwatch'}:{})
+   }),catalog:Object.freeze({...old.catalog,revision:'2026-12-09-points.1',
+     description:'Official v1.7 points overlay; legacy Legends and combat profile verification remain separate.'
+   })
+ })];
+})));
 function key(value) {
   return String(value ?? "").trim().toLowerCase();
 }

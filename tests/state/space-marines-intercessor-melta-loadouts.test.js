@@ -134,7 +134,7 @@ test('Melta Eradicators select one Multi-melta per three models while preserving
   assert.equal(assessUnitLoadoutReadiness({...unit,...built}).status,'complete');
   assert.match(renderWargearEditor(unit),/Hunter profiles target Monster or Vehicle/);
   const pts=resolveBuilderUnitCost(unit,{units:[unit]},selected);
-  assert.equal(pts.points,size===3?100:200);
+  assert.equal(pts.points,size===3?110:200);
  }
 });
 

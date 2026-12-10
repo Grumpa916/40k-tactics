@@ -41,6 +41,39 @@ export function resolveBuilderUnitCost(unit, roster, selections = unit?.equipped
  const peers = (roster?.units ?? [unit]).filter(item => item.datasheetId === unit.datasheetId);
  const index = peers.findIndex(item => item.id === unit.id);
  const ordinal = index < 0 ? peers.length + 1 : index + 1;
+ // Official v1.7 rows supersede older inclusive and inferred copy prices.
+ // Use structured selections rather than multiplying alternate weapon modes.
+ const candidate=ARMY_UNIT_CATALOG.find(item=>item.id===unit.datasheetId);
+ if(candidate?.officialPointsCrossCheck==='verified-december-v1.7-base-and-listed-paid-equipment'){
+  const base=resolveReviewedOrdinalOption(options,ordinal)??(options.length===1&&!options[0].condition?options[0]:null);
+  if(!base)return {points:null,reason:'No official v1.7 price for this unit copy and model count.'};
+  const paid=candidate.paidWargear??[];
+  if(paid.length&&!Array.isArray(selections))return {points:null,reason:'Confirm paid equipment quantities.'};
+  const normalized=value=>String(value??'').trim().toLowerCase();
+  const qty=name=>(selections??[]).filter(s=>normalized(s.name)===normalized(name)).reduce((sum,s)=>sum+Number(s.quantity),0);
+  if(unit.datasheetId==='tyranids:tyrannofex'&&['Fleshborer hive','Acid spray','Rupture cannon'].reduce((s,n)=>s+qty(n),0)!==1)
+   return {points:null,reason:'Choose the main gun to calculate points.'};
+  if(unit.datasheetId==='adeptus-custodes:shield-captain'&&!(selections??[]).length)
+   return {points:null,reason:'Confirm the Shield-Captain weapon and shield loadout.'};
+  if(unit.datasheetId==='space-marines:deathwatch-terminator-squad'&&
+     ['Cyclone Missile Launcher and Storm Bolter and Power Fist','Assault Cannon and Power Fist','Heavy Flamer and Power Fist','Plasma Cannon and Power Fist'].reduce((s,n)=>s+qty(n),0)>3)
+   return {points:null,reason:'Deathwatch heavy weapons: up to three per unit.'};
+  if(unit.datasheetId==='space-marines:terminator-squad'&&qty('Cyclone Missile Launcher and Storm Bolter')>Math.floor(unit.modelCount/5))
+   return {points:null,reason:'Cyclone Launcher limit: at most one per five models.'};
+  if(unit.datasheetId==='space-marines:impulsor'&&['Orbital Comms Array','Bellicatus Missile Array','Ironhail Skytalon Array','Shield Dome'].reduce((s,n)=>s+qty(n),0)>1)
+   return {points:null,reason:'At most one roof array or Shield Dome.'};
+  if(unit.datasheetId==='space-marines:victrix-honour-guard'&&(qty('Chapter Ancient')>1||qty('Chapter Champion')>1||qty('Chapter Ancient')+qty('Chapter Champion')>=unit.modelCount))
+   return {points:null,reason:'Victrix composition requires at least one ordinary Guard.'};
+  let total=base.points;const notes=[base.condition??unit.modelCount+' models'];
+  for(const gear of paid){
+   const n=qty(gear.name),max=['Vengor Launcher','Chapter Ancient'].includes(gear.name)?1:unit.modelCount;
+   if(!Number.isInteger(n)||n<0||n>max)return {points:null,reason:'Invalid paid equipment quantity: '+gear.name};
+   total+=n*gear.points;
+   if(n)notes.push(n+' × '+gear.name+' at '+gear.points+' pts');
+  }
+  return {points:total,reason:notes.join('; ')+' (GW v1.7)'};
+ }
+
  if (unit.datasheetId === 'tyranids:tyrannofex') {
   const gun = selections.find(item => ['Fleshborer hive', 'Acid spray', 'Rupture cannon'].includes(item.name) && item.quantity > 0)?.name;
   if (!gun) return { points: null, reason: 'Choose the main gun to calculate points.' };

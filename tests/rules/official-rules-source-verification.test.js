@@ -90,7 +90,7 @@ test('Space Marines catalog is explicitly flagged for post-October official comp
   const marines=getRulesDataRevisionForFaction('Space Marines');
   assert.equal(marines.officialRevisionCheck.indexedOfficialUpdate,'2026-10-14');
   assert.equal(marines.officialRevisionCheck.status,'pending-current-official-profile-and-points-comparison');
-  assert.equal(marines.points.revisionLabel,'export points; official MFM cross-check pending');
+  assert.equal(marines.points.revisionLabel,'v1.7 · 9 December 2026 (official portal PDFs)');
   const tyranids=getRulesDataRevisionForFaction('Tyranids');
-  assert.equal(tyranids.points.revision,'2026-10-14');
+  assert.equal(tyranids.points.revision,'2026-12-09');
 });

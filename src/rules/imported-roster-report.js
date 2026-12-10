@@ -186,6 +186,8 @@ export function buildImportedRosterReport(roster, { source = 'import', assessCos
         const price = assessCost(candidate, unit, roster);
         if (price?.status === 'mismatch' || price?.status === 'missing') {
           entries.push({ kind: 'points-mismatch', unitId: unit.id ?? null, name: unit.name ?? 'Unit', detail: price.reason });
+        } else if(price?.status==='unverified'&&candidate.officialPointsCrossCheck==='verified-december-v1.7-base-and-listed-paid-equipment'){
+          entries.push({kind:'points-unverified',unitId:unit.id??null,name:unit.name??'Unit',detail:price.reason});
         }
         if (unit.datasheet && candidate.datasheet && canonical(unit.datasheet) !== canonical(candidate.datasheet)) {
           entries.push({
@@ -213,6 +215,7 @@ export function buildImportedRosterReport(roster, { source = 'import', assessCos
     deduped: units.filter(unit => unit.contentOwnerId).length,
     unmatchedWargear: entries.filter(entry => entry.kind === 'unmatched-wargear').length,
     pointsMismatches: entries.filter(entry => entry.kind === 'points-mismatch').length,
+    pointsUnverified: entries.filter(entry => entry.kind === 'points-unverified').length,
     staleDatasheets: entries.filter(entry => entry.kind === 'stale-datasheet').length
   };
   return {

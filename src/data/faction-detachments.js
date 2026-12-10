@@ -21,7 +21,7 @@ export const TYRANID_DETACHMENTS = Object.freeze([
     ruleName:'Synaptic Imperatives', ruleSummary:'Once per battle round select an unused Imperative to protect, speed, or empower melee attacks of units within Synapse Range.' },
   { name: 'Talons of the Norn Queen', forceDisposition: 'Take and Hold', detachmentPoints: 1,
     ruleName:'Higher Imperatives', ruleSummary:'Each Norn Emissary or Assimilator may once per battle replace its Singular Purpose choice in Command phase.' },
-  { name: 'Unending Swarm', forceDisposition: 'Take and Hold', detachmentPoints: 2,
+  { name: 'Unending Swarm', forceDisposition: 'Take and Hold', detachmentPoints: 1,
     ruleName:'Insurmountable Odds', ruleSummary:'Endless Multitude units can surge up to D6 inches after losing a model to enemy shooting.' },
   { name: 'Vanguard Onslaught', forceDisposition: 'Reconnaissance', detachmentPoints: 2,
     ruleName:'Questing Tendrils', ruleSummary:'Tyranid units may charge after falling back; Vanguard Invader units may also charge after advancing.' },

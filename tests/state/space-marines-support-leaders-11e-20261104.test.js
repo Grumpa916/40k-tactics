@@ -11,11 +11,11 @@ import { renderWargearEditor } from '../../src/ui/army-wargear-editor.js';
 import { assessSavedUnitCost } from '../../src/rules/roster-rules-data-validation.js';
 const units=[
  ['Ancient',40,'6"','5','3+','4','2'],
- ['Ancient in Terminator Armour',75,'5"','6','2+','5','2'],
+ ['Ancient in Terminator Armour',95,'5"','6','2+','5','2'],
  ['Apothecary',45,'6"','5','3+','4','1'],
  ['Apothecary Biologis',60,'5"','6','3+','5','1'],
  ['Bladeguard Ancient',70,'6"','5','3+','4','3'],
- ['Chaplain on Bike',75,'12"','6','3+','5','2'],
+ ['Chaplain on Bike',85,'12"','6','3+','5','2'],
  ['Chaplain with Jump Pack',75,'12"','5','3+','4','1'],
  ['Judiciar',50,'6"','5','3+','4','1'],
  ['Librarian in Terminator Armour',80,'5"','6','2+','5','1'],

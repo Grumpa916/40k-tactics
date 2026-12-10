@@ -52,9 +52,9 @@ test('Gravis Captain sees both detachment Upgrades after importing a multi-detac
  const immovable=choices.find(item=>item.name==='Immovable Conquerors');
  assert.ok(furious);assert.ok(immovable);
  const html=renderUnitUpgradeEditor(captain,roster);
- assert.match(html,/Furious Assault · Assault Brethren · \+10 pts · Upgrade/);
+ assert.match(html,/Furious Assault · Assault Brethren · \+15 pts · Upgrade/);
  assert.match(html,/Immovable Conquerors · Gravis Siege Force · \+15 pts · Upgrade/);
- assert.equal(setSpaceMarineEnhancement(roster,captain.id,furious.id).units[0].points,100);
+ assert.equal(setSpaceMarineEnhancement(roster,captain.id,furious.id).units[0].points,105);
  assert.equal(setSpaceMarineEnhancement(roster,captain.id,immovable.id).units[0].points,105);
 });
 

@@ -32,13 +32,16 @@ export function assessSavedUnitCost(candidate, unit, roster) {
   }
   // These equipment-dependent prices cannot be checked by looking for the
   // saved total among *base* prices alone. Validate full equipped cost first.
-  if(['space-marines:terminator-assault-squad','space-marines:terminator-squad',
+  if(candidate?.officialPointsCrossCheck==='verified-december-v1.7-base-and-listed-paid-equipment'||['space-marines:terminator-assault-squad','space-marines:terminator-squad',
       'space-marines:victrix-honour-guard'].includes(candidate?.id)){
+    if(candidate?.paidWargear?.length && ((unit.unmatchedWargear??[]).length || ["unverified","source-invalid","rules-invalid","manual-selection-required"].includes(unit.loadoutValidation?.status) || !(unit.equippedWargear??[]).length))
+      return {status:"unverified",reason:"Confirm structured equipment choices before checking paid wargear against v1.7."};
     const priced=resolveBuilderUnitCost({...unit,pointsOptions:options},roster,unit.equippedWargear??[]);
     if(priced.points==null)return {status:"unverified",reason:priced.reason};
-    return Number(priced.points)===Number(baseCost)
+    const expectedTotal=priced.points+getUnitUpgradeCost(unit);
+    return Number(priced.points)===Number(baseCost)&&Number(unit.points)===expectedTotal
       ? {status:"matched",reason:priced.reason}
-      : {status:"mismatch",reason:"Saved "+baseCost+" pts, expected "+priced.points+" pts for selected wargear/copy order."};
+      : {status:"mismatch",reason:"Saved "+unit.points+" pts, expected "+expectedTotal+" pts for selected wargear/copy order and upgrades."};
   }
   if (!options.some((option) =>
     Number(option.models) === Number(unit.modelCount) && Number(option.points) === Number(baseCost))) {
@@ -82,6 +85,11 @@ export function assessRosterRulesData(roster) {
     };
   }
   const reasons = [];
+  const report=roster?.importReport?.summary;
+  if(Number(report?.pointsMismatches)>0)
+    reasons.push("Saved/imported points differ from the current catalog; review and revalidate before battle.");
+  if(Number(report?.pointsUnverified)>0)
+    reasons.push("One or more official points costs are unresolved; confirm equipment and revalidate.");
   if (!sameValue(saved.edition, current.edition)) reasons.push(`Edition changed from ${saved.edition ?? "unknown"} to ${current.edition}.`);
   if (!sameValue(saved.factionRules?.version, current.factionRules?.version)) {
     reasons.push(`Faction Pack changed from v${saved.factionRules?.version ?? "unknown"} to v${current.factionRules?.version}.`);
@@ -141,7 +149,9 @@ export function revalidateRosterRulesData(roster, { updatedAt = roster?.updatedA
     if (priceAssessment.status === "missing" || priceAssessment.status === "mismatch") {
       issues.push(`${unit.name}: ${priceAssessment.reason}`);
     } else if (priceAssessment.status === "unverified") {
-      warnings.push(`${unit.name}: ${priceAssessment.reason}`);
+      // Do not certify a December-priced roster whose paid equipment cost is unresolved.
+      const pending=candidate.officialPointsCrossCheck=== "verified-december-v1.7-base-and-listed-paid-equipment";
+      (pending?issues:warnings).push(`${unit.name}: ${priceAssessment.reason}`);
     }
 
     // Missing datasheets or loadout-rule coverage are reported, not silently

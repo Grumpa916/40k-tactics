@@ -1,6 +1,6 @@
 // Deathwatch Terminator ally data. Wargear and points reviewed 4 December 2026
-// against the Wahapedia 11e Space Marines datasheet (1st–2nd unit 190/380,
-// 3rd+ unit 230/420). GW's June Faction Pack confirms the datasheet identity.
+// against the Wahapedia 11e Space Marines datasheet (1st–2nd unit 190/400,
+// 3rd+ unit 230/440). GW's June Faction Pack confirms the datasheet identity.
 const sourceUrl = 'https://warmind.online/d/deathwatch/codex-terminator-squad';
 const officialPack = 'https://assets.warhammer-community.com/eng_08-06_warhammer40000_faction_pack_deathwatch-z0ebavrfze-muhcibnets.pdf';
 const weapon = (name, range, attacks, skill, strength, ap, damage, abilities = '') =>
@@ -18,11 +18,11 @@ export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
     defaultPoints: 190,
     pointsOptions: Object.freeze([
       {models:5, points:190, condition:'1st–2nd units'},
-      {models:10, points:380, condition:'1st–2nd units'},
+      {models:10, points:400, condition:'1st–2nd units'},
       {models:5, points:230, condition:'3rd+ units'},
-      {models:10, points:420, condition:'3rd+ units'}
+      {models:10, points:440, condition:'3rd+ units'}
     ]),
-    sourceName: 'Wahapedia 11e Space Marines Deathwatch Terminator Squad, reviewed 4 December 2026; GW June pack for rules identity',
+    sourceName: 'Wahapedia 11e Space Marines Deathwatch Terminator Squad, reviewed 4 December 2026; GW June pack for rules identity; GW v1.7 price review 9 December 2026',
     sourceUrl: 'https://wahapedia.ru/wh40k11ed/factions/space-marines/Deathwatch-Terminator-Squad',
     officialSourceUrl: officialPack,
     reviewedAt: '2026-12-04',
@@ -58,7 +58,7 @@ export const DEATHWATCH_TERMINATOR_CATALOG = Object.freeze([
       wargearOptions: Object.freeze([
         'Every model is equipped with a Storm Bolter and a Power Fist. Any number may replace that pair with Storm Bolter and Power Weapon, Storm Bolter and Chainfist, Twin Lightning Claws, or Thunder Hammer and Storm Shield.',
         'Up to 3 models in the unit may replace the Storm Bolter only, keeping the Power Fist, with an Assault Cannon, Heavy Flamer, Plasma Cannon, or Cyclone Missile Launcher and Storm Bolter. A heavy weapon paired with Chainfist or Power Weapon is not legal.',
-        'Cyclone Missile Launcher costs +10 points per model. Thunder Hammer and Storm Shield costs +5 points per model. The 3rd and later copies are 230 points for 5 models and 420 for 10.'
+        'Cyclone Missile Launcher costs +10 points per model. Thunder Hammer and Storm Shield costs +10 points per model. Chainfist costs +5 and Plasma Cannon +10 per model. The 3rd and later copies are 230 points for 5 models and 440 for 10.'
       ]),
       keywords: Object.freeze(['Infantry','Imperium','Terminator','Kill Team','Deathwatch Terminator Squad','Adeptus Astartes','Deathwatch']),
       sourceName: 'Warmind current 11e card, user screenshots 25 Nov 2026',

@@ -18,15 +18,15 @@ const finalSixteen=[
  ['Lieutenant in Phobos Armour',40,'8"','4','3+','4','1'],
  ['Lieutenant with Combi-Weapon',85,'8"','4','3+','4','1'],
  ['Aethon Shaan',105,'14"','5','3+','5','1'],
- ['Caanok Var',100,'5"','6','2+','6','1'],
+ ['Caanok Var',110,'5"','6','2+','6','1'],
  ['Captain Titus',115,'6"','5','3+','6','1'],
  ['Chief Librarian Tigurius',115,'6"','5','3+','5','1'],
  ['Darnath Lysander',160,'5"','6','2+','7','1'],
- ['Iron Father Feirros',85,'5"','6','2+','6','1'],
+ ['Iron Father Feirros',105,'5"','6','2+','6','1'],
  ['Kaius Konorius',100,'6"','5','2+','5','1'],
  ['Kayvaan Shrike',95,'12"','4','3+','5','1'],
  ["Kor'sarro Khan",80,'6"','5','3+','5','1'],
- ['Roboute Guilliman',415,'8"','10','2+','16','4'],
+ ['Roboute Guilliman',430,'8"','10','2+','16','4'],
  ['Suboden Khan',105,'12"','6','3+','8','2'],
  ['Tor Garadon',90,'5"','6','3+','6','1']
 ];
@@ -45,8 +45,8 @@ function equip(u,st=createWargearChoiceState(u)){
  assert.equal(assessUnitLoadoutReadiness({...u,...built}).status,'complete',u.name);
  return {...built,chosen};
 }
-test('all 87 current 11e Space Marines, including final 16 named entries, have source-scoped reviewed wargear',()=>{
- const candidates=findArmyUnitCandidates({faction:'Space Marines'}).filter(x=>!x.legends && x.id !== 'space-marines:deathwatch-terminator-squad');
+test('all 87 previously reviewed 11e Space Marines retain source-scoped reviewed wargear; new prices alone do not certify loadouts',()=>{
+ const candidates=findArmyUnitCandidates({faction:'Space Marines'}).filter(x=>!x.legends && x.id !== 'space-marines:deathwatch-terminator-squad' && x.verificationStatus !== 'name-and-points-reference-only');
  assert.equal(candidates.length,87);
  assert.equal(Object.keys(SPACE_MARINES_WARGEAR_RULES).length,87);
  assert.equal(Object.keys(SPACE_MARINES_REVIEWED_PROFILE_PATCHES).length,83);
@@ -69,7 +69,7 @@ test('final 16 named heroes and Phobos lieutenants have current source, complete
   assert.equal(rule.verificationLevel,'current-11e-datasheet-cross-check');
   assert.ok(rule.manualWargearNotes.length>0);
   assert.deepEqual(getBuilderModelCounts(u),[1]);
-  assert.equal(resolveBuilderUnitCost(u,{units:[u]}).points,points,name+' current independent one-model price');
+  assert.equal(resolveBuilderUnitCost(u,{units:[u]}).points,points,name+' official December one-model price');
   assert.ok(u.datasheet,name+' has no datasheet');
   const s=u.datasheet.characteristics;
   assert.equal(s.Move,move,name);assert.equal(s.Toughness,toughness,name);

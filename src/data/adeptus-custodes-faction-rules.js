@@ -137,7 +137,7 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     enhancements:[
       E('Shroud of the Hidden Blade',20,'The bearer has Stealth and Lone Operative.','Adeptus Custodes Character'),
       E('Inspirational Exemplar',10,'Once per battle round for the army, a nearby friendly Battle-shocked unit is no longer Battle-shocked.','Adeptus Custodes Infantry Character'),
-      E('Superior Creation',30,'When the bearer is destroyed, on a 2+ return it unengaged with 3 wounds remaining.','Adeptus Custodes Infantry Character')
+      E('Superior Creation',35,'When the bearer is destroyed, on a 2+ return it unengaged with 3 wounds remaining.','Adeptus Custodes Infantry Character')
     ],
     stratagems:[
       S('Gilded Champion',1,'Any phase','After a Character uses a once-per-battle, per-unit datasheet ability, that model can use it one additional time later in the battle; once per model.'),
@@ -175,7 +175,7 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     ruleName:'Moritoi Ancients',rule:'A Custodes Dreadnought at starting strength gains +2 OC; below starting strength it can re-roll Hit rolls of 1; below half-strength it can also re-roll Wound rolls of 1.',
     enhancements:[
       E('Memento Moritoi',30,'One per army. The upgraded Dreadnought’s melee attacks gain +1 Attack, +1 Strength and +1 Damage.','Adeptus Custodes Dreadnought unit upgrade'),
-      E('Augury Uplink',30,'One per army. The upgraded Dreadnought has Feel No Pain 5+.','Adeptus Custodes Dreadnought unit upgrade')
+      E('Augury Uplink',40,'One per army. The upgraded Dreadnought has Feel No Pain 5+.','Adeptus Custodes Dreadnought unit upgrade')
     ],
     stratagems:[
       S('Honoured Interred',1,'Shooting or Fight phase','Target a friendly Adeptus Custodes Dreadnought. Until end of phase, nearby friendly Adeptus Custodes units can re-roll Hit rolls of 1.'),

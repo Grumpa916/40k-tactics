@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {findArmyUnitCandidates} from '../../src/data/army-unit-catalog.js';
+import {BASE_ARMY_UNIT_CATALOG,findArmyUnitCandidates} from '../../src/data/army-unit-catalog.js';
 import {getProbabilisticUnitProfile,getDatasheetWeaponOptions} from '../../src/rules/saved-roster-combat-profile.js';
 import {getExpectedDamage} from '../../src/rules/expected-damage.js';
 import {getDamageOutcomeDistribution} from '../../src/rules/damage-outcome-distribution.js';
@@ -10,10 +10,10 @@ import {resolveBuilderUnitCost} from '../../src/rules/army-builder-cost.js';
 import {auditIndependentFirstCopyPoints} from '../../src/rules/mfm-points-independent-audit.js';
 
 const rows=[
- ['exocrine',10,14,'3+',135,145,3,5],
+ ['exocrine',10,14,'3+',145,155,3,5],
  ['tyrannofex',12,16,'2+',170,180,3,5],
- ['norn-emissary',11,16,'2+',250,270,2,5],
- ['norn-assimilator',11,16,'2+',250,270,2,5],
+ ['norn-emissary',11,16,'2+',250,280,2,5],
+ ['norn-assimilator',11,16,'2+',250,290,2,5],
  ['harridan',10,30,'3+',610,660,2,10],
  ['hierophant',14,30,'2+',810,910,2,10]
 ];
@@ -33,8 +33,8 @@ const gun={id:'test',name:'Controlled test weapon',type:'ranged',characteristics
 const forecast=(s,weapon=gun)=>({attacker:profile(s),target,weapon});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' != '+b);
 
-test('November 19 Warmind base-price table agrees with the previously reviewed 57-row benchmark; selected October v1.3 tiers remain exact',()=>{
- const audit=auditIndependentFirstCopyPoints('Tyranids');
+test('Historical November benchmark remains intact; priority large-monster prices use December v1.7 tiers',()=>{
+ const audit=auditIndependentFirstCopyPoints('Tyranids',BASE_ARMY_UNIT_CATALOG.filter(x=>x.faction==='Tyranids'));
  assert.equal(audit.matched,57);assert.equal(audit.GWPrimaryRowsChecked,0);
  for(const [id,t,w,save,base,higher,ordinal] of rows){
    const u=find(id),c=u.datasheet.characteristics;

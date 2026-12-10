@@ -47,33 +47,34 @@ const battle=(army)=>{
  const state=createGameState({phase:'setup',battle:{id:'b',status:'setup',round:0},players:[{id:'p1'},{id:'p2'}]});
  return applyArmyRosterToBattle(state,{roster:army,playerId:'p1',snapshotId:'upgrade-record'});
 };
-test('current Moritoi Upgrade definitions are 30 pts, one each per army',()=>{
+test('December Moritoi Upgrade definitions have distinct prices, one each per army',()=>{
  assert.deepEqual(MORITOI_UPGRADES.map(x=>x.name).sort(),['Augury Uplink','Memento Moritoi']);
- assert.ok(MORITOI_UPGRADES.every(x=>x.points===30&&x.maxPerArmy===1));
+ assert.ok(MORITOI_UPGRADES.every(x=>x.maxPerArmy===1));
+ assert.deepEqual(Object.fromEntries(MORITOI_UPGRADES.map(x=>[x.name,x.points])),{'Memento Moritoi':30,'Augury Uplink':40});
  assert.equal(isEligibleMoritoiDreadnought(make('galatus','contemptor-galatus-dreadnought')),true);
  assert.equal(isEligibleMoritoiDreadnought(make('telemon','telemon-heavy-dreadnought')),true);
  assert.equal(isEligibleMoritoiDreadnought(make('trajann','trajann-valoris')),false);
 });
-test('assigning Memento and Augury is per-unit, costs 30 each, and never changes weapon selection',()=>{
+test('assigning Memento and Augury is per-unit, costs 30 and 40, and never changes weapon selection',()=>{
  const base=roster(),original=JSON.stringify(base);
  let next=setMoritoiUpgrade(base,'galatus','Memento Moritoi');
  assert.equal(JSON.stringify(base),original);
  assert.deepEqual(getUnitUpgradeNames(next.units[0]),['Memento Moritoi']);
- assert.equal(next.units[0].basePoints,220);
- assert.equal(next.units[0].points,250);
+ assert.equal(next.units[0].basePoints,230);
+ assert.equal(next.units[0].points,260);
  assert.equal(summarizeRosterPoints(next).totalPoints,summarizeRosterPoints(base).totalPoints+30);
  const before=next.units[0].equippedWeapons;
  next=setMoritoiUpgrade(next,'telemon','Augury Uplink');
- assert.equal(next.units[1].basePoints,280);
- assert.equal(next.units[1].points,310);
+ assert.equal(next.units[1].basePoints,290);
+ assert.equal(next.units[1].points,330);
  assert.deepEqual(next.units[0].equippedWeapons,before);
  assert.deepEqual(validateRosterUnitUpgrades(next),[]);
- assert.equal(summarizeRosterPoints(next).totalPoints,summarizeRosterPoints(base).totalPoints+60);
+ assert.equal(summarizeRosterPoints(next).totalPoints,summarizeRosterPoints(base).totalPoints+70);
  const again=setMoritoiUpgrade(next,'telemon','Augury Uplink');
- assert.equal(again.units[1].points,310,'re-select never double-charges');
+ assert.equal(again.units[1].points,330,'re-select never double-charges');
  next=setMoritoiUpgrade(next,'galatus','');
- assert.equal(next.units[0].points,220);
- assert.equal(next.units[1].points,310);
+ assert.equal(next.units[0].points,230);
+ assert.equal(next.units[1].points,330);
 });
 test('one named Upgrade per army, one enhancement per unit and detachment+Dreadnought restrictions',()=>{
  let base=roster([make('a','contemptor-galatus-dreadnought'),
@@ -95,11 +96,11 @@ test('one named Upgrade per army, one enhancement per unit and detachment+Dreadn
  ]}]);
  assert.ok(validateRosterUnitUpgrades(doubled).some(x=>/only one enhancement/.test(x)));
 });
-test('a pre-priced 250 point Galatus recognizes a unique 220+30 review and does not become 280',()=>{
- const g=make('g','contemptor-galatus-dreadnought',250);
+test('a pre-priced 260 point Galatus recognizes a unique 230+30 current price and does not become 290',()=>{
+ const g=make('g','contemptor-galatus-dreadnought',260);
  const next=setMoritoiUpgrade(roster([g]),'g','Memento Moritoi');
- assert.equal(next.units[0].basePoints,220);
- assert.equal(next.units[0].points,250);
+ assert.equal(next.units[0].basePoints,230);
+ assert.equal(next.units[0].points,260);
  assert.equal(assessSavedUnitCost(candidate('contemptor-galatus-dreadnought'),
    next.units[0],next).status,'matched');
 });
@@ -113,7 +114,7 @@ test('Army Builder presents only eligible, detachment-legal Upgrades in a thumb-
  assert.match(html,/min-height:44px/);
  assert.doesNotMatch(renderUnitUpgradeEditor(make('t','trajann-valoris'),r),/data-unit-upgrade/);
  const taken=setMoritoiUpgrade(roster([g,make('h','contemptor-galatus-dreadnought')]),'g','Augury Uplink');
- assert.match(renderUnitUpgradeEditor(taken.units[1],taken),/Augury Uplink · \+30 pts · assigned elsewhere/);
+ assert.match(renderUnitUpgradeEditor(taken.units[1],taken),/Augury Uplink · \+40 pts · assigned elsewhere/);
  assert.match(renderUnitUpgradeEditor(g,roster([g],['Lions of the Emperor'])),/Select Might of the Moritoi/);
  assert.match(renderRosterRows(taken.units,'','Adeptus Custodes'),/Augury Uplink/);
 });
@@ -198,10 +199,10 @@ test('Augury changes actual expected incoming damage and probability-based wound
   '5+ Feel No Pain should prevent one third of otherwise suffered damage');
  assert.equal(protectedResult.contextualAbilities.damagePrevention,5);
  const switched=setMoritoiUpgrade(enhanced,'telemon','Memento Moritoi');
- assert.equal(switched.units[1].points,310,'swapping 30-point upgrades must not double charge');
- assert.equal(switched.units[1].basePoints,280);
+ assert.equal(switched.units[1].points,320,'swapping differently priced upgrades must not double charge');
+ assert.equal(switched.units[1].basePoints,290);
  assert.deepEqual(getUnitUpgradeNames(switched.units[1]),['Memento Moritoi']);
  const removed=setMoritoiUpgrade(switched,'telemon','');
- assert.equal(removed.units[1].points,280);
+ assert.equal(removed.units[1].points,290);
  assert.deepEqual(getUnitUpgradeNames(removed.units[1]),[]);
 });

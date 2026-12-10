@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "edition": "11th",
-  "baselineDate": "2026-12-04",
-  "baselineTree": "6907e93cbd09ba3675b4c392892eebc782f99e0b",
+  "baselineDate": "2026-12-09",
+  "baselineTree": "70e59c4b3f31b054a23f98dbc96ff8540a18a27b",
   "integrityAlgorithm": "git-blob-sha1",
   "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
   "sourcePolicy": {
@@ -16,7 +16,8 @@
       "https://github.com/BSData/wh40k-11e-mfm",
       "https://github.com/EshanPrakash/openhammer-api"
     ],
-    "officialIndex": "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/"
+    "officialIndex": "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/",
+    "decemberCurrentPoints": "Official GW v1.7 points portal prints, reviewed 2026-12-09; 179 published unit entries, base tiers and listed paid equipment; other rules/Legends certification pending."
   },
   "factions": [
     {
@@ -47,7 +48,7 @@
     },
     {
       "path": "src/data/adeptus-custodes-faction-rules.js",
-      "gitBlobSha1": "8cef45c1083c97017eeb9c991cbebaaed8c027c0"
+      "gitBlobSha1": "644ece430b9a624b7f2d4fd62d931cc933f7fe0e"
     },
     {
       "path": "src/data/adeptus-custodes-leader-bodyguard-compatibility.js",
@@ -59,11 +60,11 @@
     },
     {
       "path": "src/data/army-unit-catalog.js",
-      "gitBlobSha1": "59a43a790a9d6c8f50d45c0a7049092a330ae810"
+      "gitBlobSha1": "e3b54df05adbe468ef8937846f1f2321eb415a26"
     },
     {
       "path": "src/data/deathwatch-terminator-catalog.js",
-      "gitBlobSha1": "f647db3a5f5cd7d9151c003b43040214e3f80128"
+      "gitBlobSha1": "5fb175971f15be28033132615bc59be001a00ca2"
     },
     {
       "path": "src/data/deathwatch-terminator-squad.js",
@@ -71,11 +72,15 @@
     },
     {
       "path": "src/data/deathwatch-terminator-wargear-rules.js",
-      "gitBlobSha1": "b2b586f755df665d9bd354dc927df9c2b78139b5"
+      "gitBlobSha1": "d7f70c87c69cf9c43548b7364444747e345c86c6"
     },
     {
       "path": "src/data/faction-detachments.js",
-      "gitBlobSha1": "819621d910b27e2d180207403641a397d00ecc4d"
+      "gitBlobSha1": "87802a91dee4224740bccfd1430b1d6d05adbb41"
+    },
+    {
+      "path": "src/data/mfm-points-december-v17.js",
+      "gitBlobSha1": "60a5c790ece98f1b5aa80e4d2971ff3bdc787238"
     },
     {
       "path": "src/data/mfm-points-independent-reconciliation-20261112.js",
@@ -87,7 +92,7 @@
     },
     {
       "path": "src/data/rules-data-revisions.js",
-      "gitBlobSha1": "1bd413b9d78d3007480840846eaed2f5c801494e"
+      "gitBlobSha1": "4fd7b9a4e930464c42532105b27f0f77945af1ea"
     },
     {
       "path": "src/data/space-marines-army-catalog.js",
@@ -107,7 +112,7 @@
     },
     {
       "path": "src/data/space-marines-current-detachments.js",
-      "gitBlobSha1": "22216c3b3e84c076c45e82a4cc8c329d79dae0fb"
+      "gitBlobSha1": "4c7f8a0f6805d0a397d7b425a6dd3aa943e0b777"
     },
     {
       "path": "src/data/space-marines-datasheet-data.js",
@@ -115,7 +120,7 @@
     },
     {
       "path": "src/data/space-marines-enhancements.js",
-      "gitBlobSha1": "d860d5d633da51c2e2b9efde1ab9e83badf42e97"
+      "gitBlobSha1": "4c42b0190240307f5df90b96405fa88c1ecefb23"
     },
     {
       "path": "src/data/space-marines-mfm-price-options.js",
@@ -151,7 +156,7 @@
     },
     {
       "path": "src/data/space-marines-ultramarines-attachments.js",
-      "gitBlobSha1": "c98b51ee1caff607eaff257cdcb706760dc93d1d"
+      "gitBlobSha1": "b7001703cf1341236f9799ef984fdb0538f7b3ae"
     },
     {
       "path": "src/data/space-marines-wargear-rules.js",
@@ -167,7 +172,7 @@
     },
     {
       "path": "src/data/tyranid-enhancements.js",
-      "gitBlobSha1": "a444da60beccb67f8a3c082844405b23b1a50e73"
+      "gitBlobSha1": "92c8203a8ccfa32147f9f68be7d195068f0c273e"
     },
     {
       "path": "src/data/tyranid-fixed-wargear-coverage.js",

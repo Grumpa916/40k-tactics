@@ -116,13 +116,13 @@ test('First-two/third Dreadnought pricing remains copy-sensitive and Redemptor p
  for(const [name,base,third] of [
   ['Ballistus Dreadnought',150,170],
   ['Brutalis Dreadnought',160,180],
-  ['Redemptor Dreadnought',170,190]
+  ['Redemptor Dreadnought',180,200]
  ]){
   const a=find(name,'a'),b=find(name,'b'),c=find(name,'c'),roster={units:[a,b,c]};
   assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,roster).points),[base,base,third]);
   if(name==='Redemptor Dreadnought'){
    const plasma=[{name:'Macro Plasma Incinerator',quantity:1}];
-   assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,roster,plasma).points),[180,180,200]);
+   assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,roster,plasma).points),[190,190,210]);
    assert.equal(resolveBuilderUnitCost(c,roster,[{name:'Macro Plasma Incinerator',quantity:2}]).points,null);
   }
  }

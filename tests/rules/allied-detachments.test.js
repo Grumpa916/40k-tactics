@@ -5,11 +5,11 @@ import { importWarhammerAppRoster } from '../../src/state/warhammer-app-roster-i
 import { assessAlliedDetachments, ALLIED_DETACHMENT_RULES } from '../../src/rules/allied-detachments.js';
 import { isUserEnteredUnit } from '../../src/rules/imported-roster-report.js';
 
-test('the catalog includes the reviewed Deathwatch Terminator datasheet but keeps allied limits unconfirmed', () => {
+test('the catalog includes the reviewed Deathwatch Terminator datasheet but records December allied limits', () => {
   assert.equal(ARMY_UNIT_CATALOG.some(unit => unit.id === 'space-marines:deathwatch-terminator-squad'), true);
   assert.equal(ARMY_UNIT_CATALOG.some(unit => unit.id === 'space-marines:deathwatch-terminator-squad'), true);
   assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.pointsCap, null);
-  assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.detachmentCost, null);
+  assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.detachmentCost, 1);
   assert.equal(ALLIED_DETACHMENT_RULES.deathwatch.warlordAllowed, false);
 });
 
@@ -35,7 +35,7 @@ Deathwatch Terminators (210 Points)
   assert.equal(terminators.dataSource.status, 'current-datasheet-cross-check');
   assert.equal(parsed.roster.alliedDetachments[0].faction, 'Deathwatch');
   assert.match(parsed.warnings.join('\n'), /cannot be the army Warlord/);
-  assert.match(parsed.warnings.join('\n'), /not confirmed from a rules source/);
+  assert.match(parsed.warnings.join('\n'), /require the Space Marines Deathwatch Support/);
 });
 
 test('a chapter Faction Deathwatch line does not turn a matched Space Marine into an ally', () => {
@@ -48,7 +48,7 @@ test('a chapter Faction Deathwatch line does not turn a matched Space Marine int
   assert.equal(parsed.roster.alliedDetachments, null);
 });
 
-test('points cap uses the supplied fixture value and is not enforced while unconfirmed', () => {
+test('December removed the cap; supplied custom fixture cap still works', () => {
   const roster = { units: [
     { id: 'a', alliedFaction: 'Deathwatch', points: 600, isWarlord: false }
   ] };

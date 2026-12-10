@@ -10,8 +10,8 @@ import {renderWargearEditor} from '../../src/ui/army-wargear-editor.js';
 
 const variants=[
  {name:'Land Raider',price:[245,265],move:'10"',capacity:14,guns:[['Armoured Tracks',1],['Godhammer Lascannon',2],['Twin Heavy Bolter',1]],ability:'Power of the Machine Spirit'},
- {name:'Land Raider Crusader',price:[230,250],move:'12"',capacity:16,guns:[['Armoured Tracks',1],['Hurricane Bolter',2],['Twin Assault Cannon',1]],ability:'Fury of the Machine Spirit'},
- {name:'Land Raider Redeemer',price:[245,265],move:'12"',capacity:14,guns:[['Armoured Tracks',1],['Flamestorm Cannon',2],['Twin Assault Cannon',1]],ability:'Wrath of the Machine Spirit'}
+ {name:'Land Raider Crusader',price:[220,240],move:'12"',capacity:16,guns:[['Armoured Tracks',1],['Hurricane Bolter',2],['Twin Assault Cannon',1]],ability:'Fury of the Machine Spirit'},
+ {name:'Land Raider Redeemer',price:[260,280],move:'12"',capacity:14,guns:[['Armoured Tracks',1],['Flamestorm Cannon',2],['Twin Assault Cannon',1]],ability:'Wrath of the Machine Spirit'}
 ];
 const get=(name,id=name)=>{const x=findArmyUnitCandidates({faction:'Space Marines'}).find(c=>c.name===name);assert.ok(x,'Missing '+name);return {...x,id,datasheetId:x.id,modelCount:1};};
 const qty=(items,name)=>items.find(x=>x.name===name)?.quantity??0;

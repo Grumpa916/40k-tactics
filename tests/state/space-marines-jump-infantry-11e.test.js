@@ -90,10 +90,10 @@ test('Both jump datasheets reject obsolete 10th edition Vanguard weapons and pre
  const a=get('Assault Intercessors with Jump Packs',5,'ja');
  const b=get('Assault Intercessors with Jump Packs',10,'jb');
  const c=get('Assault Intercessors with Jump Packs',5,'jc');
- assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,{units:[a,b,c]}).points),[95,190,105]);
+ assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,{units:[a,b,c]}).points),[90,180,100]);
  const vd=get('Vanguard Veteran Squad with Jump Packs',10,'vd');
- assert.equal(resolveBuilderUnitCost(vd,{units:[vd]}).points,220);
+ assert.equal(resolveBuilderUnitCost(vd,{units:[vd]}).points,210);
  const v3=get('Vanguard Veteran Squad with Jump Packs',5,'v3');
- assert.equal(resolveBuilderUnitCost(v3,{units:[get(v.name,5,'v1'),get(v.name,10,'v2'),v3]}).points,130);
+ assert.equal(resolveBuilderUnitCost(v3,{units:[get(v.name,5,'v1'),get(v.name,10,'v2'),v3]}).points,120);
  assert.equal(getTyranidWargearRuleSet('space-marines:tactical-squad'),null,'next batch still pending');
 });

@@ -53,7 +53,7 @@ test('existing conditional prices use weapon choice and roster occurrence withou
  assert.equal(resolveBuilderUnitCost(u,r,[{name:'Rupture cannon',quantity:1}]).points,190);
  r.units=[{...u,id:'first'},{...u,id:'second'},u];
  assert.equal(resolveBuilderUnitCost(u,r,[{name:'Rupture cannon',quantity:1}]).points,200);
- const x=unit('genestealers',10);assert.equal(resolveBuilderUnitCost(x,{units:[x]}).points,140);
+ const x=unit('genestealers',10);assert.equal(resolveBuilderUnitCost(x,{units:[x]}).points,150);
  assert.equal(resolveBuilderUnitCost({...x,modelCount:7},{units:[x]}).points,null);
 });
 test('model-size tap updates preview and saves size, points and legal wargear together',async()=>{

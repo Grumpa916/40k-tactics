@@ -123,7 +123,7 @@ test('Reivers keep all three 11e weapons and allow one of each unit-level Grapne
 test('Phobos squad sizes and Incursor additional-copy pricing preserve 11e reviewed bands',()=>{
  const a=make('Incursor Squad','a',5),b=make('Incursor Squad','b',10),c=make('Incursor Squad','c',5);
  const roster={units:[a,b,c]};
- assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,roster).points),[90,170,100]);
+ assert.deepEqual([a,b,c].map(x=>resolveBuilderUnitCost(x,roster).points),[95,170,105]);
  const d=make('Incursor Squad','d',10);
  assert.equal(resolveBuilderUnitCost(d,{units:[a,b,d]}).points,180);
  const inf=make('Infiltrator Squad','inf');

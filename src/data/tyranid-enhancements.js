@@ -25,7 +25,7 @@ export const TYRANID_ENHANCEMENTS=Object.freeze([
  ...list('Crusher Stampede',[
   ['Enraged Reserves',20,M(),'After the bearer is destroyed by a melee attack before fighting, it can fight on a 3+.'],
   ['Monstrous Nemesis',25,M(),'Add 1 to Wound rolls for melee attacks against Monsters or Vehicles.'],
-  ['Null Nodules',10,M(),'Once per battle, receive Feel No Pain 5+ against Psychic Attacks for the phase.'],
+  ['Enhanced Senses',10,['carnifexes'],'This unit has +1 BS.',true],
   ['Ominous Presence',15,M(),'Add 3 to the bearer Objective Control characteristic.']
  ]),
  ...list('Unending Swarm',[
