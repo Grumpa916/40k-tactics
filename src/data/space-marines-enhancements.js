@@ -57,7 +57,7 @@ export const SPACE_MARINES_CURRENT_ENHANCEMENTS=Object.freeze([
     'Unit melee attacks gain Lethal Hits.'),
   item('Terminator Storm Force','Corporeum Reliquary',25,'terminator','model',
     'Unit may make an Ingress move in its first Movement phase.'),
-  item('Assault Brethren',"Imperium's Sword",20,'adeptus astartes','model',
+  item('Assault Brethren',"Imperium's Sword",30,'adeptus astartes','model',
     'Bearer gains a specialist melee weapon; compare full profile before live damage automation.'),
   item('Assault Brethren','Furious Assault',15,'infantry','unit',
     'Unit melee attacks gain Sustained Hits 1 against non-Monster/Vehicle targets.'),
