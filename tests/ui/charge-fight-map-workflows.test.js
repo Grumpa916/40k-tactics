@@ -77,7 +77,8 @@ test('Charge recording precedes tactical guidance and a recorded result can be u
     assert.equal(x.root.node('[data-charge-success]').disabled,false);
     click(x,'data-charge-success');
     assert.equal(x.session.getState().history.filter(event=>event.type==='charge.outcome_recorded').length,1);
-    assert.match(x.root.innerHTML,/data-live-undo aria-label="Undo charge result"/);
+    assert.doesNotMatch(x.root.innerHTML,/data-live-undo|live-action-receipt/);
+    assert.equal(x.session.getLastCorrection().label,'charge result');
     assert.equal(x.session.undoLastAction(),true);
     assert.equal(getChargeViewModel(x.session.getState()).candidates.length,1);
   } finally { x.screen.destroy(); }
