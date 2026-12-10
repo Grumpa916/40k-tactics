@@ -49,7 +49,13 @@ test('large historical Warhammer App roster has complete profile coverage and ex
     const candidate = candidates.get(unit.name);
     return candidate && assessSavedUnitCost(candidate,unit,result.roster).status==='mismatch';
   }).map((unit) => ({ name: unit.name, models: unit.modelCount, importedPoints: unit.points, knownOptions: candidates.get(unit.name)?.pointsOptions ?? [] }));
-  assert.deepEqual(stalePoints.map(u=>[u.name,u.importedPoints]).sort((a,b)=>a[0].localeCompare(b[0])),[['Broodlord',80],['Carnifexes',180],['Exocrine',135],['Genestealers',75],['Harpy',185],['Old One Eye',130],['Venomthropes',55]]);
+  assert.deepEqual(stalePoints.map(u=>[u.name,u.importedPoints]).sort((a,b)=>a[0].localeCompare(b[0])),[['Broodlord',80],['Exocrine',135],['Genestealers',75],['Harpy',185],['Old One Eye',130],['Venomthropes',55]]);
+  // The historical Carnifex export lists more replacement weapons than its
+  // reviewed slots permit, so its paid-wargear cost is unresolved, not matched.
+  const carnifex=result.roster.units.find(u=>u.name==='Carnifexes');
+  assert.equal(assessSavedUnitCost(candidates.get(carnifex.name),carnifex,result.roster).status,'unverified');
+  assert.ok(result.importReport.entries.some(e=>e.name==='Carnifexes'&&e.kind==='points-unverified'));
+  assert.equal(carnifex.points,180);
   assert.equal(result.totalPoints,7025,'historical export total stays intact');
 
   const unverifiedLoadouts = result.roster.units.filter((unit) => unit.loadoutValidation?.status === 'unverified')
