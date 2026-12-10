@@ -171,9 +171,9 @@ test('Fight map preview does not activate; first attack and second weapon share 
     assert.equal(x.session.getState().units.find(u => u.id === 'enemy2').wounds,19);
     assert.equal(x.root.node('[data-fight-target]').disabled,false);
     const receiptMarkup = x.root.innerHTML.split('<footer>')[1];
-    assert.match(receiptMarkup,/live-action-receipt--compact/);
-    assert.match(receiptMarkup,/data-live-undo aria-label="Undo attack" title="Undo attack">Undo<\/button>/);
-    assert.ok(receiptMarkup.indexOf('data-live-undo') < receiptMarkup.indexOf('data-fight-finish-entry'));
+    assert.doesNotMatch(receiptMarkup,/live-action-receipt|data-live-undo/,'Fight uses the top Game Tools Undo instead of an inline row');
+    assert.match(receiptMarkup,/data-fight-finish-entry/);
+    assert.equal(x.session.getLastCorrection().label,'attack','the recorded attack remains available to Game Tools Undo');
     x.root.click('[data-fight-weapon-choice]','claws'); click(x,'data-map-unit-id','enemy');
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     const history=x.session.getState().history;
