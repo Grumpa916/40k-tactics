@@ -25,27 +25,30 @@ export function renderCustodesDetachmentStratagemControls(state,{playerId,strata
   if (stratagemId==='unleash-the-lions') {
     const entries=getUnleashTheLionsOpportunities(state,{playerId});
     if(!entries.length) return '<p>No deployed Allarus or Aquilon unit is eligible for this Command phase Stratagem.</p>';
-    const available=entries.filter(entry=>entry.available);
-    const chosen=available[0]??entries[0];
-    const bodyguard=state.units.find(unit=>unit.id===chosen.unitId);
-    const members=getCombatFormationMembers(state,bodyguard);
-    const leaders=members.filter(member=>member.id!==chosen.unitId);
-    const perModel=Number(getBattleUnitDatasheet(state,bodyguard)?.characteristics?.Wounds??6);
-    const limits=[...Array(chosen.modelCount-leaders.length).fill(perModel),
-      ...leaders.map(member=>Number(getBattleUnitDatasheet(state,member)?.characteristics?.Wounds??0))];
-    const rosterUnit=getBattleRosterUnit(state,bodyguard);
-    const vexilla=(rosterUnit?.equippedWargear??[]).find(item=>String(item.selectionName??item.name??item.sourceName??'').toLowerCase()==='vexilla');
-    const hasSingleVexilla=vexilla&&vexilla.quantity===1&&chosen.modelCount-leaders.length>1;
-    const leaderNote=leaders.length?' Enter Terminator models first, then '+leaders.map(member=>member.name).join(', ')+'.':'';
-    return `<details class="venatari-ability-controls"><summary>${available.length?'Split terminators · 1 CP':'Review eligibility'}</summary>`+
-      `<form data-custodes-detachment-stratagem-form data-detachment-stratagem-id="unleash-the-lions" data-detachment-stratagem-player="${esc(playerId)}">`+
-      `<label>Terminator unit<select name="unitId" required>${entries.map(entry=>`<option value="${esc(entry.unitId)}" ${entry===chosen?'selected ':''}${entry.available?'':'disabled'}>${esc(entry.unitName)} · ${entry.modelCount} models${entry.blockedReason?' · '+esc(entry.blockedReason):''}</option>`).join('')}</select></label>`+
-      `<label>Remaining wounds per model, comma separated<input name="woundsByModel" type="text" required placeholder="e.g. ${limits.join(', ')}" autocomplete="off"></label>`+
-      (hasSingleVexilla?`<label>Which Terminator has the Vexilla?<select name="vexillaModelIndex" required>${Array.from({length:chosen.modelCount-leaders.length},(_,index)=>`<option value="${index+1}">Allarus model ${index+1}</option>`).join('')}</select></label>`:'')+
-      `<small>Enter current wounds for each surviving model.${esc(leaderNote)} December v1.7: the Character remains the original unit if attached; otherwise the first Terminator remains the original. Only the original retains persisting effects. Previously used once-per-battle abilities stay spent. Wounds cannot be restored by splitting. Mixed wargear needs model-level assignment and cannot be split automatically. After splitting, drag each marker to its tabletop position.</small>`+
-      check('timingConfirmed','I am using this Stratagem in my Command phase on a battlefield unit')+
-      check('unitLimitConfirmed','No other Stratagem targeted this unit this phase, including one resolved at the table')+
-      `<button type="submit" ${available.length?'':'disabled'}>Spend 1 CP · split into individual units</button></form></details>`;
+    // Separate compact collapsed forms keep the wounds example and Vexilla
+    // choice synchronized with the actual chosen squad (attached or separate).
+    return entries.map(chosen=>{
+      if(!chosen.available)return '<p>'+esc(chosen.unitName)+' · '+esc(chosen.blockedReason)+'</p>';
+      const bodyguard=state.units.find(unit=>unit.id===chosen.unitId);
+      const members=getCombatFormationMembers(state,bodyguard);
+      const leaders=members.filter(member=>member.id!==chosen.unitId);
+      const perModel=Number(getBattleUnitDatasheet(state,bodyguard)?.characteristics?.Wounds??6);
+      const count=chosen.modelCount-leaders.length;
+      const limits=[...Array(count).fill(perModel),...leaders.map(member=>Number(member.startingWounds??getBattleUnitDatasheet(state,member)?.characteristics?.Wounds??0))];
+      const rosterUnit=getBattleRosterUnit(state,bodyguard);
+      const vexilla=(rosterUnit?.equippedWargear??[]).find(item=>String(item.selectionName??item.name??item.sourceName??'').toLowerCase()==='vexilla');
+      const hasSingleVexilla=vexilla&&(bodyguard.liveWargear?.activeSelections?.vexilla??vexilla.quantity)===1&&count>1;
+      const leaderNote=leaders.length?' Enter Terminator models first, then '+leaders.map(member=>member.name).join(', ')+'.':'';
+      return `<details class="venatari-ability-controls"><summary>Split ${esc(chosen.unitName)} · ${chosen.modelCount} models · 1 CP</summary>`+
+        `<form data-custodes-detachment-stratagem-form data-detachment-stratagem-id="unleash-the-lions" data-detachment-stratagem-player="${esc(playerId)}">`+
+        `<input type="hidden" name="unitId" value="${esc(chosen.unitId)}"><p>${esc(chosen.unitName)} · ${chosen.modelCount} models</p>`+
+        `<label>Remaining wounds per model, comma separated<input name="woundsByModel" type="text" required placeholder="e.g. ${limits.join(', ')}" autocomplete="off"></label>`+
+        (hasSingleVexilla?`<label>Which Terminator has the Vexilla?<select name="vexillaModelIndex" required>${Array.from({length:count},(_,index)=>`<option value="${index+1}">Allarus model ${index+1}</option>`).join('')}</select></label>`:'')+
+        `<small>Enter current wounds for each surviving model.${esc(leaderNote)} December v1.7: the Character remains the original unit if attached; otherwise the first entered Terminator remains the original. Only the original retains persisting effects. Spent once-per-battle abilities cannot be reused. Splitting cannot restore lost wounds. Mixed wargear needs model-level assignment. Verify each marker position and any engagement at the table after splitting.</small>`+
+        check('timingConfirmed','I am using this Stratagem in my Command phase on a battlefield unit')+
+        check('unitLimitConfirmed','No other Stratagem targeted this unit this phase, including one resolved at the table')+
+        `<button type="submit">Spend 1 CP · split into individual units</button></form></details>`;
+    }).join('');
   }
   if (stratagemId==='lightning-wrath' && state.phase==='fight') {
     const active=getRecordedStratagemUses(state).filter(use=>use.stratagemId===stratagemId&&use.playerId===playerId&&
