@@ -22,7 +22,7 @@ import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from './custo
 import { renderIncomingDamageForecast } from './incoming-damage-forecast-view.js';
 import { unitDisplayLabels, unitDisplayName } from './map-unit-labels.js';
 import { liveUnitSymbolLabels } from './live-map-symbols.js';
-import { fightManeuverCommand, renderFightManeuvers } from './fight-maneuver-controls.js';
+import { renderFightManeuvers } from './fight-maneuver-controls.js';
 import { renderCounteroffensiveInterrupt, counteroffensiveInterruptCommand } from './counteroffensive-interrupt-controls.js';
 
 export function createFightTabletopScreen(container, { session, perspectivePlayerId = null, gameData = null, unitSelection = null }) {
@@ -113,7 +113,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId, selectableWeapons:true })}
         ${renderCustodesKatahPhasePanel(state, { phase: 'fight', unitId: attackerId, playerId: viewingPlayerId })}
-        ${renderFightManeuvers(state, attackerId, { only: 'pile-in' })}
+        ${renderFightManeuvers(state, attackerId)}
       ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
@@ -144,7 +144,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
       adaptiveContext:{targetId},
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
-      footer:`<div class="fight-quick-attack">${attackControls}</div>${unit ? renderFightManeuvers(state, attackerId, { only: 'consolidate' }).replace('<section data-fight-consolidate>', '<section class="fight-compact-consolidate" data-fight-consolidate>') : ''}<div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
+      footer:`<div class="fight-quick-attack">${attackControls}</div><div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
     });
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');
@@ -237,13 +237,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     for (const [selector, delta] of [['[data-fight-damage-minus]', -1], ['[data-fight-damage-plus]', 1]]) {
       container.querySelector(selector)?.addEventListener('click', () => { damage = Math.max(0, damage + delta); const value = container.querySelector('[data-fight-damage-value]'); if (value) value.textContent = damage; });
     }
-    const maneuver = event => {
-      const command = fightManeuverCommand(event);
-      if (!command) return;
-      try { session.dispatch(command); error = ''; }
-      catch (cause) { error = cause?.message ?? String(cause); }
-      render();
-    };
     [...container.querySelectorAll('[data-counteroffensive-use]'),...container.querySelectorAll('[data-counteroffensive-decline]')].forEach(button=>button.addEventListener('click',()=>{
       try {
         const command=counteroffensiveInterruptCommand(session.getState(),button,{viewingPlayerId});
@@ -256,8 +249,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       finally {dispatching=false;}
       render();
     }));
-    container.querySelector('[data-fight-pile-in]')?.addEventListener('click', maneuver);
-    container.querySelector('[data-fight-consolidate]')?.addEventListener('click', maneuver);
     const recordDamage=(forceCombined=false)=>{
       const weapon = weapons.find(item => item.id === weaponId);
       const combined=forceCombined||!weaponId;
