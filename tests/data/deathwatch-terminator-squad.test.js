@@ -19,7 +19,7 @@ test('Deathwatch Terminators are distinct from ordinary Terminators and import b
   assert.notEqual(candidate.id, 'space-marines:terminator-squad');
   assert.equal(candidate.defaultPoints, 190);
   assert.deepEqual(candidate.pointsOptions.map(option => [option.models, option.points, option.condition]), [
-    [5,190,'1st–2nd units'],[10,380,'1st–2nd units'],[5,230,'3rd+ units'],[10,420,'3rd+ units']
+    [5,190,'1st–2nd units'],[10,400,'1st–2nd units'],[5,230,'3rd+ units'],[10,440,'3rd+ units']
   ]);
   assert.equal(candidate.datasheet.characteristics['Invulnerable save'], '4+');
   assert.equal(candidate.datasheet.keywords.includes('Kill Team'), true);
@@ -58,16 +58,16 @@ test('Deathwatch heavy weapon limit, firing modes, and upgrade pricing', () => {
   assert.equal(validateWargearLoadout(illegalPair).status, 'rules-invalid');
   const shields = unit([['Storm Bolter and Power Fist',3],['Thunder Hammer and Storm Shield',2]]);
   assert.equal(validateWargearLoadout(shields).status,'rules-reviewed-valid');
-  assert.equal(resolveBuilderUnitCost(shields,{units:[shields]}).points,200);
+  assert.equal(resolveBuilderUnitCost(shields,{units:[shields]}).points,210);
   const third = { ...standard, id: 'deathwatch-3' };
   const roster = { units: [standard, { ...standard, id: 'deathwatch-2' }, third] };
   assert.equal(resolveBuilderUnitCost(third, roster).points, 230);
   const tenFirst = unit([['Storm Bolter and Power Fist',10]], 10);
-  assert.equal(resolveBuilderUnitCost(tenFirst, { units: [tenFirst] }).points, 380);
+  assert.equal(resolveBuilderUnitCost(tenFirst, { units: [tenFirst] }).points, 400);
   const tenThird = { ...tenFirst, id: 'deathwatch-10-3' };
   assert.equal(resolveBuilderUnitCost(tenThird, { units: [
     { ...tenFirst, id: 'deathwatch-10-1' }, { ...tenFirst, id: 'deathwatch-10-2' }, tenThird
-  ] }).points, 420);
+  ] }).points, 440);
   const built = buildManualWargearLoadout(standard,[{name:'Plasma Cannon',quantity:1}]);
   assert.deepEqual(built.equippedWeapons.map(weapon=>weapon.name),['Plasma Cannon - Standard','Plasma Cannon - Supercharge','Power Fist']);
   assert.ok(DEATHWATCH_TERMINATOR_DATASHEET.weapons.some(weapon=>weapon.name==='Thunder Hammer'));
