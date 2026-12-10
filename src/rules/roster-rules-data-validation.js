@@ -34,6 +34,8 @@ export function assessSavedUnitCost(candidate, unit, roster) {
   // saved total among *base* prices alone. Validate full equipped cost first.
   if(candidate?.officialPointsCrossCheck==='verified-december-v1.7-base-and-listed-paid-equipment'||['space-marines:terminator-assault-squad','space-marines:terminator-squad',
       'space-marines:victrix-honour-guard'].includes(candidate?.id)){
+    if(candidate?.paidWargear?.length && ((unit.unmatchedWargear??[]).length || ["unverified","source-invalid","rules-invalid","manual-selection-required"].includes(unit.loadoutValidation?.status) || !(unit.equippedWargear??[]).length))
+      return {status:"unverified",reason:"Confirm structured equipment choices before checking paid wargear against v1.7."};
     const priced=resolveBuilderUnitCost({...unit,pointsOptions:options},roster,unit.equippedWargear??[]);
     if(priced.points==null)return {status:"unverified",reason:priced.reason};
     return Number(priced.points)===Number(baseCost)
