@@ -1,3 +1,4 @@
+import { matchesLionsModelHistory, matchesLionsOncePerBattleUse } from './unleash-the-lions-lineage.js';
 import { CUSTODES_REMINDER_DEFINITIONS } from '../data/custodes-reminder-definitions.js';
 import { ADEPTUS_CUSTODES_RULE_SOURCES, ADEPTUS_CUSTODES_KATAH } from '../data/adeptus-custodes-faction-rules.js';
 import { getBattleUnitDatasheet, getBattleRosterUnit, getCombatFormationRoot } from './battle-unit-reference.js';
@@ -24,7 +25,13 @@ const isCustodes = (state, id) => norm(state?.armyRosters?.[id]?.faction) === 'a
 export function getReminderUse(state, entry) {
   return reminderUseHistory(state).findLast(use => {
     if (use.playerId !== entry.playerId || use.ruleId !== entry.ruleId) return false;
-    if (entry.limit?.endsWith('unit') && use.unitId !== entry.unitId) return false;
+    if (entry.limit?.endsWith('unit') && use.unitId !== entry.unitId) {
+      const eventIndex=(state.history??[]).findIndex(event=>event.type==='rules.reminder_used'&&event.payload===use);
+      const matches=entry.limit==='battle-unit'
+        ? matchesLionsOncePerBattleUse(state,entry.unitId,use.unitId,eventIndex)
+        : matchesLionsModelHistory(state,entry.unitId,use.unitId,eventIndex);
+      if(!matches)return false;
+    }
     if (entry.limit?.startsWith('round') && use.round !== state.battle?.round) return false;
     if (entry.limit?.startsWith('phase') && use.contextKey !== rulesContextKey(state)) return false;
     return true;
@@ -152,7 +159,7 @@ export function getTargetDefenseReminders(state, { targetUnitId, allocationTarge
     const katah = (state.history??[]).findLast(event=>event.type==='custodes.katah_expended' && event.payload?.unitId===root?.id && event.payload?.katahName==='Kaptaris' && event.payload.turn===state.turn && event.payload.round===state.battle?.round);
     if (katah) add('kaptaris','Kaptaris active','−1 to Hit rolls for incoming melee attacks.');
   }
-  const shackle = reminderUseHistory(state).findLast(use=>use.unitId===unit.id && use.ruleId==='moment-shackle' && use.choice==='save' && use.contextKey===rulesContextKey(state));
+  const shackle = (state.history??[]).findLast((event,index)=>event.type==='rules.reminder_used'&&matchesLionsModelHistory(state,unit.id,event.payload?.unitId,index)&&event.payload.ruleId==='moment-shackle'&&event.payload.choice==='save'&&event.payload.contextKey===rulesContextKey(state))?.payload;
   if (shackle) add('shackle-save','Moment Shackle active','3+ invulnerable save for '+unit.name+' only, for this phase.');
   if (getActiveGuardiansEffects(state,unit.id).some(use=>use.stratagemId==='in-auramite-clad' && use.enemyUnitId===attackerId)) {
     add('auramite-active','In Auramite Clad active','Worsen incoming AP by 1 against the recorded attacking unit only:'+apExample);
