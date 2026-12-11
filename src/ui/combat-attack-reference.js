@@ -22,7 +22,6 @@ function attackReminders(state, phase, attackerId, target, weapon) {
   const attacker=state.units?.find(u=>u.id===attackerId && u.status==='deployed');
   const source=state.units?.find(u=>u.id===(weapon?.sourceUnitId??attackerId) && u.status==='deployed');
   if (!attacker || !source || attacker.ownerId!==source.ownerId) return '';
-  if(!weapon) return phase==='fight'?renderFightTargetRuleStatus(state,{attackerId,targetId:target?.id}):'';
   const rules=getRecordedCombatRules(state,source), effects=new Set(rules.effects), rows=[];
   const add=(id,title,effect)=>{if(effects.has(id)) rows.push([title,effect]);};
   add('magna-imperator','Magna Imperator','Re-roll one Hit and one Wound roll per activation (shared across weapons).');
@@ -33,15 +32,15 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     add('strike-from-skies','Strike from the Skies','Re-roll Hit rolls.');
   }
   if(phase==='fight') {
-    const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).toLowerCase());
+    const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).trim().toLowerCase()).filter(Boolean);
     const mv=keys.includes('monster')||keys.includes('vehicle');
-    if(mv||!keys.length) add('katah-rendax','Rendax active','Lethal Hits against Monsters/Vehicles only.');
-    if(!mv) add('katah-dacatarai','Dacatarai active','Re-roll melee Hit rolls of 1 against non-Monster/Vehicle targets.');
+    if(mv||!keys.length) add('katah-rendax','Rendax active',mv?'Lethal Hits against Monsters/Vehicles only.':'Lethal Hits only against Monsters/Vehicles. Confirm target keywords.');
+    if(!mv) add('katah-dacatarai','Dacatarai active',keys.length?'Re-roll melee Hit rolls of 1 against non-Monster/Vehicle targets.':'Re-roll melee Hit rolls of 1 only against non-Monster/Vehicle targets. Confirm target keywords.');
     if(rules.chargedThisTurn) {
       add('quicksilver-execution','Quicksilver Execution','Sustained Hits 1 after charging.');
       add('death-blow','Death Blow','Improve AP by 1 after charging.');
     }
-    if(String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
+    if(weapon && String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }
   if(rows.some(([title])=>title==='Magna Imperator') && rows.some(([title])=>['Captain-General','Moritoi Ancients','Dacatarai active'].includes(title))) rows.push(['Re-roll limit','Never re-roll a die twice.']);

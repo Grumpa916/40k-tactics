@@ -3,6 +3,7 @@ import { getRosterDetachmentNames } from '../rules/roster-detachment-selection.j
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { isRulesPhaseOpening, isRulesPhaseEndConfirmed } from '../rules/rules-phase-window.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
+import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
 import {
   isMartialKatahEligible,
   getCustodesKatahState,
@@ -160,10 +161,15 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   const root = getCombatFormationRoot(state, selected) ?? selected;
   const readiness = getCustodesKatahState(state, { playerId, unitId: root.id });
   if (!readiness.readied) {
+    const effects=getRecordedCombatRules(state,root).effects;
+    const active=phase==='fight' ? effects.includes('katah-rendax')?'Rendax':effects.includes('katah-dacatarai')?'Dacatarai':null : phase==='shooting'&&effects.includes('katah-salvus')?'Salvus':null;
+    const definition=ADEPTUS_CUSTODES_KATAH.find(d=>d.name===active);
+    const activeText=definition?'<p><strong>'+esc(active)+' active this phase</strong> · '+esc(definition.effect)+'</p>':'';
+    const bonus=active==='Rendax'?favouredBonus(state,playerId,'Rendax'):'';
     return styleLink + '<section class="custodes-katah-phase" aria-label="Martial Ka’tah availability"><h2>Martial Ka’tah</h2>' +
       '<p><strong class="is-spent">SPENT</strong>' +
       (readiness.lastKatah ? ' · ' + esc(readiness.lastKatah) + ' used this readiness cycle.' : ' · This unit is not readied.') +
-      '</p></section>';
+      '</p>'+activeText+(bonus?'<div><small>Resolve only at the original Ka’tah use; this is a reference, not a new roll.</small>'+bonus+'</div>':'')+'</section>';
   }
   const choices = ADEPTUS_CUSTODES_KATAH.filter(definition =>
     names.includes(definition.name) && isCustodesKatahTimingAvailable(state, definition.name, playerId) &&
