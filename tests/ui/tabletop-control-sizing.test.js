@@ -17,29 +17,32 @@ test('tabletop toolbar keeps compact tools and shooting damage controls are larg
   assert.match(combat, /\.combat-workspace__damage \* \{[^}]*touch-action:manipulation/);
 });
 
-test('Active landscape Shooting protects the reading area and preserves touch controls', () => {
+test('Landscape Shooting keeps preview and recording the same width and preserves touch controls', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.equal((source.match(/shooting-panel\.css\?v=fight-width-dec10/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
+  assert.equal((source.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
   assert.equal(rail.match(recordingWidth)?.[1], 'clamp(410px,48vw,680px)');
   assert.equal(rail.match(recordingWidth)?.[1], fightCss.match(recordingWidth)?.[1], 'Shooting and Fight share the active panel width with the roster closed');
-  assert.match(rail,/not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster\.is-recording-attack/);
+  assert.match(rail,/not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster \{/);
+  assert.doesNotMatch(rail,/\.has-army-roster\.is-recording-attack/);
+  assert.match(fightCss,/\.combat-workspace\.has-left-rail\[data-combat-phase="fight"\] \{\s*--live-controls-track:clamp\(410px,48vw,680px\)/);
+  assert.match(fightCss,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
   assert.match(rail,/grid-template-areas:"roster map controls"/);
   assert.match(rail,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
   assert.match(roster,/data-controls-collapsed=true[^{]+\{\s*--live-controls-track:0px/);
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
-  const fullWidth = css.slice(css.indexOf('/* Active Shooting — B'));
+  const fullWidth = css.slice(css.indexOf('/* Shooting — B'));
   assert.match(fullWidth,/\.shoot-tabletop__control-panel \{\s*display:flex; flex-direction:column;\s*min-height:0; overflow-y:auto; overflow-x:hidden/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=fight-width-dec10/);
+  assert.match(source,/shooting-panel\.css\?v=stable-combat-dec11/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
@@ -57,22 +60,23 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   assert.doesNotMatch(fullWidth,/max-height:48dvh/);
 });
 
-test('Inactive Shooting retains fixed navigation and collapsed-panel behavior', () => {
+test('Preview and active Shooting share one scroll surface and inline footer; phase gates stay intact', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
-  const compact = css.slice(css.indexOf('/* Stack Shooting navigation'));
-  assert.match(compact,/--live-phase-action-width:184px !important/);
-  assert.match(compact,/\[data-workspace-panel\] \{\s*right:calc\(10px \+ env\(safe-area-inset-right,0px\)\);\s*bottom:calc\(72px \+ env\(safe-area-inset-bottom,0px\)\);\s*width:var\(--live-phase-action-width\);\s*height:44px/);
-  assert.match(compact,/data-phase-progression-host\] \{\s*left:auto;\s*right:calc\(10px \+ env\(safe-area-inset-right,0px\)\);\s*bottom:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\)/);
-  assert.match(compact,/\.shoot-tabletop__footer \{\s*padding-bottom:126px/);
-  assert.match(compact,/\.shoot-tabletop__control-scroll \{\s*padding-bottom:12px/);
-  assert.doesNotMatch(compact,/right:calc\(20px \+ var\(--live-panel-toggle-width/);
-  assert.match(compact,/not\(\[data-controls-collapsed=true\]\)/);
+  const layout = css.slice(css.indexOf('/* Shooting — B:'), css.indexOf('/* Readable Shooting workspace — A:'));
+  assert.match(layout,/\.shoot-screen--tabletop \.shoot-tabletop__control-panel \{\s*display:flex; flex-direction:column/);
+  assert.match(layout,/\.shoot-screen--tabletop \.shoot-tabletop__footer \{\s*position:sticky/);
+  assert.match(layout,/data-confirm-end-shooting\]\) \{\s*position:static; inset:auto/);
+  assert.match(layout,/\.shoot-screen--tabletop:not\(\.is-recording-attack\) \.shoot-tabletop__footer > \[data-workspace-panel-close\] \{\s*grid-column:1\/4/);
+  assert.match(layout,/\.shoot-screen--tabletop:not\(\.is-recording-attack\) \.shoot-tabletop__footer > :is\(\[data-complete\],\[data-review-end-shooting\]\) \{\s*grid-column:4\/7/);
+  assert.doesNotMatch(layout,/padding-bottom:126px|position:fixed/);
+  assert.match(css,/\.shoot-screen--tabletop \.shoot-tabletop__phase-heading \{\s*display:none/);
+  assert.match(css,/not\(\[data-controls-collapsed=true\]\):has\(\.shoot-screen--tabletop \.shoot-tabletop__footer > \[data-workspace-panel-close\]\)/);
 });
 
 test('Active Fight gives attack profiles the reading area and uses compact touch-safe action rows', () => {
   const css = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/fight-tabletop-screen.js',import.meta.url),'utf8');
-  assert.ok(source.includes('fight-panel.css?v=compact-ipad-dec10'));
+  assert.ok(source.includes('fight-panel.css?v=stable-combat-dec11'));
   assert.match(css,/display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden/);
   assert.match(css,/flex:1 0 auto; min-width:0; min-height:0; padding:6px 8px; overflow:visible/);
   assert.match(css,/position:sticky; bottom:0; z-index:6/);

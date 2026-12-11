@@ -354,8 +354,10 @@ test('ending tabletop Shooting asks for review and records skipped results as un
   const session = createGameSession(testState()), root = fakeDom();
   const screen = createShootingScreen(root, { session, perspectivePlayerId:'p1', gameData });
   try {
+    assert.equal(root.innerHTML.split('<footer class="shoot-tabletop__footer">')[1].split('</footer>')[0].match(/data-workspace-panel-close/g)?.length, 1);
     root.click('[data-review-end-shooting]');
     assert.equal(session.getState().phase, 'shooting');
+    assert.equal(root.innerHTML.split('<footer class="shoot-tabletop__footer">')[1].split('</footer>')[0].match(/data-workspace-panel-close/g)?.length, 1);
     assert.match(root.innerHTML, /1 remaining unit as result not logged/);
     root.click('[data-cancel-end-shooting]');
     assert.equal(root.querySelector('[data-confirm-end-shooting]'), null);
@@ -552,6 +554,7 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     root.click('[data-finish-unit]');
     assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
     assert.ok(root.node('[data-complete]'));
+    assert.equal(root.innerHTML.split('<footer class="shoot-tabletop__footer">')[1].split('</footer>')[0].match(/data-workspace-panel-close/g)?.length, 1);
   } finally { screen.destroy(); }
 });
 
@@ -640,7 +643,7 @@ test('live Shooting reference exposes target totals and in-place corrections whi
    assert.match(css,/\.shoot-target-correction__actions button\s*\{[^}]*min-height:44px/);
    assert.match(css,/\[data-confirm-target-vitals\]\s*\{[^}]*grid-column:1; grid-row:1/);
    assert.match(css,/\[data-cancel-target-vitals\]\s*\{[^}]*grid-column:2; grid-row:1/);
-   assert.match(root.innerHTML,/shooting-panel\.css\?v=fight-width-dec10/);
+   assert.match(root.innerHTML,/shooting-panel\.css\?v=stable-combat-dec11/);
    assert.doesNotMatch(draft,/data-adjust-unit-wounds|data-record-casualty|data-toggle-live-battle-shock/);
    assert.match(root.innerHTML,/Live adjustments · apply immediately/);
    session.dispatch({type:'unit.confirm_vitals',payload:{unitId:'marine',models:4,wounds:7}});
