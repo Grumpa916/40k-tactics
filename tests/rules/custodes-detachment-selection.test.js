@@ -23,3 +23,14 @@ test('rosters preserve multiple detachments while retaining legacy primary detac
  assert.equal(updated.detachment,'Solar Watch');
  assert.deepEqual(updated.detachments,['Solar Watch','Honoured Companions','Null Maiden Vigil']);
 });
+
+test('recognized Custodes names resolve consistently without changing saved roster or reviving stale primary',()=>{
+ const roster={faction:'Adeptus Custodes',detachment:'Dread Host',detachments:['Lions of the Emperor','Might of the Moritoi',' Emperor’s Chosen ',{name:"Emperor's Chosen"}]};
+ const before=JSON.stringify(roster);
+ assert.deepEqual(getRosterDetachmentNames(roster),['Lions of the Emperor','Might of the Moritoi',"Emperor's Chosen"]);
+ assert.equal(JSON.stringify(roster),before);
+ assert.deepEqual(getRosterDetachmentNames({faction:'Adeptus Custodes',detachmentName:'EMPEROR’S CHOSEN'}),["Emperor's Chosen"]);
+ assert.deepEqual(getRosterDetachmentNames({faction:'Adeptus Custodes',detachments:['Unknown Shield Host']}),['Unknown Shield Host']);
+ assert.deepEqual(getRosterDetachmentNames({faction:'Adeptus Custodes'}),[]);
+ assert.deepEqual(getRosterDetachmentNames({faction:'Space Marines',detachments:['Custom Name']}),['Custom Name']);
+});
