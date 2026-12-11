@@ -11,6 +11,23 @@ function state(phase='command') {
   return current;
 }
 
+test('spent Rendax retains active text and the once-at-use favoured reference without another activation button',()=>{
+ const current=state('fight');
+ current.armyRosters.p1.detachment="Emperor's Chosen";
+ current.armyRosters.p1.detachments=["Emperor's Chosen"];
+ const used=recordCustodesKatahUse(current,{playerId:'p1',unitId:'allarus',katahName:'Rendax'});
+ const before=JSON.stringify(used);
+ const render=s=>renderCustodesKatahPhasePanel(s,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ const html=render(used);
+ assert.match(html,/SPENT/);
+ assert.match(html,/Rendax active this phase/);
+ assert.match(html,/Resolve only at the original Ka’tah use/);
+ assert.match(html,/engaged enemy Monster\/Vehicle/);
+ assert.doesNotMatch(html,/data-custodes-katah-use=/);
+ assert.doesNotMatch(render({...used,turn:used.turn+1}),/Rendax active this phase|engaged enemy Monster\/Vehicle/);
+ assert.equal(JSON.stringify(used),before);
+});
+
 test('Command shows a single Conservai reminder and one automatic readiness count, not per-unit READIED rows', () => {
   const current=state();
   const before=JSON.stringify(current);
@@ -195,21 +212,4 @@ test('eligible Fight Ka’tah displays the selected Shield Host bonus, not unrel
   assert.doesNotMatch(html,/Favoured · Dread Host/);
   assert.match(html,/Use Rendax/);
   assert.equal(JSON.stringify(current),before);
-});
-
-test('spent Rendax retains active text and the once-at-use favoured reference without another activation button',()=>{
- const current=state('fight');
- current.armyRosters.p1.detachment="Emperor's Chosen";
- current.armyRosters.p1.detachments=["Emperor's Chosen"];
- const used=recordCustodesKatahUse(current,{playerId:'p1',unitId:'allarus',katahName:'Rendax'});
- const before=JSON.stringify(used);
- const render=s=>renderCustodesKatahPhasePanel(s,{phase:'fight',unitId:'allarus',playerId:'p1'});
- const html=render(used);
- assert.match(html,/SPENT/);
- assert.match(html,/Rendax active this phase/);
- assert.match(html,/Resolve only at the original Ka’tah use/);
- assert.match(html,/engaged enemy Monster\/Vehicle/);
- assert.doesNotMatch(html,/data-custodes-katah-use=/);
- assert.doesNotMatch(render({...used,turn:used.turn+1}),/Rendax active this phase|engaged enemy Monster\/Vehicle/);
- assert.equal(JSON.stringify(used),before);
 });
