@@ -4,9 +4,20 @@ const clean=value=>String(value??'').trim();
 const norm=value=>clean(value).toLowerCase();
 export function isAdeptusCustodesFaction(faction){return norm(faction)==='adeptus custodes';}
 
+// Normalize only recognized Custodes detachment names at read time. Never
+// infer an absent detachment, change saved state, or combine a stale legacy
+// primary with an authoritative multi-detachment selection.
+const custodesNameKey=value=>clean(value).replace(/[‘’]/g,"'").replace(/\s+/g,' ').toLowerCase();
+const custodesNames=new Map(getFactionDetachments('Adeptus Custodes').map(d=>[custodesNameKey(d.name),d.name]));
+const custodesName=value=>{
+ const name=clean(typeof value==='object'&&value!==null?value.name:value);
+ return custodesNames.get(custodesNameKey(name))??name;
+};
 export function getRosterDetachmentNames(roster){
- const many=Array.isArray(roster?.detachments)?roster.detachments.map(clean).filter(Boolean):[];
- const one=clean(roster?.detachment);
+ const custodes=isAdeptusCustodesFaction(roster?.faction);
+ const read=custodes?custodesName:clean;
+ const many=Array.isArray(roster?.detachments)?roster.detachments.map(read).filter(Boolean):[];
+ const one=read(roster?.detachment)||(custodes?read(roster?.detachmentName):'');
  return [...new Set(many.length?many:(one?[one]:[]))];
 }
 

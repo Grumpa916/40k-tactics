@@ -7,6 +7,7 @@ import { getFightEngagementState } from './fight-engagement-state.js';
 import { getCommandPointBalance } from '../engine/command-points-ledger.js';
 import { getActiveCustodesDetachmentStratagemUse } from './stratagem-use-state.js';
 import { isStratagemTimingRelevant } from './stratagem-timing.js';
+import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 
 const DETACHMENT_REMINDERS = Object.freeze({
   'Shadowkeepers': { phases: ['fight'], turn: 'opponent', timing: 'When targeted by melee attacks', effect: 'If this non-Monster/Vehicle unit is within objective range and the attack Strength is greater than its Toughness, the attack is −1 to Wound. Confirm objective range and Strength at the table.' },
@@ -26,11 +27,7 @@ const KATAH_PHASE = Object.freeze({ Conservai: 'command', Calistus: 'movement', 
 
 function selectedDetachments(state, playerId) {
   const roster = state?.armyRosters?.[playerId];
-  const names = [...new Set([
-    ...(Array.isArray(roster?.detachments) ? roster.detachments : []),
-    roster?.detachment,
-    roster?.detachmentName
-  ].map(item => typeof item === 'string' ? item : item?.name).filter(Boolean))];
+  const names = getRosterDetachmentNames(roster);
   return names.map(name => ADEPTUS_CUSTODES_DETACHMENTS.find(item => item.name === name)).filter(Boolean);
 }
 
