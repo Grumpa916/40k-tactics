@@ -27,7 +27,9 @@ export function recordCustodesKatahUse(state, { playerId, unitId, katahName } = 
   const root = getCombatFormationRoot(state, unit) ?? unit;
   const readiness = getCustodesKatahState(state, { playerId, unitId: root.id });
   if (!readiness.eligible) throw new Error("This unit is not eligible for Martial Ka'tah.");
-  if (!readiness.readied) throw new Error("This unit has already expended its Martial Ka'tah readiness for the current cycle.");
+  if (!readiness.readied) throw new Error(readiness.lastKatah === null
+    ? readiness.reason
+    : "This unit has already expended its Martial Ka'tah readiness for the current cycle.");
   if (!isCustodesKatahTimingAvailable(state, definition.name, playerId)) {
     throw new Error(`${definition.name} cannot be recorded in the current phase/turn timing.`);
   }

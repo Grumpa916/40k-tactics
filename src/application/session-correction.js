@@ -9,6 +9,16 @@ const LABELS = {
   'custodes.record_katah_use': 'rule reminder use',
   'unit.set_battle_note': 'unit note',
   'combat.resolve_attack': 'attack',
+  'unit.record_casualty': 'casualty',
+  'unit.refine_movement_action': 'movement refinement',
+  'core.record_command_reroll': 'Command Re-roll',
+  'space_marines.record_doctrine': 'Combat Doctrine',
+  'space_marines.record_stratagem_use': 'rule reminder use',
+  'fight.record_counteroffensive': 'Counteroffensive',
+  'overwatch.record_use': 'Overwatch',
+  'fight.record_pile_in': 'Pile In',
+  'fight.record_consolidate': 'Consolidate',
+  'battle_shock.record_test': 'Battle-shock test',
   'fight.record_heroic_intervention': 'Heroic Intervention',
   'charge.record_outcome': 'charge result', 'charge.decline': 'charge choice',
   'unit.normal_move': 'normal move', 'unit.advance': 'advance', 'unit.record_stationary': 'stationary choice',
@@ -27,6 +37,8 @@ export function describeSessionCorrection(command, state) {
     ? [unit(p.attackerId), '→', unit(p.allocationTargetId ?? p.targetId), '·', p.weapon?.name ?? 'weapon', '·', p.actualDamage ?? p.totalDamage ?? 0, 'damage'].join(' ')
     : label;
   if (['unit.resolve_emergency_disembark','unit.resolve_combat_disembark'].includes(command.type)) {
+    detail = unit(p.unitId) + ' · ' + label;
+  } else if (p.unitId && ['unit.record_casualty','unit.refine_movement_action','core.record_command_reroll','unit.normal_move','unit.advance','unit.record_stationary','unit.record_fall_back','battlefield_map.adjust_live_position'].includes(command.type)) {
     detail = unit(p.unitId) + ' · ' + label;
   } else if (command.type === 'charge.record_outcome') {
     detail = unit(p.unitId) + ' · Charge ' + (p.succeeded ? 'successful' : 'failed');

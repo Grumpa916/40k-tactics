@@ -274,3 +274,47 @@ test('completed battle snapshots restore intact and explicit new session re-enab
   assert.equal(restored.getState().turn,1); assert.equal(restored.getState().phase,'shooting');
   reopened.destroy();
 });
+
+test('latest safe battle correction survives a device save, clock pause and reload, without rewinding time',async()=>{
+ const initial=createGameState({phase:'fight',turn:1,activePlayer:'p1',battle:{id:'persist-undo',status:'active',round:1,activePlayerId:'p1'},players:[{id:'p1'}]});
+ const executor=(state,command)=>{
+   if(command.type==='command_points.record_change')return {...state,commandPoints:{...state.commandPoints,p1:3},history:[...state.history,{id:'cp',type:'command_points.changed',payload:{playerId:'p1'}}]};
+   if(command.type==='turn_clock.pause')return {...state,timers:{...state.timers,turnClock:{running:false,elapsedMsByPlayer:{p1:5000}}},history:[...state.history,{id:'clock',type:'turn_clock.paused'}]};
+   if(command.type==='unit.adjust_wounds')return state;
+   return {...state,history:[...state.history,{id:'other',type:'other'}]};
+ };
+ const s=createGameSession(initial,{commandExecutor:executor});
+ let latest=null;
+ const store={load:async()=>({latest}),save:async record=>{latest=structuredClone(record)}};
+ const recovery=createLocalBattleRecovery({session:s,store});await recovery.ready;
+ s.dispatch({type:'command_points.record_change',payload:{playerId:'p1',amount:1}});
+ s.dispatch({type:'turn_clock.pause'});
+ s.dispatch({type:'unit.adjust_wounds'});
+ assert.equal(s.getLastCorrection().label,'CP adjustment');
+ await recovery.flush();recovery.destroy();
+ assert.ok(latest.correctionSnapshot);
+ const next=createGameSession(initial,{commandExecutor:executor}),r=createLocalBattleRecovery({session:next,store});await r.ready;
+ assert.equal(r.resume(),true);
+ assert.equal(next.getLastCorrection().label,'CP adjustment');
+ assert.equal(next.undoLastAction(),true);
+ assert.deepEqual(next.getState().commandPoints,initial.commandPoints);
+ assert.deepEqual(next.getState().history.map(e=>e.type),['turn_clock.paused']);
+ assert.equal(next.getState().timers.turnClock.elapsedMsByPlayer.p1,5000);
+ assert.equal(next.undoLastAction(),false);
+ await r.flush();assert.equal(latest.correctionSnapshot,undefined);r.destroy();
+});
+test('an unrelated battle action, a stale recovery anchor or a different battle cannot restore the old correction',()=>{
+ const initial=createGameState({phase:'fight',turn:1,activePlayer:'p1',battle:{id:'one',status:'active',round:1},players:[{id:'p1'}]});
+ const s=createGameSession(initial,{commandExecutor:(state,command)=>({...state,history:[...state.history,{id:command.type,type:command.type}]})});
+ s.dispatch({type:'command_points.record_change',payload:{playerId:'p1',amount:1}});
+ const saved=createRecoveryRecord(s.getState(),1000,s.getCorrectionSnapshot());
+ const anchor=saved.correctionSnapshot;
+ assert.ok(anchor);
+ s.dispatch({type:'other'});
+ assert.equal(s.getLastCorrection(),null);
+ s.replaceState({...saved.state,history:[...saved.state.history,{id:'later',type:'later'}]},{correctionSnapshot:anchor});
+ assert.equal(s.getLastCorrection(),null);
+ s.replaceState({...saved.state,battle:{...saved.state.battle,id:'two'}},{correctionSnapshot:anchor});
+ assert.equal(s.getLastCorrection(),null);
+ s.replaceState(saved.state);assert.equal(s.getLastCorrection(),null);
+});

@@ -13,6 +13,30 @@ const state = {
   ]
 };
 
+test('formation attack reminders persist before weapon selection and active Rendax respects target keywords',async()=>{
+ const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+ const {recordCustodesKatahUse}=await import('../../src/engine/custodes-katah-transitions.js');
+ const s=custodesReminderState({phase:'fight',activePlayer:'p1'});
+ s.battle.firstPlayerId='p1';
+ s.armyRosters.p1.detachment="Emperor's Chosen";
+ s.armyRosters.p1.detachments=["Emperor's Chosen"];
+ s.units.find(u=>u.id==='marine').keywords=[' Vehicle '];
+ const used=recordCustodesKatahUse(s,{playerId:'p1',unitId:'allarus',katahName:'Rendax'});
+ const before=JSON.stringify(used);
+ const weapons=['axe','other'].map(id=>({id,name:id,sourceUnitId:'allarus',characteristics:{attacks:2,skill:2,strength:8,ap:-2,damage:2}}));
+ const render=(state,targetId,selectedWeaponId)=>renderCombatAttackReference(state,{phase:'fight',attackerId:'allarus',targetId,weapons,selectedWeaponId,selectableWeapons:true});
+ for(const selected of [null,'axe','other']){
+  assert.match(render(used,'marine',selected),/Rendax active/);
+  assert.equal((render(used,'marine',selected).match(/Magna Imperator/g)||[]).length,1);
+ }
+ assert.match(render(used,null,null),/Confirm target keywords/);
+ assert.equal(JSON.stringify(used),before);
+ const infantry=JSON.parse(before);
+ infantry.units.find(u=>u.id==='marine').keywords=['Infantry'];
+ assert.doesNotMatch(render(infantry,'marine','axe'),/Rendax active/);
+ assert.doesNotMatch(render({...used,turn:used.turn+1},'marine','axe'),/Rendax active/);
+});
+
 test('Shooting reference shows range and live defender values without inventing FNP', () => {
   const html = renderCombatAttackReference(state, {
     phase: 'shooting', attackerId: 'attacker', targetId: 'defender',
@@ -75,4 +99,57 @@ test('grouped weapon cards never combine distinct attached sources or Firing Dec
  assert.equal(groups[0].selected,null);assert.equal(groups[1].selected.id,'b1');
  assert.equal(groups[2].kind,'weapon');assert.equal(groups[3].kind,'weapon');
  assert.equal(weapons[0].id,'a1');
+});
+
+test('attack reference displays Magna Imperator for the selected eligible attack, never for Sisters',async()=>{
+  const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+  for(const phase of ['shooting','fight']){
+    const state=custodesReminderState({phase,activePlayer:'p1'});
+    state.armyRosters.p1.detachment="Emperor's Chosen";
+    state.armyRosters.p1.detachments=["Emperor's Chosen"];
+    const weapons=[{id:'w',name:'Weapon',characteristics:{attacks:1,skill:2,strength:5,ap:-1,damage:1}}];
+    const render=id=>renderCombatAttackReference(state,{phase,attackerId:id,targetId:'marine',weapons,selectedWeaponId:'w',selectableWeapons:true});
+    const before=JSON.stringify(state);
+    const html=render('galatus');
+    assert.match(html,/Magna Imperator/);
+    assert.equal((html.match(/Magna Imperator/g)||[]).length,1);
+    assert.match(html,/shared across weapons/);
+    assert.doesNotMatch(render('prosecutors'),/Magna Imperator/);
+    assert.equal(JSON.stringify(state),before);
+  }
+});
+
+test('restored three-detachment roster shows Magna in both phases even with a typographic apostrophe',async()=>{
+ const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+ for(const phase of ['shooting','fight']){
+  for(const spelling of ["Emperor's Chosen","Emperor’s Chosen"]){
+   const initial=custodesReminderState({phase,activePlayer:'p1'});
+   initial.armyRosters.p1.detachment='Lions of the Emperor';
+   initial.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi',spelling];
+   const state=JSON.parse(JSON.stringify(initial));
+   const weapons=['a','b'].map(id=>({id,name:id,sourceUnitId:'galatus',characteristics:{attacks:2,skill:2,strength:5,ap:0,damage:1}}));
+   for(const selectedWeaponId of ['a','b']){
+    const html=renderCombatAttackReference(state,{phase,attackerId:'galatus',targetId:'marine',weapons,selectedWeaponId,selectableWeapons:true});
+    assert.equal((html.match(/Magna Imperator/g)||[]).length,1);
+    assert.match(html,/shared across weapons/);
+   }
+  }
+ }
+});
+
+test('recorded Rendax shows a conditional melee benefit only in the current phase, not against known Infantry',async()=>{
+ const {custodesReminderState}=await import('../helpers/custodes-reminder-state.js');
+ const {recordCustodesKatahUse}=await import('../../src/engine/custodes-katah-transitions.js');
+ const s=custodesReminderState({phase:'fight',activePlayer:'p1'});
+ s.battle.firstPlayerId='p1';
+ s.units.find(u=>u.id==='marine').keywords=['Infantry'];
+ s.units.push({id:'tank',name:'Tank',ownerId:'p2',status:'deployed',keywords:['Vehicle'],position:{x:21,y:20},wounds:10,profile:{characteristics:{toughness:10,save:3}}});
+ const weapons=[{id:'axe',name:'Axe',sourceUnitId:'allarus',characteristics:{attacks:4,skill:2,strength:10,ap:-2,damage:3}}];
+ const render=(state,targetId)=>renderCombatAttackReference(state,{phase:'fight',attackerId:'allarus',targetId,weapons,selectedWeaponId:'axe',selectableWeapons:true});
+ assert.doesNotMatch(render(s,'tank'),/Rendax active/);
+ const used=recordCustodesKatahUse(s,{playerId:'p1',unitId:'allarus',katahName:'Rendax'});
+ const restored=JSON.parse(JSON.stringify(used));
+ assert.match(render(restored,'tank'),/Rendax active/);
+ assert.doesNotMatch(render(restored,'marine'),/Rendax active/);
+ assert.doesNotMatch(render({...restored,turn:restored.turn+1},'tank'),/Rendax active/);
 });

@@ -44,3 +44,23 @@ test('Captain-General re-rolls apply only inside 6 inches and raise expected dam
   assert.equal(profile.singleHitReroll, true);
   assert.equal(profile.singleWoundReroll, true);
 });
+
+test('multi-detachment saved roster shares the recognized Emperor’s Chosen rule with the forecast',()=>{
+ for(const phase of ['shooting','fight']){
+  const s=chosen(phase);
+  s.armyRosters.p1.detachment='Lions of the Emperor';
+  s.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi','Emperor’s Chosen'];
+  const restored=JSON.parse(JSON.stringify(s));
+  const unit=restored.units.find(u=>u.id==='galatus');
+  const rules=getRecordedCombatRules(restored,unit);
+  assert.ok(rules.effects.includes('magna-imperator'));
+  assert.ok(getCustodesDetachmentRuleReminders(restored,{playerId:'p1',unitId:'galatus'}).some(r=>r.title==='Magna Imperator'));
+  const profile=applyRecordedCombatEffects({attacker:{combatRules:rules},target:{keywords:['infantry']},profile:{ap:0,weaponType:phase==='shooting'?'ranged':'melee',hitReroll:'none',woundReroll:'none',strength:4,toughness:4}});
+  assert.equal(profile.singleHitReroll,true);
+  assert.equal(profile.singleWoundReroll,true);
+  restored.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi'];
+  restored.armyRosters.p1.detachment="Emperor's Chosen"; // stale legacy selection must not grant a benefit
+  assert.equal(getRecordedCombatRules(restored,unit).effects.includes('magna-imperator'),false);
+  assert.equal(getCustodesDetachmentRuleReminders(restored,{playerId:'p1',unitId:'galatus'}).some(r=>r.title==='Magna Imperator'),false);
+ }
+});

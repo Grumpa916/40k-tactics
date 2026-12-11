@@ -2,6 +2,24 @@ import { executeCommand } from "../engine/command-engine.js";
 import { GAME_STATE_VERSION } from "../state/version.js";
 import { describeSessionCorrection } from './session-correction.js';
 
+// Device recovery may restore one safe correction alongside its exact saved state.
+function correctionAnchor(state) {
+  const last=state.history?.at(-1);
+  return {version:state.version,battleId:state.battle?.id??null,phase:state.phase,turn:state.turn,
+    round:state.battle?.round??null,historyLength:state.history?.length??0,lastEventId:last?.id??null,lastEventType:last?.type??null};
+}
+function restoreCorrection(snapshot,record) {
+  if(!record||typeof record.label!=='string'||typeof record.detail!=='string'||!record.previous)return null;
+  const before=record.previous;
+  if(snapshot.battle?.status!=='active'||before.battle?.status!=='active'||
+    before.version!==snapshot.version||before.battle?.id!==snapshot.battle?.id||
+    before.phase!==snapshot.phase||before.turn!==snapshot.turn||before.battle?.round!==snapshot.battle?.round||
+    !['units','players','history','objectives'].every(key=>Array.isArray(before[key]))||
+    JSON.stringify(record.anchor)!==JSON.stringify(correctionAnchor(snapshot)))return null;
+  try{return {previous:JSON.parse(JSON.stringify(before)),after:snapshot,label:record.label,detail:record.detail};}
+  catch{return null;}
+}
+
 export function createGameSession(initialState, { commandExecutor = executeCommand } = {}) {
   if (!initialState || typeof initialState !== "object") {
     throw new TypeError("A game state is required.");
@@ -20,12 +38,25 @@ export function createGameSession(initialState, { commandExecutor = executeComma
     }
   };
 
+  function rememberCorrection(previous,nextState,description,commands) {
+    if(nextState===previous)return;
+    if(commands.every(command=>['turn_clock.start','turn_clock.pause'].includes(command.type))&&correction?.after===previous){
+      // Preserve elapsed time AND its recorded clock history, without preserving
+      // later gameplay events or rolling clocks backwards on correction.
+      const suffix=(nextState.history??[]).slice(previous.history?.length??0);
+      correction={...correction,after:nextState,previous:{...correction.previous,timers:nextState.timers,
+        history:[...(correction.previous.history??[]),...suffix]}};
+      return;
+    }
+    correction=description?{previous,after:nextState,...description}:null;
+  }
+
   return Object.freeze({
     getState() {
       return state;
     },
 
-    replaceState(restoredState) {
+    replaceState(restoredState, { correctionSnapshot = null } = {}) {
       if (!restoredState || typeof restoredState !== "object" || Array.isArray(restoredState)) {
         throw new TypeError("A restored game-state object is required.");
       }
@@ -43,7 +74,7 @@ export function createGameSession(initialState, { commandExecutor = executeComma
         throw new TypeError("The restored game state must be a JSON object.");
       }
       state = snapshot;
-      correction = null;
+      correction = restoreCorrection(snapshot,correctionSnapshot);
       notify();
       return state;
     },
@@ -55,7 +86,7 @@ export function createGameSession(initialState, { commandExecutor = executeComma
         throw new TypeError("A command executor must return a game state.");
       }
       const description = describeSessionCorrection(command, previous);
-      correction = description && nextState !== previous ? { previous, after: nextState, ...description } : null;
+      rememberCorrection(previous,nextState,description,[command]);
       state = nextState;
       notify();
       return state;
@@ -76,7 +107,7 @@ export function createGameSession(initialState, { commandExecutor = executeComma
         }
         nextState = candidate;
       }
-      correction = description && nextState !== previous ? { previous, after: nextState, ...description } : null;
+      rememberCorrection(previous,nextState,description,commands);
       state = nextState;
       notify();
       return state;
@@ -84,6 +115,13 @@ export function createGameSession(initialState, { commandExecutor = executeComma
 
     getLastCorrection() {
       return correction ? { label: correction.label, detail: correction.detail } : null;
+    },
+
+    getCorrectionSnapshot() {
+      if(!correction||correction.after!==state||state.battle?.status!=='active'||
+        correction.previous.battle?.status!=='active'||correction.previous.phase!==state.phase||
+        correction.previous.turn!==state.turn||correction.previous.battle?.round!==state.battle?.round)return null;
+      return {previous:correction.previous,label:correction.label,detail:correction.detail,anchor:correctionAnchor(state)};
     },
 
     undoLastAction() {

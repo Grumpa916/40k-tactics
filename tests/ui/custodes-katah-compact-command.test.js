@@ -11,6 +11,23 @@ function state(phase='command') {
   return current;
 }
 
+test('spent Rendax retains active text and the once-at-use favoured reference without another activation button',()=>{
+ const current=state('fight');
+ current.armyRosters.p1.detachment="Emperor's Chosen";
+ current.armyRosters.p1.detachments=["Emperor's Chosen"];
+ const used=recordCustodesKatahUse(current,{playerId:'p1',unitId:'allarus',katahName:'Rendax'});
+ const before=JSON.stringify(used);
+ const render=s=>renderCustodesKatahPhasePanel(s,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ const html=render(used);
+ assert.match(html,/SPENT/);
+ assert.match(html,/Rendax active this phase/);
+ assert.match(html,/Resolve only at the original Ka’tah use/);
+ assert.match(html,/engaged enemy Monster\/Vehicle/);
+ assert.doesNotMatch(html,/data-custodes-katah-use=/);
+ assert.doesNotMatch(render({...used,turn:used.turn+1}),/Rendax active this phase|engaged enemy Monster\/Vehicle/);
+ assert.equal(JSON.stringify(used),before);
+});
+
 test('Command shows a single Conservai reminder and one automatic readiness count, not per-unit READIED rows', () => {
   const current=state();
   const before=JSON.stringify(current);
@@ -181,4 +198,32 @@ test('Fight Ka’tahs use one concise list and one group of thumb-sized activati
   const opponentHtml=renderCustodesKatahPhasePanel(opponent,{phase:'fight',playerId:'p1',unitId:'allarus'});
   assert.match(opponentHtml,/is-fight-compact/);
   assert.doesNotMatch(opponentHtml,/data-custodes-katah-use="Rendax"/);
+});
+
+test('eligible Fight Ka’tah displays the selected Shield Host bonus, not unrelated bonuses',()=>{
+  const current=state('fight');
+  current.armyRosters.p1.detachment="Emperor's Chosen";
+  current.armyRosters.p1.detachments=["Emperor's Chosen"];
+  const before=JSON.stringify(current);
+  const html=renderCustodesKatahPhasePanel(current,{phase:'fight',unitId:'allarus',playerId:'p1'});
+  assert.match(html,/Favoured · Emperor&#039;s Chosen/);
+  assert.match(html,/engaged enemy Monster\/Vehicle/);
+  assert.match(html,/1-2 = 1, 3-5 = D3, 6 = 3/);
+  assert.doesNotMatch(html,/Favoured · Dread Host/);
+  assert.match(html,/Use Rendax/);
+  assert.equal(JSON.stringify(current),before);
+});
+
+test('favoured Rendax survives a saved three-detachment roster with Emperor’s Chosen last',()=>{
+ const current=state('fight');
+ current.armyRosters.p1.detachment='Lions of the Emperor';
+ current.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi','Emperor’s Chosen'];
+ const restored=JSON.parse(JSON.stringify(current));
+ const html=renderCustodesKatahPhasePanel(restored,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ assert.match(html,/Favoured · Emperor&#039;s Chosen/);
+ assert.match(html,/engaged enemy Monster\/Vehicle/);
+ restored.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi','Dread Host'];
+ const other=renderCustodesKatahPhasePanel(restored,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ assert.match(other,/Favoured · Dread Host/);
+ assert.doesNotMatch(other,/Favoured · Emperor/);
 });

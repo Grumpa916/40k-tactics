@@ -22,9 +22,13 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.equal((source.match(/shooting-panel\.css\?v=target-correction-actions-2/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
+  assert.equal((source.match(/shooting-panel\.css\?v=fight-width-dec10/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
-  assert.match(rail,/--live-controls-track:clamp\(300px,36vw,460px\)/);
+  const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
+  const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
+  assert.equal(rail.match(recordingWidth)?.[1], 'clamp(410px,48vw,680px)');
+  assert.equal(rail.match(recordingWidth)?.[1], fightCss.match(recordingWidth)?.[1], 'Shooting and Fight share the active panel width with the roster closed');
+  assert.match(rail,/not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster\.is-recording-attack/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
   assert.match(rail,/grid-template-areas:"roster map controls"/);
   assert.match(rail,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
@@ -35,7 +39,7 @@ test('Active landscape Shooting protects the reading area and preserves touch co
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=target-correction-actions-2/);
+  assert.match(source,/shooting-panel\.css\?v=fight-width-dec10/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
@@ -65,22 +69,26 @@ test('Inactive Shooting retains fixed navigation and collapsed-panel behavior', 
   assert.match(compact,/not\(\[data-controls-collapsed=true\]\)/);
 });
 
-test('Active Fight keeps damage, recording, finish, close and phase navigation in full-width rows', () => {
+test('Active Fight gives attack profiles the reading area and uses compact touch-safe action rows', () => {
   const css = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/fight-tabletop-screen.js',import.meta.url),'utf8');
-  const active = css.slice(css.indexOf('/* Active Fight uses the same full-width'));
-  assert.ok(source.includes('fight-panel.css?v=stacked-actions-dec04'));
-  assert.match(active,/grid-template-columns:minmax\(0,1fr\);\s*grid-template-rows:auto minmax\(0,1fr\) auto/);
-  assert.match(active,/display:grid; grid-template-columns:minmax\(0,1fr\); align-content:start/);
-  assert.match(active,/max-height:48dvh/);
-  assert.match(active,/padding:8px; overflow-y:auto; overscroll-behavior:contain/);
-  assert.doesNotMatch(active,/padding:[^;]*var\(--live-phase-action-width/);
-  assert.match(active,/footer > button \{\s*box-sizing:border-box; width:100% !important; min-height:44px/);
-  assert.match(active,/grid-template-columns:56px minmax\(48px,1fr\) 56px/);
-  assert.match(active,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
+  assert.ok(source.includes('fight-panel.css?v=compact-ipad-dec10'));
+  assert.match(css,/display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden/);
+  assert.match(css,/flex:1 0 auto; min-width:0; min-height:0; padding:6px 8px; overflow:visible/);
+  assert.match(css,/position:sticky; bottom:0; z-index:6/);
+  assert.match(css,/max-height:none; overflow:visible/);
+  assert.doesNotMatch(css,/max-height:48dvh|padding:8px 6px 126px|grid-template-columns:minmax\(0,1fr\) 184px/);
+  assert.match(css,/grid-template-columns:44px minmax\(28px,1fr\) 44px/);
+  assert.match(css,/min-width:44px; min-height:44px/);
+  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
+  assert.ok(source.includes('class="fight-quick-target"'));
+  assert.ok(source.includes('class="fight-quick-attack"'));
+  assert.ok(source.includes('class="fight-quick-navigation"'));
   assert.ok(source.includes('data-fight-attack'));
   assert.ok(source.includes('data-fight-finish-entry'));
-  assert.ok(source.indexOf('data-workspace-panel-close') < source.indexOf('\${endPrompt}\${endFightControl}'.replaceAll('\\','')));
+  assert.ok(source.indexOf('data-workspace-panel-close') < source.lastIndexOf('${endFightControl}'));
+  assert.ok(source.indexOf('${renderCombatAttackReference(state') < source.indexOf('${renderCustodesKatahPhasePanel(state'));
 });
 
 test('Inline Close uses the existing workspace collapse state and fixed toggle remains available when collapsed', () => {
@@ -94,6 +102,6 @@ test('Inline Close uses the existing workspace collapse state and fixed toggle r
     const css = readFileSync(new URL('../../src/ui/styles/'+file,import.meta.url),'utf8');
     assert.match(css,/\[data-workspace-panel-close\] \{ display:none; \}/);
     assert.match(css,/not\(\[data-controls-collapsed=true\]\):has\([^)]*\) \.prototype-workspace-tools > \[data-workspace-panel\] \{\s*display:none;/);
-    assert.match(css,/footer > \[data-workspace-panel-close\] \{\s*display:block/);
+    assert.match(css,file==='fight-panel.css'?/footer \.fight-quick-navigation > \[data-workspace-panel-close\] \{\s*display:block/:/footer > \[data-workspace-panel-close\] \{\s*display:block/);
   }
 });

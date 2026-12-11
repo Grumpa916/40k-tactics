@@ -43,7 +43,9 @@ test('Moment Shackle phase-opening controls are independent of selected unit and
     assert.equal((html.match(/data-rule-id="moment-shackle"/g)??[]).length,2);
     assert.match(html,/data-rule-choice="attacks"/);
     assert.match(html,/data-rule-choice="save"/);
-    assert.ok(html.indexOf('data-moment-shackle-prompt')<html.indexOf('Attack entry'));
+    assert.ok(html.indexOf('data-moment-shackle-prompt')>html.indexOf('Attack entry'));
+    assert.ok(html.indexOf('href="#fight-moment-shackle"')<html.indexOf('Attack entry'));
+    assert.match(html,/id="fight-moment-shackle"/);
     fight.history.push({type:'fight.unit_activated',payload:{unitId:'marine',round:1,turn:1}});
     assert.equal(renderMomentShacklePhasePrompt(fight,{perspectivePlayerId:'p1'}),'');
   }

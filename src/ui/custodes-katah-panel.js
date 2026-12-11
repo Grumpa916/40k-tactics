@@ -1,7 +1,9 @@
-import { ADEPTUS_CUSTODES_KATAH } from '../data/adeptus-custodes-faction-rules.js';
+import { ADEPTUS_CUSTODES_KATAH, ADEPTUS_CUSTODES_DETACHMENTS } from '../data/adeptus-custodes-faction-rules.js';
+import { getRosterDetachmentNames } from '../rules/roster-detachment-selection.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { isRulesPhaseOpening, isRulesPhaseEndConfirmed } from '../rules/rules-phase-window.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
+import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
 import {
   isMartialKatahEligible,
   getCustodesKatahState,
@@ -13,10 +15,16 @@ const PHASE_KATAH = Object.freeze({
   shooting: ['Salvus'],
   fight: ['Dacatarai', 'Kaptaris', 'Rendax']
 });
-const stylesheetHref = new URL('./styles/custodes-katah-panel.css', import.meta.url).href;
+const stylesheetHref = new URL('./styles/custodes-katah-panel.css?v=favoured-dec10', import.meta.url).href;
 const styleLink = '<link rel="stylesheet" href="' + stylesheetHref + '">';
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
+
+function favouredBonus(state,playerId,name) {
+  const selected=getRosterDetachmentNames(state?.armyRosters?.[playerId]);
+  return ADEPTUS_CUSTODES_DETACHMENTS.filter(d=>selected.includes(d.name)&&d.favouredKatah===name&&d.favouredKatahEffect)
+    .map(d=>'<small class="custodes-katah-phase__favoured"><b>Favoured · '+esc(d.name)+'</b> — '+esc(d.favouredKatahEffect)+'</small>').join('');
+}
 
 function eligibleRoots(state, playerId) {
   return (state?.units ?? []).filter(unit => unit?.ownerId === playerId &&
@@ -108,7 +116,7 @@ export function renderCustodesKatahCommandPanel(state, { playerId = state?.activ
   const reminder = conservai
     ? '<article class="custodes-katah-panel__option is-current">' +
       '<div class="custodes-katah-panel__option-heading"><strong>Conservai</strong><span>Command phase</span></div>' +
-      '<p>' + esc(conservai.effect) + '</p>' +
+      '<p>' + esc(conservai.effect) + '</p>' + (eligible ? favouredBonus(state,playerId,'Conservai') : '') +
       (eligible ? '<p class="custodes-katah-panel__selected">Selected: <strong>' +
         esc(eligible.name ?? eligible.id) + '</strong></p>' : '') + action + '</article>'
     : '';
@@ -153,10 +161,15 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   const root = getCombatFormationRoot(state, selected) ?? selected;
   const readiness = getCustodesKatahState(state, { playerId, unitId: root.id });
   if (!readiness.readied) {
+    const effects=getRecordedCombatRules(state,root).effects;
+    const active=phase==='fight' ? effects.includes('katah-rendax')?'Rendax':effects.includes('katah-dacatarai')?'Dacatarai':null : phase==='shooting'&&effects.includes('katah-salvus')?'Salvus':null;
+    const definition=ADEPTUS_CUSTODES_KATAH.find(d=>d.name===active);
+    const activeText=definition?'<p><strong>'+esc(active)+' active this phase</strong> · '+esc(definition.effect)+'</p>':'';
+    const bonus=active==='Rendax'?favouredBonus(state,playerId,'Rendax'):'';
     return styleLink + '<section class="custodes-katah-phase" aria-label="Martial Ka’tah availability"><h2>Martial Ka’tah</h2>' +
       '<p><strong class="is-spent">SPENT</strong>' +
       (readiness.lastKatah ? ' · ' + esc(readiness.lastKatah) + ' used this readiness cycle.' : ' · This unit is not readied.') +
-      '</p></section>';
+      '</p>'+activeText+(bonus?'<div><small>Resolve only at the original Ka’tah use; this is a reference, not a new roll.</small>'+bonus+'</div>':'')+'</section>';
   }
   const choices = ADEPTUS_CUSTODES_KATAH.filter(definition =>
     names.includes(definition.name) && isCustodesKatahTimingAvailable(state, definition.name, playerId) &&
@@ -165,7 +178,7 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   if (!choices.length) return '';
   const buttons = choices.map(definition =>
     '<article class="custodes-katah-phase__option"><div><strong>' + esc(definition.name) + '</strong>' +
-    '<small>' + esc(definition.timing) + '</small></div><p>' + esc(definition.effect) + '</p>' +
+    '<small>' + esc(definition.timing) + '</small></div><p>' + esc(definition.effect) + '</p>' + favouredBonus(state,playerId,definition.name) +
     '<button type="button" data-custodes-katah-use="' + esc(definition.name) + '" data-custodes-katah-unit="' +
     esc(root.id) + '" data-custodes-katah-player="' + esc(playerId) + '">Use ' + esc(definition.name) + '</button></article>'
   ).join('');
@@ -182,7 +195,7 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
     // authoritative in the Ka'tah transition engine.
     const descriptions = choices.map(definition =>
       '<li><strong>' + esc(definition.name) + '</strong><span>' +
-      esc(definition.effect) + '</span></li>'
+      esc(definition.effect) + '</span>' + favouredBonus(state,playerId,definition.name) + '</li>'
     ).join('');
     const actions = choices.map(definition =>
       '<button type="button" data-custodes-katah-use="' + esc(definition.name) +

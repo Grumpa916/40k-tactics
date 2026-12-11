@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {applyGameToolsUndo} from '../../src/ui/game-tools-undo.js';
 import assert from 'node:assert/strict';
 import { custodesReminderState } from '../helpers/custodes-reminder-state.js';
 import { getBattleRulesReminders } from '../../src/rules/battle-rules-reminders.js';
@@ -91,7 +92,7 @@ test('the choice button records Moment Shackle and immediate undo restores avail
   events.get('click')({ target: { closest: selector => selector === '[data-record-rule-use]' ? button : null } });
   assert.match(card(unitPanel(session.getState())), /Active this phase/);
   assert.equal(session.getState().history.at(-1).payload.choice, 'attacks');
-  events.get('click')({ target: { closest: selector => selector === '[data-undo-rule-use]' ? {} : null } });
+  applyGameToolsUndo(session,'latest');
   assert.match(card(unitPanel(session.getState())), /Available/);
   assert.ok(!getBattleRulesReminders(session.getState(), { playerId: 'p1' })
     .find(entry => entry.ruleId === 'moment-shackle').used);

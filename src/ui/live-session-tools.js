@@ -1,5 +1,6 @@
 import { createLocalBattleRecovery } from '../application/local-battle-recovery.js';
 import { getCombatDataReadiness } from '../rules/combat-data-readiness.js';
+import { getGameToolsUndoOptions, applyGameToolsUndo } from './game-tools-undo.js';
 import { createDialogLifecycle } from './dialog-lifecycle.js';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -25,13 +26,16 @@ export function mountLiveSessionTools({
   const dismiss = () => { if (['resume', 'incompatible'].includes(recovery?.getStatus().mode)) return; details = false; dialog.close(); };
   const dialog = createDialogLifecycle({ overlay, document, onDismiss: dismiss,
     getReturnFocus: () => root.querySelector('.prototype-phase-menu > summary') });
-  let reportState = null, report = null;
+  let reportState = null, report = null, undoMessage = '';
   function refresh(status = recovery?.getStatus()) {
     if (!status) return;
     let tools = root.querySelector('[data-live-session-tools]');
     const target = root.querySelector('.prototype-phase-menu > div') ?? root.querySelector('.battle-shell');
     if (!tools && target) { tools = document.createElement('div'); tools.setAttribute('data-live-session-tools', ''); target.append(tools); }
-    const correction = session.getLastCorrection?.();
+    const options = getGameToolsUndoOptions(session);
+    const blocked=['resume','incompatible','loading'].includes(status.mode);
+    const selected=tools?.querySelector?.('[data-game-tools-undo-choice]')?.value;
+    const chosen=options.find(o=>o.id===selected)??options[0];
     const summary = root.querySelector('.prototype-phase-menu > summary');
     if (summary) {
       summary.textContent = status.mode === 'saved' ? '●' : status.mode === 'error' ? '!' : '⋯';
@@ -39,7 +43,11 @@ export function mountLiveSessionTools({
       summary.setAttribute('title', status.message);
     }
     if (tools) tools.innerHTML = '<button type="button" data-live-tools-open>Game Tools</button>' +
-      (correction ? '<button type="button" data-live-undo title="' + esc(correction.detail) + '">Undo ' + esc(correction.label) + '</button>' : '');
+      (options.length>1&&!blocked?'<label>Action to correct<select data-game-tools-undo-choice aria-label="Action to undo">'+
+        options.map(o=>'<option value="'+esc(o.id)+'"'+(o.id===chosen?.id?' selected':'')+'>'+esc(o.id==='latest'?'Last: '+o.detail:o.detail)+'</option>').join('')+'</select></label>':'')+
+      '<button type="button" data-live-undo data-undo-default="'+esc(chosen?.id??'')+'" title="'+esc(chosen&&!blocked?chosen.detail:'No safe correction available')+'"'+
+      (!chosen||blocked?' disabled':'')+'>'+esc(options.length>1&&!blocked?'Undo selected action':chosen&&!blocked?'Undo '+chosen.label:'Undo last action')+'</button>'+
+      (undoMessage?'<small role="status">'+esc(undoMessage)+'</small>':'');
     const resume = status.mode === 'resume';
     if (!(resume || details || status.mode === 'incompatible')) { dialog.close(); return; }
     const state = session.getState();
@@ -51,7 +59,7 @@ export function mountLiveSessionTools({
       '<p>' + esc(cloudMessage) + ' · Device saves and cloud saves are separate.</p><button type="button" data-dialog-key="retry-cloud" data-live-retry-cloud>Retry cloud connection</button><h3>Combat data check</h3>' +
       (report.ready ? '<p>No missing fields found by the baseline checks. Special rules and tabletop modifiers still need confirmation.</p>' :
       '<p>These items can limit Advisor estimates. Recording actual results remains available.</p><ul>' + report.issues.map(i => '<li>' + esc(i.name) + ': ' + esc(i.detail) + '</li>').join('') + '</ul>') +
-      (correction ? '<p>Last action: ' + esc(correction.detail) + '</p><button type="button" data-dialog-key="undo" data-live-undo>Undo ' + esc(correction.label) + '</button>' : '') +
+      '<p>Undo is available from the top Game Tools dropdown.</p>' +
       (status.mode === 'incompatible' ? '<p>Automatic device saving is paused until you choose Use new session. Export a local copy of the rejected battle records for troubleshooting. This includes battle data; share only with someone you trust.</p><button type="button" data-dialog-key="export-recovery" data-live-export-recovery>Export recovery diagnostics</button>' + (exportMessage ? '<p role="status">' + esc(exportMessage) + '</p>' : '') + '<button type="button" data-dialog-key="new" data-live-new>Use new session</button>' : status.conflict ? '<button type="button" data-dialog-key="use-window" data-live-use-window>Use this window for device recovery</button>' : '<button type="button" data-dialog-key="save" data-live-save>Save on device now</button>') + (status.mode === 'incompatible' ? '' : '<button type="button" data-dialog-key="close" data-live-close>Close</button>')) + '</section>';
     dialog.render(html, { canDismiss: !resume && status.mode !== 'incompatible' });
   }
@@ -77,7 +85,16 @@ export function mountLiveSessionTools({
     }
     if (event.target.closest?.('[data-live-save]')) recovery.save();
     if (event.target.closest?.('[data-live-use-window]')) void recovery.useThisWindow();
-    if (event.target.closest?.('[data-live-undo]')) session.undoLastAction?.();
+    const undo=event.target.closest?.('[data-live-undo]');
+    if(undo&&!undo.disabled){
+      const selected=root.querySelector('[data-live-session-tools]')?.querySelector('[data-game-tools-undo-choice]')?.value;
+      const id=selected||undo.getAttribute('data-undo-default');
+      try {
+        if(['resume','incompatible','loading'].includes(recovery.getStatus().mode))throw new Error('Resume the saved battle first.');
+        undoMessage=''; applyGameToolsUndo(session,id);undoMessage='Correction applied.';
+      }catch(error){undoMessage=error?.message??String(error);}
+      refresh();
+    }
     if (event.target.closest?.('[data-live-retry-cloud]')) onRetryCloud();
   };
   root.addEventListener('click', click); overlay.addEventListener('click', click);

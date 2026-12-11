@@ -45,27 +45,23 @@ export function renderLiveCasualtyStatus(state, unit, { compact = false, include
   }
   const current = Number.isInteger(casualty.currentModels) ? casualty.currentModels : casualty.startingModels;
   const meta = `<span>${esc(current)} / ${esc(casualty.startingModels)} models</span>`;
-  const undo = casualty.canUndo
-    ? `<button type="button" data-undo-casualty data-unit-id="${esc(unit.id)}">Undo casualty</button>`
-    : '';
   if (!casualty.canRecordCasualty) {
     const vitals=getLiveUnitVitals(state,unit);
     if(unit.status==='deployed' && vitals.stormShields?.mixed && vitals.models!=null && vitals.models<vitals.startingModels && vitals.stormShields.activeShields==null)return {meta,controls:globalControls+'<small>Surviving Terminator shield loadout is unknown. Review the saved model identities before recording another casualty.</small>'};
     if(casualty.currentModels>0 && (unit?.metadata?.datasheetId??unit?.datasheetId)==='tyranids:hyperadapted-raveners' && unit.status==='deployed') {
       return {meta,controls:globalControls+'<small>Ravener survivor identities unresolved; review the saved battle before recording another casualty.</small>'};
     }
-    const casualtyControls = undo ? `<div class="battle-context__test-controls" data-casualty-controls><div>${undo}</div><span data-casualty-message></span></div>` : '';
-    return { meta, controls: globalControls + casualtyControls };
+    return { meta, controls: globalControls };
   }
 
   let body = '';
   if (!casualty.requiresIdentity) {
-    body = `<div><button type="button" data-record-casualty data-unit-id="${esc(unit.id)}">−1 model</button>${undo}</div>`;
+    body = `<div><button type="button" data-record-casualty data-unit-id="${esc(unit.id)}">−1 model</button></div>`;
   } else if (!casualty.complexIdentity && casualty.slotChoices.length === 1) {
     const slot = casualty.slotChoices[0];
     body = `<span>Which model was removed?</span><div>${slot.choices.map((choice) =>
       `<button type="button" data-record-casualty data-unit-id="${esc(unit.id)}" data-casualty-slot-id="${esc(slot.id)}" data-casualty-selection="${esc(choice.name)}">− ${esc(choice.name)}</button>`
-    ).join('')}</div>${undo ? `<div>${undo}</div>` : ''}`;
+    ).join('')}</div>`;
   } else {
     const slots = casualty.slotChoices.map((slot) =>
       `<label>${esc(slot.id)}<select data-casualty-slot="${esc(slot.id)}">${slot.choices.map((choice) =>
@@ -75,7 +71,7 @@ export function renderLiveCasualtyStatus(state, unit, { compact = false, include
     const optional = casualty.optionalChoices.map((item) =>
       `<label><input type="checkbox" data-casualty-optional="${esc(item.name)}"> Removed model had ${esc(item.name)}</label>`
     ).join('');
-    body = `<div data-casualty-editor="${esc(unit.id)}"><span>Identify only the loadout on the removed model.</span>${slots}${optional}<div><button type="button" data-submit-casualty>Remove model</button>${undo}</div><span data-casualty-message></span></div>`;
+    body = `<div data-casualty-editor="${esc(unit.id)}"><span>Identify only the loadout on the removed model.</span>${slots}${optional}<div><button type="button" data-submit-casualty>Remove model</button></div><span data-casualty-message></span></div>`;
   }
   if (!casualty.complexIdentity) body += '<span data-casualty-message></span>';
   return {

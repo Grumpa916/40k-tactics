@@ -8,6 +8,7 @@ import {getGuardiansStratagemOpportunities} from '../../src/rules/guardians-stra
 import {recordCustodesDetachmentStratagemUse} from '../../src/engine/custodes-detachment-stratagem-transitions.js';
 import {rulesContextKey} from '../../src/rules/rules-phase-window.js';
 import {createGameSession} from '../../src/application/game-session.js';
+import {hasRecordedConservai} from '../../src/rules/conservai-action-permissions.js';
 import {clearCommandHandlers} from '../../src/engine/command-engine.js';
 import {registerCoreCommandHandlers} from '../../src/engine/register-core-commands.js';
 
@@ -107,24 +108,101 @@ test('second-player cycle and battle-round Focus limit remain separate at round 
   s=spend(s,'Conservai');assert.match(offer(s).blockedReason,/already re-readied/);
 });
 
-test('actual Unleash the Lions split creates four independent readiness states',()=>{
+function splitFixture(){
   const s=battle('command');
   const u=s.units.find(u=>u.id==='allarus');Object.assign(u,{wounds:18,startingWounds:18,currentStrength:3,startingStrength:3});
   Object.assign(u.metadata,{modelCount:3,currentModelCount:3,datasheetId:'adeptus-custodes:allarus-custodians'});
   const r=s.armyRosters.p1.units.find(u=>u.id==='r-allarus');
   Object.assign(r,{datasheetId:'adeptus-custodes:allarus-custodians',points:270,equippedWeapons:[{name:'Castellan Axe',quantity:3},{name:'Balistus Grenade Launcher',quantity:3}],equippedWargear:[{name:'Castellan Axe',quantity:3},{name:'Balistus Grenade Launcher',quantity:3},{name:'Vexilla',quantity:1}],loadoutValidation:{status:'source-reviewed'}});
   const leader=s.armyRosters.p1.units.find(u=>u.id==='r-trajann');leader.datasheetId='adeptus-custodes:trajann-valoris';leader.points=265;
-  const split=recordCustodesDetachmentStratagemUse(s,{playerId:'p1',unitId:'allarus',stratagemId:'unleash-the-lions',timingConfirmed:true,unitLimitConfirmed:true,woundsByModel:[6,6,6,10],vexillaModelIndex:2});
-  const ids=split.history.at(-1).payload.unitIds;assert.equal(ids.length,4);
-  assert.equal(split.commandPoints.p1,2);assert.ok(ids.every(id=>ready(split,id).readied));
-  let shot=spend(advance(split,'shooting'),'Salvus',ids[1]);
-  assert.equal(ready(shot,ids[1]).readied,false);
-  assert.ok(ids.filter(id=>id!==ids[1]).every(id=>ready(shot,id).readied));
-  shot=clone(focus(shot,ids[1]));assert.equal(shot.commandPoints.p1,1);
-  assert.ok(ids.every(id=>ready(shot,id).readied));
-  const fight=spend(advance(shot,'fight'),'Rendax',ids[1]);
-  assert.match(offer(fight,ids[1]).blockedReason,/already re-readied/);
-  assert.ok(ids.filter(id=>id!==ids[1]).every(id=>ready(fight,id).readied));
+  return s;
+}
+const splitPayload={playerId:'p1',unitId:'allarus',stratagemId:'unleash-the-lions',timingConfirmed:true,unitLimitConfirmed:true,woundsByModel:[6,6,6,10],vexillaModelIndex:2};
+const doSplit=s=>recordCustodesDetachmentStratagemUse(s,splitPayload);
+const lineage=s=>s.history.findLast(e=>e.type==='custodes.terminators_split').payload;
+
+test('December split: original Character stays readied, new Allarus await own Command',()=>{
+  const split=clone(doSplit(splitFixture()));
+  const {originalUnitId,newUnitIds,unitIds}=lineage(split);
+  assert.equal(unitIds.length,4);
+  assert.equal(split.units.find(u=>u.id===originalUnitId).metadata.rosterUnitId,'r-trajann');
+  assert.equal(split.commandPoints.p1,2);
+  assert.equal(ready(split,originalUnitId).readied,true);
+  for(const id of newUnitIds){
+    assert.equal(ready(split,id).readied,false);
+    assert.match(ready(split,id).reason,/next Command phase/);
+    rejectUnchanged(split,()=>spend(split,'Conservai',id),/next Command phase/);
+  }
+  assert.equal(ready(split,'galatus').readied,true);
+  const enemyTurn=advance(split,'command',3,'p2',5);
+  assert.equal(ready(enemyTurn,originalUnitId).cycleRound,2);
+  for(const id of newUnitIds)assert.equal(ready(enemyTurn,id).readied,false);
+  const nextCommand=advance(enemyTurn,'command',3,'p1',6);
+  assert.ok(unitIds.every(id=>ready(nextCommand,id).readied));
+  const used=spend(nextCommand,'Conservai',newUnitIds[0]);
+  assert.equal(ready(used,newUnitIds[0]).readied,false);
+  assert.ok(unitIds.filter(id=>id!==newUnitIds[0]).every(id=>ready(used,id).readied));
+});
+
+test('December split after Conservai: only original retains expended state and active permission',()=>{
+  const split=clone(doSplit(spend(splitFixture(),'Conservai','trajann')));
+  const {originalUnitId,newUnitIds}=lineage(split);
+  assert.equal(ready(split,originalUnitId).readied,false);
+  assert.equal(ready(split,originalUnitId).lastKatah,'Conservai');
+  assert.equal(hasRecordedConservai(split,split.units.find(u=>u.id===originalUnitId)),true);
+  for(const id of newUnitIds){
+    assert.equal(ready(split,id).readied,false);
+    assert.equal(ready(split,id).lastKatah,null);
+    assert.equal(hasRecordedConservai(split,split.units.find(u=>u.id===id)),false);
+  }
+});
+
+test('December split: Focus re-readies only the chosen new unit and respects phase and round limits',()=>{
+  const split=doSplit(splitFixture());
+  const {originalUnitId,newUnitIds}=lineage(split);
+  const [chosen,other,third]=newUnitIds;
+  assert.equal(offer(split,chosen).available,true);
+  assert.equal(offer(split,originalUnitId),undefined);
+  let re=clone(focus(split,chosen));
+  assert.equal(re.commandPoints.p1,1);
+  assert.equal(ready(re,chosen).readied,true);
+  assert.equal(ready(re,originalUnitId).readied,true);
+  assert.equal(ready(re,other).readied,false);
+  assert.equal(ready(re,third).readied,false);
+  rejectUnchanged(re,()=>focus(re,other),/Already used/);
+  re=spend(advance(re,'shooting'),'Salvus',chosen);
+  assert.equal(ready(re,chosen).readied,false);
+  assert.match(offer(re,chosen).blockedReason,/already re-readied/);
+  rejectUnchanged(re,()=>focus(re,chosen),/already re-readied/);
+  re=clone(focus(re,other));
+  assert.equal(re.commandPoints.p1,0);
+  assert.equal(ready(re,other).readied,true);
+  assert.equal(ready(re,chosen).readied,false);
+  assert.equal(ready(re,third).readied,false);
+  const fight=advance(re,'fight');
+  assert.match(offer(fight,third).blockedReason,/Needs 1 CP/);
+  rejectUnchanged(fight,()=>focus(fight,third),/Needs 1 CP/);
+});
+
+test('December split readiness survives restore and split undo restores formation and CP',()=>{
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const s=spend(splitFixture(),'Conservai','trajann');
+  const session=createGameSession(s),before=JSON.stringify(s);
+  session.dispatch({type:'custodes.record_detachment_stratagem_use',payload:splitPayload});
+  const saved=clone(session.getState());
+  const {originalUnitId,newUnitIds}=lineage(saved);
+  assert.equal(ready(saved,originalUnitId).lastKatah,'Conservai');
+  assert.ok(newUnitIds.every(id=>!ready(saved,id).readied));
+  assert.equal(session.undoLastAction(),true);
+  assert.equal(JSON.stringify(session.getState()),before);
+  assert.equal(ready(session.getState(),'trajann').lastKatah,'Conservai');
+});
+
+test('Legacy unmarked split retains historical readiness interpretation',()=>{
+  const old=clone(doSplit(splitFixture()));
+  const event=old.history.findLast(e=>e.type==='custodes.terminators_split');
+  delete event.payload.ruleRevision;
+  assert.ok(event.payload.unitIds.every(id=>ready(old,id).readied));
 });
 
 test('Focus CP, readiness and phase-end marker undo together; save/restore preserves all three',()=>{

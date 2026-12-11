@@ -199,11 +199,11 @@
 }
 
 /* Landscape recording: use the existing named roster/map/control tracks.
-   Widen only the open attack panel; preserve the actual roster drawer and
+   Match the Fight recording panel width; preserve the actual roster drawer and
    collapsed-panel behavior owned by phase-army-roster.css. */
 @media (orientation:landscape) and (min-width:761px) {
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster.is-recording-attack {
-    --live-controls-track:clamp(300px,36vw,460px);
+    --live-controls-track:clamp(410px,48vw,680px);
     grid-template-columns:var(--live-roster-track,0px) minmax(0,1fr) var(--live-controls-track) !important;
     grid-template-areas:"roster map controls";
   }

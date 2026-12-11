@@ -184,10 +184,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         ${action
           ? `<p class="move-editor__status"><strong>✓ ${escapeHtml(movementActionLabel(action, refinement))}</strong></p>
              ${markerRemovalControls}
-             ${refinementControls}
-             <div class="move-actions">${refinement
-               ? '<button type="button" data-undo-move-refinement>Undo refinement</button>'
-               : '<button type="button" data-reset-position>Undo movement</button>'}</div>`
+             ${refinementControls}`
           : `<div class="move-actions move-actions--choices">
               <button type="button" data-move-save>Normal Move</button>
               <button type="button" data-move-stationary>Did Not Move</button>
@@ -502,12 +499,6 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         advanceRoll = null;
       } else if (button.hasAttribute("data-refine-special")) {
         session.dispatch({ type: COMMAND_TYPES.REFINE_MOVEMENT_ACTION, payload: { unitId: unit.id, movementType: 'special' } });
-        advanceRoll = null;
-      } else if (button.hasAttribute("data-undo-move-refinement")) {
-        session.dispatch({ type: COMMAND_TYPES.UNDO_MOVEMENT_REFINEMENT, payload: { unitId: unit.id } });
-        advanceRoll = null;
-      } else if (button.hasAttribute("data-reset-position")) {
-        session.dispatch({ type: COMMAND_TYPES.UNDO_MOVEMENT_ACTION, payload: { unitId: unit.id } });
         advanceRoll = null;
       } else if (button.hasAttribute("data-move-stationary")) {
         session.dispatch({ type: COMMAND_TYPES.RECORD_STATIONARY, payload: { unitId: unit.id } });

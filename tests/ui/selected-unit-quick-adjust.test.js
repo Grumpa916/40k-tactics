@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {getGameToolsUndoOptions} from '../../src/ui/game-tools-undo.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderArmyUnitDialog } from '../../src/ui/army-unit-reference-tabs.js';
@@ -61,7 +62,8 @@ test('a single casualty adjusts the actual tracked models and retained weapon qu
   const after=recordUnitCasualty(before,{unitId:'p1:gants'});
   const html=renderSelectedUnitQuickAdjust(after,'p1:gants');
   assert.match(html,/9 \/ 10/);
-  assert.match(html,/Undo last casualty/);
+  assert.doesNotMatch(html,/data-undo-casualty|Undo last casualty/);
+   assert.ok(getGameToolsUndoOptions({getState:()=>after}).some(o=>o.id==='casualty:p1:gants'));
   const weapons=getDatasheetWeaponOptions(after,after.units[0],{type:'ranged'});
   assert.equal(weapons.find(weapon=>weapon.name==='Fleshborer')?.activeQuantity,9);
   const restored=undoUnitCasualty(after,{unitId:'p1:gants'});

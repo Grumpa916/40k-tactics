@@ -12,6 +12,7 @@ import { isUnitBattleShocked } from "./unit-status-summary.js";
 import { getCustodesMoritoiContext } from "./custodes-moritoi-context.js";
 export { getCustodesMoritoiContext } from "./custodes-moritoi-context.js";
 import { getActiveGuardiansEffects } from './stratagem-use-state.js';
+import { getLionsSplitLineage } from './unleash-the-lions-lineage.js';
 
 const KATAH_BY_NAME = new Map(ADEPTUS_CUSTODES_KATAH.map((item) => [item.name, item]));
 const DETACHMENT_BY_NAME = new Map(ADEPTUS_CUSTODES_DETACHMENTS.map((item) => [item.name, item]));
@@ -93,7 +94,14 @@ export function getCustodesKatahState(state, { playerId, unitId } = {}) {
     return Object.freeze({ eligible: true, readied: false, cycleRound, lastKatah: null, reason: "This unit has not reached its first Command-phase readiness cycle yet." });
   }
   const events = katahEvents(state, playerId, root.id, cycleRound);
-  let readied = cycleRound >= 1;
+  // December split: a newly created unit was absent at its own Command-start
+  // trigger. The retained original keeps its existing ledger. This is the
+  // conservative RAW interpretation pending an explicit GW readiness ruling.
+  // Legacy splits without the v1.7 marker retain their previous behavior.
+  const lineage = getLionsSplitLineage(state, root.id);
+  const birth = lineage?.newUnitIds.includes(root.id) ? state.history[lineage.index]?.payload : null;
+  const awaitingFirstCommand = birth?.playerId === playerId && Number.isInteger(birth.round) && cycleRound <= birth.round;
+  let readied = cycleRound >= 1 && !awaitingFirstCommand;
   let lastKatah = null;
   for (const event of events) {
     if (event.type === "custodes.katah_readied") readied = true;
@@ -109,7 +117,9 @@ export function getCustodesKatahState(state, { playerId, unitId } = {}) {
     lastKatah,
     reason: readied
       ? `Martial Ka'tah is readied for readiness cycle ${cycleRound}.`
-      : `${lastKatah ?? "A Martial Ka'tah"} has been expended for readiness cycle ${cycleRound}.`
+      : awaitingFirstCommand && lastKatah === null
+        ? "This new Unleash the Lions unit has not reached its own next Command phase; an eligible re-ready rule can ready it earlier."
+        : `${lastKatah ?? "A Martial Ka'tah"} has been expended for readiness cycle ${cycleRound}.`
   });
 }
 

@@ -77,7 +77,8 @@ test('Charge recording precedes tactical guidance and a recorded result can be u
     assert.equal(x.root.node('[data-charge-success]').disabled,false);
     click(x,'data-charge-success');
     assert.equal(x.session.getState().history.filter(event=>event.type==='charge.outcome_recorded').length,1);
-    assert.match(x.root.innerHTML,/data-live-undo aria-label="Undo charge result"/);
+    assert.doesNotMatch(x.root.innerHTML,/data-live-undo|live-action-receipt/);
+    assert.equal(x.session.getLastCorrection().label,'charge result');
     assert.equal(x.session.undoLastAction(),true);
     assert.equal(getChargeViewModel(x.session.getState()).candidates.length,1);
   } finally { x.screen.destroy(); }
@@ -110,6 +111,26 @@ test('Fight panel omits routine copy while retaining active combat controls', ()
     assert.ok(x.root.querySelector('[data-fight-attack]'));
     assert.ok(x.root.querySelector('[data-fight-complete]'));
   } finally { x.screen.destroy(); }
+});
+
+test('Fight keeps target and weapon profiles ahead of optional advice, with compact controls and no premature damage entry',()=>{
+  const x=setup('fight',engage(state('fight'),['enemy']));
+  click(x,'data-map-unit-id','fighter');
+  let html=x.root.innerHTML;
+  assert.match(html,/class="fight-quick-target"/);
+  assert.match(html,/class="fight-quick-attack"/);
+  assert.match(html,/class="fight-quick-navigation"/);
+  assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-weapon-choice'));
+  assert.ok(html.indexOf('data-fight-weapon-choice')<html.indexOf('Fight Tactical Advisor'));
+  assert.equal(x.root.querySelector('[data-fight-damage-plus]'),null);
+  assert.equal(x.root.querySelector('[data-fight-attack]').disabled,true);
+  click(x,'data-fight-map-target');click(x,'data-map-unit-id','enemy');
+  assert.ok(x.root.querySelector('[data-fight-damage-plus]'));
+  assert.equal(x.root.querySelector('[data-fight-attack]').disabled,false);
+  assert.ok(x.root.querySelector('[data-fight-skip]'));
+  assert.ok(x.root.querySelector('[data-workspace-panel-close]'));
+  assert.ok(x.root.querySelector('[data-fight-complete]'));
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.unit_activated').length,0);
 });
 
 test('Fight weapon choices are visible once and require only one tap without changing combat state', () => {
@@ -151,9 +172,9 @@ test('Fight map preview does not activate; first attack and second weapon share 
     assert.equal(x.session.getState().units.find(u => u.id === 'enemy2').wounds,19);
     assert.equal(x.root.node('[data-fight-target]').disabled,false);
     const receiptMarkup = x.root.innerHTML.split('<footer>')[1];
-    assert.match(receiptMarkup,/live-action-receipt--compact/);
-    assert.match(receiptMarkup,/data-live-undo aria-label="Undo attack" title="Undo attack">Undo<\/button>/);
-    assert.ok(receiptMarkup.indexOf('data-live-undo') < receiptMarkup.indexOf('data-fight-finish-entry'));
+    assert.doesNotMatch(receiptMarkup,/live-action-receipt|data-live-undo/,'Fight uses the top Game Tools Undo instead of an inline row');
+    assert.match(receiptMarkup,/data-fight-finish-entry/);
+    assert.equal(x.session.getLastCorrection().label,'attack','the recorded attack remains available to Game Tools Undo');
     x.root.click('[data-fight-weapon-choice]','claws'); click(x,'data-map-unit-id','enemy');
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     const history=x.session.getState().history;
