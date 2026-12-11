@@ -14,6 +14,13 @@ import { getRecordedCombatRules } from '../../src/rules/recorded-combat-rules.js
 import { getActiveGuardiansEffects } from '../../src/rules/stratagem-use-state.js';
 import { rulesContextKey } from '../../src/rules/rules-phase-window.js';
 import { expandLiveSquadModels } from '../../src/engine/battlefield-map-transitions.js';
+import { recordSecondaryMissionCardChoice, getActiveBurdenTrustAssignments } from '../../src/rules/secondary-mission-lifecycle.js';
+import { getBeaconMissionState, getBeaconScoringEvidence } from '../../src/rules/beacon-mission-state.js';
+import { getBurdenOfTrustScoringEvidence } from '../../src/rules/burden-of-trust-state.js';
+import { getConsecrationUnitIds } from '../../src/rules/consecrate-state.js';
+import { getActivePunishmentCondemnation, getPunishmentCondemnedUnitsLeftThisTurn } from '../../src/rules/punishment-condemnation.js';
+import { SECONDARY_MISSION_CATALOG } from '../../src/data/secondary-mission-catalog.js';
+import { recordPunishmentCondemnation } from '../../src/engine/punishment-transitions.js';
 
 function battle({sheet='allarus-custodians',detachment='Lions of the Emperor',status='deployed',phase='command',weapons=null}={}) {
   const datasheetId='adeptus-custodes:'+sheet;
@@ -390,4 +397,84 @@ test('separate split controls cannot show the attached squad’s wound and Vexil
  assert.equal(forms.length,2);
  assert.match(forms[0],/value="p1:u1"/);assert.match(forms[0],/6, 6, 6, 10/);assert.match(forms[0],/name="vexillaModelIndex"/);
  assert.match(forms[1],/value="p1:u2"/);assert.match(forms[1],/e.g. 6, 6"/);assert.doesNotMatch(forms[1],/name="vexillaModelIndex"/);
+});
+
+function missionFixture(){
+  const s=withTrajannAttached();
+  s.turn=3;s.battle.round=2;
+  s.preGameSetup={attackerPlayerId:'p1',defenderPlayerId:'p2'};
+  s.battlefieldMap={missionSetup:{myDisposition:'Purge the Foe',opponentDisposition:'Reconnaissance',layout:'A'}};
+  s.objectives=[{id:'event-companion:Central 1',layoutObjective:'Central 1',name:'Central 1',position:{x:20,y:20},control:{controlState:'controlled',controllerId:'p1',contestingPlayerIds:[]}}];
+  s.scoring={secondaryMissionModeByPlayer:{p1:'tactical'},secondaryMissions:['beacon','burden-of-trust'].map(slug=>{
+    const definitionId='secondary-'+slug;
+    return {instanceId:slug,definitionId,definition:SECONDARY_MISSION_CATALOG.find(c=>c.id===definitionId),playerId:'p1',status:'active',drawnRound:2,drawnTurn:3,cardState:{},scoringHistory:[]};
+  })};
+  return s;
+}
+const splitAttached=s=>recordCustodesDetachmentStratagemUse(s,{...command,woundsByModel:[6,4,6,9]});
+
+for(const selected of ['p1:u1','p1:trajann']){
+ test('December mission identity: Beacon and guard selected via '+selected+' stay on original only',()=>{
+  let s=missionFixture();
+  s=recordSecondaryMissionCardChoice(s,{playerId:'p1',instanceId:'beacon',choiceType:'beacon',unitId:selected});
+  s=recordSecondaryMissionCardChoice(s,{playerId:'p1',instanceId:'burden-of-trust',choiceType:'burden-trust',guardAssignments:[{unitId:selected,objectiveId:s.objectives[0].id}]});
+  const before=JSON.stringify(s),oldGuard=s.scoring.secondaryMissions[1].cardState;
+  const next=JSON.parse(JSON.stringify(splitAttached(s)));
+  const [beacon,guard]=next.scoring.secondaryMissions;
+  assert.equal(JSON.stringify(s),before);
+  assert.equal(beacon.cardState.beaconUnitId,'p1:u1');
+  assert.equal(beacon.cardState.beaconSelectedTurn,3);
+  assert.deepEqual(guard.cardState.burdenTrustHistory,oldGuard.burdenTrustHistory);
+  assert.deepEqual(guard.cardState.burdenTrustAssignments,[{...oldGuard.burdenTrustAssignments[0],unitId:'p1:u1'}]);
+  assert.deepEqual(next.history.slice(0,s.history.length),s.history);
+  assert.equal(next.history.at(-1).payload.missionIdentityTransfers?.length??0,selected==='p1:trajann'?2:0);
+  assert.equal(getBeaconMissionState(next,{playerId:'p1'}).unitName,'Trajann Valoris');
+  assert.equal(getBeaconMissionState(next,{playerId:'p1'}).onBattlefield,true);
+  assert.equal(getBurdenOfTrustScoringEvidence(next,'p1').assignments[0].unitId,'p1:u1');
+  assert.equal(getActiveBurdenTrustAssignments(next,guard,{turn:5}).length,0);
+  const child=next.units.find(u=>u.metadata?.splitRole==='new');
+  assert.throws(()=>recordSecondaryMissionCardChoice(next,{playerId:'p1',instanceId:'beacon',choiceType:'beacon',unitId:child.id}),/cannot be replaced/);
+  child.status='destroyed';child.wounds=0;
+  assert.equal(getBeaconMissionState(next,{playerId:'p1'}).onBattlefield,true);
+  const original=next.units.find(u=>u.id==='p1:u1');original.status='destroyed';original.wounds=0;
+  assert.equal(getBeaconScoringEvidence(next,'p1','beacon-outside-territory').count,0);
+ });
+}
+
+test('December mission identity: expired guard and completed Beacon stay historical',()=>{
+ const s=missionFixture();
+ s.scoring.secondaryMissions[0].status='scored';
+ s.scoring.secondaryMissions[0].cardState={beaconUnitId:'p1:trajann'};
+ s.scoring.secondaryMissions[1].cardState={burdenTrustAssignments:[{unitId:'p1:trajann',objectiveId:s.objectives[0].id,expiresAtTurn:3}]};
+ const next=splitAttached(s);
+ assert.deepEqual(next.scoring,s.scoring);
+ assert.equal(next.history.at(-1).payload.missionIdentityTransfers,undefined);
+});
+
+test('December mission identity: previous Consecrate kill credit stays with retained formation only',()=>{
+ const s=missionFixture();
+ s.units.push({id:'enemy',ownerId:'p2',name:'Enemy',status:'destroyed',wounds:0});
+ s.history.push({type:'combat.attack_resolved',payload:{attackerId:'p1:u1',sourceAttackerId:'p1:trajann',targetId:'enemy',turn:1,phase:'fight',stateDelta:{target:{unitId:'enemy',statusBefore:'deployed',statusAfter:'destroyed'}}}});
+ assert.deepEqual(getConsecrationUnitIds(s,'p1'),['p1:u1']);
+ const next=splitAttached(s);
+ assert.deepEqual(getConsecrationUnitIds(next,'p1'),['p1:u1']);
+ next.history.push({type:'primary.objective_consecrated',payload:{playerId:'p1',unitId:'p1:u1',objectiveId:s.objectives[0].id}});
+ assert.deepEqual(getConsecrationUnitIds(next,'p1'),[]);
+});
+
+test('December mission identity: enemy Punishment condemnation persists on original; split and new-unit losses do not score it',()=>{
+ let s=missionFixture();
+ // p2 (opponent perspective) receives Punishment with Purge the Foe against Disruption.
+ s.battlefieldMap.missionSetup={myDisposition:'Disruption',opponentDisposition:'Purge the Foe',layout:'A'};
+ s.phase='start_turn';s.turn=2;s.activePlayer='p2';s.battle.activePlayerId='p2';
+ s=recordPunishmentCondemnation(s,{playerId:'p2',unitIds:['p1:u1'],tabletopEligibilityConfirmed:true});
+ s={...s,phase:'command',turn:3,activePlayer:'p1',battle:{...s.battle,activePlayerId:'p1'}};
+ const next=splitAttached(s);
+ assert.deepEqual(getActivePunishmentCondemnation(next,'p2').unitIds,['p1:u1']);
+ assert.deepEqual(getPunishmentCondemnedUnitsLeftThisTurn(next,'p2'),[]);
+ const child=next.units.find(u=>u.metadata?.splitRole==='new');
+ next.history.push({type:'unit.destroyed',payload:{unitId:child.id,turn:3}});
+ assert.deepEqual(getPunishmentCondemnedUnitsLeftThisTurn(next,'p2'),[]);
+ next.history.push({type:'unit.destroyed',payload:{unitId:'p1:u1',turn:3}});
+ assert.deepEqual(getPunishmentCondemnedUnitsLeftThisTurn(next,'p2'),['p1:u1']);
 });

@@ -127,7 +127,30 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
     ? {x:Math.max(0,Math.min(60,Math.round((unit.position.x+1.2)*10)/10)),
       y:Math.max(0,Math.min(44,Math.round((unit.position.y+.8)*10)/10))}
     : leader?.position;
-  const next={...state,units:state.units.flatMap(item=>{
+  // The old Leader marker was a member of the same selected unit, not a
+  // separate mission target. Preserve only active unit designations on the
+  // retained formation ID; never rewrite past selection or scoring events.
+  const missionIdentityTransfers=[];
+  const missions=state.scoring?.secondaryMissions;
+  const updatedMissions=leader&&Array.isArray(missions)?missions.map(entry=>{
+    if(entry.playerId!==playerId||entry.status!=='active'||!entry.cardState)return entry;
+    const card=entry.cardState;
+    if(entry.definitionId==='secondary-beacon'&&card.beaconUnitId===leader.id){
+      missionIdentityTransfers.push({instanceId:entry.instanceId,missionId:entry.definitionId,fromUnitId:leader.id,toUnitId:origin});
+      return {...entry,cardState:{...card,beaconUnitId:origin}};
+    }
+    if(entry.definitionId==='secondary-burden-of-trust'&&Array.isArray(card.burdenTrustAssignments)){
+      const assignments=card.burdenTrustAssignments.map(assignment=>{
+        if(assignment.unitId!==leader.id||!Number.isInteger(assignment.expiresAtTurn)||assignment.expiresAtTurn<=state.turn)return assignment;
+        missionIdentityTransfers.push({instanceId:entry.instanceId,missionId:entry.definitionId,objectiveId:assignment.objectiveId,fromUnitId:leader.id,toUnitId:origin});
+        return {...assignment,unitId:origin};
+      });
+      if(assignments.some((assignment,index)=>assignment!==card.burdenTrustAssignments[index]))
+        return {...entry,cardState:{...card,burdenTrustAssignments:assignments}};
+    }
+    return entry;
+  }):missions;
+  const next={...state,...(missionIdentityTransfers.length?{scoring:{...state.scoring,secondaryMissions:updatedMissions}}:{}),units:state.units.flatMap(item=>{
     if(item.id===unitId) return children;
     if(leader&&item.id===leader.id){
       const {belowHalfStrength,strength,remainingStrength,...leaderState}=item;
@@ -150,6 +173,7 @@ export function splitCustodesTerminators(state,{playerId,unitId,woundsByModel,ve
     formerLeaderUnitId:leader?.id??null,originalUnitName:leader?.name??children[0]?.name,
     originalFormationName:unit.name,ruleRevision:'2026-12-09-v1.7',woundsByModel:[...woundsByModel],
     originalModels:totalModels,cpSpent:1,vexillaModelIndex,
+    ...(missionIdentityTransfers.length?{missionIdentityTransfers}:{}),
     round:state.battle.round,turn:state.turn,phase:state.phase
   }));
 }
