@@ -196,3 +196,17 @@ test('eligible Fight Ka’tah displays the selected Shield Host bonus, not unrel
   assert.match(html,/Use Rendax/);
   assert.equal(JSON.stringify(current),before);
 });
+
+test('favoured Rendax survives a saved three-detachment roster with Emperor’s Chosen last',()=>{
+ const current=state('fight');
+ current.armyRosters.p1.detachment='Lions of the Emperor';
+ current.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi','Emperor’s Chosen'];
+ const restored=JSON.parse(JSON.stringify(current));
+ const html=renderCustodesKatahPhasePanel(restored,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ assert.match(html,/Favoured · Emperor&#039;s Chosen/);
+ assert.match(html,/engaged enemy Monster\/Vehicle/);
+ restored.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi','Dread Host'];
+ const other=renderCustodesKatahPhasePanel(restored,{phase:'fight',unitId:'allarus',playerId:'p1'});
+ assert.match(other,/Favoured · Dread Host/);
+ assert.doesNotMatch(other,/Favoured · Emperor/);
+});
