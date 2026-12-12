@@ -1,3 +1,4 @@
+import { matchesLionsModelHistory } from './unleash-the-lions-lineage.js';
 import { getAttackDamageForecast } from './attack-damage-forecast.js';
 import { getCombatFormationRoot } from './battle-unit-reference.js';
 import { getGuardiansStratagemOpportunities } from './guardians-stratagem-opportunities.js';
@@ -25,7 +26,7 @@ const isTemporaryDefence = (event, state, target, attacker) => {
     return payload.phase === 'fight' && payload.katahName === 'Kaptaris' && payload.unitId === targetRoot.id && state.phase === 'fight';
   }
   return event.type === 'rules.reminder_used' && payload.ruleId === 'moment-shackle' &&
-    payload.contextKey === rulesContextKey(state) && payload.choice === 'save' && payload.unitId === target.id;
+    payload.contextKey === rulesContextKey(state) && payload.choice === 'save' && matchesLionsModelHistory(state,target.id,payload.unitId,(state.history??[]).indexOf(event));
 };
 
 function withPreviewDefensiveStratagem(state, target, attacker, stratagemId) {

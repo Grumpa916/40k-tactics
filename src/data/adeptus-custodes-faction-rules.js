@@ -166,7 +166,7 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     ],
     stratagems:[
       S('Vigil Unending',2,'Opponent Shooting or Fight phase','Attacks targeting the selected Terminator unit have -1 Damage until the attacking unit has finished.'),
-      S('Unleash the Lions',1,'Your Command phase','A Terminator unit with two or more models splits into separate one-model units.'),
+      S('Unleash the Lions',1,'Your Command phase','A Terminator unit with two or more models separates into one-model units, each Starting Strength 1. The original unit retains the Character if attached and all persisting effects; new units cannot reuse spent once-per-battle abilities. Wounds, enhancements and Warlord stay with their models (December v1.7 errata).'),
       S('Fury of the Emperor',1,'Your Charge phase','A Terminator unit that made an ingress move this turn gains +2 to Charge rolls.')
     ]
   }),
