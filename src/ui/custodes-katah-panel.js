@@ -161,23 +161,40 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   const root = getCombatFormationRoot(state, selected) ?? selected;
   const readiness = getCustodesKatahState(state, { playerId, unitId: root.id });
   const effects=getRecordedCombatRules(state,root).effects;
-  const rendaxActive=phase==='fight' && effects.includes('katah-rendax');
-  const activeRendaxReference=rendaxActive ? '<p><strong>Rendax active this phase</strong> · Lethal Hits only against Monster/Vehicle targets.</p>' + (favouredBonus(state,playerId,'Rendax') ? '<div><small>Resolve only at the original Ka’tah use; this is a reference, not a new roll.</small>'+favouredBonus(state,playerId,'Rendax')+'</div>' : '') : '';
+  // Readiness and the duration of a recorded effect are independent.
+  // Use the existing combat effects for offensive Ka'tahs, and the exact
+  // current-phase expenditure for the movement/defensive references.
+  const usedHere=name=>(state.history??[]).some(event=>
+    event.type==='custodes.katah_expended' && event.payload?.playerId===playerId &&
+    event.payload.unitId===root.id && event.payload.katahName===name &&
+    event.payload.phase===phase && event.payload.round===state.battle?.round &&
+    event.payload.turn===state.turn);
+  const activeNames=phase==='fight' ? [
+    ...(effects.includes('katah-rendax')?['Rendax']:[]),
+    ...(effects.includes('katah-dacatarai')?['Dacatarai']:[]),
+    ...(usedHere('Kaptaris')?['Kaptaris']:[])
+  ] : phase==='shooting'&&effects.includes('katah-salvus')?['Salvus']:
+    phase==='movement'&&usedHere('Calistus')?['Calistus']:[];
+  const activeReference=activeNames.map(name=>{
+    const definition=ADEPTUS_CUSTODES_KATAH.find(d=>d.name===name);
+    const bonus=favouredBonus(state,playerId,name);
+    const reference=name==='Rendax'||name==='Kaptaris'
+      ? 'Resolve only at the original Ka’tah use; this is a reference, not a new roll.'
+      : 'Reference to the recorded use; no additional activation.';
+    return '<p><strong>'+esc(name)+' active this phase</strong> · '+esc(name==='Rendax'&&readiness.readied?'Lethal Hits only against Monster/Vehicle targets.':definition.effect)+'</p>'+
+      (bonus?'<div><small>'+reference+'</small>'+bonus+'</div>':'');
+  }).join('');
   if (!readiness.readied) {
-    const active=phase==='fight' ? effects.includes('katah-rendax')?'Rendax':effects.includes('katah-dacatarai')?'Dacatarai':null : phase==='shooting'&&effects.includes('katah-salvus')?'Salvus':null;
-    const definition=ADEPTUS_CUSTODES_KATAH.find(d=>d.name===active);
-    const activeText=definition?'<p><strong>'+esc(active)+' active this phase</strong> · '+esc(definition.effect)+'</p>':'';
-    const bonus=active==='Rendax'?favouredBonus(state,playerId,'Rendax'):'';
     return styleLink + '<section class="custodes-katah-phase" aria-label="Martial Ka’tah availability"><h2>Martial Ka’tah</h2>' +
       '<p><strong class="is-spent">SPENT</strong>' +
       (readiness.lastKatah ? ' · ' + esc(readiness.lastKatah) + ' used this readiness cycle.' : ' · This unit is not readied.') +
-      '</p>'+activeText+(bonus?'<div><small>Resolve only at the original Ka’tah use; this is a reference, not a new roll.</small>'+bonus+'</div>':'')+'</section>';
+      '</p>'+activeReference+'</section>';
   }
   const choices = ADEPTUS_CUSTODES_KATAH.filter(definition =>
     names.includes(definition.name) && isCustodesKatahTimingAvailable(state, definition.name, playerId) &&
     (!['Dacatarai','Kaptaris'].includes(definition.name) || isRulesPhaseOpening(state))
   );
-  if (!choices.length) return activeRendaxReference;
+  if (!choices.length) return activeReference;
   const buttons = choices.map(definition =>
     '<article class="custodes-katah-phase__option"><div><strong>' + esc(definition.name) + '</strong>' +
     '<small>' + esc(definition.timing) + '</small></div><p>' + esc(definition.effect) + '</p>' + favouredBonus(state,playerId,definition.name) +
@@ -206,12 +223,12 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
       '">Use ' + esc(definition.name) + '</button>'
     ).join('');
     return styleLink + '<section class="custodes-katah-phase is-fight-compact" aria-label="Fight Martial Ka’tah choices">' +
-      '<h2>Martial Ka’tah · ' + esc(root.name ?? root.id) + '</h2>' + readinessText + activeRendaxReference +
+      '<h2>Martial Ka’tah · ' + esc(root.name ?? root.id) + '</h2>' + readinessText + activeReference +
       '<ul class="custodes-katah-phase__fight-list">' + descriptions + '</ul>' +
       '<div class="custodes-katah-phase__fight-actions">' + actions + '</div></section>';
   }
   return styleLink + '<section class="custodes-katah-phase" aria-label="Available Martial Ka’tah"><h2>Available Ka’tah · ' +
-    esc(selected.name ?? selected.id) + '</h2>' + readinessText +
+    esc(selected.name ?? selected.id) + '</h2>' + readinessText + activeReference +
     '<div class="custodes-katah-phase__options">' + buttons + '</div></section>';
 }
 
