@@ -318,3 +318,61 @@ test('an unrelated battle action, a stale recovery anchor or a different battle 
  assert.equal(s.getLastCorrection(),null);
  s.replaceState(saved.state);assert.equal(s.getLastCorrection(),null);
 });
+
+
+test('interrupted device save recovers actual recorded phase, positions, wounds and scoring for export',async()=>{
+  const {registerCoreCommandHandlers}=await import('../../src/engine/register-core-commands.js');
+  const {clearCommandHandlers}=await import('../../src/engine/command-engine.js');
+  const {COMMAND_TYPES}=await import('../../src/commands/game-commands.js');
+  const {createBattleRecordExport}=await import('../../src/ui/battle-record-export.js');
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const unit=(id,ownerId,x)=>({id,name:id,ownerId,status:'deployed',wounds:6,
+    startingWounds:6,startingStrength:1,currentStrength:1,position:{x,y:10}});
+  const initial=createGameState({phase:'movement',turn:3,activePlayer:'p1',
+    battle:{id:'recovery-export',status:'active',round:2,activePlayerId:'p1'},
+    players:[{id:'p1',name:'Custodes'},{id:'p2',name:'Marines'}],
+    units:[unit('a','p1',10),unit('b','p2',20)],
+    battlefieldMap:{actualDeployment:{a:{x:10,y:10},b:{x:20,y:10}}},
+    armyRosters:{},objectives:[{id:'o',position:{x:15,y:10},control:{controlState:'uncontrolled'}}],
+    commandPoints:{p1:2,p2:3},victoryPoints:{p1:0,p2:0}});
+  const live=createGameSession(initial),{emergencyStorage,read}=emergencyFixture();
+  let latest=null,previous=null,failed=false;
+  const store={load:async()=>({latest,previous}),save:async record=>{
+    if(failed)throw Error('Simulated interrupted device save');
+    previous=latest;latest=JSON.parse(JSON.stringify(record));
+  }};
+  const r=createLocalBattleRecovery({session:live,store,emergencyStorage,now:()=>2000});
+  await r.ready;
+  live.dispatch({type:COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION,payload:{unitId:'a',playerId:'p1',moves:[{modelId:'a',position:{x:14,y:10}}]}});
+  await r.flush();
+  assert.equal(r.getStatus().mode,'saved');
+  const earlier=JSON.parse(JSON.stringify(latest));
+  failed=true;
+  live.dispatch({type:COMMAND_TYPES.RECORD_OBJECTIVE_CONTROL,payload:{objectiveId:'o',controllerId:'p1',controlState:'controlled'}});
+  live.dispatch({type:COMMAND_TYPES.CHANGE_PHASE,payload:{phase:'shooting'}});
+  live.dispatch({type:COMMAND_TYPES.ADJUST_UNIT_WOUNDS,payload:{unitId:'b',amount:-6}});
+  live.dispatch({type:COMMAND_TYPES.RECORD_VICTORY_POINTS,payload:{playerId:'p1',amount:5,category:'primary',reason:'Verified'}});
+  r.saveForExternalReference();
+  await r.flush();
+  assert.equal(r.getStatus().mode,'error');
+  assert.equal(latest.revision,earlier.revision);
+  const expected=JSON.parse(createBattleRecordExport(live.getState(),2000).json).state;
+  assert.deepEqual(read().state,expected);
+  r.destroy();
+  failed=false;
+  const next=createGameSession(createGameState()),reopened=createLocalBattleRecovery({session:next,store,emergencyStorage,now:()=>2001});
+  await reopened.ready;
+  assert.equal(reopened.getStatus().mode,'resume');
+  assert.equal(reopened.resume(),true);
+  await reopened.flush();
+  const exported=JSON.parse(createBattleRecordExport(next.getState(),2001).json).state;
+  assert.deepEqual(exported,expected);
+  assert.equal(exported.victoryPoints.p1,5);
+  assert.equal(exported.units.find(u=>u.id==='b').status,'destroyed');
+  assert.deepEqual(exported.history.find(e=>e.type==='turn.phase_changed').payload.reviewSnapshot.units.find(u=>u.id==='a').position,{x:14,y:10});
+  assert.deepEqual(exported.commandPoints,initial.commandPoints);
+  assert.equal(reopened.getStatus().mode,'saved');
+  assert.equal(read(),null);
+  assert.equal(earlier.state.phase,'movement');
+  reopened.destroy();
+});
