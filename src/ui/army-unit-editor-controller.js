@@ -27,11 +27,14 @@ export function createArmyUnitEditorController(container,{getUnit,getRoster,rend
  return {
   getDraft:draft,
   handleClick(event) {
-   const button=event.target?.closest?.('[data-unit-size], [data-wargear-step]');
-   if(!button||!container.contains(button)||button.disabled||!button.matches('[data-unit-size]')&&!button.matches('[data-wargear-step]'))return false;
+   const button=event.target?.closest?.('[data-unit-size], [data-wargear-step], [data-wargear-defaults]');
+   if(!button||!container.contains(button)||button.disabled||!button.matches('[data-unit-size]')&&!button.matches('[data-wargear-step]')&&!button.matches('[data-wargear-defaults]'))return false;
    event.preventDefault?.();
    update(unit=>{
-    if(button.matches('[data-unit-size]')){
+    if(button.matches('[data-wargear-defaults]')){
+     if(!['space-marines:heavy-intercessor-squad','space-marines:eradicator-squad-with-melta-rifles','space-marines:inceptor-squad','space-marines:terminator-squad'].includes(unit.datasheetId))return;
+     unit.builderWargearState=createWargearChoiceState({...unit,equippedWargear:[],wargearSlotAssignments:{},loadoutValidation:null});
+    }else if(button.matches('[data-unit-size]')){
      const count=Number(button.getAttribute('data-unit-size'));
      if(!getBuilderModelCounts(unit).includes(count))return;
      const previous={...unit};unit.modelCount=count;
