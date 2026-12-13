@@ -129,7 +129,7 @@ export function renderCustodesKatahCommandPanel(state, { playerId = state?.activ
     '</details>';
 }
 
-export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, playerId = state?.activePlayer ?? state?.battle?.activePlayerId } = {}) {
+export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, playerId = state?.activePlayer ?? state?.battle?.activePlayerId, selectedToFight = false } = {}) {
   if (isRulesPhaseEndConfirmed(state)) return '';
   const ownTurn = (state?.activePlayer ?? state?.battle?.activePlayerId) === playerId;
   if (!ownTurn && phase !== 'fight') return '';
@@ -138,7 +138,7 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   // Fight is a shared phase: our readied units may still fight on the enemy
   // turn. Defensive Kaptaris is shown at phase start even before selection.
   const names = ownTurn ? PHASE_KATAH[phase]
-    : isRulesPhaseOpening(state) ? ['Dacatarai', 'Kaptaris']
+    : isRulesPhaseOpening(state) ? ['Dacatarai', 'Kaptaris', ...(selectedFriendly && selectedToFight ? ['Rendax'] : [])]
       : selectedFriendly ? ['Rendax'] : [];
   if (!names?.length || state?.phase !== phase || !playerId) return '';
   const roots = eligibleRoots(state, playerId);
@@ -160,8 +160,10 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
   }
   const root = getCombatFormationRoot(state, selected) ?? selected;
   const readiness = getCustodesKatahState(state, { playerId, unitId: root.id });
+  const effects=getRecordedCombatRules(state,root).effects;
+  const rendaxActive=phase==='fight' && effects.includes('katah-rendax');
+  const activeRendaxReference=rendaxActive ? '<p><strong>Rendax active this phase</strong> · Lethal Hits only against Monster/Vehicle targets.</p>' + (favouredBonus(state,playerId,'Rendax') ? '<div><small>Resolve only at the original Ka’tah use; this is a reference, not a new roll.</small>'+favouredBonus(state,playerId,'Rendax')+'</div>' : '') : '';
   if (!readiness.readied) {
-    const effects=getRecordedCombatRules(state,root).effects;
     const active=phase==='fight' ? effects.includes('katah-rendax')?'Rendax':effects.includes('katah-dacatarai')?'Dacatarai':null : phase==='shooting'&&effects.includes('katah-salvus')?'Salvus':null;
     const definition=ADEPTUS_CUSTODES_KATAH.find(d=>d.name===active);
     const activeText=definition?'<p><strong>'+esc(active)+' active this phase</strong> · '+esc(definition.effect)+'</p>':'';
@@ -175,7 +177,7 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
     names.includes(definition.name) && isCustodesKatahTimingAvailable(state, definition.name, playerId) &&
     (!['Dacatarai','Kaptaris'].includes(definition.name) || isRulesPhaseOpening(state))
   );
-  if (!choices.length) return '';
+  if (!choices.length) return activeRendaxReference;
   const buttons = choices.map(definition =>
     '<article class="custodes-katah-phase__option"><div><strong>' + esc(definition.name) + '</strong>' +
     '<small>' + esc(definition.timing) + '</small></div><p>' + esc(definition.effect) + '</p>' + favouredBonus(state,playerId,definition.name) +
@@ -204,7 +206,7 @@ export function renderCustodesKatahPhasePanel(state, { phase, unitId = null, pla
       '">Use ' + esc(definition.name) + '</button>'
     ).join('');
     return styleLink + '<section class="custodes-katah-phase is-fight-compact" aria-label="Fight Martial Ka’tah choices">' +
-      '<h2>Martial Ka’tah · ' + esc(root.name ?? root.id) + '</h2>' + readinessText +
+      '<h2>Martial Ka’tah · ' + esc(root.name ?? root.id) + '</h2>' + readinessText + activeRendaxReference +
       '<ul class="custodes-katah-phase__fight-list">' + descriptions + '</ul>' +
       '<div class="custodes-katah-phase__fight-actions">' + actions + '</div></section>';
   }

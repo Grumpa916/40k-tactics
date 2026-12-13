@@ -34,7 +34,10 @@ function attackReminders(state, phase, attackerId, target, weapon) {
   if(phase==='fight') {
     const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).trim().toLowerCase()).filter(Boolean);
     const mv=keys.includes('monster')||keys.includes('vehicle');
-    if(mv||!keys.length) add('katah-rendax','Rendax active',mv?'Lethal Hits against Monsters/Vehicles only.':'Lethal Hits only against Monsters/Vehicles. Confirm target keywords.');
+    if(mv) add('katah-rendax','Rendax active','Lethal Hits applies to melee attacks against this target. Critical Hits automatically wound.');
+    else if(!target) add('katah-rendax','Rendax active','Choose a target to check Monster/Vehicle eligibility.');
+    else if(!keys.length) add('katah-rendax','Rendax active','Confirm target keywords. Lethal Hits is not assumed.');
+    else add('katah-rendax','Rendax · not applicable','Selected target is not a Monster or Vehicle. No Rendax Lethal Hits.');
     if(!mv) add('katah-dacatarai','Dacatarai active',keys.length?'Re-roll melee Hit rolls of 1 against non-Monster/Vehicle targets.':'Re-roll melee Hit rolls of 1 only against non-Monster/Vehicle targets. Confirm target keywords.');
     if(rules.chargedThisTurn) {
       add('quicksilver-execution','Quicksilver Execution','Sustained Hits 1 after charging.');

@@ -29,11 +29,15 @@ test('formation attack reminders persist before weapon selection and active Rend
   assert.match(render(used,'marine',selected),/Rendax active/);
   assert.equal((render(used,'marine',selected).match(/Magna Imperator/g)||[]).length,1);
  }
- assert.match(render(used,null,null),/Confirm target keywords/);
+ assert.match(render(used,null,null),/Choose a target to check Monster\/Vehicle eligibility/);
+ const unknown=JSON.parse(before);
+ unknown.units.find(u=>u.id==='marine').keywords=[];
+ assert.match(render(unknown,'marine','axe'),/Confirm target keywords\. Lethal Hits is not assumed/);
  assert.equal(JSON.stringify(used),before);
  const infantry=JSON.parse(before);
  infantry.units.find(u=>u.id==='marine').keywords=['Infantry'];
  assert.doesNotMatch(render(infantry,'marine','axe'),/Rendax active/);
+ assert.match(render(infantry,'marine','axe'),/Rendax · not applicable/);
  assert.doesNotMatch(render({...used,turn:used.turn+1},'marine','axe'),/Rendax active/);
 });
 
