@@ -62,6 +62,7 @@ export function renderWargearEditor(unit) {
    html+=`<p role="note" class="ab-muted"><strong>${e(detail.selection)}:</strong> ${e(detail.effect)} ${detail.automaticVitalsApplied?'Aggregate wound capacity is calculated from confirmed equipment; individual wound allocation remains manual.':'The app does not automatically adjust mixed-model wounds.'}</p>`;
   for(const note of rules.manualWargearNotes??[]) html+=`<p class="ab-muted" role="note">${e(note)}</p>`;
  }
+ if(['space-marines:heavy-intercessor-squad','space-marines:eradicator-squad-with-melta-rifles','space-marines:inceptor-squad','space-marines:terminator-squad'].includes(unit.datasheetId)) html+='<button type="button" data-wargear-defaults>Use default weapons</button><p class="ab-muted">Replaces draft weapon choices with the standard loadout. Then select Save unit changes. Check the actual models match before playing.</p>';
  if(rules.fixed?.length) html+=`<p class="ab-fixed-wargear"><strong>Always equipped:</strong> ${rules.fixed.map(item=>`${(item.count??0)+(item.perModel??0)*unit.modelCount} × ${e(item.name)}`).join(' · ')}</p>`;
  const perModelCards=(rules.slots?.length??0)>1 && rules.slots.some(slot=>slot.perModel);
  // Mixed Sergeant-only and individual trooper slots must both be visible.
