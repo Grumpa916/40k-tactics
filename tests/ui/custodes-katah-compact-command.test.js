@@ -227,3 +227,35 @@ test('favoured Rendax survives a saved three-detachment roster with Emperor’s 
  assert.match(other,/Favoured · Dread Host/);
  assert.doesNotMatch(other,/Favoured · Emperor/);
 });
+
+
+for (const [phase,name,host,bonus] of [
+  ['movement','Calistus','Solar Watch',/gains \+2 inches Move/],
+  ['shooting','Salvus','Aquilan Shield',/range of its ranged attacks by 6 inches/],
+  ['fight','Dacatarai','Dread Host',/subtract 2 inches from pile-in/],
+  ['fight','Kaptaris','Shadowkeepers',/Battle-shock roll with -1/]
+]) {
+  test('favoured '+name+' remains visible after use and restore until phase or turn changes',()=>{
+    const initial=state(phase);
+    initial.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi',host];
+    initial.armyRosters.p1.detachment='Lions of the Emperor';
+    const used=recordCustodesKatahUse(initial,{playerId:'p1',unitId:'allarus',katahName:name});
+    const restored=JSON.parse(JSON.stringify(used));
+    const before=JSON.stringify(restored);
+    const render=s=>renderCustodesKatahPhasePanel(s,{phase:s.phase,unitId:'allarus',playerId:'p1'});
+    const html=render(restored);
+    assert.match(html,/SPENT/);
+    assert.match(html,new RegExp(name+' active this phase'));
+    assert.match(html,bonus);
+    assert.doesNotMatch(html,/data-custodes-katah-use=/);
+    assert.equal(JSON.stringify(restored),before);
+    assert.deepEqual(restored.commandPoints,initial.commandPoints);
+    assert.doesNotMatch(render({...restored,turn:restored.turn+1}),new RegExp(name+' active this phase'));
+    assert.doesNotMatch(render({...restored,phase:phase==='fight'?'shooting':'fight'}),bonus);
+    const rereadied=recordCustodesKatahReadied(restored,{playerId:'p1',unitId:'allarus',source:'test re-ready'});
+    assert.match(render(rereadied),new RegExp(name+' active this phase'));
+    const other=JSON.parse(before);
+    other.armyRosters.p1.detachments=['Lions of the Emperor','Might of the Moritoi',"Emperor's Chosen"];
+    assert.doesNotMatch(render(other),bonus);
+  });
+}
