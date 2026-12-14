@@ -79,15 +79,16 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
     weapons: Object.freeze([
       Object.freeze({ name: "Monstrous bonesword and lash whip", equipment: "Default", range: "Melee", attacks: 6, skill: "2+", strength: 9, ap: -2, damage: 3, abilities: "Twin-linked" }),
       Object.freeze({ name: "Monstrous scything talons", equipment: "Default", range: "Melee", attacks: 4, skill: "2+", strength: 7, ap: -2, damage: 2, abilities: "Extra Attacks" }),
-      Object.freeze({ name: "Heavy venom cannon", equipment: "Wargear option", range: '36"', attacks: "D3", skill: "2+", strength: 9, ap: -2, damage: 3, abilities: "Blast" }),
-      Object.freeze({ name: "Stranglethorn cannon", equipment: "Wargear option", range: '36"', attacks: "D6+1", skill: "2+", strength: 7, ap: -1, damage: 2, abilities: "Blast" })
+      Object.freeze({ name: "Heavy venom cannon", equipment: "Wargear option", range: '36"', attacks: 2, skill: "2+", strength: 12, ap: -3, damage: "D3+3" }),
+      Object.freeze({ name: "Stranglethorn cannon", equipment: "Wargear option", range: '36"', attacks: 4, skill: "2+", strength: 8, ap: -2, damage: 2, abilities: "Blast 2" })
     ]),
     abilities: Object.freeze([
       Object.freeze({ name: "Leader", description: "Can lead Tyrant Guard, according to the reviewed datasheet listing." }),
       Object.freeze({ name: "Deadly Demise D3", description: "Each time this model is destroyed, after any embarked units make emergency disembark moves, roll one D6. On a 6, each unit within 6 inches suffers D3 mortal wounds; if that amount is random, roll separately for each affected unit." }),
       Object.freeze({ name: "Shadow in the Warp", description: "Once per battle, in either player's Command phase, if a unit from your army with this ability is on the battlefield, you can unleash it. Each enemy unit on the battlefield must take a Battle-shock test; subtract 1 from each such test if that enemy unit is within 6 inches of one or more SYNAPSE units from your army." }),
       Object.freeze({ name: "Synapse", description: "While a TYRANIDS unit from your army is within 6 inches of one or more friendly SYNAPSE models, it is within Synapse Range. While in Synapse Range, it takes Battle-shock tests on 3D6 instead of 2D6, and each model in it adds 1 to the Strength characteristic of its melee attacks." }),
-      Object.freeze({ name: "Will of the Hive Mind", description: "Once per battle round, one model from your army with this ability can use it when a friendly Tyranids unit within 12 inches of that model is targeted with a Stratagem. If it does, reduce the CP cost of that use of that Stratagem by 1CP." }),
+      Object.freeze({ name: "Strategic Commander", description: "At the start of the battle round, if this model is your Warlord, gain 1CP." }),
+      Object.freeze({ name: "Tactical Leader", description: "Once per battle round, per army, when you target this unit with a core stratagem, reduce that use by 1CP." }),
       Object.freeze({ name: "Onslaught (Aura, Psychic)", description: "While a friendly TYRANIDS unit is within 6 inches of this model, ranged weapons equipped by models in that unit have the Assault and Lethal Hits abilities." })
     ]),
     defaultModelCount: 1,
@@ -137,7 +138,7 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
     characteristics: Object.freeze({ Move: '8"', Toughness: 5, Save: "4+", Wounds: 6, Leadership: "7+", "Objective Control": 1, "Invulnerable save": "4+" }),
     keywords: Object.freeze(["Broodlord", "Character", "Great Devourer", "Infantry", "Psyker", "Synapse", "Vanguard Invader"]),
     weapons: Object.freeze([
-      Object.freeze({ name: "Broodlord claws and talons", equipment: "Default", range: "Melee", attacks: 5, skill: "2+", strength: 6, ap: -2, damage: 2, abilities: "Devastating Wounds, Twin-linked" })
+      Object.freeze({ name: "Broodlord claws and talons", equipment: "Default", range: "Melee", attacks: 5, skill: "2+", strength: 6, ap: -2, damage: 3, abilities: "Devastating Wounds, Twin-linked" })
     ]),
     abilities: Object.freeze([
       Object.freeze({ name: "Leader", description: "Can lead Genestealers, according to the reviewed datasheet listing." }),
@@ -156,8 +157,8 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
     characteristics: Object.freeze({ Move: '8"', Toughness: 9, Save: "2+", Wounds: 9, Leadership: "8+", "Objective Control": 3 }),
     keywords: Object.freeze(["Character", "Epic Hero", "Great Devourer", "Monster", "Old One Eye"]),
     weapons: Object.freeze([
-      Object.freeze({ name: "Old One Eye's claws and talons (strike)", equipment: "Default", range: "Melee", attacks: 6, skill: "3+", strength: 14, ap: -3, damage: "D6+1" }),
-      Object.freeze({ name: "Old One Eye's claws and talons (sweep)", equipment: "Default", range: "Melee", attacks: 12, skill: "3+", strength: 6, ap: -1, damage: 1 })
+      Object.freeze({ name: "Old One Eye's claws and talons (strike)", equipment: "Default", range: "Melee", attacks: 6, skill: "2+", strength: 14, ap: -3, damage: "D6+1" }),
+      Object.freeze({ name: "Old One Eye's claws and talons (sweep)", equipment: "Default", range: "Melee", attacks: 12, skill: "2+", strength: 6, ap: -1, damage: 2 })
     ]),
     abilities: Object.freeze([
       Object.freeze({ name: "Leader", description: "Can lead Carnifexes, according to the reviewed datasheet listing." }),
@@ -174,14 +175,14 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
     characteristics: Object.freeze({ Move: '8"', Toughness: 9, Save: "2+", Wounds: 8, Leadership: "8+", "Objective Control": 3 }),
     keywords: Object.freeze(["Carnifexes", "Great Devourer", "Monster"]),
     weapons: Object.freeze([
-      Object.freeze({ name: "Carnifex scything talons", equipment: "Default", range: "Melee", attacks: 6, skill: "4+", strength: 9, ap: -2, damage: 3 }),
-      Object.freeze({ name: "Carnifex crushing claws", equipment: "Wargear option", range: "Melee", attacks: 4, skill: "4+", strength: 12, ap: -3, damage: "D6+1" }),
-      Object.freeze({ name: "Carnifex extra scything talons", equipment: "Default", range: "Melee", attacks: 2, skill: "4+", strength: 9, ap: -2, damage: 3, abilities: "Extra Attacks" }),
+      Object.freeze({ name: "Carnifex scything talons", equipment: "Default", range: "Melee", attacks: 6, skill: "3+", strength: 9, ap: -2, damage: 3 }),
+      Object.freeze({ name: "Carnifex crushing claws", equipment: "Wargear option", range: "Melee", attacks: 4, skill: "3+", strength: 12, ap: -3, damage: "D6+1" }),
+      Object.freeze({ name: "Carnifex extra scything talons", equipment: "Default", range: "Melee", attacks: 2, skill: "3+", strength: 9, ap: -2, damage: 3, abilities: "Extra Attacks" }),
       Object.freeze({ name: "Chitinous claws and teeth", equipment: "Default", range: "Melee", attacks: 4, skill: "4+", strength: 6, ap: 0, damage: 1 }),
       Object.freeze({ name: "Bio-plasma", equipment: "Wargear option", range: '12"', attacks: "D3", skill: "4+", strength: 7, ap: -2, damage: 1, abilities: "Assault, Blast" }),
-      Object.freeze({ name: "Heavy venom cannon", equipment: "Wargear option", range: '36"', attacks: "D3", skill: "4+", strength: 9, ap: -2, damage: 3, abilities: "Blast" }),
+      Object.freeze({ name: "Heavy venom cannon", equipment: "Wargear option", range: '36"', attacks: 2, skill: "4+", strength: 12, ap: -3, damage: "D3+3" }),
       Object.freeze({ name: "Spine banks", equipment: "Default", range: '6"', attacks: 5, skill: "4+", strength: 5, ap: 0, damage: 1, abilities: "Assault" }),
-      Object.freeze({ name: "Stranglethorn cannon", equipment: "Wargear option", range: '36"', attacks: "D6+1", skill: "4+", strength: 7, ap: -1, damage: 2, abilities: "Blast" }),
+      Object.freeze({ name: "Stranglethorn cannon", equipment: "Wargear option", range: '36"', attacks: 4, skill: "4+", strength: 8, ap: -2, damage: 2, abilities: "Blast 2" }),
       Object.freeze({ name: "Deathspitters with slimer maggots", equipment: "Wargear option", range: '24"', attacks: 6, skill: "4+", strength: 7, ap: -2, damage: 1 }),
       Object.freeze({ name: "Devourers with brainleech worms", equipment: "Wargear option", range: '18"', attacks: 12, skill: "4+", strength: 6, ap: 0, damage: 1 })
     ]),
@@ -559,7 +560,7 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
     characteristics: Object.freeze({ Move: '8"', Toughness: 10, Save: "3+", Wounds: 14, Leadership: "8+", "Objective Control": 4 }),
     keywords: Object.freeze(["Exocrine", "Great Devourer", "Monster"]),
     weapons: Object.freeze([
-      Object.freeze({ name: "Bio-plasmic cannon", equipment: "Default", range: '36"', attacks: "D6+3", skill: "3+", strength: 9, ap: -3, damage: 3, abilities: "Blast, Heavy" }),
+      Object.freeze({ name: "Bio-plasmic cannon", equipment: "Default", range: '36"', attacks: "D6+3", skill: "3+", strength: 10, ap: -3, damage: 3, abilities: "Blast, Heavy" }),
       Object.freeze({ name: "Powerful limbs", equipment: "Default", range: "Melee", attacks: 3, skill: "3+", strength: 7, ap: 0, damage: 2 })
     ]),
     abilities: Object.freeze([
@@ -752,7 +753,7 @@ export const TYRANID_DATASHEET_DETAILS = Object.freeze({
   "tyranids:genestealers": Object.freeze({
     characteristics: Object.freeze({ Move: '8"', Toughness: 4, Save: "5+", Wounds: 2, Leadership: "7+", "Objective Control": 1, "Invulnerable save": "5+" }),
     keywords: Object.freeze(["Infantry", "Great Devourer", "Vanguard Invader", "Genestealers"]),
-    weapons: Object.freeze([Object.freeze({ name: "Genestealer claws and talons", equipment: "Default", range: "Melee", attacks: 4, skill: "2+", strength: 4, ap: -2, damage: 1 })]),
+    weapons: Object.freeze([Object.freeze({ name: "Genestealer claws and talons", equipment: "Default", range: "Melee", attacks: 4, skill: "2+", strength: 6, ap: -2, damage: 1 })]),
     abilities: Object.freeze([
       Object.freeze({ name: "Scouts 8", description: "This unit has Scouts 8 inches." }),
       Object.freeze({ name: "Synapse", description: "While a TYRANIDS unit from your army is within 6 inches of one or more friendly SYNAPSE models, it is within Synapse Range. While in Synapse Range, it takes Battle-shock tests on 3D6 instead of 2D6, and each model in it adds 1 to the Strength characteristic of its melee attacks." }),

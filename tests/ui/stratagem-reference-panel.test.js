@@ -35,7 +35,14 @@ test('all ten Tyranid detachments have complete 40K.app stratagem coverage', () 
   assert.equal(detachments.length, 10);
   assert.equal(detachments.reduce((sum, detachment) => sum + detachment.stratagems.length, 0), 51);
   const crusher = detachments.find((detachment) => detachment.name === 'Crusher Stampede');
-  assert.match(crusher.stratagems.find((stratagem) => stratagem.name === 'Untrammelled Ferocity').description, /non-TITANIC/);
+  const mobile=crusher.stratagems.find(s=>s.name==='Untrammelled Ferocity');
+  assert.match(mobile.description,/Mobile/);
+  assert.deepEqual(mobile.phases,['movement','charge']);
+  const cysts=crusher.stratagems.find(s=>s.name==='Subdermal Cysts');
+  assert.equal(cysts.cpCost,2);
+  assert.deepEqual(cysts.phases,['shooting','fight']);
+  assert.match(cysts.description,/-1 Damage until the enemy unit has attacked/);
+  assert.ok(!crusher.stratagems.some(s=>s.name==='Massive Impact'));
   const synaptic = detachments.find((detachment) => detachment.name === 'Synaptic Nexus');
   assert.match(synaptic.stratagems.find((stratagem) => stratagem.name === 'Imperative Dominance').description, /instead of the army's currently active imperative/i);
   const vanguard = detachments.find((detachment) => detachment.name === 'Vanguard Onslaught');

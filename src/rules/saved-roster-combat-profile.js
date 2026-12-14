@@ -56,6 +56,14 @@ function applyTrygonPrimeToReference(weapon,enabled){
     ...(skill?{skill:Math.max(2,Number(skill[1])-1)+'+'}:{})
   };
 }
+function hasEnhancedSenses(rosterUnit, upgrades) {
+ return rosterUnit?.datasheetId==='tyranids:carnifexes'&&upgrades.includes('Enhanced Senses');
+}
+function enhancedSensesReference(weapon, enabled) {
+ if(!enabled||String(weapon?.range??'').toLowerCase()==='melee')return weapon;
+ const skill=String(weapon?.skill??'').match(/^([2-6])\+$/);
+ return skill?{...weapon,skill:Math.max(2,Number(skill[1])-1)+'+'}:weapon;
+}
 function normalizeWeaponName(value) {
   return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -257,7 +265,7 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
       ? {...weapon,attacks:plusOne(weapon.attacks),strength:plusOne(weapon.strength),
         damage:plusOne(weapon.damage)} : weapon;
     return [{
-      weapon:applyTrygonPrimeToReference(upgradedWeapon,trygonPrime),
+      weapon:enhancedSensesReference(applyTrygonPrimeToReference(upgradedWeapon,trygonPrime),hasEnhancedSenses(rosterUnit,upgrades)),
       equippedQuantity: quantity.startingQuantity,
       activeQuantity: quantity.quantityUncertain ? null : quantity.activeQuantity,
       quantityUncertain: quantity.quantityUncertain
@@ -297,7 +305,8 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
     const range = isMelee ? null : parseCombatCharacteristic(rawRange);
     if (!isMelee && range == null) return [];
 
-    const skill = parseCombatCharacteristic(weapon?.skill ?? weapon?.characteristics?.skill);
+    const baseSkill = parseCombatCharacteristic(weapon?.skill ?? weapon?.characteristics?.skill);
+    const skill = !isMelee&&hasEnhancedSenses(rosterUnit,upgrades)&&baseSkill!=null ? Math.max(2,baseSkill-1) : baseSkill;
     const name = weapon?.name ?? `${weaponType === "melee" ? "Melee" : "Ranged"} weapon ${index + 1}`;
     const quantity = resolveEquippedQuantity(state, unit, name, loadoutEntry);
     if (quantity.activeQuantity === 0) return [];
