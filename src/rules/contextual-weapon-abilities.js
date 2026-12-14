@@ -79,10 +79,21 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
   const targetKeywords = normalizeKeywords(target);
   const criticalWoundTarget = matchingAntiThreshold(profile, targetKeywords);
 
+  const blastAttacks = addFlatBonus(profile.attacks, blastBonus);
+  const attacks = addFlatBonus(profile.attacks, blastBonus + rapidFireBonus);
+  const damage = addFlatBonus(profile.damage, meltaBonus);
+  const modifierChanges = [...(profile.modifierChanges??[])];
+  const addChange=(field,before,after,source)=>{
+    if(before!==after) modifierChanges.push(Object.freeze({field,before,after,source}));
+  };
+  addChange('attacks',profile.attacks,blastAttacks,'Blast: tracked target model count');
+  addChange('attacks',blastAttacks,attacks,'Rapid Fire: estimated half range');
+  addChange('damage',profile.damage,damage,'Melta: estimated half range');
   return Object.freeze({
     ...profile,
-    attacks: addFlatBonus(profile.attacks, blastBonus + rapidFireBonus),
-    damage: addFlatBonus(profile.damage, meltaBonus),
+    attacks,
+    damage,
+    modifierChanges:Object.freeze(modifierChanges),
     targetModels,
     targetKeywords: Object.freeze(targetKeywords),
     approximateDistance: distance,
