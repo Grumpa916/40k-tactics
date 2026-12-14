@@ -105,7 +105,8 @@ function inspectAttachedAllocation(state,unit,args,members){
   const per=b.stormShields?(b.stormShields.activeShields===b.models?4:3):b.startingWounds/b.startingModels;
   if(!Number.isInteger(per)||b.woundCap!==per*b.models)
     return unavailable('Uniform bodyguard wound capacity is not established.');
-  let bodyguard=getProbabilisticUnitProfile(state,root),character=getProbabilisticUnitProfile(state,leader);
+  const incomingAttackerId=args.attacker?.combatRules?.formationRootId??args.attacker?.id;
+  let bodyguard=getProbabilisticUnitProfile(state,root,{incomingAttackerId}),character=getProbabilisticUnitProfile(state,leader,{incomingAttackerId});
   if(!(character.keywords??[]).some(k=>String(k).toLowerCase()==='character')||
     (bodyguard.keywords??[]).some(k=>String(k).toLowerCase()==='character'))
     return unavailable('Exactly one confirmed Character model and non-Character bodyguards are required.');
