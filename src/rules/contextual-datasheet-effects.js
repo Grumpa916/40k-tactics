@@ -15,7 +15,17 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   const nonMonsterVehicle = keywords.length > 0 && !keywords.includes('monster') && !keywords.includes('vehicle');
   const melee = profile.weaponType === 'melee';
   const charged = attacker?.combatRules?.chargedThisTurn === true;
-  const apply = (condition, label, update) => { if (condition) { update(); appliedRules.push(label); } };
+  const modifierChanges = [];
+  const trackedFields = ['attacks','hitTarget','strength','ap','damage','toughness','save',
+    'invulnerableSave','hitModifier','woundModifier','saveModifier','damageReduction','ignoreHitModifiers'];
+  const apply = (condition, label, update) => {
+    if (!condition) return;
+    const before = Object.fromEntries(trackedFields.map(key=>[key,result[key]]));
+    update();
+    appliedRules.push(label);
+    for (const field of trackedFields) if (before[field] !== result[field])
+      modifierChanges.push(Object.freeze({ field, before:before[field]??null, after:result[field]??null, source:label }));
+  };
   const woundBonus = () => { result.woundModifier -= 1; };
   const improveAp = () => { result.ap -= 1; };
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
@@ -200,5 +210,5 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   if (enemy.has('aegis-of-the-emperor') && result.devastatingWounds && result.mortalDamagePrevention !== result.damagePrevention) {
     appliedRules.push('Aegis of the Emperor: Feel No Pain 5+ against Devastating Wounds');
   }
-  return { ...result, appliedRules };
+  return { ...result, appliedRules, modifierChanges:Object.freeze(modifierChanges) };
 }

@@ -49,5 +49,10 @@ export function resolveAttackContext({ attacker, target, weapon, attackerRemaini
     wound: targetAfterModifier(woundTarget(profile.strength, profile.toughness), profile.woundModifier),
     save: resolveSaveTargets(profile)
   });
-  return Object.freeze({ baseProfile, profile, hitModifier, bracketHitModifier, woundBracket, rolls });
+  const modifierChanges=[...(profile.modifierChanges??[])];
+  if(bracketHitModifier) modifierChanges.push(Object.freeze({
+    field:'hitModifier',before:profile.hitModifier,after:hitModifier,source:'Damaged profile: recorded remaining wounds'
+  }));
+  return Object.freeze({ baseProfile, profile, hitModifier, bracketHitModifier, woundBracket, rolls,
+    modifierChanges:Object.freeze(modifierChanges) });
 }
