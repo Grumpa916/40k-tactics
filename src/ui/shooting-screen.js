@@ -29,7 +29,7 @@ import {
   skipRemainingShootingUnits
 } from "../application/shooting-workflow.js";
 import { createShootingComparisonCache } from "../rules/tactical-shooting-comparison.js";
-import { shootingTargetComparisonCards, shootingAdvisory } from './shooting-advisor-view.js';
+import { shootingTargetComparisonCards, shootingAdvisory, bindShootingFullAttack } from './shooting-advisor-view.js';
 import { createLiveMapView } from "./live-map-view.js";
 import { bindLiveMapPositionCorrection } from "./live-map-position-correction.js";
 import { finishCombatUnit } from "../application/combat-activation-workflow.js";
@@ -206,6 +206,7 @@ export function createShootingScreen(container, {
       : [];
     if (!precisionOptions.some((option) => option.unitId === precisionAllocationId)) precisionAllocationId = null;
 
+    let comparison = null;
     if (layoutMode === "tabletop") {
       const activeUnitId = selectedAttackerId ?? pendingUnit?.unitId;
       const activeSummary = tabletopUnitSummary(state, activeUnitId);
@@ -225,7 +226,7 @@ export function createShootingScreen(container, {
         { label: 'Ready', unitIds: new Set(readyUnits.map(item => item.unitId)) },
         { label: 'Finished', unitIds: new Set(model.activations.map(item => item.unitId).filter(id => !actingIds.has(id))) }
       ] : [];
-      const comparison = !incomingAttackMode && attackerId && selectedWeapon
+      comparison = !incomingAttackMode && attackerId && selectedWeapon
         ? compareTargets(state, { playerId: activeUnit.ownerId, attackerId, weapon: selectedWeapon }) : null;
       const targetComparison = incomingAttackMode
         ? renderIncomingDamageForecast(state, { attackerId, targetId: selectedTargetId, weapon: selectedWeapon })
@@ -302,7 +303,7 @@ export function createShootingScreen(container, {
               <div class="shoot-tabletop__advisor-heading"><div><span class="kicker">${incomingAttackMode ? 'DEFENSIVE REVIEW' : 'TACTICAL ADVISOR'}</span><h2>${incomingAttackMode ? 'Incoming attack' : 'Compare your targets'}</h2></div><span>${selectedTargetId ? "Selected target" : "Choose target"}</span></div>
               <div class="shoot-tabletop__target-comparisons">${targetComparison}</div>
               ${!incomingAttackMode && attackerId && selectedWeaponId && selectedTargetId ? `<details class="shoot-tabletop__selected-target" data-view-key="shoot-selected-target" open><summary>Selected target details</summary><div class="shoot-tabletop__advisor-scroll">
-                ${shootingAdvisory(attackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId, { openDetails: false, comparison })}
+                ${shootingAdvisory(attackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId, { openDetails: false, comparison, deferFullAttack:true })}
               </div></details>` : ''}
             </section>
 
@@ -333,6 +334,7 @@ export function createShootingScreen(container, {
     }
 
     restoreView();
+    if(layoutMode==='tabletop' && !incomingAttackMode) bindShootingFullAttack(container,state,{attackerId,targetId:selectedTargetId,weapon:selectedWeapon,comparison});
     bindCommandRerollControls(container,session,message=>{attackError=message;render();});
     if(layoutMode==='tabletop')bindLiveDefenseControls(container,session,{phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId},message=>{attackError=message;render();});
     const renderedActiveUnitId = selectedAttackerId ?? pendingUnitId ?? null;
