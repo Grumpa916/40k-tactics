@@ -48,3 +48,6 @@
 .combat-attack-reference__reminders { list-style:none; margin:4px 0 6px; padding:6px 8px; display:grid; gap:3px; border-left:2px solid #9ebf82; background:#24372c; border-radius:5px; min-width:0; }
 .combat-attack-reference__reminders li { font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
 .combat-attack-reference__reminders strong { color:#d5eab6; }
+
+/* Passive weapon labels, adjacent to the printed characteristics. No nested controls. */
+.weapon-ability-labels { display:block; margin:4px 0 0; font-size:12px; line-height:1.25; font-weight:600; color:#d5eab6; white-space:normal; overflow-wrap:anywhere; }

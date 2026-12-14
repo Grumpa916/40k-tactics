@@ -157,3 +157,27 @@ test('recorded Rendax shows a conditional melee benefit only in the current phas
  assert.doesNotMatch(render(restored,'marine'),/Rendax active/);
  assert.doesNotMatch(render({...restored,turn:restored.turn+1},'tank'),/Rendax active/);
 });
+
+test('global weapon labels are next to stats without explanatory paragraphs, in either phase and for either army',()=>{
+ const warblade={id:'blade',name:'Warblade',type:'melee',abilities:'Cleave 1, Sustained Hits 1 vs non-Monster/Vehicle',characteristics:{attacks:8,skill:2,strength:10,ap:-2,damage:3,cleave:1,conditionalAbilities:[{label:'Sustained Hits 1 vs non-Monster/Vehicle'}]}};
+ const gun={id:'gun',name:'Gun',type:'ranged',abilities:'Blast 2, Torrent, Twin-linked, Anti-Monster 4+',characteristics:{range:24,attacks:4,strength:8,ap:-2,damage:2,blast:2,torrent:true,twinLinked:true,anti:[{keyword:'monster',threshold:4}]}};
+ for(const [phase,w] of [['fight',warblade],['shooting',gun]])for(const [a,t] of [['attacker','defender'],['defender','attacker']])for(const selectableWeapons of [true,false]){
+  const opts={phase,attackerId:a,targetId:t,weapons:[w],selectedWeaponId:w.id,selectableWeapons};
+  const before=JSON.stringify({state,w});
+  const html=renderCombatAttackReference({...state,phase},opts);
+  assert.equal((html.match(/class="weapon-ability-labels"/g)??[]).length,1);
+  assert.ok(html.indexOf('weapon-ability-labels')>html.indexOf(selectableWeapons?'combat-attack-reference__stat-value':'<dt>A</dt>'));
+  assert.match(html,phase==='fight'?/Cleave 1 · Sustained Hits 1 vs non-Monster\/Vehicle/:/Blast 2 · Torrent · Twin-linked · Anti-Monster 4\+/);
+  assert.doesNotMatch(html,/All attacks from each weapon must target|Critical Hits generate|Re-roll Wound rolls/);
+  assert.equal(JSON.stringify({state,w}),before);
+ }
+ const split=renderCombatAttackReference({...state,phase:'fight'},{phase:'fight',attackerId:'attacker',targetId:'defender',weapons:[{...warblade,cleaveSingleTarget:false}],selectedWeaponId:'blade',selectableWeapons:true});
+ assert.match(split,/Cleave 1 \(split: off\)/);
+});
+test('alternate profile preview shows its own labels only',()=>{
+ const base={sourceUnitId:'attacker',type:'ranged',modeGroupKey:'plasma',activeQuantity:1,weaponModeQuantity:1,characteristics:{range:24,attacks:2}};
+ const weapons=[{...base,id:'standard',name:'Plasma (standard)',modeGroupProfile:'standard',abilities:'Rapid Fire 1'},{...base,id:'charged',name:'Plasma (supercharge)',modeGroupProfile:'supercharge',abilities:'Hazardous, Devastating Wounds'}];
+ const render=selectedWeaponId=>renderCombatAttackReference(state,{phase:'shooting',attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId,selectableWeapons:true});
+ assert.match(render('standard'),/Rapid Fire 1/);assert.doesNotMatch(render('standard'),/Hazardous/);
+ assert.match(render('charged'),/Hazardous · Devastating Wounds/);assert.doesNotMatch(render('charged'),/Rapid Fire 1/);
+});

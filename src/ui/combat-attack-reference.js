@@ -8,6 +8,7 @@ import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { getTargetDefenseReminders } from '../rules/battle-rules-reminders.js';
 import { renderFightTargetRuleStatus } from './fight-target-rule-status.js';
+import { renderWeaponAbilityLabels } from './weapon-ability-labels.js';
 
 function compactRuleList(rows, label) {
   if (!rows.length) return '';
@@ -43,10 +44,6 @@ function attackReminders(state, phase, attackerId, target, weapon) {
       add('quicksilver-execution','Quicksilver Execution','Sustained Hits 1 after charging.');
       add('death-blow','Death Blow','Improve AP by 1 after charging.');
     }
-    if(Number.isInteger(weapon?.characteristics?.cleave)&&weapon.characteristics.cleave>0)
-      rows.push(['Cleave '+weapon.characteristics.cleave,weapon.cleaveSingleTarget===false?
-        'Split attacks: no Cleave bonus. Full base pool estimate is not an allocated split forecast.':
-        'All attacks from each weapon must target one unit. Add dice per complete five models at selection; confirm target counts.']);
     if(weapon && String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }
@@ -133,12 +130,12 @@ function weaponCard(weapon, selectedId, phase, selectable = false) {
   const rawRange = characteristic(c, ['range', 'R']);
   const range = rawRange != null && /^\d+(?:\.\d+)?$/.test(String(rawRange).trim())
     ? `${String(rawRange).trim()}″` : rawRange;
-  const body = `<strong>${esc(weapon.name ?? weapon.id)}${weapon.characteristics?.extraAttacks ? ' · Extra Attacks' : ''}${selected ? ' · Selected' : ''}</strong>
+  const body = `<strong>${esc(weapon.name ?? weapon.id)}${selected ? ' · Selected' : ''}</strong>
     <dl>${phase === 'shooting' ? stat('Range', range) : ''}${stat('A', characteristic(c, ['attacks', 'A']))}
     ${stat(phase === 'fight' ? 'WS' : 'BS', skill, { save:true })}
     ${stat('S', characteristic(c, ['strength', 'S']))}
     ${stat('AP', characteristic(c, ['ap', 'armourPenetration']))}
-    ${stat('D', characteristic(c, ['damage', 'D']))}</dl>`;
+    ${stat('D', characteristic(c, ['damage', 'D']))}</dl>${renderWeaponAbilityLabels(weapon)}`;
   const classes = `combat-attack-reference__weapon${selected ? ' is-selected' : ''}`;
   if (selectable) {
     // Buttons contain phrasing content rather than a definition list. Preserve
@@ -181,7 +178,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=contextual-rules-dec10', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=weapon-abilities-dec14', import.meta.url).href;
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>

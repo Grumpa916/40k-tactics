@@ -1,3 +1,4 @@
+import { renderWeaponAbilityLabels } from './weapon-ability-labels.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { fightAdvisory } from "./fight-advisor.js";
 import { createFightTabletopScreen } from "./fight-tabletop-screen.js";
@@ -178,6 +179,7 @@ export function createFightScreen(
           <div class="fight-attack-entry">
             <label>Attacker<select data-fight-attacker><option value="">Select attacker</option>${attackOptions.attackers.map((unit) => `<option value="${escapeHtml(unit.unitId)}" ${unit.unitId === selectedAttackerId ? "selected" : ""}>${escapeHtml(unit.name)} · ${escapeHtml(ownerLabel(unit))}</option>`).join("")}</select></label>
             <label>Weapon<select data-fight-weapon ${selectedAttackerId ? "" : "disabled"}><option value="" ${selectedWeaponId ? "" : "selected"}>Select melee weapon</option>${weapons.map((weapon) => `<option value="${escapeHtml(weapon.id)}" ${weapon.id === selectedWeaponId ? "selected" : ""}>${escapeHtml(weapon.name)}</option>`).join("")}</select></label>
+            ${renderWeaponAbilityLabels(weapons.find(w=>w.id===selectedWeaponId))}
             <label>Target<select data-fight-target ${selectedAttackerId ? "" : "disabled"}><option value="" ${selectedTargetId ? "" : "selected"}>Select enemy target</option>${attackOptions.targets.map((unit) => `<option value="${escapeHtml(unit.unitId)}" ${unit.unitId === selectedTargetId ? "selected" : ""}>${escapeHtml(unit.name)} · ${escapeHtml(ownerLabel(unit))}</option>`).join("")}</select></label>
             ${fightAdvisory(selectedAttackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId)}
             <div class="damage-control">
