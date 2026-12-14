@@ -6,6 +6,8 @@ import {getDamageOutcomeDistribution} from '../../src/rules/damage-outcome-distr
 import {resolveAttackContext} from '../../src/rules/resolved-attack-context.js';
 import {getProbabilisticUnitProfile,getDatasheetWeaponOptions} from '../../src/rules/saved-roster-combat-profile.js';
 import {ARMY_UNIT_CATALOG} from '../../src/data/army-unit-catalog.js';
+import {getUniformWeaponSequenceDistribution} from '../../src/rules/uniform-weapon-sequence.js';
+import {getAttachedWeaponSequenceDistribution} from '../../src/rules/attached-weapon-sequence.js';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 const attacker={id:'a',characteristics:{weaponSkill:2}};
 const target=n=>({id:'t',modelCount:n,keywords:['Infantry'],characteristics:{toughness:4,save:5}});
@@ -59,4 +61,21 @@ test('catalog Galatus with Memento and live attached target includes Leader at s
  b.currentStrength=3;
  assert.equal(resolveAttackContext({attacker:getProbabilisticUnitProfile(s,u),target:getProbabilisticUnitProfile(s,b),weapon:w}).profile.attacks,11);
  assert.equal(resolveAttackContext({attacker:getProbabilisticUnitProfile({...s,turn:2},u),target:getProbabilisticUnitProfile(s,b),weapon:w}).profile.attacks,9);
+});
+
+test('ordered uniform and attached pools preserve target selection counts after casualties',()=>{
+ const first={type:'melee',characteristics:{attacks:3,skill:2,strength:10,ap:-2,damage:1}};
+ const second={...weapon,characteristics:{...weapon.characteristics,attacks:3,damage:1}};
+ const explicit={...second,characteristics:{...second.characteristics,attacks:5,cleave:0}};
+ const batches=w=>[{attacker,weapon:first},{attacker,weapon:w}];
+ const t={...target(10),wounds:10};
+ const a=getUniformWeaponSequenceDistribution({target:t,woundsPerModel:1,batches:batches(second)});
+ const b=getUniformWeaponSequenceDistribution({target:t,woundsPerModel:1,batches:batches(explicit)});
+ assert.equal(a.available,true,a.reason);assert.equal(b.available,true,b.reason);
+ near(a.expectedDamage,b.expectedDamage);near(a.destructionProbability,b.destructionProbability);
+ const bg={...target(9),wounds:9}, leader={...target(1),id:'leader',wounds:2,keywords:['Infantry','Character']};
+ const c=getAttachedWeaponSequenceDistribution({bodyguard:bg,leader,bodyguardWoundsPerModel:1,batches:batches(second)});
+ const d=getAttachedWeaponSequenceDistribution({bodyguard:bg,leader,bodyguardWoundsPerModel:1,batches:batches(explicit)});
+ assert.equal(c.available,true,c.reason);assert.equal(d.available,true,d.reason);
+ near(c.expectedDamage,d.expectedDamage);near(c.destructionProbability,d.destructionProbability);
 });

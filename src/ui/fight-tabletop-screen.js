@@ -52,7 +52,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
     const weapons = getFightWeaponOptions(state, { attackerId, gameData }).map(w=>
       w.id===weaponId&&w.characteristics?.cleave&&cleaveSplit?{...w,cleaveSingleTarget:false}:w);
-    if (!weapons.some(weapon => weapon.id === weaponId)) weaponId = weapons.length === 1 ? weapons[0].id : null;
+    if (!weapons.some(weapon => weapon.id === weaponId)) { weaponId = weapons.length === 1 ? weapons[0].id : null; cleaveSplit = false; }
     if (!options.targets.some(unit => unit.unitId === targetId)) { targetId = null; precisionAllocationId = null; }
     const selectedWeapon = weapons.find(weapon => weapon.id === weaponId) ?? null;
     const precisionOptions = selectedWeapon?.characteristics?.precision === true && targetId
@@ -258,7 +258,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         dispatching = true;
         if (!active) activateFightUnit(session, { unitId:attackerId, actionType:'fight', tabletopConfirmed:true });
         resolveFightAttack(session, { attackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage:damage });
-        if(combined)weaponId=null;
+        if(combined){weaponId=null;cleaveSplit=false;}
         targetId = null; precisionAllocationId = null; damage = 0; inspectedId = attackerId; unitSelection?.select(session.getState(),attackerId); error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
       finally { dispatching = false; }
