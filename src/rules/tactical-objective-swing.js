@@ -6,6 +6,7 @@ import {
   getCombatFormationRoot
 } from "./battle-unit-reference.js";
 import { getLiveUnitVitals } from "./live-unit-vitals.js";
+import { getCasualtyLoadoutState, normalizeCasualtySelectionName } from './live-casualty-loadout.js';
 import { isUnitBattleShocked } from "./unit-status-summary.js";
 import { getSpatialContext } from "./spatial-context.js";
 import { parseCombatCharacteristic } from "./saved-roster-combat-profile.js";
@@ -39,18 +40,24 @@ function memberOc(state, unit) {
     vitals.wounds>=1&&vitals.wounds<=10&&
     datasheet?.abilities?.some(a=>a.name==='Damaged: 1-10 Wounds Remaining'&&
       /subtract 6 from this model[’']s Objective Control characteristic/i.test(a.description??''));
-  const ruleBonus = getCustodesObjectiveControlBonus(state, unit)-(damagedHierophant?6:0);
+  const moritoiBonus=getCustodesObjectiveControlBonus(state,unit);
+  const ruleBonus = moritoiBonus-(damagedHierophant?6:0);
+  const modifierSources=Object.freeze([
+    ...(moritoiBonus?[Object.freeze({source:'Might of the Moritoi',amount:moritoiBonus})]:[]),
+    ...(damagedHierophant?[Object.freeze({source:'Damaged profile',amount:-6})]:[])
+  ]);
   const perModel = Number.isFinite(basePerModel) ? Math.max(0,basePerModel + ruleBonus) : basePerModel;
   const exactModels = Number.isInteger(vitals.models) && vitals.models >= 0 ? vitals.models : null;
   const fallbackModels = exactModels == null && Number.isInteger(vitals.startingModels) && vitals.startingModels > 0
     ? vitals.startingModels
     : exactModels;
   if (!Number.isFinite(perModel) || fallbackModels == null) {
-    return Object.freeze({ basePerModel: basePerModel ?? null, ruleBonus, perModel: perModel ?? null, models: exactModels, total: null, confidence: "low" });
+    return Object.freeze({ basePerModel: basePerModel ?? null, ruleBonus, modifierSources, perModel: perModel ?? null, models: exactModels, total: null, confidence: "low" });
   }
   return Object.freeze({
     basePerModel,
     ruleBonus,
+    modifierSources,
     perModel,
     models: fallbackModels,
     total: perModel * fallbackModels,
@@ -58,38 +65,58 @@ function memberOc(state, unit) {
   });
 }
 
+// Previously the map added Vexilla independently of the tactical estimate.
+// Preserve its reviewed casualty/attachment policy in one shared resolver.
+function formationVexilla(state,members) {
+  let active=0,uncertain=false;
+  for(const member of members) {
+    const sheet=getBattleUnitDatasheet(state,member);
+    if(!(sheet?.abilities??[]).some(ability=>ability.name==='Vexilla')) continue;
+    const quantity=getCasualtyLoadoutState(state,member)?.activeSelections?.vexilla??0;
+    if(!quantity) continue;
+    active+=quantity;
+    const vitals=getLiveUnitVitals(state,member);
+    const recorded=Object.keys(member.liveWargear?.activeSelections??{})
+      .some(name=>normalizeCasualtySelectionName(name)==='vexilla');
+    if(vitals.models!==vitals.startingModels&&!recorded) uncertain=true;
+  }
+  return uncertain||active>1?'conditional':active===1?'active':'inactive';
+}
+
 /**
- * Estimate the formation's currently usable OC from saved datasheet values and
- * tracked surviving models. Battle-shock removes usable OC from this advisory
- * estimate. Exact tabletop model placement and rules overrides remain authoritative.
+ * Recorded potential formation OC, not an objective-range/control ruling.
+ * Keep uncertain Vexilla out of the numeric estimate and expose its status.
+ * A missing member profile cannot be silently treated as zero OC.
  */
 export function getFormationObjectiveContribution(state, unitOrId) {
-  const unit = typeof unitOrId === "string" ? unitById(state, unitOrId) : unitOrId;
-  const root = getCombatFormationRoot(state, unit);
-  if (!root || root.status === "destroyed") {
-    return Object.freeze({ totalOc: 0, effectiveOc: 0, battleShocked: false, confidence: "low", members: Object.freeze([]) });
-  }
-  const members = getCombatFormationMembers(state, root);
-  const shocked = members.some((member) => isUnitBattleShocked(member)) || isUnitBattleShocked(root);
-  const details = members.map((member) => Object.freeze({
-    unitId: member.id,
-    unitName: member.name ?? member.id,
-    ...memberOc(state, member)
-  }));
-  const known = details.filter((detail) => Number.isFinite(detail.total));
-  const totalOc = known.length === details.length
-    ? known.reduce((sum, detail) => sum + detail.total, 0)
-    : known.length ? known.reduce((sum, detail) => sum + detail.total, 0) : null;
-  const confidence = details.length && details.every((detail) => detail.confidence === "moderate")
-    ? "moderate"
-    : "low";
-  return Object.freeze({
-    totalOc,
-    effectiveOc: shocked ? 0 : totalOc,
-    battleShocked: shocked,
-    confidence,
-    members: Object.freeze(details)
+  const unit=typeof unitOrId==="string"?unitById(state,unitOrId):unitOrId;
+  const root=getCombatFormationRoot(state,unit);
+  if(!root||root.status==="destroyed") return Object.freeze({
+    totalOc:0,effectiveOc:0,battleShocked:false,confidence:"low",
+    vexillaStatus:'inactive',members:Object.freeze([])
   });
+  const members=getCombatFormationMembers(state,root);
+  const shocked=members.some(member=>isUnitBattleShocked(member))||isUnitBattleShocked(root);
+  const vexillaStatus=formationVexilla(state,members);
+  const details=members.map(member=>{
+    const base=memberOc(state,member);
+    const bonus=vexillaStatus==='active'?1:0;
+    const perModel=Number.isFinite(base.basePerModel)?Math.max(0,base.basePerModel+base.ruleBonus+bonus):null;
+    const total=Number.isFinite(perModel)&&Number.isInteger(base.models)?perModel*base.models:null;
+    const modifierSources=Object.freeze([...base.modifierSources,
+      ...(bonus?[Object.freeze({source:'Vexilla',amount:bonus})]:[])]);
+    return Object.freeze({
+      unitId:member.id,unitName:member.name??member.id,...base,
+      ruleBonus:base.ruleBonus+bonus,modifierSources,perModel,total,
+      effectivePerModel:shocked?0:perModel,effectiveTotal:shocked?0:total
+    });
+  });
+  const totalOc=details.length&&details.every(detail=>Number.isFinite(detail.total))
+    ?details.reduce((sum,detail)=>sum+detail.total,0):null;
+  const confidence=vexillaStatus!=='conditional'&&details.length&&details.every(detail=>detail.confidence==='moderate')
+    ?'moderate':'low';
+  return Object.freeze({totalOc,effectiveOc:shocked?0:totalOc,battleShocked:shocked,
+    confidence,vexillaStatus,members:Object.freeze(details)});
 }
 
 function nearestObjectiveEntry(state, unit) {
