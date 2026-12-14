@@ -1,3 +1,4 @@
+import { createStateScopedComputationCache } from './state-scoped-computation-cache.js';
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
 import { getShootingTargetPriorities } from "./tactical-shooting-targets.js";
 import { getTargetStrategicContext } from "./tactical-target-context.js";
@@ -8,18 +9,9 @@ function unitById(state, unitId) {
     .find((unit) => unit?.id === unitId) ?? null;
 }
 
-// The engine replaces state after accepted actions. Target browsing changes UI
-// selection only, so reuse the last weapon comparison until state or weapon changes.
+// Keep recent weapon comparisons only within the exact same state snapshot.
 export function createShootingComparisonCache(compare = getShootingTargetComparison) {
-  let priorState, priorKey, result;
-  return (state, options) => {
-    const key = JSON.stringify(options);
-    if (state !== priorState || key !== priorKey) {
-      result = compare(state, options);
-      priorState = state; priorKey = key;
-    }
-    return result;
-  };
+  return createStateScopedComputationCache(compare,8);
 }
 
 function probabilityAtLeast(distribution, threshold) {

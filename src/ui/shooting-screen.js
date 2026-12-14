@@ -1,3 +1,6 @@
+import { createShootingRenderCoordinator } from './shooting-render-coordinator.js';
+import { createShootingMapSurface, createShootingMapMarkerController } from './shooting-map-surface.js';
+import { createStateScopedComputationCache } from '../rules/state-scoped-computation-cache.js';
 import { renderClassicShooting } from './shooting-classic-view.js';
 import { escapeHtml, renderShootingMapIdentity, tabletopUnitSummary, renderShootingHistoryRow } from './shooting-display-helpers.js';
 export { renderShootingMapIdentity, renderShootingHistoryRow } from './shooting-display-helpers.js';
@@ -66,6 +69,10 @@ export function createShootingScreen(container, {
   if (!session || typeof session.getState !== "function" || typeof session.subscribe !== "function") throw new TypeError("A game session is required.");
 
   const mapView = createLiveMapView();
+  const mapSurface = createShootingMapSurface(container);
+  const mapMarkers = createShootingMapMarkerController();
+  const renderCoordinator = createShootingRenderCoordinator(renderNow);
+  const incomingForecast = createStateScopedComputationCache(renderIncomingDamageForecast);
   const referenceOverlay = createShootingReferenceOverlay(container);
   const compareTargets = createShootingComparisonCache();
   const missionActionPicker = createMissionActionPicker({ mapPerspectivePlayerId: perspectivePlayerId });
@@ -127,7 +134,9 @@ export function createShootingScreen(container, {
     return true;
   }
 
-  function render() {
+  function render() { return renderCoordinator.request(); }
+
+  function renderNow() {
     const restoreView = captureViewContinuity(container);
     referenceOverlay.beforeRender();
     const state = session.getState();
@@ -206,7 +215,7 @@ export function createShootingScreen(container, {
       : [];
     if (!precisionOptions.some((option) => option.unitId === precisionAllocationId)) precisionAllocationId = null;
 
-    let comparison = null;
+    let comparison = null, mapReused = false;
     if (layoutMode === "tabletop") {
       const activeUnitId = selectedAttackerId ?? pendingUnit?.unitId;
       const activeSummary = tabletopUnitSummary(state, activeUnitId);
@@ -229,7 +238,7 @@ export function createShootingScreen(container, {
       comparison = !incomingAttackMode && attackerId && selectedWeapon
         ? compareTargets(state, { playerId: activeUnit.ownerId, attackerId, weapon: selectedWeapon }) : null;
       const targetComparison = incomingAttackMode
-        ? renderIncomingDamageForecast(state, { attackerId, targetId: selectedTargetId, weapon: selectedWeapon })
+        ? incomingForecast(state, { attackerId, targetId: selectedTargetId, weapon: selectedWeapon })
         : shootingTargetComparisonCards(attackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId, comparison);
       const currentEvent = event => event.payload?.round === state.battle?.round &&
         event.payload?.turn === state.turn && event.payload?.phase === 'shooting';
@@ -243,15 +252,12 @@ export function createShootingScreen(container, {
       const beforeAttackPrompt = activeActivation && selectedTargetId && selectedWeapon
         ? renderContextualUnitPrompts(state, {playerId:model.activePlayerId,window:'before-attack',
           unitId:selectedAttackerId,targetId:selectedTargetId}) : '';
-      container.innerHTML = `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=stable-combat-dec11', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
+      const renderTabletop = mapMarkup => `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=stable-combat-dec11', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
         <aside class="combat-workspace__rail" id="live-units" aria-label="Shooting units and targets">
           ${renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId: activeUnitId })}
           ${renderPhaseArmyRoster(state, perspectivePlayerId, { selectedUnitId:activeUnitId, selectableIds, targetIds:[selectedTargetId], sections, enableAdjust:state.phase === 'shooting' })}
         </aside>
-        ${renderCombatMapPanel({ state, phase: 'shooting', mapView,
-          perspectivePlayerId: perspectivePlayerId ?? model.activePlayerId,
-          selectedUnitId: activeUnitId,
-          mapExtra: renderShootingMapIdentity(state, activeUnitId, selectedTargetId) })}
+        ${mapMarkup}
 
         <section class="shoot-tabletop__control-panel">
           <div class="shoot-tabletop__unit-header">
@@ -329,6 +335,11 @@ export function createShootingScreen(container, {
           <div class="shoot-reference-dialog__host" data-shoot-reference-host></div>
         </dialog>` : ""}
       </main>`;
+      const identity = renderShootingMapIdentity(state, activeUnitId, selectedTargetId);
+      const mapPerspective = perspectivePlayerId ?? model.activePlayerId;
+      mapReused = mapSurface.render({state,shooterId:activeUnitId,perspectivePlayerId:mapPerspective,identity,
+        renderMap:()=>renderCombatMapPanel({state,phase:'shooting',mapView,perspectivePlayerId:mapPerspective,selectedUnitId:activeUnitId,mapExtra:identity}),
+        renderScreen:renderTabletop});
     } else {
       container.innerHTML = renderClassicShooting({ state, model, phaseNotice, attackError, actionOnly, pendingUnitId, choiceUnitId, choiceUnit, shootChosen, actionPickerOpen, hasMissionAction, alternateDisabled, canChangeChoice, choiceLockedNotice, unavailableNotice, renderMissionActionChoices, selectedAttackerId, selectedWeaponId, selectedTargetId, weapons, targets, precisionOptions, precisionAllocationId, actualDamage, gameData, perspectivePlayerId });
     }
@@ -345,19 +356,6 @@ export function createShootingScreen(container, {
       if (panel) panel.scrollTop = 0;
       lastRenderedActiveUnitId = renderedActiveUnitId;
     }
-    if (layoutMode === "tabletop" && selectedTargetId) {
-      container.querySelectorAll?.("[data-map-unit-id]").forEach((marker) => {
-        if (marker.getAttribute?.("data-map-unit-id") === selectedTargetId) {
-          marker.classList?.add?.("is-targeted");
-          marker.setAttribute?.("aria-pressed", "true");
-          if (marker.style) {
-            marker.style.outline = "3px solid #ffd36a";
-            marker.style.outlineOffset = "2px";
-          }
-        }
-      });
-    }
-
     container.querySelectorAll("[data-shoot-unit]").forEach((button) => button.addEventListener("click", () => {
       pendingUnitId = button.getAttribute("data-shoot-unit");
       unitSelection?.select(session.getState(), pendingUnitId);
@@ -417,7 +415,7 @@ export function createShootingScreen(container, {
           render();
         }
       };
-      mapView.bind(container, undefined, undefined, session);
+      if(!mapReused) mapView.bind(container, undefined, undefined, session);
       bindPhaseArmySelection(container, selectMapUnit);
       bindCustodesKatahActions(container, session, message => { attackError = message; }, render);
       container.querySelector('[data-change-shooter]')?.addEventListener('click',()=>{
@@ -438,27 +436,11 @@ export function createShootingScreen(container, {
         render();
       });
 
-      container.querySelectorAll?.("[data-map-unit-id]").forEach((marker) => {
-        const unitId = marker.getAttribute?.("data-map-unit-id");
-        const isTarget = targets.some((target) => target.unitId === unitId);
-        marker.setAttribute?.("role", "button");
-        marker.setAttribute?.("tabindex", "0");
-        marker.setAttribute?.("aria-pressed", String(unitId === selectedTargetId || unitId === renderedActiveUnitId));
-        if (selectableIds.has(unitId)) marker.setAttribute?.('data-phase-map-select', 'true');
-        if (isTarget) marker.setAttribute?.("data-shoot-target-marker", "true");
-        if (marker.style) marker.style.touchAction = "none";
-        marker.addEventListener?.("click", () => selectMapUnit(unitId));
-        marker.addEventListener?.("keydown", (event) => {
-          if (event?.key === "Enter" || event?.key === " ") {
-            event.preventDefault?.();
-            selectMapUnit(unitId);
-          }
-        });
-      });
+      mapMarkers.update(container,{selectUnit:selectMapUnit,targets,selectableIds,selectedTargetId,activeUnitId:renderedActiveUnitId});
       container.querySelectorAll?.("[data-advisor-target]").forEach((button) => button.addEventListener?.("click", () => {
         selectMapUnit(button.getAttribute?.("data-advisor-target"));
       }));
-      container.querySelector?.("[data-finish-unit]")?.addEventListener?.("click", () => {
+      container.querySelector?.("[data-finish-unit]")?.addEventListener?.("click", () => renderCoordinator.batch(() => {
         try {
           finishCombatUnit(session, selectedAttackerId);
           if (selectedAttackerId) {
@@ -481,7 +463,7 @@ export function createShootingScreen(container, {
         attackError = "";
         actionPickerOpen = false;
         render();
-      });
+      }));
     }
 
     container.querySelector?.("[data-choice-action-toggle]")?.addEventListener?.("click", () => {
@@ -494,10 +476,10 @@ export function createShootingScreen(container, {
     container.querySelector("[data-choice-shoot]")?.addEventListener("click", () => {
       if (shootChosen) { actionPickerOpen=false; render(); return; }
       if (!pendingUnitId) return;
-      beginShoot(pendingUnitId);
+      renderCoordinator.batch(() => beginShoot(pendingUnitId));
     });
 
-    container.querySelector("[data-choice-not-shoot]")?.addEventListener("click", () => {
+    container.querySelector("[data-choice-not-shoot]")?.addEventListener("click", () => renderCoordinator.batch(() => {
       if (!canChangeChoice) return;
       if (!tryActivate({ unitId: choiceUnitId, actionType: "not_shoot" })) return;
       selectedAttackerId = null;
@@ -508,18 +490,18 @@ export function createShootingScreen(container, {
       actionPickerOpen = false;
       clearPending();
       render();
-    });
+    }));
 
     if (actionPickerOpen) {
-      container.querySelectorAll('[data-manual-secondary-action]').forEach(button => button.addEventListener('click', () => {
+      container.querySelectorAll('[data-manual-secondary-action]').forEach(button => button.addEventListener('click', () => renderCoordinator.batch(() => {
         if (!canChangeChoice || !tryActivate({unitId:choiceUnitId,actionType:"mission_action",actionId:button.getAttribute('data-manual-secondary-action')})) return;
         selectedAttackerId=null; selectedWeaponId=null; selectedTargetId=null; precisionAllocationId=null;
         attackError=""; actionPickerOpen=false; clearPending(); render();
-      }));
-      if (hasPrimaryMissionAction) missionActionPicker.bind(container, payload => {
+      })));
+      if (hasPrimaryMissionAction) missionActionPicker.bind(container, payload => renderCoordinator.batch(() => {
         if (!canChangeChoice || !tryActivate({unitId:choiceUnitId,actionType:"mission_action",...payload})) return;
         actionPickerOpen=false; clearPending(); render();
-      }, render);
+      }), render);
     }
 
     container.querySelector("[data-choice-cancel]")?.addEventListener("click", () => {
@@ -574,7 +556,7 @@ export function createShootingScreen(container, {
       const root=event.target.closest('[data-firing-deck-hazard-root]');
       try { session.dispatch(firingDeckHazardCommand(root)); } catch(error) { const msg=root.querySelector('[data-firing-deck-error]');if(msg)msg.textContent=error?.message??String(error); }
     });
-    const recordDamage = (forceCombined=false) => {
+    const recordDamage = (forceCombined=false) => renderCoordinator.batch(() => {
       const weaponId = selectedWeaponId;
       const targetId = container.querySelector("[data-target]")?.value || selectedTargetId;
       const weapon = weapons.find((item) => item.id === weaponId);
@@ -601,7 +583,7 @@ export function createShootingScreen(container, {
         attackError = error?.message ?? String(error);
       }
       render();
-    };
+    });
     container.querySelector("[data-attack]")?.addEventListener("click", () => recordDamage());
     container.querySelector("[data-shoot-record-total]")?.addEventListener("click", () => recordDamage(true));
     container.querySelector("[data-skip-shooting]")?.addEventListener("click", () => {
@@ -639,6 +621,6 @@ export function createShootingScreen(container, {
   return {
     getState: () => session.getState(),
     render,
-    destroy: () => { referenceOverlay.destroy(); unsubscribe(); unbindMapCorrection(); container.replaceChildren(); }
+    destroy: () => { renderCoordinator.destroy(); referenceOverlay.destroy(); unsubscribe(); unbindMapCorrection(); container.replaceChildren(); }
   };
 }

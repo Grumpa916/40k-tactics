@@ -38,7 +38,7 @@ function parseAttrs(text) {
 }
 
 function fakeDom() {
-  let html = '';
+  let html = '', renderCount = 0;
   let nodes = [];
   const rebuild = (value) => {
     html = value;
@@ -67,7 +67,8 @@ function fakeDom() {
   };
   return {
     get innerHTML() { return html; },
-    set innerHTML(value) { rebuild(value); },
+    set innerHTML(value) { renderCount++; rebuild(value); },
+    get renderCount() { return renderCount; },
     replaceChildren() { rebuild(''); },
     querySelector(selector) {
       if (selector.startsWith('.')) return findNode(selector) ?? null;
@@ -651,5 +652,24 @@ test('live Shooting reference exposes target totals and in-place corrections whi
    assert.match(root.innerHTML,/Models left<\/small><strong>4 \/ 5/);
    assert.match(root.innerHTML,/data-shoot-weapon-choice="bio" aria-pressed="true"/);
    assert.match(root.innerHTML,/data-shoot-target-choice="marine" aria-pressed="true"/);
+ } finally {screen.destroy();}
+});
+
+
+test('Shooting activation and attack each redraw once after synchronous session notification',()=>{
+ clearCommandHandlers();registerCoreCommandHandlers();
+ const root=fakeDom(),session=createGameSession(testState());
+ const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
+ try {
+   root.click('[data-map-unit-id]','exo');
+   let before=root.renderCount;
+   root.click('[data-choice-shoot]');
+   assert.equal(root.renderCount-before,1);
+   root.click('[data-map-unit-id]','marine');
+   root.click('[data-shoot-damage-plus]');
+   before=root.renderCount;
+   root.click('[data-attack]');
+   assert.equal(root.renderCount-before,1);
+   assert.equal(session.getState().history.filter(event=>event.type==='combat.attack_resolved').length,1);
  } finally {screen.destroy();}
 });
