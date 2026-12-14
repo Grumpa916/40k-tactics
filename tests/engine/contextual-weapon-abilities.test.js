@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { getDatasheetWeaponOptions, getProbabilisticUnitProfile } from '../../src/rules/saved-roster-combat-profile.js';
 import { getExpectedDamage } from '../../src/rules/expected-damage.js';
 import { getDamageOutcomeDistribution } from '../../src/rules/damage-outcome-distribution.js';
+import { resolveAttackContext } from '../../src/rules/resolved-attack-context.js';
 
 function profile({ id='u', x=0, y=0, models=1, keywords=[], toughness=5, save=7, ballisticSkill=3 }={}) {
   return {
@@ -98,4 +99,50 @@ test('probabilistic unit profiles expose live model count and datasheet keywords
   assert.equal(target.modelCount,10);
   assert.ok(target.keywords.includes('Infantry'));
   assert.deepEqual(target.position,{x:3,y:4});
+});
+
+test('Blast and Rapid Fire apply to each confirmed surviving weapon, not once per grouped attack',()=>{
+ const attacker=profile({x:0,y:0});
+ const target=profile({x:6,y:0,models:12});
+ const weapon={...ranged({attacks:6,blast:1,rapidFire:2,melta:2,damage:'D6'}),activeQuantity:3,equippedQuantity:5};
+ const args={attacker,target,weapon};
+ const r=resolveAttackContext(args);
+ assert.equal(r.baseProfile.weaponCount,3);
+ assert.equal(r.profile.blastBonus,6);
+ assert.equal(r.profile.rapidFireBonus,6);
+ assert.equal(r.profile.attacks,18);
+ assert.equal(r.profile.damage,'D6+2');
+ const mean=getExpectedDamage(args),distribution=getDamageOutcomeDistribution(args);
+ assert.equal(mean.attacks,18);
+ assert.ok(Math.abs(mean.expectedDamage-distribution.expectedDamage)<1e-8);
+});
+test('partial alternate mode selection and Firing Deck use only the weapons in the selected pool',()=>{
+ const attacker=profile(),target=profile({x:6,models:10});
+ const base={...ranged({attacks:4,blast:1,rapidFire:1}),activeQuantity:3};
+ const selected={...base,weaponModeQuantity:2};
+ const r=resolveAttackContext({attacker,target,weapon:selected});
+ assert.equal(r.baseProfile.weaponCount,2);
+ assert.equal(r.profile.attacks,10);
+ const deck={...base,firingDeck:true,characteristics:{...base.characteristics,attacks:2}};
+ const d=resolveAttackContext({attacker,target,weapon:deck});
+ assert.equal(d.baseProfile.weaponCount,1);
+ assert.equal(d.profile.attacks,5);
+});
+test('per-weapon characteristic attack bonus scales a dice-expression pool while damage is per attack',()=>{
+ const attacker={...profile(),combatRules:{effects:['marine-master-forged-firearms']}};
+ const target=profile({x:20});
+ const weapon={...ranged({attacks:'2D6+2',damage:'D3'}),activeQuantity:2};
+ const r=resolveAttackContext({attacker,target,weapon});
+ assert.equal(r.profile.attacks,'2D6+4');
+ assert.equal(r.profile.damage,'D3+1');
+ assert.equal(r.profile.strength,6);
+});
+test('live roster casualty reduction changes the base pool and each weapon bonus together',()=>{
+ const state={history:[],armyRosters:{p1:{units:[{id:'r1',modelCount:3,equippedWeapons:[{name:'Test gun',quantity:3}],datasheet:{weapons:[{name:'Test gun',range:'24"',attacks:2,skill:'3+',strength:5,ap:0,damage:1,abilities:'Blast, Rapid Fire 1'}]}}]}},
+ units:[{id:'u1',ownerId:'p1',status:'deployed',currentStrength:2,startingStrength:3,metadata:{rosterUnitId:'r1'}}]};
+ const [weapon]=getDatasheetWeaponOptions(state,state.units[0],{type:'ranged'});
+ assert.equal(weapon.activeQuantity,2);
+ assert.equal(weapon.characteristics.attacks,4);
+ const r=resolveAttackContext({attacker:profile(),target:profile({x:6,models:10}),weapon});
+ assert.equal(r.profile.attacks,10);
 });
