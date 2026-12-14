@@ -12,7 +12,7 @@ export const TYRANID_DETACHMENTS = Object.freeze([
   { name: 'Assimilation Swarm', forceDisposition: 'Priority Assets', detachmentPoints: 2,
     ruleName:'Feed the Swarm', ruleSummary:'In Command, each Harvester can regenerate a nearby Tyranid unit, restoring wounds or destroyed Infantry.' },
   { name: 'Crusher Stampede', forceDisposition: 'Purge the Foe', detachmentPoints: 2,
-    ruleName:'Enraged Behemoths', ruleSummary:'Monster models gain Hit/Wound bonuses as they are weakened; full-strength unshocked Monsters gain 2 OC.' },
+    ruleName:'Enraged Behemoths', ruleSummary:'Monster models add 1 to Hit rolls when their unit is below Starting Strength, and also 1 to Wound rolls when Below Half-strength. In full-strength non-Battle-shocked Monster units, each model gains 2 OC.' },
   { name: 'Invasion Fleet', forceDisposition: 'Take and Hold', forceDispositionOptions: Object.freeze(['Priority Assets','Take and Hold']), detachmentPoints: 3,
     ruleName:'Hyper-adaptations', ruleSummary:'Choose a battle-long adaptation: Sustained Hits vs Infantry/Swarm, Lethal Hits vs Monster/Vehicle, or Precision against Characters on Critical Hits.' },
   { name: 'Subterranean Assault', forceDisposition: 'Disruption', forceDispositionOptions: Object.freeze(['Reconnaissance','Disruption']), detachmentPoints: 3,

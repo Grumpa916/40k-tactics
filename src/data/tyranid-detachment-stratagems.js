@@ -36,9 +36,9 @@ export const TYRANID_DETACHMENT_STRATAGEM_DATA = Object.freeze({
     entry("Corrosive Viscera", 1, "Strategic Ploy", "Opponent's Shooting or Fight phase, when a non-Flying Monster with Deadly Demise is destroyed", ["shooting", "fight"], "Resolve that Monster's Deadly Demise mortal wounds automatically instead of rolling."),
     entry("Rampaging Monstrosities", 1, "Battle Tactic", "Fight phase, before an eligible Monster unit fights", ["fight"], "The unit can re-roll its melee Hit rolls for the phase."),
     entry("Savage Roar", 1, "Battle Tactic", "Fight phase, after an enemy unit targets a Monster", ["fight"], "The enemy takes a Battle-shock test and suffers -1 to Hit when attacking that Monster; if the test fails, it also suffers -1 to wound."),
-    entry("Untrammelled Ferocity", 1, "Strategic Ploy", "Your Movement phase, before an eligible Monster moves", ["movement"], "The Monster can move through non-TITANIC models and terrain up to 4 inches high; it may also cross taller terrain at risk of Battle-shock. It can pass through Engagement Range but cannot finish there."),
+    entry("Untrammelled Ferocity", 1, "Strategic Ploy", "Your Movement or Charge phase, when a friendly Tyranids Monster unit is selected to move or declares a charge", ["movement", "charge"], "That unit has Mobile."),
     entry("Swarm-guided Salvoes", 1, "Battle Tactic", "Your Shooting phase, before an eligible Monster shoots", ["shooting"], "Its ranged weapons gain Ignores Cover, and its attacks can ignore modifiers to Ballistic Skill and Hit rolls."),
-    entry("Massive Impact", 1, "Epic Deed", "Your Charge phase, after a Monster ends a Charge move", ["charge"], "Choose an enemy unit in Engagement Range; roll six D6 and inflict one mortal wound for each 4+.")
+    entry("Subdermal Cysts", 2, "Battle Tactic", "Opponent’s Shooting phase or the Fight phase, when an enemy unit targets a friendly Tyranids Monster unit", ["shooting", "fight"], "Attacks targeting that Monster unit have -1 Damage until the enemy unit has attacked.")
   ]),
   "Invasion Fleet": catalog("invasion-fleet", [
     entry("Rapid Regeneration", 1, "Battle Tactic", "Opponent's Shooting phase or either Fight phase, after an enemy selects targets", ["shooting", "fight"], "One targeted Tyranids unit gains Feel No Pain 6+ (5+ in Synapse Range) until the phase ends."),

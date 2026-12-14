@@ -3,6 +3,8 @@ import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
 import { createRulesDataRevisionStamp } from '../data/rules-data-revisions.js';
 import { resolveBuilderUnitCost } from '../rules/army-builder-cost.js';
 import { getUnitUpgradeCost } from '../rules/custodes-unit-upgrades.js';
+import { TYRANID_ENHANCEMENTS } from '../data/tyranid-enhancements.js';
+import { validateTyranidRosterEnhancements } from '../rules/tyranid-enhancements.js';
 import { resolveInitialUnitPoints } from './army-roster-unit-costs.js';
 import { matchWargearSelection, summarizeWargearAudit, validateWargearLoadout, buildManualWargearLoadout, normalizeWargearName, wargearNamesEquivalent } from '../rules/wargear-loadout-validation.js';
 import { hydrateReviewedFixedCustodesLoadout } from '../rules/custodes-fixed-wargear.js';
@@ -220,7 +222,19 @@ function hydrateReviewedFixedEquipment(unit) {
  unit.equippedWeapons=built.equippedWeapons;
  unit.loadoutValidation={...built.loadoutValidation,source:'reviewed-fixed-equipment-import'};
 }
+function captureTyranidUpgrade(unit, line) {
+ if (!String(unit?.datasheetId??'').startsWith('tyranids:')) return false;
+ const cleaned=String(line??'').trim().replace(/^[•◦·*]\s*/, '').replace(/^1\s*[x×]\s*/i,'')
+   .replace(/^(?:Enhancement|Upgrade)\s*:\s*/i,'')
+   .replace(/\s*\(\+?\s*\d[\d,]*\s*(?:pts?\.?|points?)\s*\)\s*$/i,'').trim();
+ const def=TYRANID_ENHANCEMENTS.find(item=>item.name.toLowerCase()===cleaned.toLowerCase());
+ if(!def)return false;
+ if(!unit.unitUpgrades?.some(item=>item.id===def.id))
+   unit.unitUpgrades=[...(unit.unitUpgrades??[]),{id:def.id,name:def.name,points:def.points,detachment:def.detachment,upgrade:def.upgrade}];
+ return true;
+}
 function applyEnhancementLine(unit, line) {
+ if(captureTyranidUpgrade(unit,line))return true;
  const match = String(line ?? '').trim().replace(/^[•◦·*]\s*/, '').match(/^Enhancement:\s*(.+)$/i);
  if (!match || !unit) return false;
  const name = match[1].replace(/\s*\(\+?\s*\d[\d,]*\s*(?:pts?\.?|points?)\s*\)\s*$/i, '').trim();
@@ -618,7 +632,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    } else detachment = parsed;
    current = null; continue;
   }
-  if (/^Enhancement:\s*\S/i.test(line)) {
+  if (/^(?:Enhancement|Upgrade):\s*\S/i.test(line)) {
    if (!applyEnhancementLine(current, line)) skippedLines.push(line);
    continue;
   }
@@ -731,6 +745,15 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
        if(unit.unitUpgrades?.length)unit.basePoints=price;
      }else warnings.push(unit.name+': current cost could not be inferred; confirm model count, copy order and paid equipment.');
    }
+   if(String(unit.datasheetId??'').startsWith('tyranids:')&&unit.unitUpgrades?.length){
+     const base=resolveBuilderUnitCost(unit,{units}).points;
+     const cost=getUnitUpgradeCost(unit);
+     if(Number.isFinite(base)){
+       unit.basePoints=base;
+       if(Number.isFinite(unit.points)&&unit.points!==base+cost)
+         warnings.push(unit.name+': exported total '+unit.points+' differs from current equipment and upgrade total '+(base+cost)+'. Review before battle.');
+     }
+   }
    if(unit.unitUpgrades?.length)units[index]=reconcileUpgradePoints(unit);
  }
  const manualUnits = units.filter(isUserEnteredUnit);
@@ -755,5 +778,6 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
    : 'Imported from pasted Warhammer App text. Original export is preserved below for review.\n\n') + sourceText,
   rulesDataRevision: createRulesDataRevisionStamp(selectedFaction), sharedUnitContent, importReport, createdAt, updatedAt});
  if (detachmentLineCount === 1 && fullySplitLabels.length === 1) roster.detachment = fullySplitLabels[0];
+ warnings.push(...validateTyranidRosterEnhancements(roster));
  return {format, roster, unrecognized, skippedLines: [...compactSkipped, ...skippedLines], warnings, sourceErrors, wargearAudit: summarizeWargearAudit(roster), declaredPoints, totalPoints, commitBlocked: Boolean(commitBlockReason), commitBlockReason, importReport: roster.importReport};
 }

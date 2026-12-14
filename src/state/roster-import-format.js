@@ -177,7 +177,7 @@ export function translateCompactRoster(text) {
   }
   if (!seenUnit && line.startsWith('&')) continue;
   if (/^(?:CHARACTER|CHARACTERS|BATTLELINE|OTHER DATASHEETS|DEDICATED TRANSPORTS|ALLIED UNITS|ATTACHED UNITS)$/i.test(line)) continue;
-  const enhancement = line.match(/^Enhancement:\s*(.+)$/i);
+  const enhancement = line.match(/^(?:Enhancement|Upgrade):\s*(.+)$/i);
   if (enhancement && current) {
    current.enhancement = enhancement[1].replace(/\s*\(\+?\s*\d[\d,]*\s*pts?\.?\s*\)\s*$/i, '').trim();
    continue;
