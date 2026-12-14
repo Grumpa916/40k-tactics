@@ -70,6 +70,14 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
   const blastBonus = Number.isInteger(profile.blast) && profile.blast > 0 && Number.isInteger(targetModels)
     ? profile.blast * Math.floor(targetModels / 5)
     : 0;
+  // Core 24.06: each physical weapon gets X extra attack dice per complete
+  // five target models at Select Targets, only when all its attacks go there.
+  const cleaveTargetModels=profile.cleaveSelectionModelCount;
+  const cleaveBonus=profile.weaponType==='melee' && profile.cleaveSingleTarget===true &&
+    Number.isSafeInteger(profile.cleave)&&profile.cleave>0 &&
+    Number.isSafeInteger(profile.cleaveWeaponCount)&&profile.cleaveWeaponCount>0 &&
+    Number.isSafeInteger(cleaveTargetModels)&&cleaveTargetModels>0
+    ? profile.cleave*profile.cleaveWeaponCount*Math.floor(cleaveTargetModels/5) : 0;
   const rapidFireBonus = rangeStatus === 'within' && Number.isInteger(profile.rapidFire) && profile.rapidFire > 0
     ? profile.rapidFire
     : 0;
@@ -80,14 +88,17 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
   const criticalWoundTarget = matchingAntiThreshold(profile, targetKeywords);
 
   const blastAttacks = addFlatBonus(profile.attacks, blastBonus);
-  const attacks = addFlatBonus(profile.attacks, blastBonus + rapidFireBonus);
+  const rapidFireAttacks = addFlatBonus(profile.attacks, blastBonus + rapidFireBonus);
+  const attacks = addFlatBonus(rapidFireAttacks, cleaveBonus);
   const damage = addFlatBonus(profile.damage, meltaBonus);
   const modifierChanges = [...(profile.modifierChanges??[])];
   const addChange=(field,before,after,source)=>{
     if(before!==after) modifierChanges.push(Object.freeze({field,before,after,source}));
   };
   addChange('attacks',profile.attacks,blastAttacks,'Blast: tracked target model count');
-  addChange('attacks',blastAttacks,attacks,'Rapid Fire: estimated half range');
+  addChange('attacks',blastAttacks,rapidFireAttacks,'Rapid Fire: estimated half range');
+  const cleaveLabel='Cleave '+profile.cleave+': +'+cleaveBonus+' attacks (one target, '+cleaveTargetModels+' models at selection)';
+  addChange('attacks',rapidFireAttacks,attacks,cleaveLabel);
   addChange('damage',profile.damage,damage,'Melta: estimated half range');
   return Object.freeze({
     ...profile,
@@ -99,6 +110,9 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
     approximateDistance: distance,
     halfRangeStatus: rangeStatus,
     blastBonus,
+    cleaveBonus,
+    cleaveTargetModels: Number.isSafeInteger(cleaveTargetModels)&&cleaveTargetModels>=0?cleaveTargetModels:null,
+    appliedRules: Object.freeze([...(profile.appliedRules??[]),...(cleaveBonus?[cleaveLabel]:[])]),
     rapidFireBonus,
     meltaBonus,
     criticalWoundTarget,

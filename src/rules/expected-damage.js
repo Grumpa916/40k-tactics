@@ -120,6 +120,8 @@ export function getExpectedDamage({ attacker, target, weapon, attackerRemainingW
       damagePrevention: profile.damagePrevention,
       mortalDamagePrevention: profile.mortalDamagePrevention,
       blastBonus: profile.blastBonus,
+      cleaveBonus: profile.cleaveBonus,
+      cleaveTargetModels: profile.cleaveTargetModels,
       rapidFireBonus: profile.rapidFireBonus,
       meltaBonus: profile.meltaBonus,
       antiMatched: profile.antiMatched,

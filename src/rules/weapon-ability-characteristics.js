@@ -15,9 +15,9 @@ export function weaponAbilityCharacteristics(abilities) {
       'devastating wounds':'devastatingWounds', 'twin-linked':'twinLinked', 'precision':'precision',
       'extra attacks':'extraAttacks', 'lance':'lance', 'psychic':'psychic', 'close-quarters':'closeQuarters', 'pistol':'closeQuarters' };
     if (flags[token.toLowerCase()]) result[flags[token.toLowerCase()]] = true;
-    const numeric = token.match(/^(Sustained Hits|Rapid Fire|Melta|Blast)(?:\s+(\d+))?$/i);
+    const numeric = token.match(/^(Sustained Hits|Rapid Fire|Melta|Blast|Cleave)(?:\s+(\d+))?$/i);
     if (numeric && (numeric[2] || numeric[1].toLowerCase() === 'blast')) {
-      const key = { 'sustained hits':'sustainedHits', 'rapid fire':'rapidFire', melta:'melta', blast:'blast' }[numeric[1].toLowerCase()];
+      const key = { 'sustained hits':'sustainedHits', 'rapid fire':'rapidFire', melta:'melta', blast:'blast', cleave:'cleave' }[numeric[1].toLowerCase()];
       result[key] = Math.max(result[key] ?? 0, Number(numeric[2] || 1));
     }
     const anti = token.match(/^Anti[-\s]+(.+?)\s+([2-6])\+$/i);
