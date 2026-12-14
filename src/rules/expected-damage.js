@@ -1,8 +1,6 @@
 import {getDamageOutcomeDistribution} from './damage-outcome-distribution.js';
 import { getReducedDamageValues } from './damage-mitigation.js';
-import { buildAttackProfile } from "./combat-profile.js";
-import { getContextualWeaponProfile } from "./contextual-weapon-abilities.js";
-import { getWoundBracketModifiers } from "./wound-bracket.js";
+import { resolveAttackContext, saveFailureProbability } from './resolved-attack-context.js';
 import { getRollSuccessProbabilities, strongestReroll } from "./attack-roll-probabilities.js";
 import {rollStage,stageMeans,hitCountOutcomes,attackCountValues} from "./limited-reroll-probabilities.js";
 
@@ -19,47 +17,6 @@ function expectedDice(expression) {
   const sides = Number(match[2]);
   const modifier = Number(match[3] || 0);
   return count * ((sides + 1) / 2) + modifier;
-}
-
-function targetAfterModifier(target, modifier = 0) {
-  const cappedModifier = Math.min(1, Math.max(-1, modifier));
-  return Math.min(6, Math.max(2, target + cappedModifier));
-}
-
-function woundTarget(strength, toughness) {
-  if (strength >= toughness * 2) return 2;
-  if (strength > toughness) return 3;
-  if (strength === toughness) return 4;
-  if (strength * 2 <= toughness) return 6;
-  return 5;
-}
-
-function successProbability(target) {
-  return (7 - target) / 6;
-}
-
-function saveFailureProbability(profile, saveModifier = 0) {
-  const armourTarget = Math.min(
-    7,
-    Math.max(
-      2,
-      profile.save + (-profile.ap) +
-        Math.min(1, Math.max(-1, saveModifier))
-    )
-  );
-
-  const target = profile.invulnerableSave !== null &&
-    profile.invulnerableSave < armourTarget
-    ? profile.invulnerableSave
-    : armourTarget;
-
-  const failure = target > 6 ? 1 : (target - 1) / 6;
-  const reroll = profile.saveReroll;
-
-  if (profile.saveRerollCount !== null) return failure;
-  if (reroll === "failed") return failure * failure;
-  if (reroll === "ones") return Math.max(0, failure - (1 / 6) + (failure / 6));
-  return failure;
 }
 
 function damagePreventionMultiplier(prevention) {
@@ -84,17 +41,15 @@ function woundProbabilities(profile, woundTargetValue) {
  * map uncertainty band, so tabletop measurement remains authoritative.
  */
 export function getExpectedDamage({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds } = {}) {
-  const baseProfile = buildAttackProfile({ attacker, target, weapon });
-  const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
+  const { profile, rolls } = resolveAttackContext({ attacker, target, weapon, attackerRemainingWounds });
   const saveModifier = profile.saveModifier;
-  const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
   const attacks = expectedDice(profile.attacks);
 
-  const hitTarget = targetAfterModifier(profile.hitTarget, profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier));
+  const hitTarget = rolls.hit;
   const baseHitRoll = profile.torrent
     ? Object.freeze({ success: 1, critical: 0, nonCritical: 1, failure: 0, reroll: "none" })
     : getRollSuccessProbabilities({ successTarget: hitTarget, criticalTarget: 6, reroll: profile.hitReroll });
-  const woundTargetValue = targetAfterModifier(woundTarget(profile.strength, profile.toughness),profile.woundModifier);
+  const woundTargetValue = rolls.wound;
   const baseWoundRoll = woundProbabilities(profile,woundTargetValue);
   const hitStage=profile.torrent?null:rollStage(hitTarget,6,profile.hitReroll,profile.singleHitReroll);
   const woundStage=rollStage(woundTargetValue,profile.criticalWoundTarget,baseWoundRoll.reroll,profile.singleWoundReroll);

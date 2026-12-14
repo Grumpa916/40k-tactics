@@ -1,22 +1,7 @@
 import { getWoundLossValues } from './damage-mitigation.js';
-import { buildAttackProfile } from "./combat-profile.js";
-import { getContextualWeaponProfile } from "./contextual-weapon-abilities.js";
-import { getWoundBracketModifiers } from "./wound-bracket.js";
+import { resolveAttackContext, targetAfterModifier, saveFailureProbability as singleSaveFailureProbability } from './resolved-attack-context.js';
 import { getRollSuccessProbabilities, strongestReroll } from "./attack-roll-probabilities.js";
 import {rollStage,hitCountOutcomes,attackCountValues} from "./limited-reroll-probabilities.js";
-
-function targetAfterModifier(target, modifier = 0) {
-  const cappedModifier = Math.min(1, Math.max(-1, modifier));
-  return Math.min(6, Math.max(2, target + cappedModifier));
-}
-
-function woundTarget(strength, toughness) {
-  if (strength >= toughness * 2) return 2;
-  if (strength > toughness) return 3;
-  if (strength === toughness) return 4;
-  if (strength * 2 <= toughness) return 6;
-  return 5;
-}
 
 function addProbability(map, value, probability) {
   map.set(value, (map.get(value) ?? 0) + probability);
@@ -28,26 +13,6 @@ function convolve(left, right) {
     for (const [b, pb] of right) addProbability(result, a + b, pa * pb);
   }
   return result;
-}
-
-function singleSaveFailureProbability(profile, saveModifier = 0) {
-  const armourTarget = Math.min(
-    7,
-    Math.max(
-      2,
-      profile.save + (-profile.ap) +
-        Math.min(1, Math.max(-1, saveModifier))
-    )
-  );
-  const target = profile.invulnerableSave !== null && profile.invulnerableSave < armourTarget
-    ? profile.invulnerableSave
-    : armourTarget;
-  if (target > 6) return 1;
-  const failure = (target - 1) / 6;
-  if (profile.saveRerollCount !== null) return failure;
-  if (profile.saveReroll === "failed") return failure * failure;
-  if (profile.saveReroll === "ones") return Math.max(0, failure - (1 / 6) + (failure / 6));
-  return failure;
 }
 
 function oneSavedWoundDamageDistribution(profile, saveFailure) {
@@ -182,19 +147,12 @@ function limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundS
  * and conservative approximate half-range context from the live map.
  */
 export function getDamageOutcomeDistribution({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds, trackLimitedRerolls=false } = {}) {
-  const baseProfile = buildAttackProfile({ attacker, target, weapon });
-  const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
-  const saveModifier = profile.saveModifier;
-  const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
-  const woundTargetValue = targetAfterModifier(
-    woundTarget(profile.strength, profile.toughness),
-    profile.woundModifier
-  );
-  const saveFailure = singleSaveFailureProbability(profile, saveModifier);
-  const hitModifier = profile.hitModifier + (profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier);
+  const { profile, rolls, hitModifier } = resolveAttackContext({ attacker, target, weapon, attackerRemainingWounds });
+  const woundTargetValue = rolls.wound;
+  const saveFailure = singleSaveFailureProbability(profile);
   const outcomes = new Map(), budgetOutcomes=new Map();
 
-  const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
+  const hitStage=profile.torrent?null:rollStage(rolls.hit,6,profile.hitReroll,profile.singleHitReroll);
   const woundStage=rollStage(woundTargetValue,profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const limited=hitStage?.eligibleFailure>0||woundStage.eligibleFailure>0
     ? limitedBatchDamage(profile,woundTargetValue,saveFailure,hitStage,woundStage,trackLimitedRerolls):null;
@@ -312,16 +270,15 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
 export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false,forceSpecial=false}){
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
-  const profile=getContextualWeaponProfile({attacker,target,profile:buildAttackProfile({attacker,target,weapon})});
+  const {profile,rolls}=resolveAttackContext({attacker,target,weapon,attackerRemainingWounds});
   const special=forceSpecial||profile.devastatingWounds||profile.saveRerollCount!=null;
   if(special&&!allowSpecial)return unavailable('Devastating Wounds or limited save rerolls require separate allocation-group review.');
   const attacks=attackCountValues(profile.attacks);
   // Bound synchronous work on a tablet; the baseline remains available.
   if(attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>80)||wounds>300||(profile.sustainedHits??0)>3)
     return unavailable('Allocation forecast exceeds the supported calculation size.');
-  const hitModifier=profile.hitModifier+(profile.ignoreHitModifiers?0:getWoundBracketModifiers(attacker,{remainingWounds:attackerRemainingWounds}).hitModifier);
-  const hitStage=profile.torrent?null:rollStage(targetAfterModifier(profile.hitTarget,hitModifier),6,profile.hitReroll,profile.singleHitReroll);
-  const woundStage=rollStage(targetAfterModifier(woundTarget(profile.strength,profile.toughness),profile.woundModifier),
+  const hitStage=profile.torrent?null:rollStage(rolls.hit,6,profile.hitReroll,profile.singleHitReroll);
+  const woundStage=rollStage(rolls.wound,
     profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const fail=singleSaveFailureProbability(profile,profile.saveModifier);
   if(special)return getSpecialAllocationInputs(profile,attacks,hitStage,woundStage);
