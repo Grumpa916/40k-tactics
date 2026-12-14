@@ -177,11 +177,17 @@ export function resolveUnitAttack(state, {
   const nextStatus = tracksWounds && nextWounds === 0
     ? UNIT_STATUS.DESTROYED
     : previousStatus;
+  // Retain the pre-resolution formation count even for combined damage so
+  // subsequent Cleave weapon forecasts can reuse the selection snapshot.
+  const targetProfileForCount=state.phase==='fight'?getProbabilisticUnitProfile(state,target):null;
+  const targetSelectionModels=targetProfileForCount?(Object.hasOwn(targetProfileForCount,'cleaveFormationModelCount')
+    ?targetProfileForCount.cleaveFormationModelCount:targetProfileForCount.modelCount):null;
   const event = createEvent("combat.attack_resolved", {
     attackerId,
     sourceAttackerId: sourceAttacker.id,
     sourceAttackerName: sourceAttacker.name ?? sourceAttacker.id,
     targetId,
+    ...(state.phase==='fight'?{targetSelectionModels:targetSelectionModels??null}:{}),
     allocationTargetId: allocationTarget?.id ?? null,
     allocationTargetName: allocationTarget ? (allocationTarget.name ?? allocationTarget.id) : null,
     weaponId: combinedResult ? null : weapon.id,

@@ -43,6 +43,10 @@ function attackReminders(state, phase, attackerId, target, weapon) {
       add('quicksilver-execution','Quicksilver Execution','Sustained Hits 1 after charging.');
       add('death-blow','Death Blow','Improve AP by 1 after charging.');
     }
+    if(Number.isInteger(weapon?.characteristics?.cleave)&&weapon.characteristics.cleave>0)
+      rows.push(['Cleave '+weapon.characteristics.cleave,weapon.cleaveSingleTarget===false?
+        'Split attacks: no Cleave bonus. Full base pool estimate is not an allocated split forecast.':
+        'All attacks from each weapon must target one unit. Add dice per complete five models at selection; confirm target counts.']);
     if(weapon && String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }

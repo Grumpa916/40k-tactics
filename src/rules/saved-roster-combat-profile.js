@@ -420,6 +420,21 @@ export function getProbabilisticUnitProfile(state, unit) {
     :(warriorInvulnerability||redoubtableMachineSpirit)
       ?Math.min(invulnerableSave??7,5):invulnerableSave;
   const vitals = getLiveUnitVitals(state, unit);
+  const formation=getCombatFormationMembers(state,unit);
+  const counts=formation.map(m=>getLiveUnitVitals(state,m).models);
+  const formationCount=counts.length&&counts.every(n=>Number.isSafeInteger(n)&&n>=0)?counts.reduce((a,b)=>a+b,0):null;
+  // Capture the first recorded pre-attack count for each target in this
+  // activation. Never substitute the current count after its own casualties.
+  const root=getCombatFormationRoot(state,unit);
+  const cleaveSelectionCounts={};
+  if(state.phase==='fight')for(const e of state.history??[]){
+    const p=e.payload??{};
+    if(e.type==='combat.attack_resolved'&&p.phase==='fight'&&p.turn===state.turn&&p.round===state.battle?.round&&
+       p.attackerId===root?.id&&typeof p.targetId==='string'&&Object.hasOwn(p,'targetSelectionModels')&&
+       !Object.hasOwn(cleaveSelectionCounts,p.targetId)) {
+      Object.defineProperty(cleaveSelectionCounts,p.targetId,{value:p.targetSelectionModels,enumerable:true});
+    }
+  }
   const keywords = [...new Set([
     ...(Array.isArray(unit?.keywords) ? unit.keywords : []),
     ...(Array.isArray(unit?.profile?.keywords) ? unit.profile.keywords : []),
@@ -439,6 +454,8 @@ export function getProbabilisticUnitProfile(state, unit) {
     combatRules: getRecordedCombatRules(state, unit),
     wounds: vitals.wounds,
     modelCount: vitals.models,
+    ...(formation.length>1?{cleaveFormationModelCount:formationCount}:{}),
+    cleaveSelectionCounts,
     startingModelCount: vitals.startingModels,
     keywords,
     characteristics: {

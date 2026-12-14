@@ -56,6 +56,14 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     devastatingWounds: characteristics.devastatingWounds ?? false,
     twinLinked: characteristics.twinLinked ?? false,
     blast: characteristics.blast ?? 0,
+    cleave: weaponCharacteristics.cleave ?? 0,
+    // A single-weapon/target estimate assumes its entire pool is directed
+    // there unless the caller explicitly marks split or unconfirmed targeting.
+    cleaveSingleTarget: weapon.cleaveSingleTarget === undefined ? true : weapon.cleaveSingleTarget === true,
+    cleaveWeaponCount: weapon.quantityUncertain ? null : (weapon.weaponModeQuantity ?? weapon.activeQuantity ?? 1),
+    cleaveSelectionModelCount: Object.hasOwn(target,'cleaveSelectionModelCount') ? target.cleaveSelectionModelCount :
+      Object.hasOwn(attacker.cleaveSelectionCounts??{},target.id) ? attacker.cleaveSelectionCounts[target.id] :
+      Object.hasOwn(target,'cleaveFormationModelCount') ? target.cleaveFormationModelCount : target.modelCount,
     rapidFire: characteristics.rapidFire ?? 0,
     melta: characteristics.melta ?? 0,
     anti: Array.isArray(characteristics.anti) ? characteristics.anti : [],
