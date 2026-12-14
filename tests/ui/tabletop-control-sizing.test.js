@@ -22,7 +22,9 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
-  assert.equal((source.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 2, 'both shooting layouts load the refreshed stylesheet');
+  const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js',import.meta.url),'utf8');
+  assert.equal((source.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
+  assert.equal((classicSource.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
