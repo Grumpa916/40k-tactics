@@ -8,7 +8,8 @@ const shooting = readFileSync(new URL('../../src/ui/shooting-screen.js',import.m
 const optionView = readFileSync(new URL('../../src/ui/advisor-option-impact.js',import.meta.url),'utf8');
 
 test('incoming defensive forecast is the opponent Shooting path, not offensive selected-target detail', () => {
-  assert.match(shooting,/incomingAttackMode\s*\? renderIncomingDamageForecast\(/);
+  assert.match(shooting,/incomingAttackMode\s*\? incomingForecast\(/);
+  assert.match(shooting,/createStateScopedComputationCache\(renderIncomingDamageForecast\)/);
   assert.match(shooting,/class="shoot-tabletop__target-comparisons"/);
   assert.match(renderIncomingDamageForecast({},{}),/Select the attacking unit, weapon and your targeted unit/);
   assert.match(readFileSync(new URL('../../src/ui/incoming-damage-forecast-view.js',import.meta.url),'utf8'),
