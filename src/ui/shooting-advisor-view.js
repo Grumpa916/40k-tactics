@@ -32,7 +32,7 @@ export function shootingTargetComparisonCards(attackerId, weaponId, selectedTarg
     (cards.length > 3 ? '<details data-comparison-more><summary>More targets (' + (cards.length-3) + ')</summary>' + cards.slice(3).join('') + '</details>' : '') + '</div>';
 }
 
-export function shootingAdvisory(attackerId, weaponId, targetId, state, weapons, perspectivePlayerId, { openDetails = false, comparison = null } = {}) {
+export function shootingAdvisory(attackerId, weaponId, targetId, state, weapons, perspectivePlayerId, { openDetails = false, comparison = null, deferFullAttack = false } = {}) {
   if (!attackerId || !weaponId || !targetId || !perspectivePlayerId) return "";
   const weapon = weapons.find((item) => item.id === weaponId);
   if (!weapon) return "";
@@ -67,7 +67,7 @@ export function shootingAdvisory(attackerId, weaponId, targetId, state, weapons,
       </div>
       ${renderAllocationOutlook({allocation:recommendation.allocation})}
       ${renderAdvisorDecisionSummary(recommendation)}
-      ${renderFullAttackAdvisor(state, { attackerId, targetId, weapon, shooting: recommendation, mapDistance: recommendation.targetDistance })}
+      ${deferFullAttack ? '<div data-shoot-full-attack-host><button type="button" data-shoot-full-attack-request>Calculate Full Attack · shot → charge → fight</button><small>Optional combined forecast. Shooting estimates above remain available immediately.</small></div>' : renderFullAttackAdvisor(state, { attackerId, targetId, weapon, shooting: recommendation, mapDistance: recommendation.targetDistance })}
       ${renderAdvisorDamageReduction(recommendation.damageDistribution?.contextualAbilities)}
       ${renderAdvisorAppliedRules(recommendation.damageDistribution?.contextualAbilities?.appliedRules)}
       <details class="shoot-advisory__details" data-view-key="shoot-assumptions" ${openDetails ? "open" : ""}><summary>Advisor assumptions &amp; detail</summary>
@@ -121,3 +121,24 @@ export function shootingDamageForecast(attackerId, weaponId, targetId, state, we
   `;
 }
 
+
+// Full Attack may evaluate several charge, casualty and retaliation scenarios.
+// It is optional in live Shooting; do not run it as a side effect of rendering.
+export function bindShootingFullAttack(container, state, {attackerId, targetId, weapon, comparison, render = renderFullAttackAdvisor} = {}) {
+  const request=container.querySelector?.('[data-shoot-full-attack-request]');
+  const host=container.querySelector?.('[data-shoot-full-attack-host]');
+  const recommendation=comparison?.comparisons?.find(item=>item.targetUnitId===targetId);
+  if(!request || !host || !attackerId || !targetId || !weapon || !recommendation)return;
+  request.addEventListener('click',()=>{
+    request.disabled=true;
+    try {
+      host.innerHTML=render(state,{attackerId,targetId,weapon,shooting:recommendation,mapDistance:recommendation.targetDistance});
+      const details=host.querySelector?.('details');
+      if(details)details.open=true;
+    } catch(error) {
+      request.disabled=false;
+      const note=host.querySelector?.('small');
+      if(note)note.textContent='Full Attack unavailable. Review the combat profiles and try again.';
+    }
+  });
+}
