@@ -47,3 +47,12 @@ test('Full Attack calculation runs only on request, with current selection, and 
   assert.equal(details.open,true);
   assert.equal(JSON.stringify(state),before);
 });
+
+import { renderClassicShooting } from '../../src/ui/shooting-classic-view.js';
+
+test('classic action-only selection disables Shoot and preserves the mission action',()=>{
+ const unit={unitId:'action-only',name:'Action unit'};
+ const html=renderClassicShooting({state:{units:[]},model:{round:1,turn:1,candidates:[],activations:[],attacks:[]},phaseNotice:'',attackError:'',actionOnly:[unit],pendingUnitId:unit.unitId,choiceUnitId:unit.unitId,choiceUnit:unit,shootChosen:false,actionPickerOpen:false,hasMissionAction:true,alternateDisabled:'',canChangeChoice:true,choiceLockedNotice:'',unavailableNotice:'',weapons:[],targets:[],precisionOptions:[],actualDamage:'0'});
+ assert.match(html,/data-choice-shoot aria-pressed="false" disabled/);
+ assert.match(html,/data-choice-action-toggle/);
+});
