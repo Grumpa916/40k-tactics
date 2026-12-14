@@ -29,8 +29,8 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
   let endReview = false;
   let attackerId = unitSelection?.get(session.getState()) ?? null, weaponId = null, targetId = null, precisionAllocationId = null;
   let inspectedId = attackerId, selectingTarget = false;
-  let damage = 0, error = '', dispatching = false, resetPanelScroll = false;
-  const reset = () => { attackerId = weaponId = targetId = precisionAllocationId = null; damage = 0; selectingTarget = false; };
+  let damage = 0, error = '', dispatching = false, resetPanelScroll = false, cleaveSplit = false;
+  const reset = () => { attackerId = weaponId = targetId = precisionAllocationId = null; damage = 0; selectingTarget = false; cleaveSplit = false; };
 
   function render() {
     if (dispatching) return;
@@ -50,8 +50,9 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     let options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
     if (!options.attackers.some(unit => unit.unitId === attackerId)) reset();
     options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
-    const weapons = getFightWeaponOptions(state, { attackerId, gameData });
-    if (!weapons.some(weapon => weapon.id === weaponId)) weaponId = weapons.length === 1 ? weapons[0].id : null;
+    const weapons = getFightWeaponOptions(state, { attackerId, gameData }).map(w=>
+      w.id===weaponId&&w.characteristics?.cleave&&cleaveSplit?{...w,cleaveSingleTarget:false}:w);
+    if (!weapons.some(weapon => weapon.id === weaponId)) { weaponId = weapons.length === 1 ? weapons[0].id : null; cleaveSplit = false; }
     if (!options.targets.some(unit => unit.unitId === targetId)) { targetId = null; precisionAllocationId = null; }
     const selectedWeapon = weapons.find(weapon => weapon.id === weaponId) ?? null;
     const precisionOptions = selectedWeapon?.characteristics?.precision === true && targetId
@@ -110,6 +111,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${targetId && !areUnitsEngaged(state, attackerId, targetId) ? '<p class="combat-workspace__card" role="status" data-fight-engagement-advisory><strong>Check Engagement Range</strong> · No engagement with this target is recorded. Confirm the legal target after Pile In on the tabletop; you can still record the fight.</p>' : ''}
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
+        ${selectedWeapon?.characteristics?.cleave && targetId ? `<label><input type="checkbox" data-fight-cleave-split ${cleaveSplit?'checked':''}> Split this weapon’s attacks · no Cleave</label>` : ''}
         ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId, selectableWeapons:true })}
         ${renderCustodesKatahPhasePanel(state, { phase: 'fight', unitId: attackerId, playerId: viewingPlayerId, selectedToFight: Boolean(selectedOption && !incomingAttackMode) })}
         ${renderFightManeuvers(state, attackerId)}
@@ -196,9 +198,10 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     container.querySelectorAll('[data-fight-weapon-choice]').forEach(button => button.addEventListener('click', () => {
       const choice = button.getAttribute('data-fight-weapon-choice');
       if (!weapons.some(weapon => weapon.id === choice)) return;
-      weaponId = choice; selectingTarget = true; precisionAllocationId = null; damage = 0; error = ''; render();
+      if(weaponId!==choice)cleaveSplit=false; weaponId = choice; selectingTarget = true; precisionAllocationId = null; damage = 0; error = ''; render();
     }));
     container.querySelector('[data-fight-target]')?.addEventListener('change', event => chooseTarget(event.target.value || null));
+    container.querySelector('[data-fight-cleave-split]')?.addEventListener('change',event=>{cleaveSplit=event.target.checked;render();});
     container.querySelector('[data-fight-precision]')?.addEventListener('change', event => { precisionAllocationId = event.target.value || null; damage = 0; error = ''; render(); });
     const skip = () => {
       if (!attackerId || active) return;
@@ -255,7 +258,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         dispatching = true;
         if (!active) activateFightUnit(session, { unitId:attackerId, actionType:'fight', tabletopConfirmed:true });
         resolveFightAttack(session, { attackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage:damage });
-        if(combined)weaponId=null;
+        if(combined){weaponId=null;cleaveSplit=false;}
         targetId = null; precisionAllocationId = null; damage = 0; inspectedId = attackerId; unitSelection?.select(session.getState(),attackerId); error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
       finally { dispatching = false; }

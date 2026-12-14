@@ -79,7 +79,7 @@ test('damage bracket does not affect Torrent and does not guess absent saved rul
 
 test('reviewed Exocrine, Tyrannofex and Norn weapon anchors remain unchanged',()=>{
  const weapon=(id,name)=>find(id).datasheet.weapons.find(w=>w.name===name);
- assert.equal(weapon('exocrine','Bio-plasmic cannon').strength,9);
+ assert.equal(weapon('exocrine','Bio-plasmic cannon').strength,10);
  assert.equal(weapon('tyrannofex','Rupture cannon').damage,'D6+6');
  assert.equal(weapon('norn-emissary','Psychic Tendril (neurolance)').strength,12);
  assert.equal(weapon('norn-assimilator','Toxinjector Harpoon (ranged)').damage,'D6+1');

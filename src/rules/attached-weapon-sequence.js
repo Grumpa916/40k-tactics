@@ -52,7 +52,7 @@ export function getAttachedWeaponSequenceDistribution({bodyguard,leader,bodyguar
        const survivor=b?bodyguard:leader,remaining=b||l,models=b?Math.ceil(b/per):1;
        // Retain unit-wide effects already attached for this activation but
        // the surviving member's own Toughness and keywords drive new rolls.
-       const target={...withBudget(survivor,save),wounds:remaining,modelCount:selectionModelCount};
+       const target={...withBudget(survivor,save),wounds:remaining,modelCount:selectionModelCount,cleaveSelectionModelCount:selectionModelCount};
        const r=getUniformAllocationDistribution({attacker,target,weapon:batch.weapon,woundsPerModel:b?per:Math.max(1,lw),
          modelCount:models,trackLimitedRerolls:true});
        if(!r.available)return r;

@@ -113,7 +113,10 @@ function inspectAttachedAllocation(state,unit,args,members){
   const applyGolden=profile=>(state.history??[]).some(event=>event.type==='custodes.detachment_stratagem_used'&&isGoldenLightActive(state,event,profile.id))
     ?{...profile,combatRules:{...profile.combatRules,goldenLightOfMoirades:true}}:profile;
   bodyguard=applyGolden(bodyguard);character=applyGolden(character);
+  const selectionCounts=args.attacker.cleaveSelectionCounts??{};
+  const hasCleaveSnapshot=args.weapon?.characteristics?.cleave>0&&Object.hasOwn(selectionCounts,root.id);
   const result=getAttachedAllocationForecast({attacker:args.attacker,bodyguard,leader:character,weapon:args.weapon,
-    bodyguardWoundsPerModel:per,bodyguardModels:b.models});
+    bodyguardWoundsPerModel:per,bodyguardModels:b.models,
+    ...(hasCleaveSnapshot?{selectionModelCount:selectionCounts[root.id]}:{})});
   return result.available?{...result,bodyguardId:root.id,leaderId:leader.id,bodyguardWoundsPerModel:per}:result;
 }

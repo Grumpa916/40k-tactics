@@ -1,0 +1,67 @@
+Funfex (2000 Points)
+Tyranids
+Detachment: Crusher Stampede, Unending Swarm
+Strike Force (2000 Points)
+
+ATTACHED UNITS
+Attached unit 1
+1x Broodlord (85 Points)
+  • Attached as: Leader
+  • 1x Broodlord Claws and Talons
+10x Genestealers (150 Points)
+  • Attached as: Bodyguard
+  • 10x Genestealer Claws and Talons
+Attached unit 2
+1x Hive Tyrant (215 Points)
+  • Attached as: Leader
+  • Warlord
+  • Enhancement: Enraged Reserves (+20 pts)
+  • 1x Monstrous Bonesword and Lash Whip
+  • 1x Monstrous Scything Talons
+3x Tyrant Guard (80 Points)
+  • Attached as: Bodyguard
+  • 3x Crushing Claws and Rending Claws
+Attached unit 3
+1x Old One Eye (140 Points)
+  • Attached as: Leader
+  • 1x Old One Eye’s Claws and Talons
+2x Carnifexes (200 Points)
+  • Attached as: Bodyguard
+  • Upgrade: Enhanced Senses (+10 pts)
+  • 2x Bio-Plasma
+  • 2x Heavy Venom Cannon
+  • 2x Spine Banks
+  • 2x Carnifex Scything Talons
+  • 2x Chitinous Claws and Teeth
+
+OTHER DATASHEETS
+1x The Red Terror (120 Points)
+  • 1x Gaping Maw
+  • 1x Scything Talons
+20x Hormagaunts (120 Points)
+  • 20x Hormagaunt Talons
+1x Biovores (60 Points)
+  • 1x Spore Mine Launcher
+  • 1x Chitin-Barbed Limbs
+1x Neurolictor (80 Points)
+  • 1x Piercing Claws and Talons
+1x Tyrannofex (180 Points)
+  • 1x Acid Spray
+  • 1x Stinger Salvoes
+  • 1x Powerful Limbs
+1x Exocrine (145 Points)
+  • 1x Bio-Plasmic Cannon
+  • 1x Powerful Limbs
+1x Exocrine (145 Points)
+  • 1x Bio-Plasmic Cannon
+  • 1x Powerful Limbs
+1x Maleceptor (180 Points)
+  • 1x Psychic Overload
+  • 1x Massive Scything Talons
+1x Carnifexes (100 Points)
+Upgrade: Enhanced Senses (+10 pts)
+  • 1x Bio-Plasma
+  • 1x Spine Banks
+  • 1x Stranglethorn Cannon
+  • 1x Carnifex Scything Talons
+  • 1x Chitinous Claws and Teeth

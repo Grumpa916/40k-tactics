@@ -56,6 +56,14 @@ function applyTrygonPrimeToReference(weapon,enabled){
     ...(skill?{skill:Math.max(2,Number(skill[1])-1)+'+'}:{})
   };
 }
+function hasEnhancedSenses(rosterUnit, upgrades) {
+ return rosterUnit?.datasheetId==='tyranids:carnifexes'&&upgrades.includes('Enhanced Senses');
+}
+function enhancedSensesReference(weapon, enabled) {
+ if(!enabled||String(weapon?.range??'').toLowerCase()==='melee')return weapon;
+ const skill=String(weapon?.skill??'').match(/^([2-6])\+$/);
+ return skill?{...weapon,skill:Math.max(2,Number(skill[1])-1)+'+'}:weapon;
+}
 function normalizeWeaponName(value) {
   return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -257,7 +265,7 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
       ? {...weapon,attacks:plusOne(weapon.attacks),strength:plusOne(weapon.strength),
         damage:plusOne(weapon.damage)} : weapon;
     return [{
-      weapon:applyTrygonPrimeToReference(upgradedWeapon,trygonPrime),
+      weapon:enhancedSensesReference(applyTrygonPrimeToReference(upgradedWeapon,trygonPrime),hasEnhancedSenses(rosterUnit,upgrades)),
       equippedQuantity: quantity.startingQuantity,
       activeQuantity: quantity.quantityUncertain ? null : quantity.activeQuantity,
       quantityUncertain: quantity.quantityUncertain
@@ -297,7 +305,8 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
     const range = isMelee ? null : parseCombatCharacteristic(rawRange);
     if (!isMelee && range == null) return [];
 
-    const skill = parseCombatCharacteristic(weapon?.skill ?? weapon?.characteristics?.skill);
+    const baseSkill = parseCombatCharacteristic(weapon?.skill ?? weapon?.characteristics?.skill);
+    const skill = !isMelee&&hasEnhancedSenses(rosterUnit,upgrades)&&baseSkill!=null ? Math.max(2,baseSkill-1) : baseSkill;
     const name = weapon?.name ?? `${weaponType === "melee" ? "Melee" : "Ranged"} weapon ${index + 1}`;
     const quantity = resolveEquippedQuantity(state, unit, name, loadoutEntry);
     if (quantity.activeQuantity === 0) return [];
@@ -411,6 +420,21 @@ export function getProbabilisticUnitProfile(state, unit) {
     :(warriorInvulnerability||redoubtableMachineSpirit)
       ?Math.min(invulnerableSave??7,5):invulnerableSave;
   const vitals = getLiveUnitVitals(state, unit);
+  const formation=getCombatFormationMembers(state,unit);
+  const counts=formation.map(m=>getLiveUnitVitals(state,m).models);
+  const formationCount=counts.length&&counts.every(n=>Number.isSafeInteger(n)&&n>=0)?counts.reduce((a,b)=>a+b,0):null;
+  // Capture the first recorded pre-attack count for each target in this
+  // activation. Never substitute the current count after its own casualties.
+  const root=getCombatFormationRoot(state,unit);
+  const cleaveSelectionCounts={};
+  if(state.phase==='fight')for(const e of state.history??[]){
+    const p=e.payload??{};
+    if(e.type==='combat.attack_resolved'&&p.phase==='fight'&&p.turn===state.turn&&p.round===state.battle?.round&&
+       p.attackerId===root?.id&&typeof p.targetId==='string'&&Object.hasOwn(p,'targetSelectionModels')&&
+       !Object.hasOwn(cleaveSelectionCounts,p.targetId)) {
+      Object.defineProperty(cleaveSelectionCounts,p.targetId,{value:p.targetSelectionModels,enumerable:true});
+    }
+  }
   const keywords = [...new Set([
     ...(Array.isArray(unit?.keywords) ? unit.keywords : []),
     ...(Array.isArray(unit?.profile?.keywords) ? unit.profile.keywords : []),
@@ -430,6 +454,8 @@ export function getProbabilisticUnitProfile(state, unit) {
     combatRules: getRecordedCombatRules(state, unit),
     wounds: vitals.wounds,
     modelCount: vitals.models,
+    ...(formation.length>1?{cleaveFormationModelCount:formationCount}:{}),
+    cleaveSelectionCounts,
     startingModelCount: vitals.startingModels,
     keywords,
     characteristics: {

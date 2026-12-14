@@ -48,7 +48,7 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
       const [remaining,hit,wound,save]=k.split(':').map(Number);
       if(!remaining){add(next,k,p);continue;}
       const source={...attacker,combatRules:{...attacker.combatRules,magnaImperatorBudget:{hit:!!hit,wound:!!wound}}};
-      const projected={...target,wounds:remaining,...(saveBudget!=null?{characteristics:{...(target.characteristics??target.profile?.characteristics),saveRerollCount:save}}:{})};
+      const projected={...target,cleaveSelectionModelCount:models,wounds:remaining,...(saveBudget!=null?{characteristics:{...(target.characteristics??target.profile?.characteristics),saveRerollCount:save}}:{})};
       const r=getUniformAllocationDistribution({attacker:source,weapon,target:projected,
         woundsPerModel,modelCount:Math.ceil(remaining/woundsPerModel),trackLimitedRerolls:true});
       if(!r.available)return unknown(r.reason);

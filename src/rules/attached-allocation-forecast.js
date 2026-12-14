@@ -19,14 +19,14 @@ export function getAttachedAllocationForecast({attacker,bodyguard,leader,weapon,
   if(attacker?.combatRules?.effects?.includes('tyranid-hyper-adaptation-hive-predators'))
     return unknown('Critical-only Precision requires separate attack pools.');
   const keywords=[...new Set([...(bodyguard.keywords??[]),...(leader.keywords??[])])];
-  const target={...bodyguard,keywords,modelCount:selectionModelCount,wounds:bw+lw};
+  const target={...bodyguard,keywords,modelCount:selectionModelCount,cleaveSelectionModelCount:selectionModelCount,wounds:bw+lw};
   const args={attacker,target,weapon,trackLimitedRerolls,allowSpecial:true,forceSpecial:true};
   const inputs=getAllocationInputs(args);
   if(!inputs.available)return inputs;
   const {profile,jointCounts}=inputs;
   if([...jointCounts].some(([k,p])=>p>0&&k.split(':').slice(0,2).map(Number).reduce((a,b)=>a+b,0)>24)||inputs.saveBudget>4)
     return unknown('Attached allocation exceeds supported wound-roll count or save budget.');
-  const allocatedLeader={...leader,keywords,modelCount:target.modelCount,
+  const allocatedLeader={...leader,keywords,modelCount:target.modelCount,cleaveSelectionModelCount:selectionModelCount,
     characteristics:{...leader.characteristics,toughness:bodyguard.characteristics.toughness,cover:bodyguard.characteristics.cover}};
   const lp=getContextualWeaponProfile({attacker,target:allocatedLeader,profile:buildAttackProfile({attacker,target:allocatedLeader,weapon})});
   // Hit/wound modifiers are resolved for the formation, not chosen by
