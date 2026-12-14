@@ -40,7 +40,9 @@ test('live Shooting uses tap choices; classic mode retains its native target sel
   assert.match(screenSource,/querySelectorAll\("\[data-shoot-target-choice\]"\)/);
   assert.match(screenSource,/querySelector\("\[data-shoot-target-clear\]"\)/);
   assert.match(screenSource,/activeActivation \|\| weapons.length \|\| targets.length/);
-  assert.match(screenSource,/<label>Target<select data-target/);
+  const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js', import.meta.url), 'utf8');
+  assert.match(screenSource,/renderClassicShooting\(/);
+  assert.match(classicSource,/<label>Target<select data-target/);
   assert.match(screenSource,/const targetId = container.querySelector\("\[data-target\]"\)\?\.value \|\| selectedTargetId/);
 });
 
