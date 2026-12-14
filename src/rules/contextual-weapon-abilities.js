@@ -67,11 +67,12 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
   const targetModels = Number.isInteger(target?.modelCount) && target.modelCount >= 0
     ? target.modelCount
     : null;
+  const weaponCount=Number.isInteger(profile.weaponCount)&&profile.weaponCount>0?profile.weaponCount:1;
   const blastBonus = Number.isInteger(profile.blast) && profile.blast > 0 && Number.isInteger(targetModels)
-    ? profile.blast * Math.floor(targetModels / 5)
+    ? weaponCount * profile.blast * Math.floor(targetModels / 5)
     : 0;
   const rapidFireBonus = rangeStatus === 'within' && Number.isInteger(profile.rapidFire) && profile.rapidFire > 0
-    ? profile.rapidFire
+    ? weaponCount * profile.rapidFire
     : 0;
   const meltaBonus = rangeStatus === 'within' && Number.isInteger(profile.melta) && profile.melta > 0
     ? profile.melta

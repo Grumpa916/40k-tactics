@@ -73,16 +73,16 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     });
   apply(profile.weaponType==='ranged' && !profile.psychic && own.has('marine-master-forged-firearms'),
     'Master-forged Firearms: bearer non-Psychic ranged weapon +1 A/S/AP/D', () => {
-      const addOne=value=>{
-        if(Number.isInteger(value))return value+1;
+      const addFlat=(value,bonus=1)=>{
+        if(Number.isInteger(value))return value+bonus;
         const plain=String(value??'').trim();
-        if(/^\d+$/.test(plain))return Number(plain)+1;
+        if(/^\d+$/.test(plain))return Number(plain)+bonus;
         const dice=plain.match(/^(\d*)D([36])(?:\+(\d+))?$/i);
-        return dice?`${dice[1]??''}D${dice[2]}+${Number(dice[3]??0)+1}`:value;
+        return dice?`${dice[1]??''}D${dice[2]}+${Number(dice[3]??0)+bonus}`:value;
       };
-      result.attacks=addOne(result.attacks);
+      result.attacks=addFlat(result.attacks,Number.isInteger(profile.weaponCount)&&profile.weaponCount>0?profile.weaponCount:1);
       result.strength+=1;improveAp();
-      result.damage=addOne(result.damage);
+      result.damage=addFlat(result.damage);
     });
 
   // 11th-edition Vertus Quicksilver Execution is a repeatable, charge-triggered
