@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { renderCombatAttackReference } from '../../src/ui/combat-attack-reference.js';
+import { renderCombatAttackReference, fightWeaponRecordingKey } from '../../src/ui/combat-attack-reference.js';
 
 const state = {
   phase: 'shooting', turn: 1, activePlayer: 'p1', battle: { round: 2 }, history: [],
@@ -166,4 +166,21 @@ test('recorded Rendax shows a conditional melee benefit only in the current phas
  assert.match(render(restored,'tank'),/Rendax active/);
  assert.doesNotMatch(render(restored,'marine'),/Rendax active/);
  assert.doesNotMatch(render({...restored,turn:restored.turn+1},'tank'),/Rendax active/);
+});
+
+test('Fight recorded indicators retain quantity-profile identity without marking unrelated alternate profiles or Shooting',()=>{
+ const active={...state,phase:'fight'};
+ const weapons=[
+  {id:'a:mode-qty:2',name:'Blade - strike',sourceUnitId:'attacker',type:'melee',modeGroupKey:'blade',modeGroupProfile:'strike',activeQuantity:2,weaponModeQuantity:2,characteristics:{attacks:4}},
+  {id:'b:mode-qty:2',name:'Blade - sweep',sourceUnitId:'attacker',type:'melee',modeGroupKey:'blade',modeGroupProfile:'sweep',activeQuantity:2,weaponModeQuantity:2,characteristics:{attacks:6}},
+  {id:'c',name:'Claws',sourceUnitId:'attacker',type:'melee',characteristics:{attacks:2}}
+ ];
+ const recordedWeaponIds=new Set([fightWeaponRecordingKey('a:mode-qty:1')]);
+ const opts={attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId:'b:mode-qty:2',selectableWeapons:true,recordedWeaponIds};
+ const fight=renderCombatAttackReference(active,{phase:'fight',...opts});
+ assert.match(fight,/data-fight-weapon-choice="a:mode-qty:2" aria-pressed="false" class="is-recorded"/);
+ assert.doesNotMatch(fight,/data-fight-weapon-choice="b:mode-qty:2" aria-pressed="true" class="is-recorded"/);
+ assert.doesNotMatch(fight,/data-fight-weapon-choice="c" aria-pressed="false" class="is-recorded"/);
+ const shoot=renderCombatAttackReference(state,{phase:'shooting',...opts});
+ assert.doesNotMatch(shoot,/✓ Recorded/);
 });

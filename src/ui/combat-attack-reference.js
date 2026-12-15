@@ -126,20 +126,27 @@ function targetCorrection(state, members, targetId) {
       renderRosterUnitQuickAdjust(state,unit,{confirmedVitalsOnly:true}).replaceAll('data-view-key="','data-view-key="target-')+'</div>').join('')+'</details>';
 }
 
-function weaponCard(weapon, selectedId, phase, selectable = false) {
+// Quantity variants reserve the same physical weapon profile. Distinct
+// profiles/sources still have distinct base IDs.
+export function fightWeaponRecordingKey(id) {
+  return typeof id==='string' && id ? id.replace(/:mode-qty:\d+$/, '') : null;
+}
+const recordedBadge='<span class="combat-attack-reference__recorded">✓ Recorded</span>';
+
+function weaponCard(weapon, selectedId, phase, selectable = false, recorded = false) {
   const c = weapon.characteristics ?? {};
   const skill = characteristic(c, ['skill', phase === 'fight' ? 'weaponSkill' : 'ballisticSkill', phase === 'fight' ? 'WS' : 'BS']);
   const selected = weapon.id === selectedId;
   const rawRange = characteristic(c, ['range', 'R']);
   const range = rawRange != null && /^\d+(?:\.\d+)?$/.test(String(rawRange).trim())
     ? `${String(rawRange).trim()}″` : rawRange;
-  const body = `<strong>${esc(weapon.name ?? weapon.id)}${weapon.characteristics?.extraAttacks ? ' · Extra Attacks' : ''}${selected ? ' · Selected' : ''}</strong>
+  const body = `<strong>${esc(weapon.name ?? weapon.id)}${weapon.characteristics?.extraAttacks ? ' · Extra Attacks' : ''}${selected ? ' · Selected' : ''}${recorded?recordedBadge:''}</strong>
     <dl>${phase === 'shooting' ? stat('Range', range) : ''}${stat('A', characteristic(c, ['attacks', 'A']))}
     ${stat(phase === 'fight' ? 'WS' : 'BS', skill, { save:true })}
     ${stat('S', characteristic(c, ['strength', 'S']))}
     ${stat('AP', characteristic(c, ['ap', 'armourPenetration']))}
     ${stat('D', characteristic(c, ['damage', 'D']))}</dl>`;
-  const classes = `combat-attack-reference__weapon${selected ? ' is-selected' : ''}`;
+  const classes = `combat-attack-reference__weapon${selected ? ' is-selected' : ''}${recorded ? ' is-recorded' : ''}`;
   if (selectable) {
     // Buttons contain phrasing content rather than a definition list. Preserve
     // the visible stat names, and keep one native tap target per weapon.
@@ -153,23 +160,23 @@ function weaponCard(weapon, selectedId, phase, selectable = false) {
 
 }
 
-function modeCard(group,phase,interactive){
+function modeCard(group,phase,interactive,isRecorded=()=>false){
   const attr=phase==='fight'?'data-fight-weapon-choice':'data-shoot-weapon-choice';
   const chosen=group.selectedProfile,current=group.selected,preview=group.preview;
   const label=chosen?.label??group.profiles[0].label;
-  const button=(weapon,text,pressed=false)=>`<button type="button" ${attr}="${esc(weapon.id)}" aria-pressed="${String(pressed)}">${esc(text)}</button>`;
+  const button=(weapon,text,pressed=false,recorded=false)=>`<button type="button" ${attr}="${esc(weapon.id)}" aria-pressed="${String(pressed)}"${recorded?' class="is-recorded"':''}>${esc(text)}${recorded?recordedBadge:''}</button>`;
   const profiles=interactive?'<div class="combat-mode-card__options" role="group" aria-label="Weapon profile">'+group.profiles.map(profile=>
-    button(profile.selected??profile.default,profile.label,!!profile.selected)).join('')+'</div>':
+    button(profile.selected??profile.default,profile.label,!!profile.selected,profile.options.some(isRecorded))).join('')+'</div>':
     '<small>Available profiles: '+esc(group.profiles.map(p=>p.label).join(' · '))+'</small>';
   const counts=interactive&&chosen?'<details class="combat-mode-card__quantity" data-view-key="'+esc('weapon-quantity:'+group.key)+'"><summary>Weapons allocated · '+esc(weaponAllocationQuantity(current))+' of '+esc(group.equipped)+'</summary><div class="combat-mode-card__options" role="group" aria-label="Weapon quantity">'+chosen.options.slice().reverse().map(w=>w.id===current.id?
     '<span class="combat-mode-card__current" aria-label="Selected quantity '+esc(weaponAllocationQuantity(w))+'">'+esc(weaponAllocationQuantity(w))+'</span>':button(w,String(weaponAllocationQuantity(w))+(weaponAllocationQuantity(w)===group.equipped?' · All':''))).join('')+'</div></details>':'';
-  const ref=weaponCard({...preview,name:label+' · '+weaponAllocationQuantity(preview)+'/'+group.equipped+' weapons'+(current?'':' · Preview')},current?.id,phase,false);
+  const ref=weaponCard({...preview,name:label+' · '+weaponAllocationQuantity(preview)+'/'+group.equipped+' weapons'+(current?'':' · Preview')},current?.id,phase,false,isRecorded(preview));
   return `<section class="combat-mode-card${current?' is-selected':''}" data-weapon-mode-group="${esc(group.key)}"><strong>${esc(group.title)}</strong><small>${esc(group.equipped)} equipped weapons</small>${profiles}${counts}${ref}${interactive&&!current?'<small>Choose a profile; defaults to its maximum available quantity.</small>':''}</section>`;
 }
 
 // The active weapon options already account for the saved loadout. This view
 // displays their characteristics without inferring rolls or changing the game.
-export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, defenseReview = null } = {}) {
+export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, defenseReview = null, recordedWeaponIds = new Set(), combinedDamageRecorded = false } = {}) {
   const interactive = selectableWeapons && ['shooting','fight'].includes(phase);
   if (!attackerId || !['shooting', 'fight'].includes(phase) || (!targetId && !interactive)) return '';
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
@@ -181,8 +188,9 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=aligned-fight-dec15', import.meta.url).href;
-  const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon,selectedWeaponId,phase,interactive);
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=recorded-fight-dec15', import.meta.url).href;
+  const isRecorded=weapon=>phase==='fight'&&recordedWeaponIds.has(fightWeaponRecordingKey(weapon.id));
+  const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive,isRecorded):weaponCard(group.weapon,selectedWeaponId,phase,interactive,isRecorded(group.weapon));
   const targetTitle=target?'Target · '+esc(unitDisplayName(state,target)):'Target · Choose a unit';
   const targetCards=`${!target?'<small>Select an eligible target on the map or above.</small>':''}
     ${members.map(member=>targetMember(state,member,phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected,defenseReview)).join('')}
@@ -193,7 +201,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
     const ordered=selectedGroup?[selectedGroup,...groups.filter(group=>group!==selectedGroup)]:groups;
     const [first,...remaining]=ordered;
     return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
-      <h2>Attack reference</h2><div class="combat-attack-reference__columns combat-attack-reference__columns--fight">
+      <h2>Attack reference</h2>${combinedDamageRecorded?'<small class="fight-reference__combined-recorded">Combined damage recorded · individual weapons not identified.</small>':''}<div class="combat-attack-reference__columns combat-attack-reference__columns--fight">
         <h3 class="fight-reference__weapon-heading">Melee weapons</h3>
         <h3 class="fight-reference__target-heading">${targetTitle}</h3>
         <div class="fight-reference__weapons">${first?groupCard(first):'<p>No confirmed weapon profile available.</p>'}

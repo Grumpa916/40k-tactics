@@ -65,3 +65,16 @@
 /* Override the generic workspace list-item margins, not the readable font size. */
 .combat-attack-reference .combat-attack-reference__reminders { gap:0; padding:4px 6px; }
 .combat-attack-reference .combat-attack-reference__reminders li { margin:0; line-height:1.25; }
+
+/* Recorded is a history indicator, not a disabled control or exhausted pool:
+   split attacks may still have legitimate damage to record. */
+.combat-attack-reference__recorded {
+  display:inline-block; margin:0 0 0 5px; padding:1px 4px; border:1px solid #ac9661;
+  border-radius:4px; color:#ead8a9; background:#383328; font-size:11px; font-weight:700;
+  vertical-align:baseline; white-space:normal;
+}
+.combat-workspace[data-combat-phase="fight"] .combat-attack-reference__weapon.is-recorded:not(.is-selected),
+.combat-workspace[data-combat-phase="fight"] .combat-mode-card__options button.is-recorded:not([aria-pressed=true]) {
+  border-color:#8f805d; background:#292d2a;
+}
+.fight-reference__combined-recorded { display:block; margin:0 0 5px; color:#ead8a9; }
