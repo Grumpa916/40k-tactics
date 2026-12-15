@@ -30,7 +30,7 @@ function primaryOpportunityMarkup(state, group) {
     : group.primaryReference?.id??primaryName;
   const officialFaqText=(group.primaryReference?.officialCompanionFaqNotes??[])
     .map(note => `<p><strong>Official Event Companion FAQ:</strong> ${esc(note)}</p>`).join('');
-  return `<details open class="checkpoint-mission checkpoint-mission--primary"><summary>Primary · ${esc(primaryName)} · manual scoring</summary>
+  return `<details class="checkpoint-mission checkpoint-mission--primary"><summary>Primary · ${esc(primaryName)} · manual scoring</summary>
     ${scoringRequirementMarkup(primaryWindows)}
     ${renderCheckpointScore(state,group,{category:'primary',definitionId,definitionName:primaryName,scoringWindows:primaryWindows,victoryPoints:group.primaryReference?.victoryPoints})}
     ${officialFaqText}
@@ -40,7 +40,7 @@ function primaryOpportunityMarkup(state, group) {
 function reviewMissionMarkup(state, group, mission) {
   const name=mission.definitionName??mission.definitionId;
   const windows=mission.result?.scoringWindows??(mission.result?.scoringWindow?[mission.result.scoringWindow]:mission.scoringWindows??[]);
-  return `<details open class="checkpoint-mission"><summary>${mission.category==='primary'?'Primary · ':''}${esc(name)} · manual scoring</summary>
+  return `<details class="checkpoint-mission"><summary>${mission.category==='primary'?'Primary · ':''}${esc(name)} · manual scoring</summary>
       ${mission.category!=='secondary' && mission.result?.rulesVerified===false?'<p>Primary rules reference awaiting official verification. Confirm the agreed tabletop result before recording the award.</p>':''}
       ${scoringRequirementMarkup(windows)}
       ${renderCheckpointScore(state,group,mission)}

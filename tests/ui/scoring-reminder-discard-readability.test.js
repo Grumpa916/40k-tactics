@@ -66,3 +66,15 @@ test('no secondary certification or discard form for an exclusively primary chec
   assert.doesNotMatch(html,/Secondary card text checked/);
   assert.doesNotMatch(html,/data-tactical-discard-form/);
 });
+
+
+test('all due mission cards start collapsed with readable blue independent summaries',()=>{
+  const primary={name:'Take and Hold',id:'take-and-hold'};
+  const group={...reminder.groups[0],primaryReference:primary,primaryScoringWindows:[{when:'End of turn',tiers:[{vp:5,summary:'Hold an objective.'}]}]};
+  const html=renderScoringCheckpointDialog(exampleState(),{...reminder,groups:[group]});
+  const cards=html.match(/<details[^>]*class="checkpoint-mission[^"]*"[^>]*>/g)??[];
+  assert.ok(cards.length>=3,'primary and two secondaries');
+  for(const card of cards)assert.doesNotMatch(card,/\bopen\b/);
+  assert.match(css,/\.checkpoint-mission > summary \{[\s\S]*?color:#9acbff !important;/);
+  assert.match(html,/data-checkpoint-score/);
+});

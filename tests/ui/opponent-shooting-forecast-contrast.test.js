@@ -37,3 +37,9 @@ test('Defensive option impact retains distinct visible subcard and comparison ro
   assert.match(css,/\.advisor-option-impact__row \{[\s\S]*?border-top-color:#c6a46b;/);
   assert.doesNotMatch(css,/data-map-unit-id|\.battlefield-map__unit|\.shoot-tabletop__footer/);
 });
+
+
+test('defensive review and option headings have explicit readable paired colors',()=>{
+  assert.match(theme,/\.shoot-tabletop__advisor-heading \{[\s\S]*?background:#faf1dc !important; color:#261d1a !important;/);
+  assert.match(theme,/\.incoming-damage-forecast \.advisor-option-impact > header \{[\s\S]*?background:#fff8e8 !important; color:#261d1a !important;/);
+});

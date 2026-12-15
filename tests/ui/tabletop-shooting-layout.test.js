@@ -472,8 +472,8 @@ test('both tabletop Shooting turns pin identity, round and vitals and keep refer
       assert.match(header, new RegExp('data-view-key="phase-selected-vitals-'+shooter+'"'));
       assert.ok(header.indexOf('combat-workspace__unit-identity') < header.indexOf('shoot-tabletop__phase-heading'));
       assert.ok(header.indexOf('shoot-tabletop__phase-heading') < header.indexOf('shoot-tabletop__unit-status'));
-      const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-tabletop__attack-reference','class="shoot-weapon-picker','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__advisor"'].map(marker=>panel.indexOf(marker));
-      assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, selectable reference, effects, defenses, forecast order');
+      const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-tabletop__attack-reference','class="shoot-weapon-picker','class="shoot-tabletop__advisor"','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__history"'].map(marker=>panel.indexOf(marker));
+      assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, selectable reference, effects, forecast, defenses and history order');
       assert.match(html,/data-live-map-viewport>\s*<div class="shoot-tabletop__map-identity"/);
       assert.ok(html.indexOf('class="live-map__tools"') < html.indexOf('data-shoot-map-identity'));
       assert.doesNotMatch(panel,/class="shoot-weapon-picker__choices"/);
@@ -542,7 +542,7 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     assert.doesNotMatch(footer,/data-phase-end-disabled/);
     assert.match(footer,/data-finish-unit/);
     assert.match(footer,/data-workspace-panel-close/);
-    assert.equal(root.node('[data-phase-end-disabled]').disabled,true);
+    assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
     root.click('[data-shoot-target-clear]');
     assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
     assert.equal(root.node('[data-attack]').disabled,true);
