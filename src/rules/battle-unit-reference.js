@@ -21,12 +21,47 @@ function catalogDatasheetFor({ datasheetId = null, name = null, faction = null }
   return catalogUnit?.datasheet ?? null;
 }
 
+// Old roster snapshots can contain a truthy name-only datasheet with no core
+// statistics. Only fill missing characteristics from an exact reviewed catalog
+// identity. Never replace a confirmed saved characteristic or loadout.
+const characteristicKey = key => String(key).replace(/[^a-z]/gi,'').toLowerCase();
+const knownCharacteristic = value => value != null && String(value).trim() !== '' && !/^(unknown|—|-)$/i.test(String(value).trim());
+function fillMissingCatalogCharacteristics(saved, catalog) {
+  if (!catalog?.characteristics) return saved;
+  if (!saved) return catalog;
+  const existing = saved.characteristics ?? {};
+  const labels = new Map(Object.entries(existing).filter(([,value])=>knownCharacteristic(value)).map(([key])=>[characteristicKey(key),key]));
+  if (['toughness','save','wounds'].every(key=>labels.has(key))) return saved;
+  const characteristics = {...existing};
+  for (const [key,value] of Object.entries(catalog.characteristics)) {
+    if (!labels.has(characteristicKey(key)) && knownCharacteristic(value)) {
+      for (const oldKey of Object.keys(characteristics)) {
+        if (characteristicKey(oldKey)===characteristicKey(key)) delete characteristics[oldKey];
+      }
+      characteristics[key]=value;
+    }
+  }
+  return {...saved,characteristics};
+}
+function exactCatalogDatasheetFor(id, faction) {
+  if (!id) return null;
+  const matches=ARMY_UNIT_CATALOG.filter(item=>item.id===id &&
+    (!faction || String(item.faction).trim().toLowerCase()===String(faction).trim().toLowerCase()) &&
+    item.datasheet?.characteristics);
+  return matches.length===1?matches[0].datasheet:null;
+}
+
 export function getBattleRosterUnit(state, unit) {
   const roster = state?.armyRosters?.[unit?.ownerId];
   const rosterUnit = roster?.units?.find(item => item.id === unit?.metadata?.rosterUnitId) ?? null;
   if (!rosterUnit) return null;
   const resolved = withResolvedUnitContent(rosterUnit, roster?.units ?? []);
-  if (resolved.datasheet || isUserEnteredUnit(resolved)) return resolved;
+  if (isUserEnteredUnit(resolved)) return resolved;
+  if (resolved.datasheet) {
+    const catalog=exactCatalogDatasheetFor(resolved.datasheetId ?? unit?.metadata?.datasheetId,roster?.faction);
+    const datasheet=fillMissingCatalogCharacteristics(resolved.datasheet,catalog);
+    return datasheet===resolved.datasheet?resolved:{...resolved,datasheet};
+  }
   const datasheet = catalogDatasheetFor({
     datasheetId: resolved.datasheetId ?? unit?.metadata?.datasheetId,
     name: resolved.name ?? unit?.name,
