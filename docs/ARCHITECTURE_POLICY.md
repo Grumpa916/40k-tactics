@@ -22,6 +22,9 @@ Before adding substantial behavior to `battle-shell.js`, prefer a focused module
 - Phase-specific rendering and touch interaction belong in the corresponding `src/ui/*-screen.js` module or a small extracted helper.
 - Static catalogs belong in `src/data/`; large data files do not by themselves constitute an application monolith.
 - `battle-shell.js` and `command-screen.js` must each remain at or below 50 KiB. `tests/ui/battle-shell-architecture.test.js` enforces these boundaries in CI.
+- `shooting-screen.js` must remain at or below 50 KiB; `tests/ui/shooting-responsiveness.test.js` enforces this boundary and delegation in CI.
+- `fight-screen.js` and `fight-tabletop-screen.js` must each remain at or below 50 KiB (51,200 UTF-8 bytes). `tests/ui/fight-architecture.test.js` enforces both boundaries and the existing delegation to the Fight workflow and shared combat UI modules in CI.
+- Before a substantial Fight redesign, review growth in both coordinators and extract cohesive activation tracking, action/reminder presentation, or combat display behavior into focused modules as needed. Keep calculations in the shared rules layer. Do not raise a size limit merely to accommodate a feature.
 - When another UI file approaches roughly 50–60 KB, new feature work should normally include or precede an extraction unless the added code is purely declarative/static.
 - `battle-shell.js` should not grow for a phase-local fix when the behavior can be implemented in the phase module.
 
