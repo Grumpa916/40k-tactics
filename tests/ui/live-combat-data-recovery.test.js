@@ -85,3 +85,11 @@ test('recorded precision allocation does not subtract damage from the bodyguard 
  assert.equal(getLiveUnitVitals(state,target).wounds,0);
  assert.equal(getLiveUnitVitals(state,target).models,0);
 });
+
+
+test('unrelated incomplete Space Marine snapshots do not acquire unsaved defence values',()=>{
+ const {state,target,rosterUnit}=fixture('Terminator Squad',{modelCount:5,saved:{characteristics:{'Invulnerable save':'4+'}}});
+ assert.deepEqual(getBattleUnitDatasheet(state,target).characteristics,rosterUnit.datasheet.characteristics);
+ assert.equal(getProbabilisticUnitProfile(state,target).characteristics.save,undefined);
+ assert.equal(getLiveUnitVitals(state,target).wounds,null);
+});
