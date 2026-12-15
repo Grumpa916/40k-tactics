@@ -62,8 +62,13 @@ export function getBattleRosterUnit(state, unit) {
   const resolved = withResolvedUnitContent(rosterUnit, roster?.units ?? []);
   if (isUserEnteredUnit(resolved)) return resolved;
   if (resolved.datasheet) {
-    if (hasCoreCharacteristics(resolved.datasheet)) return resolved;
-    const catalog=exactCatalogDatasheetFor(resolved.datasheetId ?? unit?.metadata?.datasheetId,roster?.faction);
+    // Limit partial-sheet recovery to the two reviewed named-character
+    // legacy cases. A missing save on other snapshots is not evidence that
+    // a current catalog value is valid for that battle.
+    const id=resolved.datasheetId ?? unit?.metadata?.datasheetId;
+    if (!['space-marines:roboute-guilliman','space-marines:kaius-konorius'].includes(id) ||
+        hasCoreCharacteristics(resolved.datasheet)) return resolved;
+    const catalog=exactCatalogDatasheetFor(id,roster?.faction);
     const datasheet=fillMissingCatalogCharacteristics(resolved.datasheet,catalog);
     return datasheet===resolved.datasheet?resolved:{...resolved,datasheet};
   }
