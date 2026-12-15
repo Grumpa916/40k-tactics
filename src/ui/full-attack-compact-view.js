@@ -26,7 +26,7 @@ function scenarioTable(scenarios,options,{modelAware=false,allocationOnly=false}
 }
 
 export function renderCompactFullAttack(advice,options){
-  if(!advice.available||!advice.scenarios?.length)return '<section class="full-attack-compact" data-full-attack-unavailable><strong>Full Attack · unavailable</strong><p>'+esc(advice.reason??'No supported charge scenarios.')+'</p></section>';
+  if(!advice.available||!advice.scenarios?.length)return '<link rel="stylesheet" href="'+esc(styleHref)+'"><section class="full-attack-compact" data-full-attack-unavailable><strong>Full Attack · unavailable</strong><p>'+esc(advice.reason??'No supported charge scenarios.')+'</p></section>';
   const allocation=!advice.modelAwareOnly&&advice.allocationPreview?.available&&advice.allocationPreview.scenarios?.length?
     advice.allocationPreview:null;
   const modelAware=Boolean(advice.modelAwareOnly||allocation);
