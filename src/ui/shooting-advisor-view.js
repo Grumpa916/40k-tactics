@@ -1,6 +1,7 @@
 import { renderAllocationOutlook } from './advisor-allocation-outlook.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { renderFullAttackAdvisor } from './full-attack-advisor.js';
+import { bindCompactFullAttack } from './full-attack-compact-view.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { getShootingTargetComparison } from '../rules/tactical-shooting-comparison.js';
@@ -132,9 +133,8 @@ export function bindShootingFullAttack(container, state, {attackerId, targetId, 
   request.addEventListener('click',()=>{
     request.disabled=true;
     try {
-      host.innerHTML=render(state,{attackerId,targetId,weapon,shooting:recommendation,mapDistance:recommendation.targetDistance});
-      const details=host.querySelector?.('details');
-      if(details)details.open=true;
+      host.innerHTML=render(state,{attackerId,targetId,weapon,shooting:recommendation,mapDistance:recommendation.targetDistance},{compact:true});
+      bindCompactFullAttack(host);
     } catch(error) {
       request.disabled=false;
       const note=host.querySelector?.('small');
