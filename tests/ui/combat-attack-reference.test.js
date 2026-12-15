@@ -79,8 +79,14 @@ test('Shooting reference aligns selected weapon with target and retains all othe
     assert.match(html, /Target · Defender/);
   }
   assert.deepEqual(weapons.map(w=>w.id), ['First','Second','Third']);
-  const fight = renderCombatAttackReference(state, {phase:'fight',attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId:'Third'});
-  assert.ok(fight.indexOf('>First</strong>') < fight.indexOf('>Third · Selected</strong>'));
+  for(const selectedWeaponId of ['Second','Third']){
+    const fight=renderCombatAttackReference(state,{phase:'fight',attackerId:'attacker',targetId:'defender',weapons,selectedWeaponId,selectableWeapons:true});
+    assert.match(fight,/combat-attack-reference__columns--fight/);
+    assert.match(fight,/class="fight-reference__target-heading">Target · Defender/);
+    assert.match(fight,/class="fight-reference__target">[\s\S]*combat-attack-reference__member/);
+    const choices=[...fight.matchAll(/data-fight-weapon-choice="([^"]+)" aria-pressed="(true|false)"/g)].map(m=>[m[1],m[2]]);
+    assert.deepEqual(choices,[[selectedWeaponId,'true'],...weapons.filter(w=>w.id!==selectedWeaponId).map(w=>[w.id,'false'])]);
+  }
 });
 
 test('selectable Shooting reference works before targeting, with one stable card per weapon',()=>{
@@ -118,6 +124,10 @@ test('attack reference displays Magna Imperator for the selected eligible attack
     assert.match(html,/Magna Imperator/);
     assert.equal((html.match(/Magna Imperator/g)||[]).length,1);
     assert.match(html,/shared across weapons/);
+    const infantry=render('sentinel');
+    assert.match(infantry,/Magna Imperator/);
+    assert.match(infantry,/Captain-General/);
+    assert.doesNotMatch(infantry,/Re-roll limit|Never re-roll a die twice/);
     assert.doesNotMatch(render('prosecutors'),/Magna Imperator/);
     assert.equal(JSON.stringify(state),before);
   }

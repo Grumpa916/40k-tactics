@@ -151,13 +151,15 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    const fightStyles = new URL('./styles/fight-panel.css?v=stable-combat-dec11', import.meta.url).href;
+    const fightStyles = new URL('./styles/fight-panel.css?v=attack-identity-dec15', import.meta.url).href;
+    // Use the recording selection, never the inspected map unit, as identity.
+    const identity = `<div class="fight-map-identity" data-fight-map-identity aria-live="polite" aria-label="Fight attacker and target"><span><small>Attacker</small><strong>${esc(attackerId ? fighterLabel(attackerId) : 'Choose fighter')}</strong></span><span><small>Target</small><strong>${esc(targetId ? fighterLabel(targetId) + (precisionAllocationId ? ' · Precision: ' + displayName(precisionAllocationId) : '') : 'Choose target')}</strong></span></div>`;
     const mapPerspective=perspectivePlayerId ?? state.activePlayer;
-    const mapReused=mapSurface.render({state,inspectedId,perspectivePlayerId:mapPerspective,renderScreen:mapMarkup=>
+    const mapReused=mapSurface.render({state,inspectedId,perspectivePlayerId:mapPerspective,identity,renderScreen:mapMarkup=>
       `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
       state, mapView, phase:'fight', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
-      adaptiveContext:{targetId},mapMarkup,showAdaptiveExecution:adaptiveOpen,
+      adaptiveContext:{targetId},mapMarkup,mapExtra:identity,showAdaptiveExecution:adaptiveOpen,
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
       footer:`<div class="fight-quick-attack">${attackControls}</div><div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
     })});

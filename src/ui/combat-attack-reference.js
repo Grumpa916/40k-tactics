@@ -50,7 +50,6 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     if(weapon && String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }
-  if(rows.some(([title])=>title==='Magna Imperator') && rows.some(([title])=>['Captain-General','Moritoi Ancients','Dacatarai active'].includes(title))) rows.push(['Re-roll limit','Never re-roll a die twice.']);
   return compactRuleList(rows,'Attack reminders')+
     (phase==='fight'?renderFightTargetRuleStatus(state,{attackerId:source.id,targetId:target?.id}):'');
 }
@@ -176,21 +175,38 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
   if (!target && !interactive) return '';
   const members = target ? (getArmyUnitDisplayGroup(state, targetId)?.members ?? [target]) : [];
-  // In Shooting only, keep the selected profile beside the target at the top.
-  // Preserve the weapon chooser order and the relative order of other cards.
+  // Keep the selected Fight group first, beside the target. Preserve the
+  // relative order of the remaining cards and the existing Shooting chooser.
   const selected = weapons.find(weapon => weapon.id === selectedWeaponId);
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=contextual-rules-dec10', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=aligned-fight-dec15', import.meta.url).href;
+  const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon,selectedWeaponId,phase,interactive);
+  const targetTitle=target?'Target · '+esc(unitDisplayName(state,target)):'Target · Choose a unit';
+  const targetCards=`${!target?'<small>Select an eligible target on the map or above.</small>':''}
+    ${members.map(member=>targetMember(state,member,phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected,defenseReview)).join('')}
+    ${members.length>1?'<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>':''}`;
+  const reminders=attackReminders(state,phase,attackerId,target,selected);
+  if(phase==='fight'){
+    const selectedGroup=selected&&groups.find(group=>(group.kind==='mode'?group.selected?.id:group.weapon.id)===selectedWeaponId);
+    const ordered=selectedGroup?[selectedGroup,...groups.filter(group=>group!==selectedGroup)]:groups;
+    const [first,...remaining]=ordered;
+    return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
+      <h2>Attack reference</h2><div class="combat-attack-reference__columns combat-attack-reference__columns--fight">
+        <h3 class="fight-reference__weapon-heading">Melee weapons</h3>
+        <h3 class="fight-reference__target-heading">${targetTitle}</h3>
+        <div class="fight-reference__weapons">${first?groupCard(first):'<p>No confirmed weapon profile available.</p>'}
+          ${reminders}${remaining.map(groupCard).join('')}</div>
+        <div class="fight-reference__target">${targetCards}</div>
+      </div></section>`;
+  }
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>
-        ${attackReminders(state,phase,attackerId,target,selected)}
-        ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
-      <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
-        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected,defenseReview)).join('')}
-        ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
+        ${reminders}
+        ${groups.length ? groups.map(groupCard).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
+      <div><h3>${targetTitle}</h3>${targetCards}</div>
     </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }
 

@@ -152,6 +152,29 @@ test('Fight weapon choices are visible once and require only one tap without cha
   } finally { x.screen.destroy(); }
 });
 
+test('Fight map identity follows the actual attacker and target, not a previous selection',()=>{
+  const x=setup('fight',engage(state('fight')));
+  const identity=()=>x.root.innerHTML.match(/<div class="fight-map-identity"[^>]*>([\s\S]*?)<\/div>/)?.[1]??'';
+  try{
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    click(x,'data-map-unit-id','fighter');
+    assert.match(identity(),/<small>Attacker<\/small><strong>FIG · fighter<\/strong>[\s\S]*Choose target/);
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Target<\/small><strong>EN1 · enemy 1<\/strong>/);
+    click(x,'data-map-unit-id','enemy2');
+    assert.match(identity(),/<small>Target<\/small><strong>EN2 · enemy 2<\/strong>/);
+    assert.doesNotMatch(identity(),/enemy 1/);
+    click(x,'data-fight-attack');
+    assert.match(identity(),/FIG · fighter[\s\S]*Choose target/);
+    assert.doesNotMatch(identity(),/enemy 2/);
+    click(x,'data-fight-change-fighter');
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Attacker<\/small><strong>EN1 · enemy 1<\/strong>/);
+  }finally{x.screen.destroy();}
+});
+
 test('Fight map preview does not activate; first attack and second weapon share one activation', () => {
   const x = setup('fight',engage(state('fight')));
   try {

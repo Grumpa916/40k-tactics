@@ -3,11 +3,11 @@ import {getCombatFormationRootId} from '../rules/battle-unit-reference.js';
 // Fight only: preserve the actual map DOM and its native handlers while the
 // immutable battle snapshot and inspected formation remain unchanged.
 export function createFightMapSurface(container){
- let previousState,previousInspected,previousPerspective,previousMap;
+ let previousState,previousInspected,previousPerspective,previousMap,previousIdentity;
  const mainSelector='.combat-workspace[data-combat-phase="fight"]';
  const mapSelector='[data-tabletop-map-phase="fight"]';
  const railSelector='.combat-workspace__rail',panelSelector='.combat-workspace__panel';
- return {render({state,inspectedId,perspectivePlayerId,renderScreen}){
+ return {render({state,inspectedId,perspectivePlayerId,identity='',renderScreen}){
    const main=container.querySelector?.(mainSelector),map=container.querySelector?.(mapSelector);
    if(state===previousState&&inspectedId===previousInspected&&perspectivePlayerId===previousPerspective&&
       map&&map===previousMap&&map.querySelector?.('[data-live-map-viewport]')&&main?.querySelector&&container.ownerDocument?.createElement){
@@ -17,15 +17,28 @@ export function createFightMapSurface(container){
        const next=template.content.querySelector(mainSelector);
        const rail=main.querySelector(railSelector),panel=main.querySelector(panelSelector);
        const nextRail=next?.querySelector(railSelector),nextPanel=next?.querySelector(panelSelector);
-       if(next&&rail?.replaceWith&&panel?.replaceWith&&nextRail&&nextPanel){
+       // Patch just the identity when the recording selection changes. Do not
+       // replace or reposition the viewport or its marker/listener instances.
+       const identityChanged=identity!==previousIdentity;
+       const oldIdentity=identityChanged?map.querySelector('[data-fight-map-identity]'):null;
+       let nextIdentity=null;
+       if(identityChanged&&identity){
+         const label=container.ownerDocument.createElement('template');
+         label.innerHTML=identity;
+         nextIdentity=label.content?.querySelector('[data-fight-map-identity]');
+       }
+       if(next&&rail?.replaceWith&&panel?.replaceWith&&nextRail&&nextPanel&&
+          (!identityChanged||(oldIdentity?.replaceWith&&nextIdentity))){
          main.className=next.className;
          rail.replaceWith(nextRail);panel.replaceWith(nextPanel);
+         if(identityChanged)oldIdentity.replaceWith(nextIdentity);
+         previousIdentity=identity;
          return true;
        }
      }
    }
    container.innerHTML=renderScreen(null);
-   previousState=state;previousInspected=inspectedId;previousPerspective=perspectivePlayerId;
+   previousState=state;previousInspected=inspectedId;previousPerspective=perspectivePlayerId;previousIdentity=identity;
    previousMap=container.querySelector?.(mapSelector);
    return false;
  }};
