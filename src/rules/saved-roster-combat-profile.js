@@ -391,7 +391,7 @@ function reviewedTyranidWoundBrackets(unit, datasheet, datasheetId, vitals) {
   return ability ? { woundBrackets:[{maxWoundsRemaining:max,hitRollModifier:-1}] } : {};
 }
 
-export function getProbabilisticUnitProfile(state, unit) {
+export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=null}={}) {
   if (!unit) return null;
   const datasheet = getBattleUnitDatasheet(state, unit);
   const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
@@ -451,7 +451,7 @@ export function getProbabilisticUnitProfile(state, unit) {
 
   return {
     ...unit,
-    combatRules: getRecordedCombatRules(state, unit),
+    combatRules: getRecordedCombatRules(state, unit,{incomingAttackerId}),
     wounds: vitals.wounds,
     modelCount: vitals.models,
     ...(formation.length>1?{cleaveFormationModelCount:formationCount}:{}),

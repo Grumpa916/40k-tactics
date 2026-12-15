@@ -139,10 +139,12 @@ export function getBattleRulesReminders(state, { playerId, unitId = null, includ
 export function getTargetDefenseReminders(state, { targetUnitId, allocationTargetId = null, attackerId = null, weapon = null, phase = state?.phase } = {}) {
   const unit = state?.units?.find(item => item.id === (allocationTargetId ?? targetUnitId));
   if (!unit || unit.status !== 'deployed' || !isCustodes(state,unit.ownerId) || !['shooting','fight'].includes(phase) || state.phase!==phase) return [];
-  const root = getCombatFormationRoot(state,unit), rules = getRecordedCombatRules(state,unit);
+  const root = getCombatFormationRoot(state,unit), rules = getRecordedCombatRules(state,unit,{incomingAttackerId:attackerId});
   const strength = Number(weapon?.characteristics?.strength ?? weapon?.strength);
   const highStrength = !Number.isFinite(strength) || !rules.unitToughness ? null : strength > rules.unitToughness;
   const result = [], add = (id,title,effect,conditional=false) => result.push({id,title,effect,conditional});
+  if(rules.pendingAttachedEffects?.length) add('attached-effect-pending-expiration','Inherited ability pending expiration',
+    'Conferred effects from '+[...new Set(rules.pendingAttachedEffects.map(entry=>entry.sourceName))].join(', ')+' remain until this attacking unit has resolved all attacks.');
   const ap=Number(weapon?.characteristics?.ap??weapon?.ap);
   const apExample=Number.isFinite(ap)?' AP '+ap+' → '+Math.min(0,ap+1)+'.':' AP −2 becomes AP −1.';
   if (rules.effects.includes('living-fortress')) add('living-fortress','Living Fortress','Worsen incoming AP by 1:'+apExample);

@@ -6,6 +6,7 @@ import { getShootingEngagementContext } from '../rules/shooting-engagement-rules
 import { getCombatFormationWeaponOptions } from '../rules/saved-roster-combat-profile.js';
 import { getCombatFormationRoot } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
+import { captureConferredEffectsOnDestruction } from '../rules/recorded-combat-rules.js';
 import { validatePrecisionAllocation } from '../rules/precision-allocation.js';
 import { isCombatActivationFinished } from "../rules/combat-activation-state.js";
 import { UNIT_STATUS } from "../state/unit.js";
@@ -151,7 +152,7 @@ export function resolveUnitAttack(state, {
   let reviewSnapshot = null;
   if (!combinedResult) try {
     const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
-    const targetProfile = getProbabilisticUnitProfile(state, target);
+    const targetProfile = getProbabilisticUnitProfile(state, target,{incomingAttackerId:attackerId});
     profile = buildAttackProfile({
       attacker: attackerProfile,
       target: targetProfile,
@@ -182,7 +183,10 @@ export function resolveUnitAttack(state, {
   const targetProfileForCount=state.phase==='fight'?getProbabilisticUnitProfile(state,target):null;
   const targetSelectionModels=targetProfileForCount?(Object.hasOwn(targetProfileForCount,'cleaveFormationModelCount')
     ?targetProfileForCount.cleaveFormationModelCount:targetProfileForCount.modelCount):null;
+  const deferredAttachedEffects=nextStatus===UNIT_STATUS.DESTROYED&&previousStatus!==UNIT_STATUS.DESTROYED
+    ?captureConferredEffectsOnDestruction(state,damageTarget):[];
   const event = createEvent("combat.attack_resolved", {
+    ...(deferredAttachedEffects.length?{deferredAttachedEffects}:{}),
     attackerId,
     sourceAttackerId: sourceAttacker.id,
     sourceAttackerName: sourceAttacker.name ?? sourceAttacker.id,
