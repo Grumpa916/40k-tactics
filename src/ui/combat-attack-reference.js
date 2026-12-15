@@ -55,11 +55,12 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     (phase==='fight'?renderFightTargetRuleStatus(state,{attackerId:source.id,targetId:target?.id}):'');
 }
 
-function defenseReminders(state,phase,attackerId,member,weapon) {
+function defenseReminders(state,phase,attackerId,member,weapon,defenseReview=null) {
   if(!weapon || state.phase!==phase || state.battle?.status!=='active') return '';
-  const rows=getTargetDefenseReminders(state,{targetUnitId:member.id,attackerId,weapon,phase})
-    .filter(entry=>!['personal-fnp','ap-zero'].includes(entry.id))
-    .map(entry=>[entry.title,entry.effect]);
+  const entries=defenseReview?defenseReview.inlineEntries(member.id):
+    getTargetDefenseReminders(state,{targetUnitId:member.id,attackerId,weapon,phase})
+      .filter(entry=>!['personal-fnp','ap-zero'].includes(entry.id));
+  const rows=entries.map(entry=>[entry.title,entry.effect]);
   return compactRuleList(rows,'Target defense reminders for '+member.name);
 }
 
@@ -169,7 +170,7 @@ function modeCard(group,phase,interactive){
 
 // The active weapon options already account for the saved loadout. This view
 // displays their characteristics without inferring rolls or changing the game.
-export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false } = {}) {
+export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, defenseReview = null } = {}) {
   const interactive = selectableWeapons && ['shooting','fight'].includes(phase);
   if (!attackerId || !['shooting', 'fight'].includes(phase) || (!targetId && !interactive)) return '';
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
@@ -188,7 +189,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
         ${attackReminders(state,phase,attackerId,target,selected)}
         ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
       <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
-        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected)).join('')}
+        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected,defenseReview)).join('')}
         ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
     </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }

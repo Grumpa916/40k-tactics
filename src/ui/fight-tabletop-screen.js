@@ -18,6 +18,7 @@ import { createStateScopedComputationCache } from '../rules/state-scoped-computa
 import { createShootingRenderCoordinator as createFightRenderCoordinator } from './shooting-render-coordinator.js';
 import { createFightMapSurface, createFightMapMarkerController } from './fight-map-surface.js';
 import { createFightAnalysisCache, createFightAnalysisRequests } from './fight-analysis-controller.js';
+import { createFightDefenseReview } from './fight-defense-review.js';
 import { renderCombatWorkspace, bindCombatMap, escapeHtml as esc } from './combat-workspace.js';
 import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from './custodes-katah-panel.js';
 import { liveUnitSymbolLabels } from './live-map-symbols.js';
@@ -92,9 +93,9 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       { label:'Other eligible fighters', unitIds:otherIds }
     ];
     const analysisOptions={attackerId,targetId,weapon:selectedWeapon,incomingAttackMode,perspectivePlayerId,precisionAllocationId};
-    const analysisOpen=Boolean(attackerId&&targetId&&selectedWeapon&&analysisRequest.isRequested(state,analysisOptions));
+    const analysisOpen=analysisRequest.isRequested(state,analysisOptions)&&Boolean(attackerId&&targetId&&selectedWeapon);
     const adaptiveOptions={attackerId,targetId};
-    const adaptiveOpen=Boolean(attackerId&&adaptiveRequest.isRequested(state,adaptiveOptions));
+    const adaptiveOpen=adaptiveRequest.isRequested(state,adaptiveOptions)&&Boolean(attackerId);
     let advice = '';
     if (analysisOpen) {
       try { advice=analysisFor(state,analysisOptions); }
@@ -103,6 +104,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const unitNameColor = unit ? (unit.ownerId === perspectivePlayerId ? '#79bbff' : '#ff8585') : '';
     const pendingBlock = Boolean(pending && pending.unitId !== attackerId);
     const defenseContext={phase:'fight',attackerId,targetId,viewingPlayerId};
+    const defenseReview=createFightDefenseReview(state,{attackerId,weapon:selectedWeapon,phase:'fight'});
     const attackControls = `${unit ? `${targetId ? `<div class="combat-workspace__damage"><span>Actual damage</span><div><button type="button" data-fight-damage-minus aria-label="Decrease actual damage">−</button><strong data-fight-damage-value>${damage}</strong><button type="button" data-fight-damage-plus aria-label="Increase actual damage">+</button></div></div>` : ""}
         <button type="button" data-fight-attack ${attackerId && targetId && !pendingBlock ? '' : 'disabled'}>${weaponId ? "Record weapon attack →" : "Record combined damage →"}</button>${weaponId && targetId && !pendingBlock && !precisionAllocationId ? '<button type="button" data-fight-record-total>Record combined damage</button>' : ""}${pendingBlock ? '<small>Resolve the Counteroffensive unit first.</small>' : !targetId ? '<small>Select a target.</small>' : !weaponId ? '<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>' : ''}` : ''}`;
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
@@ -123,10 +125,10 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         ${selectedWeapon?.characteristics?.cleave && targetId ? `<label><input type="checkbox" data-fight-cleave-split ${cleaveSplit?'checked':''}> Split this weapon’s attacks · no Cleave</label>` : ''}
-        ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId, selectableWeapons:true })}
+        ${renderCombatAttackReference(state, { phase:'fight', attackerId, targetId, weapons, selectedWeaponId:weaponId, selectableWeapons:true, defenseReview })}
         ${renderCustodesKatahPhasePanel(state, { phase: 'fight', unitId: attackerId, playerId: viewingPlayerId, selectedToFight: Boolean(selectedOption && !incomingAttackMode) })}
         ${renderFightManeuvers(state, attackerId)}
-      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true})}
+      ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true,entries:defenseReview.remainingEntries(precisionAllocationId??targetId)})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
         ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(displayName(option.unitId))}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}

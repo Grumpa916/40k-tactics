@@ -15,7 +15,7 @@ function playerName(player) {
 
 // One immutable snapshot supplies both the screen model and attack choices.
 export function createFightReadContext(state) {
-  return {state,fight:getFightState(state),displayNames:unitDisplayLabels(state.units,state)};
+  return {state,fight:getFightState(state),displayNames:unitDisplayLabels(state?.units??[],state)};
 }
 function describeUnit(state, unitId, perspectivePlayerId, displayNames) {
   const unit = state.units.find((item) => item?.id === unitId);

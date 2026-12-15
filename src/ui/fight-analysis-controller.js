@@ -8,7 +8,12 @@ import {renderIncomingDamageForecast} from './incoming-damage-forecast-view.js';
 export function createFightAnalysisRequests(){
  let requestedState,requestedKey;
  const key=options=>JSON.stringify(options);
- return {isRequested:(state,options)=>state===requestedState&&key(options)===requestedKey,
+ return {isRequested(state,options){
+     if(state===requestedState&&key(options)===requestedKey)return true;
+     // Browsing away closes the request, even if the user later returns to
+     // an identical selection. The bounded result cache can still be reused.
+     requestedState=undefined;requestedKey=undefined;return false;
+   },
    toggle(state,options){
      if(state===requestedState&&key(options)===requestedKey){requestedState=undefined;requestedKey=undefined;}
      else{requestedState=state;requestedKey=key(options);}

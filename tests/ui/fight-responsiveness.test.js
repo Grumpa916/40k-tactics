@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createFightMapSurface,createFightMapMarkerController} from '../../src/ui/fight-map-surface.js';
 import {createFightAnalysisCache,createFightAnalysisRequests} from '../../src/ui/fight-analysis-controller.js';
+import {createFightDefenseReview} from '../../src/ui/fight-defense-review.js';
+import {createShootingRenderCoordinator} from '../../src/ui/shooting-render-coordinator.js';
 import {createFightReadContext,getFightViewModel,getFightAttackOptions} from '../../src/application/fight-workflow.js';
 import {createGameState} from '../../src/state/game-state.js';
 
@@ -25,6 +27,8 @@ test('detailed Fight request is specific to current selection and immutable snap
  request.toggle(state,a);assert.equal(request.isRequested(state,a),true);
  assert.equal(cache(state,a),1);assert.equal(cache(state,structuredClone(a)),1);assert.equal(builds,1);
  assert.equal(request.isRequested(state,{...a,targetId:'c'}),false);
+ assert.equal(request.isRequested(state,a),false);
+ request.toggle(state,a);
  assert.equal(request.isRequested({...state},a),false);
  for(let i=0;i<8;i++)cache(state,{...a,targetId:'t'+i});
  assert.equal(cache(state,a),10);assert.equal(builds,1);
@@ -73,4 +77,26 @@ test('Fight coordinator uses one cached read model, retained map, batched action
  assert.match(source,/showAdaptiveExecution:adaptiveOpen/);
  assert.match(source,/renderCoordinator.batch\(/);
  assert.doesNotMatch(source,/container\.innerHTML\s*=/);
+});
+
+test('Fight defensive reminders are computed once per recipient and not repeated in the separate panel',()=>{
+ let calls=0;const state={};
+ const review=createFightDefenseReview(state,{attackerId:'a',weapon:{id:'w'},phase:'fight'},(s,o)=>{
+   assert.equal(s,state);assert.equal(o.attackerId,'a');calls++;
+   return [{id:'living-fortress'},{id:'personal-fnp'},{id:'ap-zero'}];
+ });
+ assert.deepEqual(review.inlineEntries('bodyguard'),[{id:'living-fortress'}]);
+ assert.deepEqual(review.remainingEntries('bodyguard'),[{id:'personal-fnp'},{id:'ap-zero'}]);
+ assert.equal(calls,1);
+ // A recipient not already displayed inline retains the entire reminder list.
+ assert.equal(review.remainingEntries('leader').length,3);assert.equal(calls,2);
+});
+
+test('Fight uses the shared render batch: dispatch notifications and final local update draw once',()=>{
+ let draws=0,selection='before';
+ const coordinator=createShootingRenderCoordinator(()=>{draws++;return selection;});
+ coordinator.request();
+ coordinator.batch(()=>{coordinator.request();coordinator.request();selection='after';coordinator.request();assert.equal(draws,1);});
+ assert.equal(draws,2);assert.equal(coordinator.request(),'after');
+ coordinator.destroy();coordinator.request();assert.equal(draws,3);
 });
