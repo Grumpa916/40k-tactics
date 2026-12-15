@@ -55,6 +55,29 @@ test('Fight surface retains real map on same-state panel updates and rebuilds on
  assert.equal(builds,3);
 });
 
+test('Fight target identity changes patch only the identity, not the retained map',()=>{
+ let full=0,patches=0,identityPatches=0,mounted=false;
+ const rail={replaceWith(){patches++;}},panel={replaceWith(){patches++;}};
+ const identityNode={replaceWith(next){identityPatches++;assert.equal(next.markup,'target B');}};
+ const viewport={};
+ const map={querySelector:s=>s==='[data-fight-map-identity]'?identityNode:viewport};
+ const mainSelector='.combat-workspace[data-combat-phase="fight"]',mapSelector='[data-tabletop-map-phase="fight"]';
+ const main={className:'before',querySelector:s=>s==='.combat-workspace__rail'?rail:panel};
+ const next={...main,className:'after'};
+ const container={ownerDocument:{createElement:()=>{
+  let markup='';
+  return {set innerHTML(v){markup=v;},content:{querySelector:s=>s==='[data-fight-map-identity]'?{markup}:next}};
+ }},
+ querySelector:s=>!mounted?null:s===mainSelector?main:s===mapSelector?map:null,
+ set innerHTML(v){full++;mounted=true;}};
+ const surface=createFightMapSurface(container),state={};
+ const options={state,inspectedId:'a',perspectivePlayerId:'p1',identity:'target A',renderScreen:()=> 'markup'};
+ assert.equal(surface.render(options),false);
+ assert.equal(surface.render({...options,identity:'target B'}),true);
+ assert.equal(surface.render({...options,identity:'target B'}),true);
+ assert.equal(full,1);assert.equal(identityPatches,1);assert.equal(patches,4);
+});
+
 test('retained Fight map marker has only one listener per event and uses latest selection',()=>{
  const state={units:[{id:'enemy',status:'deployed',ownerId:'p2'}]};
  const attrs=new Map([['data-map-unit-id','enemy']]),classes=new Set(),events=new Map(),selected=[];

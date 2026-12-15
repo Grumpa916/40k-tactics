@@ -60,9 +60,9 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
     mode: 'live', perspectivePlayerId, interactivePlayerId, selectedUnitId, showZoomControls: false,
     showMapPlanner: phase === 'movement', showMapKey: true
   }));
-  // Anchor the Shooting identity inside the map viewport, below the toolbar.
+  // Anchor the attack identity inside the map viewport, below the toolbar.
   // Keep the generic mapExtra fallback for other phases and custom map views.
-  if (phase === 'shooting' && mapExtra && mapHtml.includes('data-live-map-viewport>')) {
+  if (['shooting','fight'].includes(phase) && mapExtra && mapHtml.includes('data-live-map-viewport>')) {
     mapHtml = mapHtml.replace('data-live-map-viewport>', () => 'data-live-map-viewport>' + mapExtra);
     mapExtra = '';
   }

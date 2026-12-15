@@ -152,6 +152,85 @@ test('Fight weapon choices are visible once and require only one tap without cha
   } finally { x.screen.destroy(); }
 });
 
+test('Fight map identity follows the actual attacker and target, not a previous selection',()=>{
+  const x=setup('fight',engage(state('fight')));
+  const identity=()=>x.root.innerHTML.match(/<div class="fight-map-identity"[^>]*>([\s\S]*?)<\/div>/)?.[1]??'';
+  try{
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    click(x,'data-map-unit-id','fighter');
+    assert.match(identity(),/<small>Attacker<\/small><strong>FIG · fighter<\/strong>[\s\S]*Choose target/);
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Target<\/small><strong>EN1 · enemy 1<\/strong>/);
+    click(x,'data-map-unit-id','enemy2');
+    assert.match(identity(),/<small>Target<\/small><strong>EN2 · enemy2 2<\/strong>/);
+    assert.doesNotMatch(identity(),/enemy 1/);
+    click(x,'data-fight-attack');
+    assert.match(identity(),/FIG · fighter[\s\S]*Choose target/);
+    assert.doesNotMatch(identity(),/EN2 ·/);
+    click(x,'data-fight-change-fighter');
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Attacker<\/small><strong>EN1 · enemy 1<\/strong>/);
+  }finally{x.screen.destroy();}
+});
+
+test('Fight recorded weapon indicator comes from actual current fighter attacks, survives reselect, and clears on Undo',()=>{
+  const x=setup('fight',engage(state('fight')));
+  const recorded=id=>x.root.node('[data-fight-weapon-choice]',id).getAttribute('class').split(' ').includes('is-recorded');
+  try{
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    assert.equal(recorded('blade'),false);
+    click(x,'data-fight-attack'); // zero damage is a recorded attack
+    assert.equal(recorded('blade'),true);
+    assert.equal(recorded('claws'),false);
+    assert.match(x.root.innerHTML,/✓ Recorded/);
+    click(x,'data-fight-weapon-choice','claws');
+    assert.equal(recorded('blade'),true);
+    assert.equal(recorded('claws'),false);
+    click(x,'data-fight-change-fighter');
+    click(x,'data-map-unit-id','enemy');
+    assert.equal(recorded('blade'),false,'same catalog weapon on other fighter is separate');
+    click(x,'data-fight-change-fighter');
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy2');
+    assert.equal(recorded('blade'),true);
+    assert.match(x.root.innerHTML,/Record additional weapon damage/);
+    assert.equal(x.root.node('[data-fight-attack]').disabled,false,'split attacks remain available');
+    assert.equal(x.session.undoLastAction(),true);
+    assert.equal(recorded('blade'),false,'only committed history controls the indicator');
+  } finally{x.screen.destroy();}
+});
+
+test('Fight recorded indicator is restored from saved history and expires next turn',()=>{
+  const initial=engage(state('fight'));
+  initial.history.push({type:'combat.attack_resolved',payload:{phase:'fight',round:1,turn:1,attackerId:'fighter',targetId:'enemy',weaponId:'blade',actualDamage:0}});
+  for(const [snapshot,expected] of [[initial,true],[{...initial,turn:2},false]]){
+    const x=setup('fight',structuredClone(snapshot));
+    try{
+      click(x,'data-map-unit-id','fighter');
+      assert.equal(x.root.node('[data-fight-weapon-choice]','blade').getAttribute('class').includes('is-recorded'),expected);
+      assert.equal(x.root.node('[data-fight-weapon-choice]','claws').getAttribute('class').includes('is-recorded'),false);
+    }finally{x.screen.destroy();}
+  }
+});
+
+test('Fight combined damage does not falsely label an individual weapon as recorded',()=>{
+  const x=setup('fight',engage(state('fight')));
+  try{
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    click(x,'data-fight-damage-plus');
+    click(x,'data-fight-record-total');
+    assert.match(x.root.innerHTML,/Combined damage recorded · individual weapons not identified/);
+    assert.doesNotMatch(x.root.innerHTML,/combat-attack-reference__weapon[^\"]*is-recorded/);
+  }finally{x.screen.destroy();}
+});
+
 test('Fight map preview does not activate; first attack and second weapon share one activation', () => {
   const x = setup('fight',engage(state('fight')));
   try {

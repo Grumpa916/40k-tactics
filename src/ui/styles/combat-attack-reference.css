@@ -48,3 +48,33 @@
 .combat-attack-reference__reminders { list-style:none; margin:4px 0 6px; padding:6px 8px; display:grid; gap:3px; border-left:2px solid #9ebf82; background:#24372c; border-radius:5px; min-width:0; }
 .combat-attack-reference__reminders li { font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
 .combat-attack-reference__reminders strong { color:#d5eab6; }
+
+/* Shared heading row keeps the first Fight weapon and target cards aligned,
+   even when a long formation name wraps onto another line. */
+.combat-attack-reference__columns--fight {
+  grid-template-areas:"weapon-heading target-heading" "weapons target";
+  align-items:start; row-gap:5px;
+}
+.fight-reference__weapon-heading { grid-area:weapon-heading; }
+.fight-reference__target-heading { grid-area:target-heading; overflow-wrap:anywhere; }
+.fight-reference__weapons { grid-area:weapons; min-width:0; }
+.fight-reference__target { grid-area:target; min-width:0; }
+@media (max-width:380px) {
+  .combat-attack-reference__columns--fight { grid-template-areas:"weapon-heading" "weapons" "target-heading" "target"; }
+}
+/* Override the generic workspace list-item margins, not the readable font size. */
+.combat-attack-reference .combat-attack-reference__reminders { gap:0; padding:4px 6px; }
+.combat-attack-reference .combat-attack-reference__reminders li { margin:0; line-height:1.25; }
+
+/* Recorded is a history indicator, not a disabled control or exhausted pool:
+   split attacks may still have legitimate damage to record. */
+.combat-attack-reference__recorded {
+  display:inline-block; margin:0 0 0 5px; padding:1px 4px; border:1px solid #ac9661;
+  border-radius:4px; color:#ead8a9; background:#383328; font-size:11px; font-weight:700;
+  vertical-align:baseline; white-space:normal;
+}
+.combat-workspace[data-combat-phase="fight"] .combat-attack-reference__weapon.is-recorded:not(.is-selected),
+.combat-workspace[data-combat-phase="fight"] .combat-mode-card__options button.is-recorded:not([aria-pressed=true]) {
+  border-color:#8f805d; background:#292d2a;
+}
+.fight-reference__combined-recorded { display:block; margin:0 0 5px; color:#ead8a9; }

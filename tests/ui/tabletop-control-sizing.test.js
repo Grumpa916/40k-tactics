@@ -78,7 +78,7 @@ test('Preview and active Shooting share one scroll surface and inline footer; ph
 test('Active Fight gives attack profiles the reading area and uses compact touch-safe action rows', () => {
   const css = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/fight-tabletop-screen.js',import.meta.url),'utf8');
-  assert.ok(source.includes('fight-panel.css?v=stable-combat-dec11'));
+  assert.match(source,/fight-panel\.css\?v=[\w-]+/);
   assert.match(css,/display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden/);
   assert.match(css,/flex:1 0 auto; min-width:0; min-height:0; padding:6px 8px; overflow:visible/);
   assert.match(css,/position:sticky; bottom:0; z-index:6/);
