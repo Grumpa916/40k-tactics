@@ -58,3 +58,15 @@ test('mixed shield rank uses a bound, not fabricated distribution',()=>{
  near(impact.expectedDamage,impact.allocation.expectedDamageRange.min);
  near(impact.destructionProbability,0);assert.equal(impact.distribution,null);
 });
+
+test('reusing the model-aware offensive allocation preserves exact baseline and Kaptaris return outcomes',()=>{
+ const s=setup(),before=JSON.stringify(s);
+ const allocationImpact=getTacticalAllocationImpact(s,s.units[1],{
+  attacker:getProbabilisticUnitProfile(s,s.units[0]),target:getProbabilisticUnitProfile(s,s.units[1]),weapon});
+ assert.equal(allocationImpact.model,'uniform-no-spillover');
+ for(const targetHitModifier of [0,1]){
+   const options={playerId:'p1',attackerId:'a',targetId:'b',weapon,targetHitModifier};
+   assert.deepEqual(getProbabilisticFightRetaliation(s,{...options,allocationImpact}),getProbabilisticFightRetaliation(s,options));
+ }
+ assert.equal(JSON.stringify(s),before);
+});

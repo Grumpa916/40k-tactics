@@ -97,7 +97,12 @@ test('opponent Fight target selection also displays the Warden defensive reminde
   const session=createGameSession(state),root=fakeDom();
   const screen=createFightTabletopScreen(root,{session,perspectivePlayerId:'p1',gameData:{weapons:[{id:'sword',name:'Sword',type:'melee',characteristics:{attacks:2,skill:3,strength:8,ap:-2,damage:2}}]}});
   root.click('[data-select-phase-unit]','marine');root.change('[data-fight-target]','wardens');
-  assert.match(root.innerHTML,/Target defenses · wardens/);assert.match(root.innerHTML,/AP −2 becomes AP −1/);
+  // Fight renders the selected attack's defense beside its model profile.
+  const inline=root.innerHTML.match(/<ul[^>]*aria-label="Target defense reminders for wardens"[^>]*>([\s\S]*?)<\/ul>/)?.[1];
+  assert.ok(inline,'Warden defense remains visible in the attack reference');
+  assert.match(inline,/Living Fortress/);
+  assert.match(inline,/AP -2 → -1/);
+  assert.doesNotMatch(root.innerHTML,/Target defenses · wardens/,'omit the redundant separate card when no unique entries remain');
   assert.ok(root.innerHTML.indexOf('data-fight-target') < root.innerHTML.indexOf('data-fight-weapon-choice'), 'target precedes weapon');
   assert.doesNotMatch(root.innerHTML,/data-fight-engagement-advisory/);
   root.change('[data-fight-target]','telemon');

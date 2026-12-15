@@ -54,7 +54,7 @@ function strategicFightRecommendation(evaluation, strategicContext, retaliationE
   return "Fight opportunity is primarily damage-driven; no stronger mission or retaliation signal is currently established.";
 }
 
-function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, target, weapon, retaliationOptions, enabled }) {
+function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, target, weapon, allocationImpact, retaliationOptions, enabled }) {
   if (!enabled) return null;
   try {
     if (weapon) {
@@ -64,7 +64,8 @@ function getKaptarisRetaliation(state, { playerId, attacker, sourceAttacker, tar
         sourceAttackerId: sourceAttacker.id,
         targetId: target.id,
         weapon,
-        targetHitModifier: 1
+        targetHitModifier: 1,
+        allocationImpact
       });
       if (Number.isFinite(probabilistic?.expectedRetaliationDamage)) {
         return Object.freeze({
@@ -159,7 +160,8 @@ export function getFightOpportunityRecommendations(
                   attackerId: attacker.id,
                   sourceAttackerId: sourceAttacker.id,
                   targetId: target.id,
-                  weapon: option.weapon
+                  weapon: option.weapon,
+                  allocationImpact
                 });
               } catch {
                 return null;
@@ -194,6 +196,7 @@ export function getFightOpportunityRecommendations(
         sourceAttacker,
         target,
         weapon: option?.weapon,
+        allocationImpact,
         retaliationOptions: option?.retaliationOptions,
         enabled: Boolean(retaliationEstimateAvailable && !probabilisticRetaliation?.retaliationRange && custodesFight?.katah?.readied && state?.phase === "fight")
       });

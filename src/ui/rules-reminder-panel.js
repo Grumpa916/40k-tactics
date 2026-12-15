@@ -155,7 +155,7 @@ export function renderUnitRulesReminders(state,{perspectivePlayerId=null,selecte
 }
 
 export function renderTargetDefenseReminders(state,options={}) {
-  const entries=getTargetDefenseReminders(state,options);
+  const entries=options.entries??getTargetDefenseReminders(state,options);
   const target=state.units?.find(unit=>unit.id===(options.allocationTargetId??options.targetUnitId));
   const note=target?getUnitBattleNote(state,target.id):'';
   const detachmentEntries=target?getCustodesDetachmentRuleReminders(state,{playerId:target.ownerId,unitId:target.id,selectedToAttack:false}):[];
