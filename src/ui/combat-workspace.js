@@ -75,7 +75,7 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
 
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
-export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true }) {
+export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true, mapMarkup = null, showAdaptiveExecution = true }) {
   const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
   const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
     selectedUnitId:mapSelectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
@@ -84,14 +84,14 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
   leftRail = rosterRail + (useTacticalPanel && !leftRail
     ? renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId })
     : '');
-  const adaptiveExecution = state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
+  const adaptiveExecution = showAdaptiveExecution && state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
   const momentShackle = state.phase === phase ? renderMomentShacklePhasePrompt(state,{perspectivePlayerId}) : '';
   const momentNotice = phase==='fight' && momentShackle.includes('data-record-rule-use')
     ? '<p class="combat-workspace__phase-notice"><a href="#fight-moment-shackle">Moment Shackle · start of phase decision ↓</a></p>' : '';
   const hasLeftRail = Boolean(String(leftRail ?? '').trim());
   return `<main class="combat-workspace${hasLeftRail ? ' has-left-rail' : ''}" data-combat-phase="${phase}">
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
-    ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
+    ${mapMarkup ?? renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${showIdentity ? renderSelectedUnitIdentity(state, selectedUnitId) : ''}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}${phase === 'fight' ? renderSelectedUnitActiveStatus(state, selectedUnitId) : ''}</div>` : ''}
@@ -99,7 +99,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     </section></main>`;
 }
 
-export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect }) {
+export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect, markerController = null }) {
   bindPhaseArmySelection(container, onRosterSelect);
   bindLiveTacticalPanel(container, {
     onSelectUnit: onSelect,
@@ -108,6 +108,10 @@ export function bindCombatMap(container, { state, selectedUnitId, targetIds = []
       if (unitId) onSelect?.(unitId);
     }
   });
+  if(markerController){
+    markerController.update(container,{state,selectedUnitId,targetIds,selectableIds,onSelect});
+    return;
+  }
   const targets = new Set(targetIds), selectable = new Set(selectableIds);
   container.querySelectorAll?.('[data-map-unit-id]').forEach(marker => {
     const markerId = marker.getAttribute('data-map-unit-id');

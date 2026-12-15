@@ -21,6 +21,7 @@ export function getProbabilisticFightRetaliation(
     targetId,
     weapon,
     distribution = null,
+    allocationImpact = null,
     targetHitModifier = 0
   } = {}
 ) {
@@ -43,7 +44,9 @@ export function getProbabilisticFightRetaliation(
     // not establish casualty identity or a model-aware forecast.
     postAttack=getPostFightTargetStates({target:targetProfile,distribution});
   }else{
-    const impact=getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon});
+    // The caller may supply the already computed model-aware offensive impact
+    // for this exact state/weapon/target. Do not replace it with a raw distribution.
+    const impact=allocationImpact??getTacticalAllocationImpact(state,target,{attacker:sourceProfile,target:targetProfile,weapon});
     model=impact.model;
     if(model==='mixed-shield-bounds'){
       const mixed=getMixedShieldReturnBounds(state,{playerId,attackerId,target,sourceProfile,targetProfile,weapon,targetHitModifier});

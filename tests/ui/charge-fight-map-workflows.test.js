@@ -160,6 +160,9 @@ test('Fight map preview does not activate; first attack and second weapon share 
     x.root.click('[data-fight-weapon-choice]','blade');
     click(x,'data-map-unit-id','enemy');
     assert.match(x.root.innerHTML,/value="enemy" selected/);
+    assert.doesNotMatch(x.root.innerHTML,/class="fight-advisory__recommendation"/,'full analysis must be explicitly requested');
+    assert.ok(x.root.querySelector('[data-fight-full-analysis]'));
+    click(x,'data-fight-full-analysis');
     assert.match(x.root.innerHTML,/expected retaliation/);
     assert.match(x.root.innerHTML,/data-view-key="fight-advisor-details"/);
     assert.match(x.root.innerHTML,/<summary>More analysis · survival, destruction &amp; rules<\/summary>/);
@@ -167,6 +170,7 @@ test('Fight map preview does not activate; first attack and second weapon share 
     assert.doesNotMatch(x.root.innerHTML,/<h2>Fight Advisor<\/h2>/, 'avoid duplicate panel headings in tabletop mode');
     click(x,'data-map-unit-id','enemy2');
     assert.match(x.root.innerHTML,/value="enemy2" selected/);
+    assert.doesNotMatch(x.root.innerHTML,/class="fight-advisory__recommendation"/,'new target does not reuse a stale analysis');
     assert.equal(x.session.getState().history.filter(e => e.type === 'fight.unit_activated').length,0);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().units.find(u => u.id === 'enemy2').wounds,19);

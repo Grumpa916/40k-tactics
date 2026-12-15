@@ -13,27 +13,35 @@ import { getPendingCounteroffensive } from '../rules/stratagem-use-state.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { getPrecisionAllocationOptions } from '../rules/precision-allocation.js';
 import { getBattleRosterUnit, getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
-import { getFightViewModel, getFightAttackOptions, getFightWeaponOptions, activateFightUnit, resolveFightAttack, finishFightPhase } from '../application/fight-workflow.js';
-import { getFightAdvisorContext } from '../application/fight-advisor-context.js';
-import { fightAdvisory } from './fight-advisor.js';
+import { createFightReadContext, getFightViewModel, getFightAttackOptions, getFightWeaponOptions, activateFightUnit, resolveFightAttack, finishFightPhase } from '../application/fight-workflow.js';
+import { createStateScopedComputationCache } from '../rules/state-scoped-computation-cache.js';
+import { createShootingRenderCoordinator as createFightRenderCoordinator } from './shooting-render-coordinator.js';
+import { createFightMapSurface, createFightMapMarkerController } from './fight-map-surface.js';
+import { createFightAnalysisCache, createFightAnalysisRequests } from './fight-analysis-controller.js';
 import { renderCombatWorkspace, bindCombatMap, escapeHtml as esc } from './combat-workspace.js';
 import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from './custodes-katah-panel.js';
-import { renderIncomingDamageForecast } from './incoming-damage-forecast-view.js';
-import { unitDisplayLabels, unitDisplayName } from './map-unit-labels.js';
 import { liveUnitSymbolLabels } from './live-map-symbols.js';
 import { renderFightManeuvers } from './fight-maneuver-controls.js';
 import { renderCounteroffensiveInterrupt, counteroffensiveInterruptCommand } from './counteroffensive-interrupt-controls.js';
 
 export function createFightTabletopScreen(container, { session, perspectivePlayerId = null, gameData = null, unitSelection = null }) {
   const mapView = createLiveMapView();
+  const mapSurface=createFightMapSurface(container),markerController=createFightMapMarkerController();
+  const readFor=createStateScopedComputationCache(state=>createFightReadContext(state),1);
+  const modelFor=createStateScopedComputationCache(state=>getFightViewModel(state,{perspectivePlayerId,readContext:readFor(state,{})}),1);
+  const optionsFor=createStateScopedComputationCache((state,{attackerId})=>getFightAttackOptions(state,{attackerId,perspectivePlayerId,includeCandidates:true,readContext:readFor(state,{})}));
+  const weaponsFor=createStateScopedComputationCache((state,{attackerId})=>getFightWeaponOptions(state,{attackerId,gameData}));
+  const analysisFor=createFightAnalysisCache(gameData),analysisRequest=createFightAnalysisRequests();
+  const adaptiveRequest=createFightAnalysisRequests();
+  const renderCoordinator=createFightRenderCoordinator(renderNow);
   let endReview = false;
   let attackerId = unitSelection?.get(session.getState()) ?? null, weaponId = null, targetId = null, precisionAllocationId = null;
   let inspectedId = attackerId, selectingTarget = false;
-  let damage = 0, error = '', dispatching = false, resetPanelScroll = false, cleaveSplit = false;
+  let damage = 0, error = '', resetPanelScroll = false, cleaveSplit = false;
   const reset = () => { attackerId = weaponId = targetId = precisionAllocationId = null; damage = 0; selectingTarget = false; cleaveSplit = false; };
 
-  function render() {
-    if (dispatching) return;
+  function render(){return renderCoordinator.request();}
+  function renderNow() {
     const restoreView = captureViewContinuity(container);
     const state = session.getState();
     const pending = getPendingCounteroffensive(state);
@@ -41,16 +49,16 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     // if the previous enemy activation was the last persisted map selection.
     if(pending&&attackerId!==pending.unitId){reset();attackerId=pending.unitId;inspectedId=attackerId;}
     if (inspectedId && !state.units.some(unit => unit.id === inspectedId && unit.status === 'deployed')) inspectedId = null;
-    const displayNames = unitDisplayLabels(state.units ?? [], state);
+    const displayNames = readFor(state,{}).displayNames;
     const displayName = unitId => displayNames.get(unitId) ?? state.units.find(unit => unit.id === unitId)?.name ?? unitId ?? 'Unknown unit';
     const symbols = liveUnitSymbolLabels(state.units ?? [], state);
     const fighterLabel = id => [symbols.get(id), displayName(id)].filter(Boolean).join(' · ');
-    const model = getFightViewModel(state, { perspectivePlayerId });
+    const model = modelFor(state,{});
     const viewingPlayerId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
-    let options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
+    const options = optionsFor(state,{attackerId});
+    // Invalid selection already returns the same attacker list and no targets.
     if (!options.attackers.some(unit => unit.unitId === attackerId)) reset();
-    options = getFightAttackOptions(state, { attackerId, perspectivePlayerId, includeCandidates:true });
-    const weapons = getFightWeaponOptions(state, { attackerId, gameData }).map(w=>
+    const weapons = weaponsFor(state,{attackerId}).map(w=>
       w.id===weaponId&&w.characteristics?.cleave&&cleaveSplit?{...w,cleaveSingleTarget:false}:w);
     if (!weapons.some(weapon => weapon.id === weaponId)) { weaponId = weapons.length === 1 ? weapons[0].id : null; cleaveSplit = false; }
     if (!options.targets.some(unit => unit.unitId === targetId)) { targetId = null; precisionAllocationId = null; }
@@ -83,10 +91,13 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       { label:'Unfinished activations', unitIds:unfinishedIds },
       { label:'Other eligible fighters', unitIds:otherIds }
     ];
-    const adviceState = !incomingAttackMode && unit && targetId && weaponId ? getFightAdvisorContext(state, gameData) : state;
+    const analysisOptions={attackerId,targetId,weapon:selectedWeapon,incomingAttackMode,perspectivePlayerId,precisionAllocationId};
+    const analysisOpen=Boolean(attackerId&&targetId&&selectedWeapon&&analysisRequest.isRequested(state,analysisOptions));
+    const adaptiveOptions={attackerId,targetId};
+    const adaptiveOpen=Boolean(attackerId&&adaptiveRequest.isRequested(state,adaptiveOptions));
     let advice = '';
-    if (!incomingAttackMode) {
-      try { advice = fightAdvisory(attackerId, weaponId, targetId, adviceState, weapons, perspectivePlayerId, { compact:true }); }
+    if (analysisOpen) {
+      try { advice=analysisFor(state,analysisOptions); }
       catch { advice = '<p>Combat profile incomplete. Check unit details; record the physical result below.</p>'; }
     }
     const unitNameColor = unit ? (unit.ownerId === perspectivePlayerId ? '#79bbff' : '#ff8585') : '';
@@ -118,14 +129,16 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${renderTargetDefenseReminders(state, {targetUnitId:targetId,allocationTargetId:precisionAllocationId,attackerId,weapon:selectedWeapon,phase:'fight',viewingPlayerId,quickControls:true})}
         ${state.phase==='fight' && targetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Fighter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? targetId,rollTypes:['save'],label:'Defender'}) : ''}
         ${active ? renderCombatHazardRerollControl(state,attackerId) : ''}
-        ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(unitDisplayName(state,option.unitId))}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}
+        ${precisionOptions.length ? `<label>Precision allocation · optional<select data-fight-precision><option value="">Normal allocation</option>${precisionOptions.map(option => `<option value="${esc(option.unitId)}" ${option.unitId === precisionAllocationId ? 'selected' : ''}>${esc(displayName(option.unitId))}</option>`).join('')}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ''}
         ${!options.targets.length ? '<p>No deployed enemy formations remain.</p>' : ''}
         ` : ''}
       <aside class="combat-workspace__card combat-workspace__advisor" aria-label="${incomingAttackMode ? 'Incoming damage estimate' : 'Fight Tactical Advisor'}"><h2>${incomingAttackMode ? 'Incoming attack' : 'Tactical Advisor'}</h2>
-        ${incomingAttackMode
-          ? renderIncomingDamageForecast(state, { attackerId, targetId, weapon: selectedWeapon })
-          : advice || '<p>Select a fighter, melee weapon and target to compare expected damage and return damage.</p>'}
+        ${attackerId&&targetId&&selectedWeapon
+          ? '<button type="button" data-fight-full-analysis aria-expanded="'+analysisOpen+'">'+(analysisOpen?'Hide detailed analysis':'Calculate detailed Fight analysis')+'</button>'+
+            (analysisOpen?(advice||'<p>Detailed estimate unavailable.</p>'):'<small>Optional · expected damage, retaliation, survival and rules. Combat recording does not require this calculation.</small>')
+          : '<p>Select a fighter, melee weapon and target to calculate detailed analysis.</p>'}
       </aside>
+      ${attackerId&&!incomingAttackMode?'<button type="button" data-fight-adaptive-analysis aria-expanded="'+adaptiveOpen+'">'+(adaptiveOpen?'Hide adaptive execution':'Review adaptive execution')+'</button>':''}
       <details data-view-key="fight-guidance"><summary>Fight timing &amp; guidance</summary><p><small>Record either army in any order; on the tabletop, alternate eligible fighters and resolve Fights First before normal fights. Confirm legal targets after Pile In. Estimates use recorded wounds, engagements and activations.</small></p></details>
       <details data-view-key="fight-history"><summary>Phase history · ${model.attacks.length} attacks</summary><ol>${model.attacks.map(attack => {
         const targetName = displayName(attack.targetId);
@@ -139,13 +152,15 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
     const fightStyles = new URL('./styles/fight-panel.css?v=stable-combat-dec11', import.meta.url).href;
-    container.innerHTML = `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
+    const mapPerspective=perspectivePlayerId ?? state.activePlayer;
+    const mapReused=mapSurface.render({state,inspectedId,perspectivePlayerId:mapPerspective,renderScreen:mapMarkup=>
+      `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
       state, mapView, phase:'fight', perspectivePlayerId:perspectivePlayerId ?? state.activePlayer,
       selectedUnitId:attackerId, mapSelectedUnitId:inspectedId, selectableIds, targetIds, rosterSections, reminderUnitId:incomingAttackMode?targetId:attackerId, topControls, controls:'', leadControls:controls, showIdentity:false,
-      adaptiveContext:{targetId},
+      adaptiveContext:{targetId},mapMarkup,showAdaptiveExecution:adaptiveOpen,
       afterRuleReminders:endReview ? renderContextualUnitPrompts(state,{playerId:viewingPlayerId,window:'phase-end'}) : '',
       footer:`<div class="fight-quick-attack">${attackControls}</div><div class="fight-quick-navigation">${unit && !active ? '<button type="button" data-fight-skip>Do not fight</button>' : ''}${finishUnitControl}${unit ? '<button class="phase-end__secondary" type="button" data-workspace-panel-close aria-label="Hide phase panel">Close panel</button>' : ''}${endFightControl}</div>${endPrompt}`
-    });
+    })});
 
     if (unit) container.querySelector('.combat-workspace')?.classList.add('is-recording-fight');
     if (targetId) container.querySelector('.combat-workspace')?.classList.add('has-attack-reference');
@@ -159,7 +174,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     }
     bindCommandRerollControls(container,session,message=>{error=message;render();});
     bindLiveDefenseControls(container,session,defenseContext,message=>{error=message;render();});
-    mapView.bind(container, undefined, undefined, session);
+    if(!mapReused)mapView.bind(container, undefined, undefined, session);
     bindCustodesKatahActions(container, session, message => { error = message; }, render);
     const choose = id => {
       if (!state.units.some(unit => unit.id === id && unit.status === 'deployed')) return;
@@ -183,7 +198,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       if (inspectedId) unitSelection?.select(state, inspectedId);
       error = ''; render();
     };
-    bindCombatMap(container, { state, selectedUnitId:inspectedId, targetIds, selectableIds, onRosterSelect:choose, onSelect:id => {
+    bindCombatMap(container, { state, selectedUnitId:inspectedId, targetIds, selectableIds, markerController, onRosterSelect:choose, onSelect:id => {
       const panelClosed = container.closest?.('[data-battle-workspace]')?.getAttribute('data-right-collapsed') === 'true';
       if (!panelClosed && selectingTarget && attackerId && options.targets.some(unit => unit.unitId === id)) chooseTarget(id);
       else choose(id);
@@ -203,21 +218,20 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     container.querySelector('[data-fight-target]')?.addEventListener('change', event => chooseTarget(event.target.value || null));
     container.querySelector('[data-fight-cleave-split]')?.addEventListener('change',event=>{cleaveSplit=event.target.checked;render();});
     container.querySelector('[data-fight-precision]')?.addEventListener('change', event => { precisionAllocationId = event.target.value || null; damage = 0; error = ''; render(); });
-    const skip = () => {
+    container.querySelector('[data-fight-full-analysis]')?.addEventListener('click',()=>{analysisRequest.toggle(state,analysisOptions);render();});
+    container.querySelector('[data-fight-adaptive-analysis]')?.addEventListener('click',()=>{adaptiveRequest.toggle(state,adaptiveOptions);render();});
+    const skip = () => renderCoordinator.batch(() => {
       if (!attackerId || active) return;
       try {
-        dispatching = true;
         activateFightUnit(session, { unitId:attackerId, actionType:'not_fight', tabletopConfirmed:true });
         reset();
         error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
-      finally { dispatching = false; }
       render();
-    };
+    });
     container.querySelector('[data-fight-skip]')?.addEventListener('click', skip);
-    container.querySelector('[data-fight-finish-entry]')?.addEventListener('click', () => {
+    container.querySelector('[data-fight-finish-entry]')?.addEventListener('click', () => renderCoordinator.batch(()=>{
       try {
-        dispatching = true;
         finishCombatUnit(session, attackerId);
         if (attackerId) {
           try {
@@ -232,38 +246,34 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         }
         reset(); error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
-      finally { dispatching = false; }
       render();
-    });
+    }));
     for (const [selector, delta] of [['[data-fight-damage-minus]', -1], ['[data-fight-damage-plus]', 1]]) {
       container.querySelector(selector)?.addEventListener('click', () => { damage = Math.max(0, damage + delta); const value = container.querySelector('[data-fight-damage-value]'); if (value) value.textContent = damage; });
     }
-    [...container.querySelectorAll('[data-counteroffensive-use]'),...container.querySelectorAll('[data-counteroffensive-decline]')].forEach(button=>button.addEventListener('click',()=>{
+    [...container.querySelectorAll('[data-counteroffensive-use]'),...container.querySelectorAll('[data-counteroffensive-decline]')].forEach(button=>button.addEventListener('click',()=>renderCoordinator.batch(()=>{
       try {
         const command=counteroffensiveInterruptCommand(session.getState(),button,{viewingPlayerId});
-        dispatching=true; session.dispatch(command); reset();
+        session.dispatch(command); reset();
         if(command.type===COMMAND_TYPES.RECORD_COUNTEROFFENSIVE) {
           attackerId=command.payload.unitId; inspectedId=attackerId; selectingTarget=true;endReview=false;unitSelection?.select(session.getState(),attackerId);
         }
         error='';
       } catch(cause) {error=cause?.message??String(cause);}
-      finally {dispatching=false;}
       render();
-    }));
-    const recordDamage=(forceCombined=false)=>{
+    })));
+    const recordDamage=(forceCombined=false)=>renderCoordinator.batch(()=>{
       const weapon = weapons.find(item => item.id === weaponId);
       const combined=forceCombined||!weaponId;
       if (!attackerId || !targetId || (!combined&&!weapon) || pendingBlock || (combined&&precisionAllocationId)) return;
       try {
-        dispatching = true;
         if (!active) activateFightUnit(session, { unitId:attackerId, actionType:'fight', tabletopConfirmed:true });
         resolveFightAttack(session, { attackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage:damage });
         if(combined){weaponId=null;cleaveSplit=false;}
         targetId = null; precisionAllocationId = null; damage = 0; inspectedId = attackerId; unitSelection?.select(session.getState(),attackerId); error = '';
       } catch (cause) { error = cause?.message ?? String(cause); }
-      finally { dispatching = false; }
       render();
-    };
+    });
     container.querySelector('[data-fight-attack]')?.addEventListener('click',()=>recordDamage());
     container.querySelector('[data-fight-record-total]')?.addEventListener('click',()=>recordDamage(true));
     container.querySelector('[data-fight-complete]')?.addEventListener('click', requestPhaseEnd);
@@ -282,5 +292,5 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     { phase:"fight", onError:message => { error = message; render(); } });
   const unsubscribe = session.subscribe(render);
   render();
-  return { getState:session.getState, render, requestPhaseEnd, destroy:() => { unsubscribe(); unbindMapCorrection(); container.replaceChildren(); } };
+  return { getState:session.getState, render, requestPhaseEnd, destroy:() => { renderCoordinator.destroy(); unsubscribe(); unbindMapCorrection(); container.replaceChildren(); } };
 }
