@@ -39,12 +39,12 @@ test('Full Attack calculation runs only on request, with current selection, and 
   const container={querySelector:selector=>selector==='[data-shoot-full-attack-request]'?request:selector==='[data-shoot-full-attack-host]'?host:null};
   const before=JSON.stringify(state);
   bindShootingFullAttack(container,state,{attackerId:'own',targetId:'enemy',weapon,comparison:{comparisons:[item]},
-    render:(s,options)=>{calls++;assert.equal(s,state);assert.equal(options.weapon,weapon);assert.equal(options.targetId,'enemy');assert.equal(options.shooting,item);assert.equal(options.mapDistance,7);return '<details>Combined forecast</details>';}});
+    render:(s,options,view)=>{calls++;assert.equal(view.compact,true);assert.equal(s,state);assert.equal(options.weapon,weapon);assert.equal(options.targetId,'enemy');assert.equal(options.shooting,item);assert.equal(options.mapDistance,7);return '<details>Combined forecast</details>';}});
   assert.equal(calls,0);
   click();
   assert.equal(calls,1);
   assert.match(host.innerHTML,/Combined forecast/);
-  assert.equal(details.open,true);
+  assert.equal(details.open,false,'details remain closed after calculation');
   assert.equal(JSON.stringify(state),before);
 });
 
