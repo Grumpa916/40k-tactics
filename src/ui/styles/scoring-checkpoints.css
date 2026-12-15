@@ -102,3 +102,12 @@
   outline:3px solid #f6d783;
   outline-offset:2px;
 }
+
+/* Compact mission index: only the selected card expands; preserve native arrows. */
+.battle-scoring-reminder .checkpoint-player .checkpoint-mission > summary {
+  box-sizing:border-box; min-height:44px; padding:8px 4px;
+  color:#9acbff !important;
+}
+.battle-scoring-reminder .checkpoint-player .checkpoint-mission {
+  margin:4px 0; border-bottom:1px solid #5c6872;
+}
