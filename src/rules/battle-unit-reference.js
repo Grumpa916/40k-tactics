@@ -26,6 +26,10 @@ function catalogDatasheetFor({ datasheetId = null, name = null, faction = null }
 // identity. Never replace a confirmed saved characteristic or loadout.
 const characteristicKey = key => String(key).replace(/[^a-z]/gi,'').toLowerCase();
 const knownCharacteristic = value => value != null && String(value).trim() !== '' && !/^(unknown|—|-)$/i.test(String(value).trim());
+function hasCoreCharacteristics(saved) {
+  const keys=new Set(Object.entries(saved?.characteristics??{}).filter(([,value])=>knownCharacteristic(value)).map(([key])=>characteristicKey(key)));
+  return ['toughness','save','wounds'].every(key=>keys.has(key));
+}
 function fillMissingCatalogCharacteristics(saved, catalog) {
   if (!catalog?.characteristics) return saved;
   if (!saved) return catalog;
@@ -58,6 +62,7 @@ export function getBattleRosterUnit(state, unit) {
   const resolved = withResolvedUnitContent(rosterUnit, roster?.units ?? []);
   if (isUserEnteredUnit(resolved)) return resolved;
   if (resolved.datasheet) {
+    if (hasCoreCharacteristics(resolved.datasheet)) return resolved;
     const catalog=exactCatalogDatasheetFor(resolved.datasheetId ?? unit?.metadata?.datasheetId,roster?.faction);
     const datasheet=fillMissingCatalogCharacteristics(resolved.datasheet,catalog);
     return datasheet===resolved.datasheet?resolved:{...resolved,datasheet};
