@@ -1,5 +1,5 @@
 import { unitDisplayName } from './map-unit-labels.js';
-import { getBattleRosterUnit, getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
+import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { groupWeaponCards, weaponAllocationQuantity } from './weapon-mode-card-groups.js';
@@ -73,7 +73,7 @@ function characteristic(profile, names) {
   const entries = Object.entries(profile);
   for (const name of names) {
     const match = entries.find(([label]) => key(label) === key(name));
-    if (match && match[1] !== '' && match[1] != null) return match[1];
+    if (match && match[1] != null && !/^(?:\s*|unknown|—|-)$/i.test(String(match[1]).trim())) return match[1];
   }
   return null;
 }
@@ -87,21 +87,21 @@ function stat(label, value, { save = false } = {}) {
 const remainingText = (value, initial) => (Number.isInteger(value)?String(value):'Unknown') + (Number.isInteger(initial)?' / '+initial:'');
 
 function targetMember(state, unit, liveVitals = false) {
-  const roster = getBattleRosterUnit(state, unit);
-  const saved = roster?.datasheet?.characteristics;
-  const battle = unit.profile?.characteristics ?? unit.characteristics;
-  const profile = saved && Object.keys(saved).length ? saved
-    : battle && Object.keys(battle).length ? battle : getBattleUnitDatasheet(state, unit)?.characteristics;
+  const saved = getBattleUnitDatasheet(state, unit)?.characteristics;
+  // A partial live or saved profile should not hide the other known fields.
+  // Match the live combat-profile precedence, with reviewed sheet fallback.
+  const value = names => characteristic(unit.characteristics,names) ??
+    characteristic(unit.profile?.characteristics,names) ?? characteristic(saved,names);
   const vitals = getLiveUnitVitals(state, unit);
   const fnp = getRecordedCombatRules(state, unit).feelNoPain;
   return `<div class="combat-attack-reference__member"><strong>${esc(unitDisplayName(state,unit))}</strong>
-    <dl>${stat('T', characteristic(profile, ['toughness', 'T']))}
-    ${stat('Save', characteristic(profile, ['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
-    ${stat('Invulnerable', characteristic(profile, ['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
-    ${stat('W', characteristic(profile, ['wounds', 'W']))}
+    <dl>${stat('T', value(['toughness', 'T']))}
+    ${stat('Save', value(['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
+    ${stat('Invulnerable', value(['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
+    ${stat('W', value(['wounds', 'W']))}
     ${stat('FNP', Number.isInteger(fnp) && fnp >= 2 && fnp <= 6 ? fnp : null, { save:true })}
     ${liveVitals ? stat('Battle-shock',isUnitBattleShocked(unit)?'On':'Off') : stat('Remaining', vitals.wounds)+stat('Models', vitals.models)}</dl>
-    ${liveVitals ? `<div class="combat-attack-reference__live-vitals"><div><small>Wounds left</small><strong>${esc(remainingText(vitals.wounds,vitals.startingWounds))}</strong></div><div><small>Models left</small><strong>${esc(remainingText(vitals.models,vitals.startingModels))}</strong></div></div>` : ''}</div>`;
+    ${liveVitals ? `<div class="combat-attack-reference__live-vitals"><div><small>Wounds left</small><strong>${esc(remainingText(vitals.wounds,vitals.startingWounds))}</strong></div><div><small>Models left</small><strong>${esc(remainingText(vitals.models,vitals.startingModels))}</strong></div></div>${vitals.models==null&&Number.isInteger(vitals.startingModels)&&vitals.startingModels>1?'<small>Surviving models not confirmed. Use Correct target status to enter the tabletop count.</small>':''}` : ''}</div>`;
 }
 
 function targetCorrection(state, members, targetId) {
