@@ -173,7 +173,7 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     'Synaptic Control: reduce Damage allocated to bearer by 1', () => { result.damageReduction += 1; });
   apply(enemy.has('golden-laurels'), 'Golden Laurels: worsen incoming AP by 1', worsenAp);
   for (const [id, label] of [['sentinel-shield','Praesidium Shield'],['unyielding-ancient','Unyielding Ancient']]) {
-    apply(enemy.has(id) && profile.strength > profile.toughness, `${label}: -1 to Wound against higher Strength`, () => { result.woundModifier += 1; });
+    apply(enemy.has(id) && result.strength > result.toughness, `${label}: -1 to Wound against higher Strength`, () => { result.woundModifier += 1; });
   }
   apply(enemy.has('captain-shield'), 'Equipped Praesidium Shield: reduce Damage by 1', () => { result.damageReduction += 1; });
   apply(enemy.has('guardian-eternal') && profile.weaponType === 'ranged', 'Guardian Eternal: reduce ranged Damage by 1', () => { result.damageReduction += 1; });
