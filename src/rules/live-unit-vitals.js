@@ -13,7 +13,7 @@ export function getLiveUnitVitals(state, unit) {
     ? ({ intercessors: { name: 'Intercessor Squad', count: 5 }, captain: { name: 'Captain', count: 1 }, enemy: { name: 'Enemy Guard', count: 10 } })[unit.id] : null;
   const demoCount = demoModels && demoModels.name === unit.name ? demoModels.count : null;
   const startingModels = positive(unit.startingStrength ?? unit.strength?.starting ?? unit.metadata?.startingStrength ?? unit.metadata?.modelCount ?? roster?.modelCount ?? unit.modelCount ?? demoCount) ?? (unit.models?.length || null);
-  const perModel = positive(unit.profile?.characteristics?.wounds ?? unit.characteristics?.wounds ?? sheet?.characteristics?.Wounds ?? sheet?.characteristics?.wounds);
+  const perModel = [unit.characteristics?.wounds, unit.profile?.characteristics?.wounds, sheet?.characteristics?.Wounds, sheet?.characteristics?.wounds].map(positive).find(value=>value!=null) ?? null;
   const raveners=getRavenerModelState(state,unit);
   const damage = (state.history ?? []).filter(event => event.type === 'combat.attack_resolved' && (event.payload?.allocationTargetId ?? event.payload?.targetId) === unit.id)
     .reduce((sum,event) => sum + (event.payload.actualDamage ?? event.payload.result?.damage?.totalDamage ?? 0),0);
