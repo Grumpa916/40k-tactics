@@ -28,7 +28,7 @@ export function renderScoringCheckpointDialog(state,scoringReminder) {
     ? '<p class="battle-scoring-reminder__source-note">Secondary card text checked against physical-card photographs (Nov 8, 2026). Confirm scoring on the tabletop.</p>'
     : '';
   const stylesheet = new URL('./styles/scoring-checkpoints.css',import.meta.url);
-  stylesheet.searchParams.set('v','scoring-discard-layout-2');
+  stylesheet.searchParams.set('v','scoring-compact-missions-3');
   return '<link rel="stylesheet" href="' + stylesheet.href + '"><div class="battle-scoring-reminder__backdrop">' +
     '<section class="battle-scoring-reminder" role="dialog" aria-modal="true" aria-labelledby="battle-scoring-reminder-title">' +
     '<h2 id="battle-scoring-reminder-title">Scoring reminder</h2>' +
