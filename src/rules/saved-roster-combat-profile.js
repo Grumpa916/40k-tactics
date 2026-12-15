@@ -359,11 +359,14 @@ export function getCombatFormationWeaponOptions(state, unit, { type = null } = {
 }
 
 function firstCombatValue(unit, datasheet, liveKey, datasheetKeys) {
-  const live = unit?.characteristics?.[liveKey] ?? unit?.profile?.characteristics?.[liveKey];
-  if (live !== undefined && live !== null) return live;
+  // Blank/unknown live values are not a confirmed characteristic and must
+  // not mask the saved datasheet value used by the attack calculator.
+  for (const live of [unit?.characteristics?.[liveKey],unit?.profile?.characteristics?.[liveKey]]) {
+    if (parseCombatCharacteristic(live) != null) return live;
+  }
   for (const key of datasheetKeys) {
     const value = datasheet?.characteristics?.[key];
-    if (value !== undefined && value !== null) return value;
+    if (parseCombatCharacteristic(value) != null) return value;
   }
   return null;
 }
