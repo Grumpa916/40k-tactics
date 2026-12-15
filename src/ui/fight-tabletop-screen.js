@@ -123,9 +123,9 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
       ${unit ? `        ${fightsFirstPending ? '<section class="combat-workspace__card" role="status"><strong>Fights First still pending</strong><p>Chargers and Fights First units are selected before other fights. Players alternate, and the non-active player chooses first when eligible. This is a tabletop reminder; confirmed results can be recorded out of order.</p></section>' : ''}
         ${selectedOption?.eligibilitySource === 'tabletop-confirmed' ? '<p><small>Tabletop-confirmed eligibility: this formation was not inferred as engaged by the saved app state. The physical table is authoritative.</small></p>' : ''}
         ${options.overrunAvailable ? '<section class="combat-workspace__card" role="status"><strong>Charged, no recorded engagement</strong><p>This formation charged this turn and has no remaining recorded engagement. Confirm the legal Pile In and the new target on the table. No universal distance is stored for that move.</p></section>' : ''}
-        <div class="fight-quick-target"><button type="button" data-fight-change-fighter>Change fighter</button>
-        <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Map target'}</button>
-        <label>Target<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label></div>
+        <div class="fight-quick-target"><button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Map target'}</button>
+        <label>Target<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label>
+        <button type="button" data-fight-change-fighter>Change fighter</button></div>
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         ${selectedWeapon?.characteristics?.cleave && targetId ? `<label><input type="checkbox" data-fight-cleave-split ${cleaveSplit?'checked':''}> Split this weapon’s attacks · no Cleave</label>` : ''}
@@ -157,7 +157,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    const fightStyles = new URL('./styles/fight-panel.css?v=attack-identity-dec15', import.meta.url).href;
+    const fightStyles = new URL('./styles/fight-panel.css?v=target-row-dec15', import.meta.url).href;
     // Use the recording selection, never the inspected map unit, as identity.
     const identity = `<div class="fight-map-identity" data-fight-map-identity aria-live="polite" aria-label="Fight attacker and target"><span><small>Attacker</small><strong>${esc(attackerId ? fighterLabel(attackerId) : 'Choose fighter')}</strong></span><span><small>Target</small><strong>${esc(targetId ? fighterLabel(targetId) + (precisionAllocationId ? ' · Precision: ' + displayName(precisionAllocationId) : '') : 'Choose target')}</strong></span></div>`;
     const mapPerspective=perspectivePlayerId ?? state.activePlayer;
