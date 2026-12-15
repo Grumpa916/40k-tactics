@@ -103,7 +103,7 @@ test('Inline Close uses the existing workspace collapse state and fixed toggle r
   assert.match(workspace,/\[data-workspace-panel-close\]'\)\) \{ collapsed = true; refresh\(\); return; \}/);
   assert.match(workspace,/\[data-workspace-panel\]'\)\) \{ collapsed = !collapsed; refresh\(\); \}/);
   assert.match(shooting,/data-finish-unit>Finish unit<\/button><button[^>]+data-workspace-panel-close[^>]*>Close panel<\/button>/);
-  assert.match(shooting,/class="shoot-tabletop__phase-navigation"><button[^>]+data-phase-end-disabled disabled/);
+  assert.doesNotMatch(shooting,/data-phase-end-disabled disabled/);
   for (const file of ['shooting-panel.css','fight-panel.css']) {
     const css = readFileSync(new URL('../../src/ui/styles/'+file,import.meta.url),'utf8');
     assert.match(css,/\[data-workspace-panel-close\] \{ display:none; \}/);
