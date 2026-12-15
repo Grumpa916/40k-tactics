@@ -178,7 +178,6 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   const rootToughness = root?.characteristics?.toughness ?? root?.profile?.characteristics?.toughness ?? getBattleUnitDatasheet(state, root)?.characteristics?.Toughness;
   const auramiteAttackers=getActiveGuardiansEffects(state,unit.id).filter(use=>use.stratagemId==='in-auramite-clad').map(use=>use.enemyUnitId);
   const vigilAttackers=getActiveGuardiansEffects(state,unit.id).filter(use=>use.stratagemId==='vigil-unending').map(use=>use.enemyUnitId);
-  const kaptaris=state.phase==='fight' && (state.history??[]).some(event=>event.type==='custodes.katah_expended' && event.payload?.unitId===root?.id && event.payload.katahName==='Kaptaris' && event.payload.round===state.battle?.round && event.payload.turn===state.turn);
   // Only recorded expenditures for this formation, round, turn and phase
   // affect its forecasts. A re-ready event changes readiness, not an effect
   // whose current phase has not expired.
@@ -187,6 +186,7 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
     event.payload?.unitId===root?.id && event.payload.playerId===unit.ownerId &&
     event.payload.phase===state.phase && event.payload.round===state.battle?.round &&
     event.payload.turn===state.turn).map(event=>event.payload.katahName));
+  const kaptaris=state.phase==='fight' && activeKatahs.has('Kaptaris');
   if (state.phase==='fight') {
     if (activeKatahs.has('Rendax')) effects.push('katah-rendax');
     if (activeKatahs.has('Dacatarai')) effects.push('katah-dacatarai');
