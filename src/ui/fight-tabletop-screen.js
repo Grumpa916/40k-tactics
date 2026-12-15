@@ -1,5 +1,4 @@
 import { renderLiveDefenseControls, bindLiveDefenseControls } from './live-defense-controls.js';
-import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 import { renderCommandRerollControl, renderCombatHazardRerollControl, commandRerollAttackTypes, bindCommandRerollControls } from './command-reroll-controls.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
@@ -121,7 +120,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
         <div class="fight-quick-target"><button type="button" data-fight-change-fighter>Change fighter</button>
         <button type="button" data-fight-map-target aria-pressed="${String(selectingTarget)}">${selectingTarget ? 'Map: choose target' : 'Map target'}</button>
         <label>Target<select data-fight-target><option value="">Choose target…</option>${options.targets.map(target => `<option value="${esc(target.unitId)}" ${target.unitId === targetId ? 'selected' : ''}>${esc(fighterLabel(target.unitId))}</option>`).join('')}</select></label></div>
-        ${targetId && !areUnitsEngaged(state, attackerId, targetId) ? '<p class="combat-workspace__card" role="status" data-fight-engagement-advisory><strong>Check Engagement Range</strong> · No engagement with this target is recorded. Confirm the legal target after Pile In on the tabletop; you can still record the fight.</p>' : ''}
         ${weaponNotice ? `<p class="combat-workspace__error" role="status">${esc(weaponNotice)}</p>` : ''}
         ${selectedWeapon?.characteristics?.extraAttacks ? '<p><strong>Extra Attacks:</strong> record this weapon in addition to the model’s main melee weapon during the same activation.</p>' : ''}
         ${selectedWeapon?.characteristics?.cleave && targetId ? `<label><input type="checkbox" data-fight-cleave-split ${cleaveSplit?'checked':''}> Split this weapon’s attacks · no Cleave</label>` : ''}

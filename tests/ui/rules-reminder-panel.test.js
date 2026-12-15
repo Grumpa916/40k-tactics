@@ -106,8 +106,10 @@ test('opponent Fight target selection also displays the Warden defensive reminde
   assert.ok(root.innerHTML.indexOf('data-fight-target') < root.innerHTML.indexOf('data-fight-weapon-choice'), 'target precedes weapon');
   assert.doesNotMatch(root.innerHTML,/data-fight-engagement-advisory/);
   root.change('[data-fight-target]','telemon');
-  assert.match(root.innerHTML,/data-fight-engagement-advisory/);
-  assert.match(root.innerHTML,/you can still record the fight/);
+  assert.doesNotMatch(root.innerHTML,/data-fight-engagement-advisory|Check Engagement Range/);
+  assert.doesNotMatch(root.innerHTML,/Confirm Engagement/);
+  assert.ok(root.querySelector('[data-fight-target]'),'unrecorded engagement does not block target selection');
+  assert.ok(root.querySelector('[data-fight-attack]'),'combat recording remains available');
   screen.destroy();
 });
 
