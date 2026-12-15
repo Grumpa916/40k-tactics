@@ -121,6 +121,8 @@ test('Fight keeps target and weapon profiles ahead of optional advice, with comp
   assert.match(html,/class="fight-quick-attack"/);
   assert.match(html,/class="fight-quick-navigation"/);
   assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-weapon-choice'));
+  assert.ok(html.indexOf('data-fight-map-target')<html.indexOf('data-fight-target'));
+  assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-change-fighter'),'change fighter is to the right of manual target');
   assert.ok(html.indexOf('data-fight-weapon-choice')<html.indexOf('Fight Tactical Advisor'));
   assert.equal(x.root.querySelector('[data-fight-damage-plus]'),null);
   assert.equal(x.root.querySelector('[data-fight-attack]').disabled,true);

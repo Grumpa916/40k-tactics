@@ -89,6 +89,7 @@ test('Active Fight gives attack profiles the reading area and uses compact touch
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
   assert.ok(source.includes('class="fight-quick-target"'));
+  assert.match(css,/grid-template-columns:minmax\(64px,1fr\) minmax\(0,1\.8fr\) minmax\(68px,1fr\)/);
   assert.ok(source.includes('class="fight-quick-attack"'));
   assert.ok(source.includes('class="fight-quick-navigation"'));
   assert.ok(source.includes('data-fight-attack'));
