@@ -13,7 +13,7 @@
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__action-choice,
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__action-picker { order:0; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__advisor { order:1; }
-.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__defensive-controls { order:0; }
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__defensive-controls { order:11; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-picker { order:4; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls { margin:4px 0 8px; padding:8px; border:1px solid #506454; border-radius:10px; background:#111a16; display:flex; flex-direction:column; gap:6px; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__change-shooter { order:0; min-height:44px; width:100%; flex:none; touch-action:manipulation; }
@@ -436,3 +436,6 @@
 .shoot-screen .shoot-target-correction .shoot-target-correction__actions > [data-cancel-target-vitals] { grid-column:2; grid-row:1; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference__columns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference { padding:6px; margin:4px 0; }
+
+/* Passive defenses follow the general rules reminders and precede history. */
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__history { order:12; }
