@@ -13,7 +13,7 @@ test('Shooting coordinator stays below 50 KiB and delegates classic markup and d
   assert.equal((screen.match(/getShootingTargetReview\(state,/g)??[]).length,1);
   assert.doesNotMatch(screen,/getShootingTargetOptions\(state,/);
   assert.match(screen,/deferFullAttack:true/);
-  assert.match(screen,/bindShootingFullAttack\(container,state/);
+  assert.match(screen,/bindShootingFullAttack\(container,forecastState/);
 });
 
 test('live selected-target advice presents basic numbers before optional Full Attack calculation',()=>{
