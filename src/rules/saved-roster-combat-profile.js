@@ -429,10 +429,10 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   // Capture the first recorded pre-attack count for each target in this
   // activation. Never substitute the current count after its own casualties.
   const root=getCombatFormationRoot(state,unit);
-  // Cover is a table-confirmed, shooter/target-specific forecast override.
+  // Cover is a shooter/target-specific forecast assumption or override.
   // The UI's immutable view is not the persisted battle state.
   const cover = state.phase==='shooting' && shootingAttackerId
-    ? state.shootingCoverOverrides?.get?.(JSON.stringify([shootingAttackerId,root?.id??unit.id])) : undefined;
+    ? (state.shootingCoverOverrides?.get?.(JSON.stringify([shootingAttackerId,root?.id??unit.id])) ?? state.shootingCoverDefault) : undefined;
   const cleaveSelectionCounts={};
   if(state.phase==='fight')for(const e of state.history??[]){
     const p=e.payload??{};
