@@ -433,7 +433,7 @@ test('Shooting map identifies selected unit and target without opening the Units
   try {
     assert.doesNotMatch(root.innerHTML,/data-shoot-map-identity/);
     root.click('[data-map-unit-id]','exo');
-    assert.match(root.innerHTML,/<div class="shoot-tabletop__map-identity" data-shoot-map-identity[^>]*>[\s\S]*?<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
+    assert.match(root.innerHTML,/<div class="combat-map-toolbar-identity" data-shoot-map-identity[^>]*>[\s\S]*?<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
     root.click('[data-map-unit-id]','marine');
     assert.match(root.innerHTML,/<small>Target<\/small><strong>Intercessor Squad<\/strong>/);
     assert.match(root.innerHTML,/<small>Shooter<\/small><strong>Exocrine<\/strong>/);
@@ -441,11 +441,14 @@ test('Shooting map identifies selected unit and target without opening the Units
     assert.doesNotMatch(root.innerHTML,/data-shoot-map-identity/);
   } finally {screen.destroy();}
 });
-test('selected-unit name is a noninteractive overlay that preserves the full 60:44 map height',()=>{
-  const css=readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
-  assert.match(css,/\.shoot-tabletop__map-identity\s*\{[\s\S]*?position:absolute;/);
-  assert.match(css,/\.shoot-tabletop__map-identity\s*\{[\s\S]*?pointer-events:none;/);
-  assert.match(css,/\.shoot-tabletop__map-identity-item strong\s*\{[\s\S]*?text-overflow:ellipsis;/);
+test('selected-unit name uses normal toolbar flow without covering the map',()=>{
+  const css=readFileSync(new URL('../../src/ui/styles/live-map-key.css',import.meta.url),'utf8');
+  const rule=css.match(/\.combat-map-toolbar-identity\s*\{([^}]+)\}/)?.[1]??'';
+  assert.match(rule,/display:flex/);
+  assert.match(rule,/flex:1 1 220px/);
+  assert.doesNotMatch(rule,/position:absolute|position:fixed/);
+  assert.match(css,/\.combat-map-toolbar-identity__item strong\s*\{[^}]*text-overflow:ellipsis/);
+  assert.match(css,/flex-wrap:wrap !important/);
 });
 
 test('both tabletop Shooting turns pin identity, round and vitals and keep reference below weapon choices', () => {
@@ -476,8 +479,11 @@ test('both tabletop Shooting turns pin identity, round and vitals and keep refer
       assert.ok(header.indexOf('shoot-tabletop__phase-heading') < header.indexOf('shoot-tabletop__unit-status'));
       const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-tabletop__attack-reference','class="shoot-weapon-picker','class="shoot-tabletop__advisor"','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__history"'].map(marker=>panel.indexOf(marker));
       assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, selectable reference, effects, forecast, defenses and history order');
-      assert.match(html,/data-live-map-viewport>\s*<div class="shoot-tabletop__map-identity"/);
-      assert.ok(html.indexOf('class="live-map__tools"') < html.indexOf('data-shoot-map-identity'));
+      const toolbar=html.match(/<nav class="live-map__tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1]??'';
+      assert.match(toolbar,/data-shoot-map-identity/);
+      assert.match(toolbar,/data-live-map-zoom/);
+      assert.doesNotMatch(html.slice(html.indexOf('data-live-map-viewport>')),/data-shoot-map-identity/);
+      assert.equal((html.match(/data-shoot-map-identity/g)??[]).length,1);
       assert.doesNotMatch(panel,/class="shoot-weapon-picker__choices"/);
       assert.match(panel,/data-shoot-weapon-choice=/);
       assert.match(panel, /data-shoot-damage-plus/);

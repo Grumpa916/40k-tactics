@@ -50,7 +50,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
 // guidance belongs in the context panel instead of consuming map height.
 export function renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId = null, mapView = createLiveMapView(), mapExtra = '' }) {
   const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-2', import.meta.url).href;
-  const mapKeyStyles = new URL('./styles/live-map-key.css?v=overlay-legend-2', import.meta.url).href;
+  const mapKeyStyles = new URL('./styles/live-map-key.css?v=attack-identity-toolbar-dec16', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
   const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? [], state).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
   const selectedUnitBanner = selectedUnit
@@ -60,16 +60,19 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
     mode: 'live', perspectivePlayerId, interactivePlayerId, selectedUnitId, showZoomControls: false,
     showMapPlanner: phase === 'movement', showMapKey: true
   }));
-  // Anchor the attack identity inside the map viewport, below the toolbar.
-  // Keep the generic mapExtra fallback for other phases and custom map views.
-  if (['shooting','fight'].includes(phase) && mapExtra && mapHtml.includes('data-live-map-viewport>')) {
-    mapHtml = mapHtml.replace('data-live-map-viewport>', () => 'data-live-map-viewport>' + mapExtra);
+  // Attack identity belongs in the existing toolbar, never over the board.
+  // Custom map renderers without a toolbar still place it above the map.
+  const attackIdentity = ['shooting','fight'].includes(phase);
+  const toolbar = '<nav class="live-map__tools" aria-label="Live battlefield display controls">';
+  if (attackIdentity && mapExtra && mapHtml.includes(toolbar)) {
+    mapHtml = mapHtml.replace(toolbar, () => toolbar + mapExtra);
     mapExtra = '';
   }
   return `<link rel="stylesheet" href="${escapeHtml(styles)}"><link rel="stylesheet" href="${escapeHtml(mapKeyStyles)}"><section class="combat-workspace__map" data-tabletop-map-phase="${escapeHtml(phase)}">
       ${selectedUnitBanner}
+      ${attackIdentity ? mapExtra : ''}
       ${mapHtml}
-      ${mapExtra}
+      ${attackIdentity ? '' : mapExtra}
     </section>`;
 }
 

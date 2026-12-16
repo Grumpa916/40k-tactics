@@ -159,7 +159,8 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const targetIds = targetId ? [targetId] : [];
     const fightStyles = new URL('./styles/fight-panel.css?v=target-row-dec15', import.meta.url).href;
     // Use the recording selection, never the inspected map unit, as identity.
-    const identity = `<div class="fight-map-identity" data-fight-map-identity aria-live="polite" aria-label="Fight attacker and target"><span><small>Attacker</small><strong>${esc(attackerId ? fighterLabel(attackerId) : 'Choose fighter')}</strong></span><span><small>Target</small><strong>${esc(targetId ? fighterLabel(targetId) + (precisionAllocationId ? ' · Precision: ' + displayName(precisionAllocationId) : '') : 'Choose target')}</strong></span></div>`;
+    const identityItem = (caption, name) => `<span class="combat-map-toolbar-identity__item" title="${esc(caption + ': ' + name)}"><small>${caption}</small><strong>${esc(name)}</strong></span>`;
+    const identity = `<div class="combat-map-toolbar-identity" data-fight-map-identity aria-live="polite" aria-label="Fight attacker and target">${identityItem('Attacker',attackerId ? fighterLabel(attackerId) : 'Choose fighter')}${identityItem('Target',targetId ? fighterLabel(targetId) + (precisionAllocationId ? ' · Precision: ' + displayName(precisionAllocationId) : '') : 'Choose target')}</div>`;
     const mapPerspective=perspectivePlayerId ?? state.activePlayer;
     const mapReused=mapSurface.render({state,inspectedId,perspectivePlayerId:mapPerspective,identity,renderScreen:mapMarkup=>
       `<link rel="stylesheet" href="${esc(fightStyles)}">` + renderCombatWorkspace({
