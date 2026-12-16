@@ -52,3 +52,29 @@ test('Movement hazard control explicitly identifies Desperate Escape timing and 
  const button={closest:()=>root,hasAttribute:()=>false};
  assert.equal(commandRerollControlCommand({target:{closest:()=>button}}).payload.hazardContext,'desperate-escape');
 });
+
+test('Charge Command Re-roll is one checkbox, immediately records both dice and preserves CP/phase locks',()=>{
+  const initial={...structuredClone(state),phase:'charge',activePlayer:'p1',battle:{...state.battle,activePlayerId:'p1'}};
+  let current=initial,error='';
+  const html=renderCommandRerollControl(current,{unitId:'a',rollTypes:['charge']});
+  assert.match(html,/<input type="checkbox" data-command-reroll-charge data-command-reroll-use>/);
+  assert.doesNotMatch(html,/<select|data-command-reroll-confirm|<details|Spend 1 CP/);
+  const root={getAttribute:()=> 'a'};
+  let handler;
+  const checkbox={checked:false,disabled:false,hasAttribute:key=>key==='data-command-reroll-charge',closest:()=>root,addEventListener:(_name,fn)=>{handler=fn;}};
+  bindCommandRerollControls({querySelectorAll:()=>[checkbox]}, {dispatch:cmd=>{current=recordCommandReroll(current,cmd.payload);}}, message=>{error=message;});
+  handler({target:{closest:()=>checkbox}});
+  assert.equal(current.commandPoints.p1,2);
+  checkbox.checked=true;
+  handler({target:{closest:()=>checkbox}});
+  assert.equal(error,'');
+  assert.deepEqual(current.commandPoints,{p1:1,p2:2});
+  assert.equal(current.history.at(-1).payload.rollType,'charge');
+  assert.equal(current.history.filter(event=>event.type==='core.command_reroll_used').length,1);
+  assert.match(renderCommandRerollControl(current,{unitId:'a',rollTypes:['charge']}),/data-command-reroll-use checked disabled/);
+  assert.match(renderCommandRerollControl(current,{unitId:'b',rollTypes:['charge']}),/Already used/);
+  assert.ok(getGameToolsUndoOptions({getState:()=>current}).some(option=>option.id==='reroll'));
+  checkbox.disabled=true;
+  handler({target:{closest:()=>checkbox}});
+  assert.equal(current.commandPoints.p1,1);
+});
