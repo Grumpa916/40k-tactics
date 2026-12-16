@@ -9,7 +9,7 @@ import { firingDeckHazardsResolved } from '../rules/firing-deck.js';
 import { isCombatActivationFinished } from '../rules/combat-activation-state.js';
 import { rulesContextKey } from '../rules/rules-phase-window.js';
 
-export const COMMAND_REROLL_TYPES = Object.freeze(['advance','charge','damage','hazard','hit','save','wound','attacks']);
+export const COMMAND_REROLL_TYPES = Object.freeze(['advance','charge','damage','hazard','hit','save','wound','attacks','shooting-attack']);
 const PHASES = ['command','movement','shooting','charge','fight'];
 
 // Ordinary weapon Hazardous rolls happen after all attacks but before Finish unit.
@@ -34,6 +34,17 @@ export function getCommandRerollBlock(state,{unitId,rollType,snapShooting=false,
   if(blocked) return blocked;
   if(getCommandPointBalance(state,unit.ownerId)<1) return 'Not enough CP.';
   if(rollType!=null&&!COMMAND_REROLL_TYPES.includes(rollType)) return 'This roll is not eligible.';
+  // A one-tap shooting record deliberately does not claim which attack die
+  // was re-rolled. Only the active, open shooting formation may use it.
+  if(rollType==='shooting-attack') {
+    if(state.phase!=='shooting'||snapShooting||hazardContext||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))
+      return 'An unspecified attack re-roll is only available in the attacking army’s Shooting phase.';
+    const rootId=getCombatFormationRoot(state,unit)?.id??unitId;
+    if(isCombatActivationFinished(state,rootId,'shooting')||!(state.history??[]).some(event=>
+      event.type==='shooting.unit_activated'&&event.payload?.unitId===rootId&&
+      event.payload.round===state.battle.round&&event.payload.turn===state.turn&&
+      (event.payload.actionType??'shoot')==='shoot')) return 'Select an active shooting formation.';
+  }
   if(rollType==='hit'&&snapShooting) return 'Hit re-rolls are not allowed during snap shooting.';
   if(rollType==='advance'&&(state.phase!=='movement'||unit.ownerId!==(state.activePlayer??state.battle.activePlayerId))) return 'Advance rolls occur in your Movement phase.';
   if(rollType==='charge'&&state.phase!=='charge') return 'Charge rolls occur in the Charge phase.';
