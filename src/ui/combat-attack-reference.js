@@ -176,7 +176,7 @@ function modeCard(group,phase,interactive,isRecorded=()=>false){
 
 // The active weapon options already account for the saved loadout. This view
 // displays their characteristics without inferring rolls or changing the game.
-export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, defenseReview = null, recordedWeaponIds = new Set(), combinedDamageRecorded = false } = {}) {
+export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, shootingControls = '', defenseReview = null, recordedWeaponIds = new Set(), combinedDamageRecorded = false } = {}) {
   const interactive = selectableWeapons && ['shooting','fight'].includes(phase);
   if (!attackerId || !['shooting', 'fight'].includes(phase) || (!targetId && !interactive)) return '';
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
@@ -215,6 +215,6 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
         ${reminders}
         ${groups.length ? groups.map(groupCard).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
       <div><h3>${targetTitle}</h3>${targetCards}</div>
-    </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
+    </div>${phase==='shooting'&&interactive&&shootingControls?`<div class="shoot-reference-controls">${shootingControls}</div>`:''}${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }
 
