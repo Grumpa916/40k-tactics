@@ -75,8 +75,11 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
     const state = session.getState();
     const activePlayerId = state.activePlayer ?? state.battle?.activePlayerId;
     const defending = isOpponentTurnFor(state, perspectivePlayerId ?? state.players?.[0]?.id);
-    const heroicOffer=heroicEndOpen?heroicInterventionOffer(state,{endConfirmed:true}):null;
+    // An optional reaction at the end of Charge, never a forced stop on the normal phase transition.
+    const availableHeroic=heroicInterventionOffer(state,{endConfirmed:true});
+    const heroicOffer=heroicEndOpen?availableHeroic:null;
     if(heroicEndOpen&&!heroicOffer){heroicEndOpen=false;resetHeroic();}
+    const reactingArmy=availableHeroic?(state.players??[]).find(player=>player.id===availableHeroic.playerId)?.name??availableHeroic.playerId:null;
     const model = getChargeViewModel(state, { perspectivePlayerId: perspectivePlayerId ?? state.activePlayer });
     if (!model.candidates.some(item => item.unit.unitId === selectedUnitId)) clearSelection();
     const candidate = model.candidates.find(item => item.unit.unitId === selectedUnitId);
@@ -98,7 +101,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
       ${selectionNotice && !heroicEndOpen ? `<small data-charge-selection-notice role="status">${esc(selectionNotice)}</small>` : ''}
       ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}
-      ${heroicEndOpen ? `<button class="phase-end__primary" type="button" data-heroic-decline ${model.canComplete ? '' : 'disabled'}>No Heroic Intervention · Fight →</button>` : ''}`.trim();
+      ${heroicEndOpen ? `<small>Reacting army · ${esc(reactingArmy)}</small><button class="phase-end__primary" type="button" data-heroic-decline ${model.canComplete ? '' : 'disabled'}>No Heroic Intervention · Fight →</button>` : availableHeroic && model.canComplete ? `<button type="button" data-heroic-open>Heroic Intervention · End of Charge · ${esc(reactingArmy)}</button>` : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
         <button type="button" data-charge-success ${completeMeasurements() ? '' : 'disabled'}>Charge successful</button>
         <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
@@ -269,13 +272,15 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       if(!heroicEndOpen || !getChargeViewModel(session.getState(),{perspectivePlayerId:perspectivePlayerId??session.getState().activePlayer}).canComplete)return;
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
+    container.querySelector('[data-heroic-open]')?.addEventListener('click', () => {
+      const current=session.getState();
+      if(heroicEndOpen || !heroicInterventionOffer(current,{endConfirmed:true}) ||
+        !getChargeViewModel(current,{perspectivePlayerId:perspectivePlayerId??current.activePlayer}).canComplete)return;
+      resetHeroic();selectionNotice='';error='';heroicEndOpen=true;render();
+      const scroll=container.querySelector('.combat-workspace__scroll');
+      if(scroll)scroll.scrollTop=0;
+    });
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
-      if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
-         resetHeroic();selectionNotice='';heroicEndOpen=true;render();
-         const scroll=container.querySelector('.combat-workspace__scroll');
-         if(scroll)scroll.scrollTop=0;
-         return;
-       }
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
     return model;
