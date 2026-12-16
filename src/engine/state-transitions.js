@@ -6,6 +6,7 @@ function requireEmergencyPassengersResolved(state) {
   }
 }
 import { getPendingFiringDeckHazardous } from '../rules/firing-deck.js';
+import { battlefieldCheckpointKind, captureBattlefieldCheckpoint } from '../rules/battlefield-checkpoint.js';
 import { getReviewContextSnapshot } from '../rules/review-context-snapshot.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
 import { requirePreparationComplete } from "./event-preparation-transitions.js";
@@ -23,9 +24,15 @@ import { pauseTurnClock, startTurnClock } from "./turn-clock-transitions.js";
 import { recordCommandPointChange } from "./command-points-ledger.js";
 import { getCommandPhaseExitBlocker } from "../rules/command-phase-readiness.js";
 
-function transition(state, eventType, payload, apply) {
+function transition(state, eventType, payload, apply, nowMs) {
   const nextState = apply(state);
-  return appendHistoryEntry(nextState, createEvent(eventType, eventType === 'turn.phase_changed' ? {...payload,previousPhase:state.phase,reviewSnapshot:getReviewContextSnapshot(state)} : payload));
+  let evidence = eventType === 'turn.phase_changed' ? {...payload,previousPhase:state.phase,reviewSnapshot:getReviewContextSnapshot(state)} : payload;
+  const kind = battlefieldCheckpointKind(eventType,payload);
+  if (kind) {
+    try { evidence = {...evidence,battlefieldSnapshot:captureBattlefieldCheckpoint(state,kind,nowMs)}; }
+    catch { evidence = {...evidence,battlefieldCaptureFailed:true}; }
+  }
+  return appendHistoryEntry(nextState, createEvent(eventType,evidence));
 }
 
 export function startBattle(state, { battleId, missionId = null } = {}) {
@@ -148,7 +155,7 @@ export function startFirstTurn(state, { activePlayerId, nowMs = Date.now() } = {
       activePlayerId: null,
       firstPlayerId: activePlayerId
     }
-  }));
+  }), nowMs);
 
   const turnStarted = transition(roundStarted, "turn.started", { number: 1, activePlayerId }, (current) => ({
     ...current,
@@ -315,7 +322,7 @@ export function endTurn(state, { nextActivePlayerId, nowMs = Date.now() } = {}) 
     ? pauseTurnClock(ended, { nowMs })
     : updateTurnClockForPlayer(ended, nextActivePlayerId, nowMs);
   if (battleRoundComplete) {
-    return transition(withTurnClock, "battle.round_ended", { round: state.battle.round }, (current) => current);
+    return transition(withTurnClock, "battle.round_ended", { round: state.battle.round }, (current) => current, nowMs);
   }
   return captureTurnStartSnapshot(withTurnClock, {
     turn: withTurnClock.turn,
@@ -383,6 +390,6 @@ export function completeBattle(state, { nowMs = Date.now() } = {}) {
     ...current,
     phase: "complete",
     battle: { ...current.battle, status: BATTLE_STATUS.COMPLETE }
-  }));
+  }), nowMs);
   return pauseTurnClock(completed, { nowMs });
 }
