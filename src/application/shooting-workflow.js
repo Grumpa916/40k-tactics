@@ -186,7 +186,8 @@ export function resolveShootingAttack(session, {
   weapon,
   combinedResult = false,
   actualDamage = null,
-  firingDeckSelectionConfirmed=false
+  firingDeckSelectionConfirmed=false,
+  targetCover
 } = {}, context = {}) {
   if (!session || typeof session.dispatch !== "function") {
     throw new TypeError("A game session is required.");
@@ -199,6 +200,7 @@ export function resolveShootingAttack(session, {
       weapon,
       ...(combinedResult?{combinedResult:true}:{}),
       actualDamage,
+      ...(typeof targetCover==='boolean'&&!combinedResult?{targetCover}:{}),
       firingDeckSelectionConfirmed
     }),
     context
