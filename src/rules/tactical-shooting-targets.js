@@ -95,7 +95,7 @@ export function getShootingTargetPriorities(state, {
     if (weapon?.characteristics) {
       try {
         const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
-        const targetProfile = getProbabilisticUnitProfile(state, target);
+        const targetProfile = getProbabilisticUnitProfile(state, target,{shootingAttackerId:attackerId});
         const effectiveWeapon = withShootingEngagementModifier(weapon, engagement);
         const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon:effectiveWeapon});
         damageDistribution=withShootingEngagementExplanation(impact.rawDistribution,engagement);

@@ -394,7 +394,7 @@ function reviewedTyranidWoundBrackets(unit, datasheet, datasheetId, vitals) {
   return ability ? { woundBrackets:[{maxWoundsRemaining:max,hitRollModifier:-1}] } : {};
 }
 
-export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=null}={}) {
+export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=null,shootingAttackerId=incomingAttackerId}={}) {
   if (!unit) return null;
   const datasheet = getBattleUnitDatasheet(state, unit);
   const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
@@ -429,6 +429,10 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   // Capture the first recorded pre-attack count for each target in this
   // activation. Never substitute the current count after its own casualties.
   const root=getCombatFormationRoot(state,unit);
+  // Cover is a table-confirmed, shooter/target-specific forecast override.
+  // The UI's immutable view is not the persisted battle state.
+  const cover = state.phase==='shooting' && shootingAttackerId
+    ? state.shootingCoverOverrides?.get?.(JSON.stringify([shootingAttackerId,root?.id??unit.id])) : undefined;
   const cleaveSelectionCounts={};
   if(state.phase==='fight')for(const e of state.history??[]){
     const p=e.payload??{};
@@ -464,6 +468,7 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
     characteristics: {
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
+      ...(typeof cover==='boolean'?{cover}:{}),
       ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),

@@ -439,3 +439,10 @@
 
 /* Passive defenses follow the general rules reminders and precede history. */
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__history { order:12; }
+
+/* A one-tap, shooter-specific forecast assumption; no modal or extra record action. */
+.shoot-screen .shoot-target-cover { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 8px; }
+.shoot-screen .shoot-target-cover small { grid-column:1/-1; }
+.shoot-screen .shoot-target-cover__choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.shoot-screen .shoot-target-cover__choices button { min-height:44px; padding:4px; border:1px solid #668075; border-radius:6px; background:#182722; color:#eaf4ee; touch-action:manipulation; }
+.shoot-screen .shoot-target-cover__choices button[aria-pressed="true"] { background:#256b50; border-color:#9be3bc; color:#fff; font-weight:700; }

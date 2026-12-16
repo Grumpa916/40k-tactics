@@ -7,6 +7,8 @@ import { registerCoreCommandHandlers } from '../../src/engine/register-core-comm
 import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { createShootingScreen } from '../../src/ui/shooting-screen.js';
 import { createPrototypeWorkspace } from '../../src/ui/prototype-workspace.js';
+import { getAttackDamageForecast } from '../../src/rules/attack-damage-forecast.js';
+import { getShootingTargetComparison } from '../../src/rules/tactical-shooting-comparison.js';
 import { getTargetThreatImpact } from '../../src/rules/tactical-threat-impact.js';
 
 function testState() {
@@ -672,4 +674,77 @@ test('Shooting activation and attack each redraw once after synchronous session 
    assert.equal(root.renderCount-before,1);
    assert.equal(session.getState().history.filter(event=>event.type==='combat.attack_resolved').length,1);
  } finally {screen.destroy();}
+});
+
+
+test('target cover changes outgoing and incoming Shooting forecasts without changing battle state or entered damage',()=>{
+  for (const perspectivePlayerId of ['p1','p2']) {
+    clearCommandHandlers(); registerCoreCommandHandlers();
+    const state=testState();
+    state.units[1]={...state.units[1],startingStrength:1,currentStrength:1,startingWounds:10,wounds:10,
+      profile:{characteristics:{toughness:4,save:3,wounds:10}}};
+    state.units.push({...state.units[1],id:'marine2',name:'Second target',position:{x:24,y:26}});
+    const session=createGameSession(state), root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId,gameData});
+    try {
+      root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+      root.click('[data-shoot-weapon-choice]','bio');root.click('[data-shoot-target-choice]','marine');
+      assert.match(root.innerHTML,/Not set · assumes exposed/);
+      const exposed=root.innerHTML;
+      const damageLabel=perspectivePlayerId==='p1'?'expected wounds removed':'current estimated damage';
+      const damagePattern=new RegExp('<strong>([0-9.]+)</strong><span>'+damageLabel+'</span>');
+      const exposedDamage=Number(exposed.match(damagePattern)?.[1]);
+      assert.ok(Number.isFinite(exposedDamage)&&exposedDamage>0);
+      root.click('[data-shoot-damage-plus]');
+      const before=session.getState();
+      root.click('[data-shoot-cover]','true');
+      assert.equal(session.getState(),before);
+      assert.equal(root.node('[data-shoot-cover]','true').getAttribute('aria-pressed'),'true');
+      assert.match(root.innerHTML,/Benefit of Cover: worsen Ballistic Skill by 1/i);
+      const coveredDamage=Number(root.innerHTML.match(damagePattern)?.[1]);
+      assert.ok(Number.isFinite(coveredDamage)&&coveredDamage<exposedDamage);
+      assert.doesNotMatch(exposed,/Benefit of Cover: worsen Ballistic Skill by 1/i);
+      assert.match(root.innerHTML,/data-shoot-damage-value>1</);
+      root.click('[data-shoot-cover]','false');
+      assert.doesNotMatch(root.innerHTML,/Benefit of Cover: worsen Ballistic Skill by 1/i);
+      root.click('[data-shoot-cover]','true');
+      root.click('[data-shoot-target-choice]','marine2');
+      assert.match(root.innerHTML,/Not set · assumes exposed/);
+      root.click('[data-shoot-target-choice]','marine');
+      assert.equal(root.node('[data-shoot-cover]','true').getAttribute('aria-pressed'),'true');
+      root.click('[data-shoot-damage-plus]');
+      root.click('[data-attack]');
+      const event=session.getState().history.find(e=>e.type==='combat.attack_resolved');
+      assert.ok(event);
+      assert.equal(event.payload.targetCover,true);
+      assert.equal(event.payload.actualDamage,1);
+      assert.equal(session.getState().units.find(u=>u.id==='marine').wounds,9);
+      assert.equal(session.getState().units.find(u=>u.id==='marine').characteristics?.cover,undefined);
+      assert.ok(event.payload.reviewSnapshot.context.appliedRules.some(rule=>rule.includes('Benefit of Cover')));
+    } finally {screen.destroy();}
+  }
+});
+
+
+test('cover override matches independent dice arithmetic, destruction chance and shooter isolation',()=>{
+  const state=testState();
+  state.units[1]={...state.units[1],startingStrength:1,currentStrength:1,startingWounds:10,wounds:10,
+    profile:{characteristics:{toughness:4,save:3,wounds:10}}};
+  state.units.push({...state.units[0],id:'exo2'});
+  const weapon=gameData.weapons[0], key=JSON.stringify(['exo','marine']);
+  const cover={...state,shootingCoverOverrides:new Map([[key,true]])};
+  const check=(s,attackerId,w=weapon)=>getAttackDamageForecast(s,{attackerId,targetId:'marine',weapon:w,includeAllocation:true});
+  // 6 attacks, BS 3+ exposed or 4+ in cover; S9/T4 wounds on 2+;
+  // AP-3 against 3+ succeeds on 6+; 3 damage per failed save.
+  const p0=(4/6)*(5/6)*(5/6), p1=(3/6)*(5/6)*(5/6);
+  const kill=p=>15*p**4*(1-p)**2+6*p**5*(1-p)+p**6;
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9,`${x} != ${y}`);
+  const exposed=check(state,'exo'),covered=check(cover,'exo');
+  near(exposed.expectedDamage,18*p0); near(covered.expectedDamage,18*p1);
+  near(exposed.allocation.destructionProbability,kill(p0)); near(covered.allocation.destructionProbability,kill(p1));
+  near(check(cover,'exo2').expectedDamage,exposed.expectedDamage);
+  near(check(cover,'exo',{...weapon,characteristics:{...weapon.characteristics,ignoresCover:true}}).expectedDamage,exposed.expectedDamage);
+  const ranking=getShootingTargetComparison(cover,{playerId:'p1',attackerId:'exo',weapon}).comparisons.find(c=>c.targetUnitId==='marine');
+  near(ranking.expectedDamage,covered.allocation.expectedDamage);
+  near(ranking.destructionProbability,kill(p1));
 });

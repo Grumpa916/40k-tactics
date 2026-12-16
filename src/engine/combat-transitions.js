@@ -49,10 +49,13 @@ export function resolveUnitAttack(state, {
   combinedResult = false,
   actualDamage = null,
   firingDeckSelectionConfirmed=false,
+  targetCover,
   random
 } = {}) {
   if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
+  if (targetCover!==undefined && (typeof targetCover!=='boolean'||state.phase!=='shooting'||combinedResult||actualDamage===null))
+    throw new Error('Cover confirmation is for a manual ranged attack only.');
   if (typeof combinedResult !== 'boolean') throw new TypeError('Combined result flag must be boolean.');
   if (combinedResult === true) {
     if (weapon || allocationTargetId || firingDeckSelectionConfirmed || !Number.isInteger(actualDamage) || actualDamage < 0)
@@ -152,7 +155,9 @@ export function resolveUnitAttack(state, {
   let reviewSnapshot = null;
   if (!combinedResult) try {
     const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
-    const targetProfile = getProbabilisticUnitProfile(state, target,{incomingAttackerId:attackerId});
+    const baseTarget = getProbabilisticUnitProfile(state, target,{incomingAttackerId:attackerId});
+    const targetProfile = typeof targetCover==='boolean'
+      ? {...baseTarget,characteristics:{...baseTarget.characteristics,cover:targetCover}} : baseTarget;
     profile = buildAttackProfile({
       attacker: attackerProfile,
       target: targetProfile,
@@ -204,6 +209,7 @@ export function resolveUnitAttack(state, {
     profile,
     result,
     expectedDamage,
+    ...(typeof targetCover==='boolean'?{targetCover}:{}),
     reviewSnapshot,
     actualDamage: recordedDamage,
     firingDeck: firingDeckShot,
