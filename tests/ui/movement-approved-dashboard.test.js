@@ -146,7 +146,7 @@ test('Open Overwatch automatically fills the correct field from eligible map can
   const menu = {open:true}, picker = {}, confirmation = {checked:true};
   const firing = {options:[{value:'reacting-a'},{value:'reacting-b'}],value:'reacting-a'};
   const target = {options:[{value:'moving-a'},{value:'moving-b'}],value:'moving-a'};
-  const selectors = {'[data-overwatch-menu]':menu,'[data-overwatch-pick-role]':picker,'[data-overwatch-unit]':firing,'[data-overwatch-target]':target,'[data-overwatch-eligible]':confirmation};
+  const selectors = {'[data-overwatch-menu]':menu,'[data-overwatch-pick-role]':picker,'[data-overwatch-unit]':firing,'[data-overwatch-target]':target,'[data-overwatch-defender-reroll]':confirmation};
   const root = {
     getAttribute: () => explicit,
     hasAttribute: () => explicit !== null,

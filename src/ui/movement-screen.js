@@ -17,7 +17,7 @@ import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/cust
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderBattlefieldMap } from "./battlefield-map.js";
-import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking } from './overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking, refreshOverwatchWeaponReference } from './overwatch-interrupt-controls.js';
 import { getOverwatchOffer } from '../rules/overwatch-interrupt.js';
 
 function escapeHtml(value) {
@@ -378,7 +378,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       if (marker) {
         const ids = ['data-map-member-id','data-map-unit-id','data-live-model-unit-id'].map(key => marker.getAttribute(key)).filter(Boolean);
         const formationIds = ids.map(id => getCombatFormationRootId(session.getState(), id));
-        applyOverwatchMapPick(root,[...ids,...formationIds]);
+        if(applyOverwatchMapPick(root,[...ids,...formationIds]))refreshOverwatchWeaponReference(root,session.getState());
       }
     }
   }
@@ -530,9 +530,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   function resetOverwatchConfirmation(event) {
     if(!event.target?.matches?.('[data-overwatch-unit],[data-overwatch-target]')) return;
     const root=event.target.closest('[data-overwatch-interrupt]');
-    for(const selector of ['[data-overwatch-eligible]','[data-overwatch-defender-reroll]']) {
-      const field=root?.querySelector(selector); if(field) field.checked=false;
-    }
+    const reroll=root?.querySelector('[data-overwatch-defender-reroll]');
+    if(reroll)reroll.checked=false;
+    if(event.target.matches('[data-overwatch-unit]'))refreshOverwatchWeaponReference(root,session.getState());
   }
   container.addEventListener("change", resetOverwatchConfirmation);
   container.addEventListener("click", handleOverwatchMapClick, true);
