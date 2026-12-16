@@ -469,9 +469,9 @@ test('tabletop Fight records split total damage with no selected melee profile',
  }finally{x.screen.destroy();}
 });
 
-// Exercise the actual Finish unit → reacting unit → target → damage flow,
-// without a dropdown, Rules menu, or weapon selection requirement.
-test('Counteroffensive appears after enemy finishes during opponent turn and one tap selects reacting unit',()=>{
+// Exercise Finish unit → optional Fight type → reacting unit → target → damage.
+// Nothing is spent merely by rendering the available choice.
+test('Counteroffensive is selectable after enemy finishes during opponent turn',()=>{
  const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};
  const x=setup('fight',initial);
@@ -482,6 +482,9 @@ test('Counteroffensive appears after enemy finishes during opponent turn and one
   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
   click(x,'data-fight-finish-entry');
   assert.match(x.root.innerHTML,/data-counteroffensive-use="fighter"/);
+  assert.match(x.root.innerHTML,/<details class="fight-type" data-view-key="fight-type" data-fight-type>/);
+  assert.match(x.root.innerHTML,/Regular Fight/);
+  assert.equal(x.session.getState().commandPoints.p1,3);
   assert.ok(x.root.innerHTML.indexOf('data-counteroffensive-key=')<x.root.innerHTML.indexOf('class="combat-workspace__scroll"'));
   click(x,'data-counteroffensive-use','fighter');
   assert.equal(x.session.getState().commandPoints.p1,1);
@@ -495,6 +498,83 @@ test('Counteroffensive appears after enemy finishes during opponent turn and one
   assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
  }finally{x.screen.destroy()}
 });
+
+// Drive the real Charge controls rather than relying on preseeded engagement
+// events. Both armies are recorded from the same p1 tabletop perspective.
+for(const activePlayer of ['p1','p2']){
+ test('optional Counteroffensive works after two recorded charges during '+activePlayer+' turn, preserving the chosen attack',()=>{
+  const initial=state('charge',activePlayer);
+  initial.commandPoints={p1:3,p2:3};
+  initial.units.push({...initial.units[0],id:'fighter2',name:'fighter2',position:{x:21,y:21}});
+  const chargers=activePlayer==='p1'?['fighter','fighter2']:['enemy','enemy2'];
+  const defenders=activePlayer==='p1'?['enemy','enemy2']:['fighter','fighter2'];
+  const reactingPlayer=activePlayer==='p1'?'p2':'p1';
+  const c=setup('charge',initial);
+  let charged;
+  try{
+   for(let i=0;i<2;i++){
+    click(c,'data-map-unit-id',chargers[i]);click(c,'data-map-unit-id',defenders[i]);
+    measured(c,defenders[i],5);click(c,'data-charge-success');
+   }
+   assert.equal(c.session.getState().history.filter(e=>e.type==='charge.outcome_recorded'&&e.payload.outcome==='successful').length,2);
+   click(c,'data-charge-complete');
+   if(c.root.querySelector('[data-heroic-decline]'))click(c,'data-heroic-decline');
+   charged=c.session.getState();
+   assert.equal(charged.phase,'fight');
+  }finally{c.screen.destroy()}
+  const x=setup('fight',charged);
+  try{
+   assert.match(x.root.innerHTML,/Regular Fight/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   click(x,'data-map-unit-id',chargers[0]);click(x,'data-fight-map-target');click(x,'data-map-unit-id',defenders[0]);
+   click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+   assert.match(x.root.innerHTML,/Finish the active player/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   click(x,'data-fight-finish-entry');
+   assert.match(x.root.innerHTML,/Counter-offensive available/);
+   assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+   // A DIFFERENT defending formation interrupts, not necessarily the target
+   // of the previous attack. Choose the fighter, weapon, target and damage.
+   click(x,'data-map-unit-id',defenders[1]);
+   click(x,'data-fight-weapon-choice','blade');click(x,'data-map-unit-id',chargers[1]);
+   click(x,'data-fight-damage-plus');
+   assert.match(x.root.innerHTML,/Use for selected fighter/);
+   assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+   click(x,'data-counteroffensive-use',defenders[1]);
+   assert.equal(x.session.getState().commandPoints[reactingPlayer],1);
+   assert.equal(x.session.getState().commandPoints[activePlayer],3);
+   assert.match(x.root.innerHTML,/Counteroffensive active/);
+   assert.match(x.root.innerHTML,/data-fight-damage-value>1</);
+   click(x,'data-fight-attack');
+   const combat=x.session.getState();
+   const attack=combat.history.filter(e=>e.type==='combat.attack_resolved').at(-1);
+   assert.equal(attack.payload.attackerId,defenders[1]);
+   assert.equal(attack.payload.targetId,chargers[1]);
+   assert.equal(combat.units.find(u=>u.id===chargers[1]).wounds,19);
+   assert.match(x.root.innerHTML,/Counter-offensive recorded/);
+   click(x,'data-fight-finish-entry');
+   assert.match(x.root.innerHTML,/Regular Fight/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
+  }finally{x.screen.destroy()}
+ });
+}
+test('Regular Fight remains the default and never spends CP even with a Counteroffensive offer',()=>{
+ const initial=engage(state('fight','p2'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const x=setup('fight',initial);
+ try{
+  click(x,'data-map-unit-id','enemy');click(x,'data-fight-map-target');click(x,'data-map-unit-id','fighter');
+  click(x,'data-fight-attack');click(x,'data-fight-finish-entry');
+  assert.match(x.root.innerHTML,/Counter-offensive available/);
+  click(x,'data-map-unit-id','fighter');click(x,'data-fight-weapon-choice','blade');click(x,'data-map-unit-id','enemy');
+  click(x,'data-fight-attack');click(x,'data-fight-finish-entry');
+  assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used'||e.type==='fight.counteroffensive_declined').length,0);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,2);
+ }finally{x.screen.destroy()}
+});
+
 test('Counteroffensive pending selection survives reload and keeps its reacting fighter selected',()=>{
  const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};
