@@ -26,7 +26,7 @@ export function unitButton(unit) {
   </button>`;
 }
 
-/* Keep identification visible beside the map controls when the Units drawer is
+/* Keep identification visible in the map toolbar when the Units drawer is
  * closed and the shooting details panel is scrolled. This does not select or move
  * anything; the label is derived from the current live phase selection. */
 export function renderShootingMapIdentity(state, shooterId, targetId = null) {
@@ -37,11 +37,11 @@ export function renderShootingMapIdentity(state, shooterId, targetId = null) {
   const displayLabels = unitDisplayLabels(units,state);
   const item = (caption, unit) => {
     const displayName = displayLabels.get(unit.id) ?? unit.name ?? unit.id;
-    return '<span class="shoot-tabletop__map-identity-item" title="' +
+    return '<span class="combat-map-toolbar-identity__item" title="' +
       escapeHtml(caption + ': ' + displayName) + '"><small>' +
       escapeHtml(caption) + '</small><strong>' + escapeHtml(displayName) + '</strong></span>';
   };
-  return '<div class="shoot-tabletop__map-identity" data-shoot-map-identity aria-label="Selected unit and target">' +
+  return '<div class="combat-map-toolbar-identity" data-shoot-map-identity aria-live="polite" aria-label="Selected unit and target">' +
     (shooter ? item(target ? 'Shooter' : 'Selected unit', shooter) : '') +
     (target ? item('Target', target) : '') + '</div>';
 }
