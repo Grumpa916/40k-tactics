@@ -46,7 +46,7 @@ export const PRIMARY_MISSION_MATRIX = Object.freeze({
       s("R2–4 Command phase; R5 end of turn", [{ vp: 5, summary: "Per controlled objective other than your home objective." }])
     ]),
     "Disruption": m("determined-acquisition", "Determined Acquisition", [
-      s("End of your turn", [{ vp: 2, summary: "Per non-home objective you control now but did not control at the start of the turn." }]),
+      s("End of your turn", [{ vp: 2, summary: "One 2 VP award if you control one or more non-home objectives you did not control at the start of the turn (December 9, 2026 v1.7)." }]),
       s("R2+ Command phase / R5 end of turn", [{ vp: 3, condition: Object.freeze({"type":"count-objectives"}), summary: "Per objective controlled." }, { vp: 3, bonus: true, summary: "Additional VP for each such objective in enemy territory." }])
     ]),
     "Reconnaissance": m("purge-and-secure", "Purge and Secure", [

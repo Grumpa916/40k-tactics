@@ -40,11 +40,11 @@ function actionHint(purpose, distance, movement) {
 
 function recommendationText(unitName, option) {
   const signal = option.primaryStrategySignal;
-  if (signal?.acquisitionEligible && !signal.controlledNow) {
+  if (signal?.acquisitionVpLeverage > 0 && signal?.acquisitionEligible && !signal.controlledNow) {
     if (signal.enemyTerritory) return `${unitName}: pressure ${option.objectiveName}; this can create the 2 VP acquisition award and establish the mission's highest-value enemy-territory control position.`;
     return `${unitName}: pressure ${option.objectiveName}; taking it can create the 2 VP end-of-turn acquisition award.`;
   }
-  if (signal?.acquisitionAlreadySecured) {
+  if (signal?.acquisitionVpLeverage > 0 && signal?.acquisitionAlreadySecured) {
     return `${unitName}: preserve ${option.objectiveName} through end of turn; it currently carries the 2 VP acquisition award${signal.enemyTerritory ? " and enemy-territory control value" : ""}.`;
   }
   if (signal?.enemyTerritory) {
