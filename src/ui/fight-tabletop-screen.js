@@ -145,7 +145,6 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
           : '<p>Select a fighter, melee weapon and target to calculate detailed analysis.</p>'}
       </aside>
       ${attackerId&&!incomingAttackMode?'<button type="button" data-fight-adaptive-analysis aria-expanded="'+adaptiveOpen+'">'+(adaptiveOpen?'Hide adaptive execution':'Review adaptive execution')+'</button>':''}
-      <details data-view-key="fight-guidance"><summary>Fight timing &amp; guidance</summary><p><small>Record either army in any order; on the tabletop, alternate eligible fighters and resolve Fights First before normal fights. Confirm legal targets after Pile In. Estimates use recorded wounds, engagements and activations.</small></p></details>
       <details data-view-key="fight-history"><summary>Phase history · ${model.attacks.length} attacks</summary><ol>${model.attacks.map(attack => {
         const targetName = displayName(attack.targetId);
         const allocationName = attack.allocationTargetId ? displayName(attack.allocationTargetId) : attack.allocationTargetName;
