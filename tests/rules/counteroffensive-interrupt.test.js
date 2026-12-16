@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getCounteroffensiveOffer, recordCounteroffensiveUse, declineCounteroffensive } from '../../src/rules/counteroffensive-interrupt.js';
+import { getCounteroffensiveAvailability, getCounteroffensiveOffer, recordCounteroffensiveUse, declineCounteroffensive } from '../../src/rules/counteroffensive-interrupt.js';
 import { getFightCandidates } from '../../src/rules/fight-candidates.js';
 import { nextFightSelection, recordFightActivation, completeFightPhase } from '../../src/engine/fight-transitions.js';
 import { getStratagemUseBlock } from '../../src/rules/stratagem-use-state.js';
@@ -22,8 +22,11 @@ test('after completed enemy activation, spend 2 CP and reserve next fight select
   assert.equal(getCounteroffensiveOffer(battle(false)),null);
   const state=battle(),offer=getCounteroffensiveOffer(state);
   assert.ok(offer);
-  assert.match(renderCounteroffensiveInterrupt(state),/role="region" aria-label="Counteroffensive"/);
-  assert.match(renderCounteroffensiveInterrupt(state),/Dismiss · Continue Fight/);
+  assert.match(renderCounteroffensiveInterrupt(state),/role="region" aria-label="Fight type options"/);
+  assert.match(renderCounteroffensiveInterrupt(state),/Regular Fight/);
+  assert.match(renderCounteroffensiveInterrupt(state),/Counter-offensive available/);
+  assert.doesNotMatch(renderCounteroffensiveInterrupt(state),/data-counteroffensive-decline/);
+  assert.match(getCounteroffensiveAvailability(battle(false)).reason,/Finish the active player/);
   assert.throws(()=>recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b'}),/Confirm/);
   const next=recordCounteroffensiveUse(state,{triggerKey:offer.triggerKey,unitId:'b',eligibleConfirmed:true});
   assert.equal(next.commandPoints.p1,1);
@@ -43,9 +46,11 @@ test('decline is free; battle-shock, insufficient CP and prior use exclude targe
   assert.equal(declined.commandPoints.p1,3);
   assert.equal(getCounteroffensiveOffer(declined),null);
   assert.equal(getCounteroffensiveOffer({...state,commandPoints:{p1:1,p2:3}}),null);
+  assert.match(getCounteroffensiveAvailability({...state,commandPoints:{p1:1,p2:3}}).reason,/needs 2 CP/);
   state.units[0].battleShocked=true;
   state.history.push(event('custodes.guardians_stratagem_used',{playerId:'p1',unitId:'b',stratagemId:'vigil-unending',contextKey:'1:2:p2:fight'}));
   assert.equal(getCounteroffensiveOffer(state),null);
+  assert.match(getCounteroffensiveAvailability(state).reason,/No eligible, unactivated reacting unit/);
 });
 
 test('after use and completion, a later enemy activation cannot offer Counteroffensive again in that phase',()=>{
@@ -57,7 +62,8 @@ test('after use and completion, a later enemy activation cannot offer Counteroff
   subsequent.history.push(event('combat.activation_finished',{unitId:'y'}));
   const reloaded=JSON.parse(JSON.stringify(subsequent));
   assert.equal(getCounteroffensiveOffer(reloaded),null);
-  assert.equal(renderCounteroffensiveInterrupt(reloaded),'');
+  assert.match(renderCounteroffensiveInterrupt(reloaded),/already used Counter-offensive this phase/);
+  assert.doesNotMatch(renderCounteroffensiveInterrupt(reloaded),/data-counteroffensive-use=/);
   assert.equal(reloaded.commandPoints.p1,1);
   assert.throws(()=>recordCounteroffensiveUse(reloaded,{triggerKey:offer.triggerKey,unitId:'a',eligibleConfirmed:true}),/not available/);
 });
@@ -66,18 +72,19 @@ test('15.12: only the non-active player may react after the active player finish
  const s=battle(),offer=getCounteroffensiveOffer(s);
  assert.equal(offer.playerId,'p1');
  assert.match(renderCounteroffensiveInterrupt(s,{viewingPlayerId:'p1'}),/data-counteroffensive-use="a"/);
- assert.equal(renderCounteroffensiveInterrupt(s,{viewingPlayerId:'p2'}),'');
+ assert.match(renderCounteroffensiveInterrupt(s,{viewingPlayerId:'p2'}),/data-counteroffensive-use="a"/);
  const wrongTurn={...s,activePlayer:'p1'};
  const before=JSON.stringify(wrongTurn);
  assert.equal(getCounteroffensiveOffer(wrongTurn),null);
- assert.equal(renderCounteroffensiveInterrupt(wrongTurn,{viewingPlayerId:'p1'}),'');
+ assert.match(renderCounteroffensiveInterrupt(wrongTurn,{viewingPlayerId:'p1'}),/active player, not the defending army/);
+ assert.doesNotMatch(renderCounteroffensiveInterrupt(wrongTurn,{viewingPlayerId:'p1'}),/data-counteroffensive-use=/);
  assert.throws(()=>recordCounteroffensiveUse(wrongTurn,{triggerKey:offer.triggerKey,unitId:'a',eligibleConfirmed:true}),/not available/);
  assert.equal(JSON.stringify(wrongTurn),before);
  // When p1 finishes an attack during p1's turn, p2 can react instead.
  const reverse={...wrongTurn,history:[...s.history,event('fight.unit_activated',{unitId:'a',playerId:'p1',actionType:'fight'}),event('combat.activation_finished',{unitId:'a'})]};
  const opposite=getCounteroffensiveOffer(reverse);
  assert.equal(opposite.playerId,'p2');assert.equal(opposite.enemyUnitId,'a');
- assert.equal(renderCounteroffensiveInterrupt(reverse,{viewingPlayerId:'p1'}),'');
+ assert.match(renderCounteroffensiveInterrupt(reverse,{viewingPlayerId:'p1'}),/data-counteroffensive-use="y"/);
  assert.match(renderCounteroffensiveInterrupt(reverse,{viewingPlayerId:'p2'}),/data-counteroffensive-use="y"/);
  const used=recordCounteroffensiveUse(reverse,{triggerKey:opposite.triggerKey,unitId:'y',eligibleConfirmed:true});
  assert.deepEqual(used.commandPoints,{p1:3,p2:1});
