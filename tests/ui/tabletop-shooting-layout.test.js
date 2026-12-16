@@ -7,6 +7,8 @@ import { registerCoreCommandHandlers } from '../../src/engine/register-core-comm
 import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { createShootingScreen } from '../../src/ui/shooting-screen.js';
 import { createPrototypeWorkspace } from '../../src/ui/prototype-workspace.js';
+import { getAttackDamageForecast } from '../../src/rules/attack-damage-forecast.js';
+import { getShootingTargetComparison } from '../../src/rules/tactical-shooting-comparison.js';
 import { getTargetThreatImpact } from '../../src/rules/tactical-threat-impact.js';
 
 function testState() {
@@ -721,4 +723,28 @@ test('target cover changes outgoing and incoming Shooting forecasts without chan
       assert.ok(event.payload.reviewSnapshot.context.appliedRules.some(rule=>rule.includes('Benefit of Cover')));
     } finally {screen.destroy();}
   }
+});
+
+
+test('cover override matches independent dice arithmetic, destruction chance and shooter isolation',()=>{
+  const state=testState();
+  state.units[1]={...state.units[1],startingStrength:1,currentStrength:1,startingWounds:10,wounds:10,
+    profile:{characteristics:{toughness:4,save:3,wounds:10}}};
+  state.units.push({...state.units[0],id:'exo2'});
+  const weapon=gameData.weapons[0], key=JSON.stringify(['exo','marine']);
+  const cover={...state,shootingCoverOverrides:new Map([[key,true]])};
+  const check=(s,attackerId,w=weapon)=>getAttackDamageForecast(s,{attackerId,targetId:'marine',weapon:w,includeAllocation:true});
+  // 6 attacks, BS 3+ exposed or 4+ in cover; S9/T4 wounds on 2+;
+  // AP-3 against 3+ succeeds on 6+; 3 damage per failed save.
+  const p0=(4/6)*(5/6)*(5/6), p1=(3/6)*(5/6)*(5/6);
+  const kill=p=>15*p**4*(1-p)**2+6*p**5*(1-p)+p**6;
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9,`${x} != ${y}`);
+  const exposed=check(state,'exo'),covered=check(cover,'exo');
+  near(exposed.expectedDamage,18*p0); near(covered.expectedDamage,18*p1);
+  near(exposed.allocation.destructionProbability,kill(p0)); near(covered.allocation.destructionProbability,kill(p1));
+  near(check(cover,'exo2').expectedDamage,exposed.expectedDamage);
+  near(check(cover,'exo',{...weapon,characteristics:{...weapon.characteristics,ignoresCover:true}}).expectedDamage,exposed.expectedDamage);
+  const ranking=getShootingTargetComparison(cover,{playerId:'p1',attackerId:'exo',weapon}).comparisons.find(c=>c.targetUnitId==='marine');
+  near(ranking.expectedDamage,covered.allocation.expectedDamage);
+  near(ranking.destructionProbability,kill(p1));
 });
