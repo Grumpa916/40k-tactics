@@ -12,8 +12,9 @@ export function createShootingMapSurface(container) {
     const main=container.querySelector?.(mainSelector);
     const map=container.querySelector?.(mapSelector);
     const viewport=map?.querySelector?.('[data-live-map-viewport]');
+    const toolbar=map?.querySelector?.('.live-map__tools');
     if(state===previousState&&shooterId===previousShooter&&perspectivePlayerId===previousPerspective&&
-        map&&map===previousMap&&viewport&&main?.querySelector&&container.ownerDocument?.createElement){
+        map&&map===previousMap&&viewport&&toolbar&&main?.querySelector&&container.ownerDocument?.createElement){
       const template=container.ownerDocument.createElement('template');
       if(template?.content?.querySelector){
         template.innerHTML=renderScreen('');
@@ -21,10 +22,10 @@ export function createShootingMapSurface(container) {
         const rail=main.querySelector(railSelector), panel=main.querySelector(panelSelector);
         const nextRail=next?.querySelector(railSelector), nextPanel=next?.querySelector(panelSelector);
         const dialog=main.querySelector(dialogSelector), nextDialog=next?.querySelector(dialogSelector);
-        const oldIdentity=viewport.querySelector('[data-shoot-map-identity]');
+        const oldIdentity=toolbar.querySelector('[data-shoot-map-identity]');
         if(next&&rail?.replaceWith&&panel?.replaceWith&&nextRail&&nextPanel&&
             Boolean(dialog)===Boolean(nextDialog)&&(!dialog||dialog.replaceWith)&&
-            (oldIdentity?.replaceWith||(!oldIdentity&&(!identity||viewport.insertAdjacentHTML)))) {
+            (oldIdentity?.replaceWith||(!oldIdentity&&(!identity||toolbar.insertAdjacentHTML)))) {
           // Build the identity replacement before touching live controls.
           const label=container.ownerDocument.createElement('template');
           label.innerHTML=identity;
@@ -37,7 +38,7 @@ export function createShootingMapSurface(container) {
             if(oldIdentity){
               if(nextIdentity)oldIdentity.replaceWith(nextIdentity);
               else oldIdentity.remove();
-            }else if(nextIdentity)viewport.insertAdjacentHTML('afterbegin',identity);
+            }else if(nextIdentity)toolbar.insertAdjacentHTML('afterbegin',identity);
             return true;
           }
         }
