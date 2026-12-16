@@ -125,6 +125,23 @@ test("Determined Acquisition combines acquisition, control, and enemy-territory 
   assert.equal(context.cappedRecordedVp, 14);
 });
 
+test("December v1.7 awards only one 2 VP acquisition score despite two newly captured objectives", () => {
+  const s = state();
+  const second = s.objectives.find(o => o.id === "event-companion:Central 1");
+  second.control = control("p1"); // p2 at the turn-start snapshot
+  const context = getPrimaryStrategyContext(s, { playerId: "p1", perspectivePlayerId: "p1" });
+  assert.deepEqual(context.newlyControlledObjectiveIds, ["event-companion:Central 1", "event-companion:Expansion 2"]);
+  assert.equal(context.acquisitionVp, 2, "two captures do not yield 4 VP");
+  assert.equal(context.rawRecordedVp, 17, "4 controlled objectives × 3 + 3 territory + only 2 acquisition");
+  assert.equal(context.cappedRecordedVp, 15);
+  const signal = getPrimaryObjectiveStrategySignal(s, {
+    playerId: "p1", perspectivePlayerId: "p1",
+    objectiveId: "event-companion:Expansion 2", primaryStrategy: context
+  });
+  assert.equal(signal.acquisitionVpLeverage, 0, "another captured objective already satisfies the one-award condition");
+  assert.match(signal.reason, /adds no second acquisition award/);
+});
+
 test("a newly acquired enemy-territory objective carries eight VP of combined leverage", () => {
   const s = state();
   const context = getPrimaryStrategyContext(s, { playerId: "p1", perspectivePlayerId: "p1" });
