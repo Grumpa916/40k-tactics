@@ -7,7 +7,7 @@ import { shootingDamageForecast, shootingAdvisory } from './shooting-advisor-vie
 
 // Classic compatibility view; the live screen retains all state and handlers.
 export function renderClassicShooting({ state, model, phaseNotice, attackError, actionOnly, pendingUnitId, choiceUnitId, choiceUnit, shootChosen, actionPickerOpen, hasMissionAction, alternateDisabled, canChangeChoice, choiceLockedNotice, unavailableNotice, renderMissionActionChoices, selectedAttackerId, selectedWeaponId, selectedTargetId, weapons, targets, precisionOptions, precisionAllocationId, actualDamage, gameData, perspectivePlayerId }) {
-  return `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=stable-combat-dec11', import.meta.url).href}"><main class="shoot-screen">
+  return `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=cover-reroll-dec16', import.meta.url).href}"><main class="shoot-screen">
       <header><div><div class="kicker">LIVE BATTLE</div><h1>Shooting Phase</h1><p>Round ${escapeHtml(model.round)} · Turn ${escapeHtml(model.turn)}</p></div>
       <strong>${model.canComplete ? "All Shooting choices recorded" : "Resolve the next eligible unit"}</strong></header>
       ${phaseNotice}
