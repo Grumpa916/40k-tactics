@@ -23,8 +23,8 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
   const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js',import.meta.url),'utf8');
-  assert.equal((source.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
-  assert.equal((classicSource.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
+  assert.equal((source.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
+  assert.equal((classicSource.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
@@ -44,7 +44,7 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=stable-combat-dec11/);
+  assert.match(source,/shooting-panel\.css\?v=cover-reroll-dec16/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
