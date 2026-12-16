@@ -446,3 +446,6 @@
 .shoot-screen .shoot-target-cover__choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
 .shoot-screen .shoot-target-cover__choices button { min-height:44px; padding:4px; border:1px solid #668075; border-radius:6px; background:#182722; color:#eaf4ee; touch-action:manipulation; }
 .shoot-screen .shoot-target-cover__choices button[aria-pressed="true"] { background:#256b50; border-color:#9be3bc; color:#fff; font-weight:700; }
+
+/* Keep everyday shooting controls immediately before the optional repairs. */
+.shoot-screen .shoot-reference-controls { display:grid; gap:6px; margin:8px 0; }

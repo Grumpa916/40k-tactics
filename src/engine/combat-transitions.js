@@ -50,12 +50,15 @@ export function resolveUnitAttack(state, {
   actualDamage = null,
   firingDeckSelectionConfirmed=false,
   targetCover,
+  targetCoverAssumed=false,
   random
 } = {}) {
   if (getPendingEmergencyDisembarks(state).length) throw new Error('Resolve pending Emergency Disembark before continuing attacks or finishing the activation.');
   if (!attackerId || !targetId) throw new TypeError("Attacker and target unit ids are required.");
   if (targetCover!==undefined && (typeof targetCover!=='boolean'||state.phase!=='shooting'||combinedResult||actualDamage===null))
-    throw new Error('Cover confirmation is for a manual ranged attack only.');
+    throw new Error('Cover context is for a manual ranged attack only.');
+  if(typeof targetCoverAssumed!=='boolean'||(targetCoverAssumed&&targetCover!==true))
+    throw new Error('An assumed cover context requires an in-cover forecast.');
   if (typeof combinedResult !== 'boolean') throw new TypeError('Combined result flag must be boolean.');
   if (combinedResult === true) {
     if (weapon || allocationTargetId || firingDeckSelectionConfirmed || !Number.isInteger(actualDamage) || actualDamage < 0)
@@ -209,7 +212,7 @@ export function resolveUnitAttack(state, {
     profile,
     result,
     expectedDamage,
-    ...(typeof targetCover==='boolean'?{targetCover}:{}),
+    ...(typeof targetCover==='boolean'?{targetCover,...(targetCoverAssumed?{targetCoverAssumed:true}:{})}:{}),
     reviewSnapshot,
     actualDamage: recordedDamage,
     firingDeck: firingDeckShot,
