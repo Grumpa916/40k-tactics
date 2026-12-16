@@ -748,3 +748,35 @@ test('cover override matches independent dice arithmetic, destruction chance and
   near(ranking.expectedDamage,covered.allocation.expectedDamage);
   near(ranking.destructionProbability,kill(p1));
 });
+
+
+test('live Shooting exposes one immediate re-roll button per selected army and redraws its used state',()=>{
+  for (const perspectivePlayerId of ['p1','p2']) {
+    clearCommandHandlers(); registerCoreCommandHandlers();
+    const state=testState(); state.commandPoints={p1:2,p2:2};
+    const session=createGameSession(state),root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId,gameData});
+    try {
+      root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+      root.click('[data-shoot-weapon-choice]','bio');root.click('[data-shoot-target-choice]','marine');
+      assert.equal(root.querySelectorAll('[data-command-reroll-use]').length,2);
+      assert.doesNotMatch(root.innerHTML,/data-command-reroll-type|data-command-reroll-confirm/);
+      const press=(type,unitId)=>{
+        const button=root.node('[data-command-reroll-direct]',type);
+        button.closest=selector=>selector==='[data-command-reroll-use]'?button:{getAttribute:()=>unitId};
+        root.click('[data-command-reroll-direct]',type);
+      };
+      press('shooting-attack','exo');
+      assert.equal(session.getState().commandPoints.p1,1);
+      assert.equal(session.getState().commandPoints.p2,2);
+      assert.equal(root.node('[data-command-reroll-direct]','shooting-attack').disabled,true);
+      assert.equal(root.node('[data-command-reroll-direct]','save').disabled,false);
+      press('save','marine');
+      assert.equal(session.getState().commandPoints.p2,1);
+      assert.equal(root.node('[data-command-reroll-direct]','save').disabled,true);
+      assert.match(root.innerHTML,/data-shoot-weapon-choice="bio" aria-pressed="true"/);
+      assert.match(root.innerHTML,/data-shoot-target-choice="marine" aria-pressed="true"/);
+      assert.equal(session.getState().history.filter(event=>event.type==='combat.attack_resolved').length,0);
+    } finally {screen.destroy();}
+  }
+});
