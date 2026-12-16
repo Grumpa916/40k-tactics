@@ -156,9 +156,18 @@ test('Fight weapon choices are visible once and require only one tap without cha
 
 test('Fight map identity follows the actual attacker and target, not a previous selection',()=>{
   const x=setup('fight',engage(state('fight')));
-  const identity=()=>x.root.innerHTML.match(/<div class="fight-map-identity"[^>]*>([\s\S]*?)<\/div>/)?.[1]??'';
+  const identity=()=>x.root.innerHTML.match(/<div class="combat-map-toolbar-identity"[^>]*>([\s\S]*?)<\/div>/)?.[1]??'';
   try{
     assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    const checkToolbar=()=>{
+      const html=x.root.innerHTML;
+      const toolbar=html.match(/<nav class="live-map__tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1]??'';
+      assert.match(toolbar,/data-fight-map-identity/);
+      assert.match(toolbar,/data-live-map-zoom/);
+      assert.doesNotMatch(html.slice(html.indexOf('data-live-map-viewport>')),/data-fight-map-identity/);
+      assert.equal((html.match(/data-fight-map-identity/g)??[]).length,1);
+    };
+    checkToolbar();
     click(x,'data-map-unit-id','fighter');
     assert.match(identity(),/<small>Attacker<\/small><strong>FIG · fighter<\/strong>[\s\S]*Choose target/);
     click(x,'data-fight-weapon-choice','blade');
@@ -166,6 +175,7 @@ test('Fight map identity follows the actual attacker and target, not a previous 
     assert.match(identity(),/<small>Target<\/small><strong>EN1 · enemy 1<\/strong>/);
     click(x,'data-map-unit-id','enemy2');
     assert.match(identity(),/<small>Target<\/small><strong>EN2 · enemy2 2<\/strong>/);
+    checkToolbar();
     assert.doesNotMatch(identity(),/enemy 1/);
     click(x,'data-fight-attack');
     assert.match(identity(),/FIG · fighter[\s\S]*Choose target/);
