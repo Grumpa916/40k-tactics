@@ -105,6 +105,8 @@ test('Fight panel omits routine copy while retaining active combat controls', ()
     assert.doesNotMatch(html,/Other deployed formations: tap their map marker/);
     assert.doesNotMatch(html,/Choose weapon and target\. The first recorded attack/);
     assert.doesNotMatch(html,/Confirm Fight legality from the tabletop now/);
+    assert.doesNotMatch(html,/Fight timing &amp; guidance|data-view-key="fight-guidance"/);
+    assert.match(html,/Phase history · 0 attacks/);
     assert.match(html,/Melee weapon/);
     assert.equal(x.root.querySelectorAll('[data-fight-weapon-choice]').length,2);
     assert.ok(x.root.querySelector('[data-fight-target]'));
