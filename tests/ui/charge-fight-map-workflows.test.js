@@ -423,30 +423,56 @@ test('opponent Charge screen shows incoming threat, not the opponent offensive r
   } finally { x.screen.destroy(); }
 });
 
-test('Heroic Intervention decline is above scroll, returns to Charge separately and advances without CP spend',()=>{
+test('Heroic Intervention is optional; cancel preserves Charge and ordinary End Charge advances without CP spend',()=>{
   const initial={...state(),commandPoints:{p1:2,p2:2}};
   const x=setup('charge',initial);
   try{
-    click(x,'data-charge-complete');
     let html=x.root.innerHTML;
     const top=html.indexOf('class="combat-workspace__top-controls"'),scroll=html.indexOf('class="combat-workspace__scroll"');
     assert.ok(top>=0&&scroll>top);
-    assert.match(html.slice(top,scroll),/data-heroic-decline[^>]*>No Heroic Intervention · Fight/);
-    assert.ok(html.indexOf('data-heroic-cancel',scroll)<html.indexOf('data-heroic-intervention',scroll));
-    assert.equal((html.match(/data-heroic-decline\b/g)??[]).length,1);
-    assert.doesNotMatch(html.slice(html.indexOf('<footer>',scroll)),/data-charge-complete|data-heroic-decline/);
-    assert.equal(x.session.getState().phase,'charge');
+    assert.match(html.slice(top,scroll),/data-heroic-open>Heroic Intervention · End of Charge · Opponent/);
+    assert.doesNotMatch(html,/data-heroic-decline|data-heroic-quick/);
+    assert.match(html,/data-charge-complete/);
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-map-unit-id','enemy');measured(x,'enemy',5);
     const before=JSON.stringify(x.session.getState());
+    click(x,'data-heroic-open');
+    html=x.root.innerHTML;
+    assert.match(html,/Reacting army · Opponent/);
+    assert.match(html,/data-heroic-decline[^>]*>No Heroic Intervention · Fight/);
+    assert.ok(html.indexOf('data-heroic-cancel')<html.indexOf('data-heroic-intervention'));
+    assert.equal((html.match(/data-heroic-decline\b/g)??[]).length,1);
+    assert.doesNotMatch(html,/data-charge-complete/);
+    assert.equal(JSON.stringify(x.session.getState()),before);
     click(x,'data-heroic-cancel');
     assert.equal(JSON.stringify(x.session.getState()),before);
-    assert.match(x.root.innerHTML,/data-charge-complete/);
+    assert.equal(x.root.node('[data-charge-success]').disabled,false);
+    assert.match(x.root.innerHTML,/data-heroic-open/);
     assert.doesNotMatch(x.root.innerHTML,/data-heroic-decline/);
     click(x,'data-charge-complete');
-    click(x,'data-heroic-decline');
     const next=x.session.getState();
     assert.equal(next.phase,'fight');
-    assert.equal(next.commandPoints.p1,2);assert.equal(next.commandPoints.p2,2);
+    assert.deepEqual(next.commandPoints,{p1:2,p2:2});
     assert.ok(!next.history.some(e=>e.type==='fight.heroic_intervention_recorded'));
+  }finally{x.screen.destroy();}
+});
+
+test('optional Heroic Intervention can be skipped even from its open recorder',()=>{
+  const x=setup('charge',{...state(),commandPoints:{p1:2,p2:2}});
+  try{
+    click(x,'data-heroic-open');click(x,'data-heroic-decline');
+    assert.equal(x.session.getState().phase,'fight');
+    assert.deepEqual(x.session.getState().commandPoints,{p1:2,p2:2});
+    assert.ok(!x.session.getState().history.some(e=>e.type==='fight.heroic_intervention_recorded'));
+  }finally{x.screen.destroy();}
+});
+
+test('Heroic Intervention is not offered without sufficient reacting army CP',()=>{
+  const x=setup('charge',{...state(),commandPoints:{p1:3,p2:0}});
+  try{
+    assert.doesNotMatch(x.root.innerHTML,/data-heroic-open|data-heroic-quick/);
+    click(x,'data-charge-complete');
+    assert.equal(x.session.getState().phase,'fight');
   }finally{x.screen.destroy();}
 });
 
@@ -518,7 +544,6 @@ for(const activePlayer of ['p1','p2']){
    }
    assert.equal(c.session.getState().history.filter(e=>e.type==='charge.outcome_recorded'&&e.payload.outcome==='successful').length,2);
    click(c,'data-charge-complete');
-   if(c.root.querySelector('[data-heroic-decline]'))click(c,'data-heroic-decline');
    charged=c.session.getState();
    assert.equal(charged.phase,'fight');
   }finally{c.screen.destroy()}
@@ -610,7 +635,8 @@ test('quick Heroic Intervention selects mode and target on the map and records a
  const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');
+  assert.match(x.root.innerHTML,/data-heroic-open>Heroic Intervention · End of Charge · You/);
+  click(x,'data-heroic-open');
   assert.match(x.root.innerHTML,/data-heroic-quick/);
   assert.doesNotMatch(x.root.innerHTML,/data-heroic-nearest/);
   click(x,'data-heroic-quick-unit','fighter');
@@ -632,7 +658,7 @@ test('quick Heroic Intervention failure spends CP without creating a successful 
  const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');
+  click(x,'data-heroic-open');
   click(x,'data-heroic-quick-unit','fighter');click(x,'data-heroic-quick-mode','into-the-fray');
   click(x,'data-heroic-quick-fail');
   assert.equal(x.session.getState().commandPoints.p1,0);
@@ -645,7 +671,7 @@ test('Heroic target priorities use mode-specific approximate ranges without hard
  initial.units.find(u=>u.id==='enemy2').position={x:35,y:20};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');click(x,'data-heroic-quick-unit','fighter');
+  click(x,'data-heroic-open');click(x,'data-heroic-quick-unit','fighter');
   assert.match(x.root.innerHTML,/data-heroic-fray-limit>6″ distance restriction/);
   click(x,'data-heroic-quick-mode','into-the-fray');
   const html=x.root.innerHTML;
@@ -661,4 +687,25 @@ test('Heroic target priorities use mode-specific approximate ranges without hard
   assert.deepEqual(result.targetIds,['enemy2']);
   assert.deepEqual(result.measuredDistances,{});
  }finally{x.screen.destroy()}
+});
+
+test('opponent can record optional Leap to Defend after a successful active player charge',()=>{
+  const x=setup('charge',{...state('charge','p1'),commandPoints:{p1:3,p2:3}});
+  try{
+    click(x,'data-map-unit-id','fighter');click(x,'data-map-unit-id','enemy');measured(x,'enemy',5);
+    click(x,'data-charge-success');
+    assert.match(x.root.innerHTML,/data-heroic-open>Heroic Intervention · End of Charge · Opponent/);
+    click(x,'data-heroic-open');
+    click(x,'data-heroic-quick-unit','enemy2');click(x,'data-heroic-quick-mode','leap-to-defend');
+    click(x,'data-map-unit-id','fighter');
+    assert.equal(x.root.node('[data-heroic-quick-success]').disabled,false);
+    click(x,'data-heroic-quick-success');
+    const next=x.session.getState();
+    const result=next.history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
+    assert.equal(result.playerId,'p2');assert.equal(result.mode,'leap-to-defend');
+    assert.equal(result.unitId,'enemy2');assert.deepEqual(result.targetIds,['fighter']);
+    assert.deepEqual(next.commandPoints,{p1:3,p2:2});
+    assert.doesNotMatch(x.root.innerHTML,/data-heroic-open|data-heroic-quick/);
+    click(x,'data-charge-complete');assert.equal(x.session.getState().phase,'fight');
+  }finally{x.screen.destroy();}
 });
