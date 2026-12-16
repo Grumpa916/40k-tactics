@@ -116,10 +116,10 @@ function acquisitionSnapshot(state, playerId, perspectivePlayerId) {
 
 function timingSummary(round) {
   if (round === 1) {
-    return "Round 1: the active Determined Acquisition scoring is 2 VP at end of turn for each non-home objective you control that you did not control at the start of the turn.";
+    return "Round 1: score one 2 VP award at end of turn if you control at least one non-home objective you did not control at the start of the turn.";
   }
   if (round < 5) {
-    return `Round ${round}: controlled objectives score 3 VP each at the end of your Command phase, with +3 VP for each controlled objective in enemy territory. Newly acquired non-home objectives also score 2 VP each at end of turn.`;
+    return `Round ${round}: controlled objectives score 3 VP each at the end of your Command phase, with +3 VP for each controlled objective in enemy territory. Controlling one or more newly acquired non-home objectives scores one 2 VP award at end of turn.`;
   }
   return "Round 5: objective control, enemy-territory bonuses, and newly acquired non-home objectives all resolve at end of turn, so movement can directly change every Determined Acquisition scoring component this turn.";
 }
@@ -154,7 +154,7 @@ export function getDeterminedAcquisitionPrimaryStrategyContext(state, {
   const enemyTerritoryBonusVp = controlScoringActive && objectives.known
     ? (objectives.enemyTerritoryControlled ?? 0) * 3
     : 0;
-  const acquisitionVp = acquisition.known ? acquisition.newlyControlledObjectiveIds.length * 2 : 0;
+  const acquisitionVp = acquisition.known && acquisition.newlyControlledObjectiveIds.length > 0 ? 2 : 0;
   const rawRecordedVp = baseControlVp + enemyTerritoryBonusVp + acquisitionVp;
   const cappedRecordedVp = Math.min(15, rawRecordedVp);
 
@@ -166,7 +166,7 @@ export function getDeterminedAcquisitionPrimaryStrategyContext(state, {
   const acquisitionProgress = !acquisition.known
     ? "Turn-start objective control is unavailable; confirm which non-home objectives were not controlled at the start of this turn before relying on the 2 VP acquisition calculation."
     : acquisition.newlyControlledObjectiveIds.length > 0
-      ? `${acquisition.newlyControlledObjectiveIds.length} non-home objective${acquisition.newlyControlledObjectiveIds.length === 1 ? "" : "s"} currently qualify as newly acquired this turn, representing ${acquisitionVp} VP if held through the end-of-turn checkpoint.`
+      ? `${acquisition.newlyControlledObjectiveIds.length} non-home objective${acquisition.newlyControlledObjectiveIds.length === 1 ? "" : "s"} currently qualify as newly acquired this turn, representing one ${acquisitionVp} VP award (not per objective) if at least one is held through the end-of-turn checkpoint.`
       : "No currently controlled non-home objective is recorded as newly acquired this turn; capturing an eligible non-home objective can still create the 2 VP end-of-turn award.";
 
   const controlProgress = !controlScoringActive
@@ -185,11 +185,11 @@ export function getDeterminedAcquisitionPrimaryStrategyContext(state, {
   } else if (!acquisition.known) {
     reason = "The turn-start snapshot is unavailable. Preserve valuable controlled objectives, but confirm which non-home captures are actually eligible for the 2 VP acquisition award.";
   } else if (round === 1) {
-    reason = "Round 1 is an acquisition race: prioritize reachable non-home objectives you did not control at turn start, because each can score 2 VP at end of turn.";
+    reason = "Round 1 is an acquisition race: prioritize reachable non-home objectives you did not control at turn start, because controlling one or more earns a single 2 VP award at end of turn.";
   } else if (round === 5) {
     reason = "Round 5 makes acquisition and control simultaneous at end of turn. A newly captured enemy-territory objective can be worth 8 VP before the 15 VP cap: 2 VP acquisition, 3 VP control, and 3 VP enemy-territory bonus.";
   } else if (acquisition.newlyControlledObjectiveIds.length > 0) {
-    reason = "Preserve newly acquired non-home objectives through end of turn for their 2 VP awards. Enemy-territory control is especially valuable because each such objective also represents 6 VP at the applicable Command-phase checkpoint before the round cap.";
+    reason = "Preserve at least one newly acquired non-home objective through end of turn for the single 2 VP award. Enemy-territory control is especially valuable because each such objective also represents 6 VP at the applicable Command-phase checkpoint before the round cap.";
   } else {
     reason = "Look for a reliable non-home acquisition for the 2 VP end-of-turn award while preserving controlled objectives for the next applicable Command checkpoint; enemy-territory objectives carry the highest control value.";
   }
@@ -276,11 +276,16 @@ export function getDeterminedAcquisitionObjectiveStrategySignal(state, {
   const notes = [];
 
   if (acquisitionEligible) {
-    acquisitionVpLeverage = 2;
-    score += controlledNow ? (purpose === "hold-objective" ? 0.28 : 0.2) : 0.34;
-    notes.push(controlledNow
-      ? "This non-home objective was not controlled at turn start; preserving it through end of turn protects a 2 VP acquisition award."
-      : "This non-home objective was not controlled at turn start; taking it can create a 2 VP acquisition award at end of turn.");
+    // The v1.7 acquisition condition is a single 2 VP award for one or more
+    // new non-home objectives. A second capture cannot add another 2 VP.
+    const otherNewlyControlled = context.newlyControlledObjectiveIds.some(id => id !== objectiveId);
+    acquisitionVpLeverage = otherNewlyControlled ? 0 : 2;
+    if (acquisitionVpLeverage > 0) score += controlledNow ? (purpose === "hold-objective" ? 0.28 : 0.2) : 0.34;
+    notes.push(otherNewlyControlled
+      ? "Another newly acquired non-home objective already satisfies this turn's single 2 VP condition; this objective adds no second acquisition award."
+      : controlledNow
+        ? "This non-home objective was not controlled at turn start; preserving it through end of turn protects the single 2 VP acquisition award."
+        : "This non-home objective was not controlled at turn start; taking it can create the single 2 VP award at end of turn.");
   } else if (!ownHome && !startKnown) {
     score += 0.08;
     notes.push("Turn-start control is unavailable, so potential 2 VP acquisition value must be confirmed on the tabletop before being counted.");
