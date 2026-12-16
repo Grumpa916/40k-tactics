@@ -111,3 +111,15 @@
   font-size: 11px;
 }
 .overwatch-interrupt-panel [data-overwatch-pick-role] { width: 100%; }
+
+/* Keep the two decisions at the top and all weapon information inside the
+   reaction overlay so the unit detail behind it is unnecessary. */
+.overwatch-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:6px; }
+.overwatch-interrupt-panel .overwatch-actions button { width:100%; min-width:0; margin:0; padding:6px; white-space:normal; overflow-wrap:anywhere; }
+.overwatch-weapons { display:grid; gap:5px; margin:8px 0; }
+.overwatch-weapon { padding:6px; border:1px solid #627983; border-radius:6px; background:#223840; min-width:0; }
+.overwatch-weapon > strong { display:block; overflow-wrap:anywhere; }
+.overwatch-weapon dl { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; margin:4px 0; text-align:center; }
+.overwatch-weapon dt { color:#cbd9dc; font-size:10px; }
+.overwatch-weapon dd { color:#fff; font-weight:700; margin:0; font-size:12px; overflow-wrap:anywhere; }
+.overwatch-weapon small { display:block; color:#e0e9eb; }
