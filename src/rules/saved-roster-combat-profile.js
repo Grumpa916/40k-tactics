@@ -426,6 +426,13 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   const formation=getCombatFormationMembers(state,unit);
   const counts=formation.map(m=>getLiveUnitVitals(state,m).models);
   const formationCount=counts.length&&counts.every(n=>Number.isSafeInteger(n)&&n>=0)?counts.reduce((a,b)=>a+b,0):null;
+  // Stealth only grants a formation Cover if every surviving member has
+  // a sourced Stealth ability or explicit live marker. Never infer
+  // conditional nearby auras / distances from the map.
+  const survivingMembers=formation.filter(member=>member.status!=='destroyed' && member.wounds!==0);
+  const hasStealth=survivingMembers.length>0 && survivingMembers.every(member=>
+    member.characteristics?.stealth===true || member.profile?.characteristics?.stealth===true ||
+    (getBattleUnitDatasheet(state,member)?.abilities??[]).some(a=>String(a?.name??'').trim().toLowerCase()==='stealth'));
   // Capture the first recorded pre-attack count for each target in this
   // activation. Never substitute the current count after its own casualties.
   const root=getCombatFormationRoot(state,unit);
@@ -468,7 +475,8 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
     characteristics: {
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
-      ...(typeof cover==='boolean'?{cover}:{}),
+      ...(typeof cover==='boolean'?{cover:cover||hasStealth}:hasStealth?{cover:true}:{}),
+      ...(formation.length>1?{stealth:hasStealth}:hasStealth?{stealth:true}:{}),
       ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),

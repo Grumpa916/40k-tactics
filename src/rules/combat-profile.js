@@ -52,7 +52,11 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     woundReroll: strongestReroll(weaponCharacteristics.woundReroll, attackerCharacteristics.woundReroll),
     save: values.save,
     invulnerableSave: values.invulnerableSave,
-    cover: weapon.type==='ranged' && weaponCharacteristics.ignoresCover!==true && characteristics.cover===true,
+    // December 2026 Core v1.7: Ignores Cover has no effect on a unit
+    // with Stealth. Stealth itself confers Benefit of Cover.
+    cover: weapon.type==='ranged' &&
+      (characteristics.cover===true || targetCharacteristics.stealth===true) &&
+      (weaponCharacteristics.ignoresCover!==true || targetCharacteristics.stealth===true),
     saveModifier: optionalInteger(targetCharacteristics.saveModifier??weaponCharacteristics.saveModifier,'Save modifier'),
     saveReroll: characteristics.saveReroll ?? "none",
     saveRerollCount: characteristics.saveRerollCount ?? null,

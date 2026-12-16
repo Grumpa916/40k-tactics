@@ -5,7 +5,7 @@ import {importWarhammerAppRoster} from '../../src/state/warhammer-app-roster-imp
 import {assessRosterLoadoutReadiness} from '../../src/rules/roster-loadout-readiness.js';
 import {validateTyranidRosterEnhancements} from '../../src/rules/tyranid-enhancements.js';
 import {getUnitUpgradeCost} from '../../src/rules/custodes-unit-upgrades.js';
-import {getDatasheetWeaponOptions,getEquippedWeaponReferences} from '../../src/rules/saved-roster-combat-profile.js';
+import {getDatasheetWeaponOptions,getEquippedWeaponReferences,getProbabilisticUnitProfile} from '../../src/rules/saved-roster-combat-profile.js';
 import {ARMY_UNIT_CATALOG} from '../../src/data/army-unit-catalog.js';
 const fixture=readFileSync(new URL('../fixtures/jared-funfex-dec20.txt',import.meta.url),'utf8');
 const parse=text=>importWarhammerAppRoster({text,faction:'Tyranids',name:'Funfex',pointsLimit:2000,id:'funfex'});
@@ -44,6 +44,17 @@ test('imported Enhanced Senses improves BS in attack and reference options, neve
  assert.equal(getEquippedWeaponReferences(s,u).find(x=>norm(x.weapon.name)==='heavy venom cannon').weapon.skill,'3+');
  assert.equal(f.datasheet.weapons.find(x=>norm(x.name)==='heavy venom cannon').skill,'4+');
  f.unitUpgrades=[];assert.equal(getDatasheetWeaponOptions(s,u,{type:'ranged'}).find(x=>norm(x.name)==='heavy venom cannon').characteristics.skill,4);
+});
+test('v1.7 sourced Neurolictor Stealth keeps Cover even when exposed, without guessing an aura',()=>{
+ const r=parse(fixture).roster;
+ const source=r.units.find(u=>u.name==='Neurolictor');
+ assert.ok(source);
+ const target={id:'neurolictor',ownerId:'p2',name:source.name,status:'deployed',wounds:6,startingWounds:6,
+   startingStrength:1,currentStrength:1,metadata:{rosterUnitId:source.id,modelCount:1}};
+ const s={armyRosters:{p2:r},units:[target],history:[],phase:'shooting',turn:1,battle:{status:'active',round:1,activePlayerId:'p2'},shootingCoverDefault:false};
+ const profile=getProbabilisticUnitProfile(s,target,{incomingAttackerId:'enemy'});
+ assert.equal(profile.characteristics.stealth,true);
+ assert.equal(profile.characteristics.cover,true,'Stealth is a confirmed source of Cover independently of the terrain toggle');
 });
 test('December published weapon anchors',()=>{
  const w=(id,name)=>ARMY_UNIT_CATALOG.find(x=>x.id==='tyranids:'+id).datasheet.weapons.find(x=>x.name===name);
