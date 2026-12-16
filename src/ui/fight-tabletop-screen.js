@@ -115,7 +115,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const fightsFirstPending = Boolean(unit && !selectedOption?.fightsFirst && model.candidates.fightsFirst.length);
     const topControls = `${unitNameColor ? `<style>.combat-workspace[data-combat-phase="fight"] .combat-workspace__panel h1{color:${unitNameColor}}</style>` : ''}<h1>${esc(unit ? fighterLabel(unit.id) : 'Select a fighter')}</h1>
 
-      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}${renderCounteroffensiveInterrupt(state,{viewingPlayerId})}${renderLiveDefenseControls(state,defenseContext)}`;
+      ${state.phase === 'fight' ? renderPhaseSelectedVitals(state,attackerId) : ''}${renderCounteroffensiveInterrupt(state,{attackerId})}${renderLiveDefenseControls(state,defenseContext)}`;
     const controls = `${state.phase !== 'fight' ? '<p class="combat-workspace__error" role="status">Viewing Fight. Return to the current game phase and advance to Fight before recording an activation.</p>' : ''}
       ${error ? `<p class="combat-workspace__error" role="alert">${esc(error)}</p>` : ''}
       
@@ -259,13 +259,17 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     for (const [selector, delta] of [['[data-fight-damage-minus]', -1], ['[data-fight-damage-plus]', 1]]) {
       container.querySelector(selector)?.addEventListener('click', () => { damage = Math.max(0, damage + delta); const value = container.querySelector('[data-fight-damage-value]'); if (value) value.textContent = damage; });
     }
-    [...container.querySelectorAll('[data-counteroffensive-use]'),...container.querySelectorAll('[data-counteroffensive-decline]')].forEach(button=>button.addEventListener('click',()=>renderCoordinator.batch(()=>{
+    container.querySelectorAll('[data-counteroffensive-use]').forEach(button=>button.addEventListener('click',()=>renderCoordinator.batch(()=>{
       try {
-        const command=counteroffensiveInterruptCommand(session.getState(),button,{viewingPlayerId});
-        session.dispatch(command); reset();
-        if(command.type===COMMAND_TYPES.RECORD_COUNTEROFFENSIVE) {
-          attackerId=command.payload.unitId; inspectedId=attackerId; selectingTarget=true;endReview=false;unitSelection?.select(session.getState(),attackerId);
+        const command=counteroffensiveInterruptCommand(session.getState(),button);
+        session.dispatch(command);
+        // If the player already chose this fighter and its defender/weapon,
+        // classifying the activation must not discard the entered attack.
+        if(attackerId!==command.payload.unitId){
+          reset();attackerId=command.payload.unitId;selectingTarget=true;
         }
+        inspectedId=attackerId;endReview=false;resetPanelScroll=true;
+        unitSelection?.select(session.getState(),attackerId);
         error='';
       } catch(cause) {error=cause?.message??String(cause);}
       render();
