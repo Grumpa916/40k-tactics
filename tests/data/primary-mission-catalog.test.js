@@ -33,6 +33,13 @@ test('primary mission catalog contains the complete directional 5 x 5 matrix', (
   assert.deepEqual([...new Set(definitions.map(item => item.name))].sort(), EXPECTED.sort());
 });
 
+test('December v1.7 Determined Acquisition is one 2 VP award, not 2 VP per objective', () => {
+  const mission = PRIMARY_MISSION_MATRIX['Take and Hold']['Disruption'];
+  assert.equal(mission.name, 'Determined Acquisition');
+  assert.match(JSON.stringify(mission.scoring[0]), /one or more non-home objectives/i);
+  assert.doesNotMatch(JSON.stringify(mission.scoring[0]), /per non-home objective/i);
+});
+
 test('directional resolver gives each player the correct primary', () => {
   const resolved = getBattlePrimaryMissionDefinitions('Reconnaissance', 'Purge the Foe');
   assert.equal(resolved.myMission.name, 'Triangulation');
