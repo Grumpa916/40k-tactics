@@ -1,3 +1,4 @@
+import { renderBattlefieldCheckpointGallery, createBattlefieldMapsExport, downloadBattlefieldMaps } from './battlefield-checkpoint-view.js';
 import { renderEndgameContext } from './endgame-context-view.js';
 import { renderEndgameEvidence } from './endgame-evidence-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
@@ -40,6 +41,7 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
     <header><p class="endgame-review__eyebrow">Tactical Advisor · recorded evidence</p><h2>${review.complete?'Endgame review':'Game so far'}</h2><p>${review.complete?'Battle marked complete. Review the recorded result and lessons below.':'This is a provisional review. Opening it does not end the battle.'}</p><div class="endgame-review__actions">${!review.complete?'<button type="button" data-return-current-phase>Return to game</button>':''}${endControls}<button type="button" data-export-battle-record>Export battle record (JSON)</button></div><p>Download the recorded state and event history, including army lists, scores and notes. Share the file only with intended recipients. Missing historical data cannot be recovered by exporting.</p></header>
     ${message?`<p role="alert">${esc(message)}</p>`:''}
     ${exportMessage?`<p role="status">${esc(exportMessage)}</p>`:''}
+    ${renderBattlefieldCheckpointGallery(state)}
     <section><h3>Recorded score</h3><p><strong>${esc(result)}</strong></p>${table('VP totals and available breakdown',['Player','Total','Primary','Secondary','Other awards','Adjustments','Unallocated'],scoreRows)}<p>Other awards include uncategorised VP. Unallocated VP are the difference between the saved total and effective history; they are not assigned to a mission.</p></section>
     <section data-destruction-summary><h3>Unit destructions · both armies</h3>${(() => {
       const groups=[...review.players.map(p=>({id:p.id,name:p.name})),{id:null,name:'Unknown owner'}];
@@ -68,7 +70,7 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
   </article>`;
 }
 
-export function createEndgameReviewScreen(container, {session, perspectivePlayerId, saveExport = downloadBattleRecord} = {}) {
+export function createEndgameReviewScreen(container, {session, perspectivePlayerId, saveExport = downloadBattleRecord, saveMapExport = downloadBattlefieldMaps} = {}) {
   let confirmEnd=false, message='', exportMessage='';
   const render=()=>{container.innerHTML=renderEndgameReview(session.getState(),{playerId:perspectivePlayerId ?? session.getState().players?.[0]?.id,confirmEnd,message,exportMessage});};
   function click(event) {
@@ -80,6 +82,13 @@ export function createEndgameReviewScreen(container, {session, perspectivePlayer
     }
     const button=event.target?.closest?.('button');
     if (!button || !container.contains(button)) return;
+    if(button.hasAttribute('data-export-battlefield-maps')) {
+      try {
+        saveMapExport(createBattlefieldMapsExport(session.getState()),container.ownerDocument);
+        exportMessage='Battlefield maps download requested. Check Safari Downloads or Files.';
+      } catch(error) { exportMessage='Map export failed: '+(error?.message ?? String(error)); }
+      render(); return;
+    }
     if(button.hasAttribute('data-export-battle-record')) {
       try {
         const file=createBattleRecordExport(session.getState());
