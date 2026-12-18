@@ -167,11 +167,26 @@ export function recordUnitCasualty(state, {
   const statusBefore = unit.status;
   const statusAfter = modelsAfter <= 0 ? UNIT_STATUS.DESTROYED : statusBefore;
   const shieldWoundsAfter=shieldVitals.stormShields ? Math.min(shieldVitals.wounds??Infinity,3*modelsAfter+(activeSelections['thunder hammer and storm shield']??0)) : null;
+  // A homogeneous casualty changes the live wound capacity as well as
+  // surviving model count. Persist the capped total rather than only
+  // presenting the cap in getLiveUnitVitals: model-aware forecasts deliberately
+  // reject a stale raw wound total (e.g. 10 raw / 9 surviving one-wound models).
+  // Never subtract a model's full Wounds again if prior recorded damage
+  // already reduced the pool. Unknown/mixed per-model wounds remain unknown.
+  const uniformPerModel=Number.isInteger(shieldVitals.startingModels)&&shieldVitals.startingModels>0
+    ? shieldVitals.startingWounds/shieldVitals.startingModels : null;
+  const uniformWoundsAfter=!raveners&&!shieldVitals.stormShields&&
+    Number.isInteger(uniformPerModel)&&uniformPerModel>0&&Number.isInteger(shieldVitals.wounds)
+      ? Math.min(shieldVitals.wounds,modelsAfter*uniformPerModel) : null;
   const casualtyEventId=crypto.randomUUID();
   const undoSnapshot = {
     casualtyEventId,
     ...(raveners?{ravenerWoundsBefore:getLiveUnitVitals(state,unit).wounds,ravenerWoundsAfter}:{}),
     ...(shieldVitals.stormShields?{shieldWoundsBefore:shieldVitals.wounds,shieldWoundsAfter}:{}),
+    ...(uniformWoundsAfter!==null?{
+      uniformWoundsBefore:unit.wounds,uniformWoundsAfter,
+      hadWounds:Object.hasOwn(unit,'wounds')
+    }:{}),
     hadCurrentStrength: Object.hasOwn(unit, 'currentStrength'),
     currentStrengthBefore: unit.currentStrength,
     statusBefore,
@@ -183,6 +198,7 @@ export function recordUnitCasualty(state, {
     currentStrength: modelsAfter,
     ...(raveners?{wounds:ravenerWoundsAfter}:{}),
     ...(shieldWoundsAfter!==null?{wounds:shieldWoundsAfter}:{}),
+    ...(uniformWoundsAfter!==null?{wounds:uniformWoundsAfter}:{}),
     status: statusAfter,
     liveWargear: {
       ...(unit.liveWargear ?? {}),
@@ -200,6 +216,7 @@ export function recordUnitCasualty(state, {
     removedSelections,
     ...(removedRole?{modelRole:removedRole.name,woundsAfter:ravenerWoundsAfter}:{}),
     ...(shieldWoundsAfter!==null?{woundsBefore:shieldVitals.wounds,woundsAfter:shieldWoundsAfter}:{}),
+    ...(uniformWoundsAfter!==null?{woundsBefore:shieldVitals.wounds,woundsAfter:uniformWoundsAfter}:{}),
     activeSelectionsAfter: activeSelections,
     statusBefore,
     statusAfter,
@@ -227,9 +244,13 @@ export function undoUnitCasualty(state, { unitId } = {}) {
     status: snapshot.statusBefore,
     ...(Number.isFinite(snapshot.ravenerWoundsBefore)&&unit.wounds===snapshot.ravenerWoundsAfter?{wounds:snapshot.ravenerWoundsBefore}:{}),
     ...(Number.isFinite(snapshot.shieldWoundsBefore)&&unit.wounds===snapshot.shieldWoundsAfter?{wounds:snapshot.shieldWoundsBefore}:{}),
+    ...(Object.hasOwn(snapshot,'uniformWoundsAfter')&&unit.wounds===snapshot.uniformWoundsAfter&&snapshot.hadWounds
+      ?{wounds:snapshot.uniformWoundsBefore}:{}),
     ...(restoredLiveWargear ? { liveWargear: restoredLiveWargear } : {})
   };
   if (!restoredLiveWargear) delete unitAfter.liveWargear;
+  if (Object.hasOwn(snapshot,'uniformWoundsAfter')&&unit.wounds===snapshot.uniformWoundsAfter&&!snapshot.hadWounds)
+    delete unitAfter.wounds;
   if (snapshot.hadCurrentStrength) unitAfter.currentStrength = snapshot.currentStrengthBefore;
   else delete unitAfter.currentStrength;
 
