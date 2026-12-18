@@ -6,6 +6,7 @@ import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { registerCoreCommandHandlers } from '../../src/engine/register-core-commands.js';
 import { COMMAND_TYPES } from '../../src/commands/game-commands.js';
 import { renderLiveCasualtyStatus } from '../../src/ui/live-casualty-panel.js';
+import {getLiveUnitVitals} from '../../src/rules/live-unit-vitals.js';
 
 function state(phase = 'shooting') {
   return createGameState({
@@ -110,4 +111,26 @@ test('confirmed target totals use the manual correction path and reject impossib
   assert.equal(game.getState().history.at(-1).payload.confirmedTotals,true);
   assert.equal(game.getState().history.filter(e=>e.type==='combat.attack_resolved').length,0);
   assert.equal(game.getLastCorrection()?.label,'target status correction');
+});
+
+test('P0-2C3: confirming displayed nine of ten Prosecutors repairs stale raw wounds',()=>{
+  const initial=state('shooting');
+  const target=initial.units.find(unit=>unit.id==='enemyField');
+  Object.assign(target,{name:'Prosecutor Squad',wounds:10,startingWounds:10,
+    startingStrength:10,currentStrength:9,metadata:{rosterUnitId:'pros',modelCount:10},
+    characteristics:{toughness:3,save:3,wounds:1}});
+  initial.armyRosters={p2:{units:[{id:'pros',name:'Prosecutor Squad',modelCount:10,
+    datasheet:{characteristics:{Wounds:1,Toughness:3,Save:'3+'}}}]}};
+  assert.equal(target.wounds,10,'stale raw value');
+  assert.equal(getLiveUnitVitals(initial,target).wounds,9,'visible cap hides stale raw value');
+  const game=session(initial),before=JSON.stringify(initial);
+  game.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:'enemyField',models:9,wounds:9}});
+  const confirmed=game.getState().units.find(unit=>unit.id==='enemyField');
+  assert.equal(confirmed.wounds,9,'confirmation should write the raw wound count');
+  assert.equal(confirmed.currentStrength,9);
+  assert.equal(game.getState().history.at(-1).payload.confirmedTotals,true);
+  const length=game.getState().history.length;
+  game.dispatch({type:COMMAND_TYPES.CONFIRM_UNIT_VITALS,payload:{unitId:'enemyField',models:9,wounds:9}});
+  assert.equal(game.getState().history.length,length,'repeating an identical saved correction remains a no-op');
+  assert.equal(JSON.stringify(initial),before);
 });

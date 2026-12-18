@@ -221,3 +221,25 @@ test('final casualty destruction evidence survives reload and disappears after a
   assert.equal(getEndgameContext(undone).losses.reduce((sum,e)=>sum+e.modelsLost,0),9);
   assert.equal(getLiveUnitVitals(undone,undone.units[0]).models,1);
 });
+
+test('P0-2C3: a one-wound casualty synchronizes saved wounds with nine survivors; undo restores exactly',()=>{
+  const original=termagantState();
+  original.units[0]={...original.units[0],wounds:10,startingWounds:10,currentStrength:10};
+  const snapshot=JSON.stringify(original);
+  const lost=recordUnitCasualty(original,{unitId:'p1:gants'});
+  assert.equal(lost.units[0].currentStrength,9);
+  assert.equal(lost.units[0].wounds,9,'raw saved wounds must match nine living one-wound models');
+  assert.equal(getLiveUnitVitals(lost,lost.units[0]).wounds,9);
+  assert.deepEqual(lost.history.at(-1).payload,{...lost.history.at(-1).payload,woundsBefore:10,woundsAfter:9});
+  const restored=undoUnitCasualty(JSON.parse(JSON.stringify(lost)),{unitId:'p1:gants'});
+  assert.equal(restored.units[0].wounds,10);
+  assert.equal(restored.units[0].currentStrength,10);
+  assert.equal(JSON.stringify(original),snapshot,'record/undo must not mutate the original');
+  // If damage was already recorded before the casualty, never deduct it twice.
+  const damaged=termagantState();
+  damaged.units[0]={...damaged.units[0],wounds:9,startingWounds:10,currentStrength:10};
+  const counted=recordUnitCasualty(damaged,{unitId:'p1:gants'});
+  assert.equal(counted.units[0].wounds,9);
+  const corrected=undoUnitCasualty(counted,{unitId:'p1:gants'});
+  assert.equal(corrected.units[0].wounds,9);
+});
