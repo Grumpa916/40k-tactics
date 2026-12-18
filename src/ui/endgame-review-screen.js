@@ -1,4 +1,4 @@
-import { renderBattlefieldCheckpointGallery, createBattlefieldMapsExport, downloadBattlefieldMaps } from './battlefield-checkpoint-view.js';
+import { renderBattlefieldCheckpointGallery, createBattlefieldMapsExport, downloadBattlefieldMaps, shareBattlefieldMaps } from './battlefield-checkpoint-view.js';
 import { renderEndgameContext } from './endgame-context-view.js';
 import { renderEndgameEvidence } from './endgame-evidence-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
@@ -70,7 +70,7 @@ export function renderEndgameReview(state, { playerId, confirmEnd = false, messa
   </article>`;
 }
 
-export function createEndgameReviewScreen(container, {session, perspectivePlayerId, saveExport = downloadBattleRecord, saveMapExport = downloadBattlefieldMaps} = {}) {
+export function createEndgameReviewScreen(container, {session, perspectivePlayerId, saveExport = downloadBattleRecord, saveMapExport = downloadBattlefieldMaps, shareMapExport = shareBattlefieldMaps} = {}) {
   let confirmEnd=false, message='', exportMessage='';
   const render=()=>{container.innerHTML=renderEndgameReview(session.getState(),{playerId:perspectivePlayerId ?? session.getState().players?.[0]?.id,confirmEnd,message,exportMessage});};
   function click(event) {
@@ -82,6 +82,27 @@ export function createEndgameReviewScreen(container, {session, perspectivePlayer
     }
     const button=event.target?.closest?.('button');
     if (!button || !container.contains(button)) return;
+    if(button.hasAttribute('data-share-battlefield-maps')) {
+      try {
+        const file=createBattlefieldMapsExport(session.getState());
+        // Call share synchronously while Safari still recognises this tap.
+        // Only handle the promise after native sharing has been initiated.
+        const pending=shareMapExport(file);
+        void Promise.resolve(pending).then(() => {
+          exportMessage='SVG share completed. Check the Files app or the destination you selected.';
+          render();
+        },error => {
+          exportMessage=error?.name==='AbortError'
+            ? 'SVG sharing cancelled; no battle data changed.'
+            : 'SVG share failed: '+(error?.message ?? String(error));
+          render();
+        });
+      } catch(error) {
+        exportMessage='SVG share failed: '+(error?.message ?? String(error));
+        render();
+      }
+      return;
+    }
     if(button.hasAttribute('data-export-battlefield-maps')) {
       try {
         saveMapExport(createBattlefieldMapsExport(session.getState()),container.ownerDocument);
