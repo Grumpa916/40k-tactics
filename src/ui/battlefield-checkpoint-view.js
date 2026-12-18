@@ -115,7 +115,9 @@ export function renderBattlefieldCheckpointGallery(state) {
   const saved=checkpoints.filter(c=>c.snapshot);
   return '<section aria-label="Battlefield checkpoints"><h3>Automatic battlefield maps</h3>'+
     '<p>Saved at deployment, each completed round and game completion. Unit markers represent approximate recorded centers; missing positions are listed, not invented. Recorded VP may be incomplete when using Warmind.</p>'+
-    (saved.length?'<button type="button" data-export-battlefield-maps>Export battlefield maps (SVG)</button>':'<p>No automatic maps captured yet.</p>')+
+    (saved.length?'<button type="button" data-export-battlefield-maps>Export battlefield maps (SVG)</button>'+
+      '<button type="button" data-share-battlefield-maps>Save/Share maps (SVG)</button>'+
+      '<p>On iPad, if the download is missing, use Save/Share maps and choose Save to Files.</p>':'<p>No automatic maps captured yet.</p>')+
     checkpoints.map(c=>{
       if(!c.snapshot) return '<p>'+esc(c.label)+': '+(c.failed?'Capture failed; play continued.':'No checkpoint saved in this battle record.')+'</p>';
       const panel=buildBattlefieldMapPanel(c);
@@ -144,4 +146,21 @@ export function downloadBattlefieldMaps(file,documentRef=globalThis.document) {
   const link=documentRef.createElement('a');
   try {link.href=url;link.download=file.filename;documentRef.body.appendChild(link);link.click();}
   finally {link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+
+/**
+ * Safari may preview a generated SVG instead of placing it in Downloads.
+ * Sharing a File through a direct tap offers the native Save to Files path.
+ * No game state or network service is involved.
+ */
+export function shareBattlefieldMaps(file, navigatorRef = globalThis.navigator, FileCtor = globalThis.File) {
+  if (typeof FileCtor !== 'function' || typeof navigatorRef?.share !== 'function')
+    throw new Error('File sharing is unavailable in this browser. Use the SVG download button.');
+  const attachment = new FileCtor([file.svg],file.filename,{type:'image/svg+xml'});
+  const files = [attachment];
+  if (typeof navigatorRef.canShare === 'function' && !navigatorRef.canShare({files}))
+    throw new Error('Safari cannot share this SVG file. Use the download button or inspect the maps in Game Review.');
+  // Must be invoked synchronously from the click handler, before user
+  // activation expires. It returns the browser share-sheet promise.
+  return navigatorRef.share({files,title:'40K Tactics battlefield maps'});
 }
