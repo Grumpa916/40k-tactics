@@ -70,3 +70,54 @@ test('reusing the model-aware offensive allocation preserves exact baseline and 
  }
  assert.equal(JSON.stringify(s),before);
 });
+
+test('P0-2C3: Blast 2 against nine of ten uniform Prosecutors uses six attacks',()=>{
+ const state=setup('shooting');
+ const shooter=state.units[0],target=state.units[1];
+ target.name='Prosecutor Squad';
+ target.position={x:17,y:5};
+ target.wounds=9;target.startingWounds=10;target.startingStrength=10;target.currentStrength=9;
+ target.characteristics={toughness:3,save:3,wounds:1,weaponSkill:3,ballisticSkill:3};
+ state.armyRosters.p2.units[0].modelCount=10;
+ state.armyRosters.p2.units[0].datasheet.characteristics={Toughness:3,Save:'3+',Wounds:1};
+ const cannon={id:'stranglethorn',name:'Stranglethorn cannon',type:'ranged',
+   characteristics:{range:36,attacks:4,skill:3,strength:8,ap:-2,damage:2,blast:2}};
+ const before=JSON.stringify(state);
+ const item=getShootingTargetPriorities(state,{playerId:'p1',attackerId:shooter.id,weapon:cannon}).priorities
+   .find(x=>x.targetUnitId===target.id);
+ assert.ok(item,'the target should be considered eligible');
+ assert.equal(item.damageModel,'uniform-no-spillover',item.allocationReason);
+ assert.equal(item.damageDistribution.contextualAbilities.blastBonus,2);
+ near(item.expectedDamage,6*(4/6)*(5/6)*(4/6));
+ assert.ok(Number.isFinite(item.destructionProbability));
+ assert.equal(JSON.stringify(state),before);
+});
+
+test('P0-2C3: inconsistent raw wounds and known nine models report why forecast is withheld',()=>{
+ const state=setup('shooting');
+ const target=state.units[1];target.position={x:17,y:5};
+ target.name='Prosecutor Squad';target.wounds=10;target.startingWounds=10;
+ target.startingStrength=10;target.currentStrength=9;
+ target.characteristics={toughness:3,save:3,wounds:1};
+ state.armyRosters.p2.units[0].modelCount=10;
+ const cannon={id:'stranglethorn',name:'Stranglethorn cannon',type:'ranged',
+   characteristics:{range:36,attacks:4,skill:3,strength:8,ap:-2,damage:2,blast:2}};
+ const item=getShootingTargetPriorities(state,{playerId:'p1',attackerId:'a',weapon:cannon}).priorities
+   .find(x=>x.targetUnitId==='b');
+ assert.ok(item);
+ assert.equal(item.damageDistribution.contextualAbilities.blastBonus,2);
+ assert.equal(item.damageModel,'allocation-unknown');
+ assert.equal(item.expectedDamage,null);
+ assert.match(item.allocationReason,/Confirmed remaining bodyguard|Confirmed remaining wounds|Confirmed remaining models/i);
+});
+
+test('P0-2C3: invalid weapon math emits a readable failure reason instead of a silent dash',()=>{
+ const state=setup('shooting');state.units[1].position={x:17,y:5};
+ const cannon={id:'bad',name:'Broken cannon',type:'ranged',
+   characteristics:{range:36,attacks:'?',skill:3,strength:8,ap:-2,damage:2,blast:2}};
+ const item=getShootingTargetPriorities(state,{playerId:'p1',attackerId:'a',weapon:cannon}).priorities
+   .find(x=>x.targetUnitId==='b');
+ assert.ok(item);
+ assert.equal(item.expectedDamage,null);
+ assert.match(item.allocationReason,/Forecast unavailable/);
+});
