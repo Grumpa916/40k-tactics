@@ -6,6 +6,7 @@ import { registerCoreCommandHandlers } from '../../src/engine/register-core-comm
 import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { createBattleShell } from '../../src/ui/battle-shell.js';
 import { createEndgameReviewScreen, renderEndgameReview } from '../../src/ui/endgame-review-screen.js';
+import { shareBattlefieldMaps } from '../../src/ui/battlefield-checkpoint-view.js';
 import { renderPrototypeWorkspaceTools } from '../../src/ui/prototype-workspace.js';
 const seed=()=>createGameState({phase:'movement',turn:3,activePlayer:'p1',players:[{id:'p1',name:'You'},{id:'p2',name:'Opponent'}],units:[],battle:{id:'b',status:'active',round:2,firstPlayerId:'p1',activePlayerId:'p1'},victoryPoints:{p1:10,p2:15},timers:{turnClock:{elapsedMsByPlayer:{p1:1000,p2:0},activePlayerId:'p1',running:true,startedAtMs:Date.now()}}});
 function fixture() {
@@ -104,4 +105,52 @@ test('export failure is visible and does not change battle state',()=>{
  assert.match(root.innerHTML,/Export failed: Download blocked/);
  assert.equal(session.getState(),before);
  screen.destroy();
+});
+
+test('completed battle offers an iPad Save/Share SVG fallback without mutating snapshots',async()=>{
+ const completed=seed();
+ completed.phase='complete';completed.battle.status='complete';
+ const snapshot={
+   version:1,kind:'deployment',round:1,turn:1,phase:'command',capturedAt:'2026-12-17T00:00:00Z',
+   activePlayerId:'p1',players:[{id:'p1',name:'You',cp:2,vp:0},{id:'p2',name:'Opponent',cp:2,vp:0}],
+   layout:null,
+   objectives:[{id:'o',name:'Center',position:{x:30,y:22},control:{controlState:'uncontrolled'}}],
+   units:[{id:'a',name:'Allarus',ownerId:'p1',status:'deployed',position:{x:12,y:16},models:3,wounds:9}]
+ };
+ completed.history=[{type:'battle.round_started',payload:{round:1,battlefieldSnapshot:snapshot}}];
+ const session=createGameSession(completed,{commandExecutor(){throw Error('SVG share cannot dispatch commands');}});
+ const root=fixture();
+ let shared=null;
+ const screen=createEndgameReviewScreen(root,{session,shareMapExport(file){shared=file;return Promise.resolve();}});
+ assert.match(root.innerHTML,/data-share-battlefield-maps/);
+ const before=JSON.stringify(session.getState());
+ root.click('data-share-battlefield-maps');
+ assert.ok(shared,'the share handler must invoke without waiting on a promise or losing user activation');
+ assert.match(shared.filename,/battlefield-maps\.svg$/);
+ assert.match(shared.svg,/After deployment/);
+ assert.match(shared.svg,/Allarus/);
+ await Promise.resolve();
+ assert.match(root.innerHTML,/SVG share completed/);
+ assert.equal(JSON.stringify(session.getState()),before,'sharing cannot modify battle history or checkpoints');
+ screen.destroy();
+});
+
+test('native SVG share sends an actual File synchronously; unsupported share remains an explicit error',async()=>{
+ let sharedPayload=null,validated=false;
+ class Attachment {
+   constructor(parts,name,options){this.parts=parts;this.name=name;this.type=options.type;}
+ }
+ const nav={
+   canShare(data){validated=true;assert.equal(data.files[0].name,'maps.svg');return true;},
+   share(data){sharedPayload=data;return Promise.resolve();}
+ };
+ const result=shareBattlefieldMaps({filename:'maps.svg',svg:'<svg></svg>'},nav,Attachment);
+ assert.ok(validated);
+ assert.equal(sharedPayload.files.length,1);
+ assert.equal(sharedPayload.files[0].name,'maps.svg');
+ assert.equal(sharedPayload.files[0].type,'image/svg+xml');
+ assert.equal(sharedPayload.files[0].parts[0],'<svg></svg>');
+ await result;
+ assert.throws(()=>shareBattlefieldMaps({filename:'maps.svg',svg:'<svg></svg>'},{share(){},canShare(){return false;}},Attachment),/cannot share this SVG/);
+ assert.throws(()=>shareBattlefieldMaps({filename:'maps.svg',svg:'<svg></svg>'},{},Attachment),/File sharing is unavailable/);
 });
