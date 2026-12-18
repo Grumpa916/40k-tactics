@@ -66,6 +66,23 @@ test('11e cover worsens BS rather than save, stacks independently with hit-roll 
  const salvus={...baseAttacker,combatRules:{effects:['katah-salvus']}};
  near(evaluate({a:salvus,t,w:penalty}).raw.expectedDamage,bare.raw.expectedDamage);
 });
+test('December v1.7: Ignores Cover cannot bypass confirmed Stealth, even when terrain Exposed',()=>{
+ const cover={...defender,characteristics:{...defender.characteristics,cover:true}};
+ const stealth={...defender,characteristics:{...defender.characteristics,stealth:true,cover:false}};
+ const stealthInCover={...defender,characteristics:{...defender.characteristics,stealth:true,cover:true}};
+ const ignoring={...gun,characteristics:{...gun.characteristics,ignoresCover:true}};
+ const exposed=evaluate();
+ const standardCover=evaluate({t:cover});
+ const ignoresNormalCover=evaluate({t:cover,w:ignoring});
+ const stealthCover=evaluate({t:stealth});
+ const stealthIgnores=evaluate({t:stealth,w:ignoring});
+ const doubleStealth=evaluate({t:stealthInCover,w:ignoring});
+ near(ignoresNormalCover.mean.hitProbability,exposed.mean.hitProbability);
+ near(stealthIgnores.mean.hitProbability,standardCover.mean.hitProbability);
+ near(stealthIgnores.raw.expectedDamage,stealthCover.raw.expectedDamage);
+ near(doubleStealth.raw.expectedDamage,stealthCover.raw.expectedDamage);
+});
+
 test('numeric string modifiers match numeric modifiers; prevention and damage reduction cannot increase damage',()=>{
  const withDefenses=extra=>({...defender,characteristics:{...defender.characteristics,...extra}});
  const n=evaluate({t:withDefenses({damageReduction:1,damagePrevention:5,hitModifier:1,woundModifier:1,saveModifier:-1})});

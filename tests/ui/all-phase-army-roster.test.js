@@ -66,3 +66,32 @@ test('active army-list rows contain independent wound and Battle-shock controls 
  const historical=renderPhaseArmyRoster(active,'me',{selectedUnitId:'a',enableAdjust:false});
  assert.doesNotMatch(historical,/data-adjust-unit-wounds|data-toggle-live-battle-shock/);
 });
+
+test('both roster implementations partition destroyed units last, preserve living order, and flag only destroyed rows',()=>{
+ const active={...state,phase:'movement',battle:{status:'active',round:1},units:[
+   {id:'lost-mine',ownerId:'me',name:'Lost mine',status:'destroyed',wounds:0,startingWounds:5},
+   {id:'lost-other',ownerId:'opponent',name:'Lost other',status:'destroyed',wounds:0,startingWounds:5},
+   ...state.units.filter(u=>u.id!=='d').map(u=>({...u,wounds:5,startingWounds:5}))
+ ]};
+ const before=JSON.stringify(active);
+ const phase=renderPhaseArmyRoster(active,'me',{sections:[{label:'Ready',unitIds:new Set(['a','lost-mine','lost-other'])}],selectableIds:['a','lost-mine']});
+ const mine=phase.split('data-phase-army-list="mine">')[1].split('data-phase-army-list="opponent"')[0];
+ const other=phase.split('data-phase-army-list="opponent" hidden>')[1];
+ const rowIds=html=>[...html.matchAll(/data-open-unit-details="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(rowIds(mine),['a','c','e','lost-mine']);
+ assert.deepEqual(rowIds(other),['b','lost-other']);
+ assert.match(mine,/roster-destroyed-heading">Destroyed/);
+ assert.match(mine,/class="phase-army-roster__unit is-destroyed"[^>]*data-roster-adjust-toggle="lost-mine"/);
+ assert.doesNotMatch(mine,/data-select-phase-unit="lost-mine"/);
+ const movement=renderMovementRosterRail(active,{playerId:'me',perspectivePlayerId:'me'});
+ const opponent=renderMovementRosterRail(active,{playerId:'me',perspectivePlayerId:'me',rosterView:'opponent'});
+ assert.deepEqual(rowIds(movement),['a','c','e','lost-mine']);
+ assert.deepEqual(rowIds(opponent),['b','lost-other']);
+ assert.match(movement,/class="movement-roster__row is-destroyed"/);
+ assert.doesNotMatch(movement,/data-move-roster-unit="lost-mine"/);
+ assert.equal(JSON.stringify(active),before,'sorting must not mutate the snapshot');
+ const corrected={...active,units:active.units.map(u=>u.id==='lost-mine'?{...u,status:'deployed',wounds:1}:u)};
+ const restored=renderMovementRosterRail(corrected,{playerId:'me',perspectivePlayerId:'me'});
+ assert.deepEqual(rowIds(restored),['lost-mine','a','c','e']);
+ assert.doesNotMatch(restored,/is-destroyed|roster-destroyed-heading/);
+});

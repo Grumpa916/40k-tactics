@@ -84,3 +84,21 @@ test('Desperate Escape hazard re-roll is limited to the active unshocked unit be
  assert.throws(()=>recordCommandReroll(s,{...options,hazardContext:null}),/supported Movement hazard/);
  assert.throws(()=>recordCommandReroll(state(),options),/your Movement/);
 });
+
+
+test('unspecified ordinary attack re-roll is scoped to an open active Shooting formation, not another phase or snap shooting',()=>{
+ const original=state();
+ const ready={...original,history:[{type:'shooting.unit_activated',payload:{unitId:'c',phase:'shooting',round:1,turn:2,actionType:'shoot'}}]};
+ assert.throws(()=>use(original,'c','shooting-attack'),/active shooting formation/);
+ assert.throws(()=>use(ready,'a','shooting-attack'),/attacking army/);
+ assert.throws(()=>use({...ready,phase:'fight'},'c','shooting-attack'),/Shooting phase/);
+ assert.throws(()=>recordCommandReroll(ready,{unitId:'c',rollType:'shooting-attack',snapShooting:true,timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true}),/Shooting phase/);
+ const finished={...ready,history:[...ready.history,{type:'combat.activation_finished',payload:{unitId:'c',phase:'shooting',round:1,turn:2}}]};
+ assert.throws(()=>use(finished,'c','shooting-attack'),/active shooting formation/);
+ const used=use(ready,'c','shooting-attack');
+ assert.equal(used.commandPoints.p2,1);
+ assert.equal(used.history.at(-1).payload.rollType,'shooting-attack');
+ assert.throws(()=>use(used,'c','hit'),/Already used/);
+ assert.deepEqual(undoCommandReroll(used,{unitId:'c'}),ready);
+ assert.equal(use(used,'a','save').commandPoints.p1,2);
+});

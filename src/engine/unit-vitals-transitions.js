@@ -134,7 +134,11 @@ export function confirmUnitVitals(state, { unitId, wounds, models } = {}) {
     casualty=getCasualtyLoadoutState(next,current);
     if(!Number.isInteger(casualty.currentModels)) throw new Error('Restored composition is unknown.');
   }
-  if(before.wounds===wounds&&before.models===models&&next===state) return state;
+  // The displayed vitals may be clamped to the surviving model cap while
+  // the saved raw unit.wounds is stale. Reaffirming the visible values is a
+  // real correction in that case, not a no-op.
+  if(before.wounds===wounds&&before.models===models&&next===state&&
+      unit.wounds===wounds&&unit.currentStrength===models) return state;
   const unitAfter={...current,wounds,currentStrength:models,status:UNIT_STATUS.DEPLOYED};
   return appendHistoryEntry({...next,units:next.units.map(item=>item.id===unitId?unitAfter:item)},createEvent('unit.wounds_adjusted',{
     unitId,playerId:unit.ownerId,amount:Number.isFinite(before.wounds)?wounds-before.wounds:null,

@@ -13,9 +13,13 @@ function playerName(player) {
   return player?.name ?? player?.id ?? "Unknown";
 }
 
-function describeUnit(state, unitId, perspectivePlayerId) {
+// One immutable snapshot supplies both the screen model and attack choices.
+export function createFightReadContext(state) {
+  return {state,fight:getFightState(state),displayNames:unitDisplayLabels(state?.units??[],state)};
+}
+function describeUnit(state, unitId, perspectivePlayerId, displayNames) {
   const unit = state.units.find((item) => item?.id === unitId);
-  const displayName = unitDisplayLabels(state.units,state).get(unitId);
+  const displayName = displayNames.get(unitId);
   if (!unit) {
     return {
       unitId,
@@ -41,10 +45,10 @@ function describeUnit(state, unitId, perspectivePlayerId) {
   };
 }
 
-function describeActivation(state, activation, perspectivePlayerId) {
+function describeActivation(state, activation, perspectivePlayerId, displayNames) {
   return {
     ...activation,
-    unit: describeUnit(state, activation.unitId, perspectivePlayerId)
+    unit: describeUnit(state, activation.unitId, perspectivePlayerId, displayNames)
   };
 }
 
@@ -79,7 +83,7 @@ function hasRecordedLiveEngagement(state, unitId) {
   });
 }
 
-function tabletopFightTargets(state, attacker, perspectivePlayerId) {
+function tabletopFightTargets(state, attacker, perspectivePlayerId, displayNames) {
   return state.units
     .filter((unit) =>
       unit?.status === "deployed" &&
@@ -87,10 +91,10 @@ function tabletopFightTargets(state, attacker, perspectivePlayerId) {
       unit?.ownerId !== attacker.ownerId &&
       getCombatFormationRoot(state, unit)?.id === unit.id
     )
-    .map((unit) => describeUnit(state, unit.id, perspectivePlayerId));
+    .map((unit) => describeUnit(state, unit.id, perspectivePlayerId, displayNames));
 }
 
-function selectableFightAttackers(state, fight, perspectivePlayerId, { includeCandidates = false } = {}) {
+function selectableFightAttackers(state, fight, perspectivePlayerId, displayNames, { includeCandidates = false } = {}) {
   const activatedToFight = new Set(
     (Array.isArray(state?.history) ? state.history : [])
       .filter((event) =>
@@ -128,7 +132,7 @@ function selectableFightAttackers(state, fight, perspectivePlayerId, { includeCa
   return state.units
     .filter((unit) => unit?.status === "deployed" && selectable.has(unit?.id) && getCombatFormationRoot(state, unit)?.id === unit.id && !skippedFight.has(unit.id) && !isCombatActivationFinished(state, unit.id, "fight"))
     .map((unit) => ({
-      ...describeUnit(state, unit.id, perspectivePlayerId),
+      ...describeUnit(state, unit.id, perspectivePlayerId, displayNames),
       fightsFirst: fightsFirst.has(unit.id),
       inferredEligible: inferred.has(unit.id),
       eligibilitySource: fightsFirst.has(unit.id)
@@ -141,8 +145,8 @@ function selectableFightAttackers(state, fight, perspectivePlayerId, { includeCa
     }));
 }
 
-export function getFightViewModel(state, { perspectivePlayerId = null } = {}) {
-  const fight = getFightState(state);
+export function getFightViewModel(state, { perspectivePlayerId = null, readContext = null } = {}) {
+  const {fight,displayNames}=readContext?.state===state?readContext:createFightReadContext(state);
 
   return {
     phase: fight.phase,
@@ -151,14 +155,14 @@ export function getFightViewModel(state, { perspectivePlayerId = null } = {}) {
     activePlayerId: fight.activePlayerId,
     candidates: {
       fightsFirst: fight.candidates.fightsFirst
-        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId)),
+        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId, displayNames)),
       normal: fight.candidates.normal
-        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId)),
+        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId, displayNames)),
       activated: fight.candidates.activated
-        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId))
+        .map((unitId) => describeUnit(state, unitId, perspectivePlayerId, displayNames))
     },
     activations: fight.activationSummaries
-      .map((activation) => describeActivation(state, activation, perspectivePlayerId)),
+      .map((activation) => describeActivation(state, activation, perspectivePlayerId, displayNames)),
     attacks: fight.attacks,
     canComplete: fight.canComplete
   };
@@ -224,7 +228,7 @@ export function getFightWeaponOptions(state, { attackerId, gameData = null } = {
       sourceUnitId: attacker.id,
       sourceUnitName: attacker.name ?? attacker.id,
       formationUnitId: attacker.id,
-      ...(weapon.abilities!=null?{displayAbilities:weapon.abilities}:{}),
+      ...(weapon.abilities != null ? { displayAbilities: weapon.abilities } : {}),
       characteristics: { ...(weapon.characteristics ?? {}) }
     }));
   return linkedWeapons.length ? linkedWeapons : expandWeaponModeOptions(state,getCombatFormationWeaponOptions(state, attacker, { type: "melee" }));
@@ -257,10 +261,10 @@ export function resolveFightAttack(session, {
 
 export function getFightAttackOptions(
   state,
-  { attackerId = null, perspectivePlayerId = null, includeCandidates = false } = {}
+  { attackerId = null, perspectivePlayerId = null, includeCandidates = false, readContext = null } = {}
 ) {
-  const fight = getFightState(state);
-  const attackers = selectableFightAttackers(state, fight, perspectivePlayerId, { includeCandidates });
+  const {fight,displayNames}=readContext?.state===state?readContext:createFightReadContext(state);
+  const attackers = selectableFightAttackers(state, fight, perspectivePlayerId, displayNames, { includeCandidates });
 
   if (!attackerId) {
     return {
@@ -294,7 +298,7 @@ export function getFightAttackOptions(
     attackers,
     // Both fighter and target legality are confirmed on the physical tabletop.
     // Recorded engagement/Charge state remains tactical context, not a hard lock.
-    targets: tabletopFightTargets(state, attacker, perspectivePlayerId),
+    targets: tabletopFightTargets(state, attacker, perspectivePlayerId, displayNames),
     chargedThisTurn,
     recordedEngagement,
     overrunAvailable: chargedThisTurn && !recordedEngagement,

@@ -87,6 +87,17 @@ export function createShootingScreen(container, {
   let endReview = false;
   let lastRenderedActiveUnitId = null;
   let restoreInheritedUnit = Boolean(unitSelection);
+  let coverSelections = new Map(), coverWindow = null;
+  let forecastBase, forecastSelections, forecastView;
+  const coverKey = (attackerId,targetId) => JSON.stringify([attackerId,targetId]);
+  function coverForecastState(state) {
+    if (state.phase!=='shooting') return state;
+    if (forecastBase!==state || forecastSelections!==coverSelections) {
+      forecastBase=state; forecastSelections=coverSelections;
+      forecastView={...state,shootingCoverDefault:true,shootingCoverOverrides:coverSelections};
+    }
+    return forecastView;
+  }
 
   function clearPending() {
     pendingUnitId = null;
@@ -140,6 +151,8 @@ export function createShootingScreen(container, {
     const restoreView = captureViewContinuity(container);
     referenceOverlay.beforeRender();
     const state = session.getState();
+    const window = JSON.stringify([state.battle?.id,state.battle?.round,state.turn,state.activePlayer,state.phase]);
+    if (coverWindow!==window) { coverWindow=window; coverSelections=new Map(); }
     const model = getShootingViewModel(state, { perspectivePlayerId });
     const viewingPlayerId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
     const incomingAttackMode = state.phase === 'shooting' && model.activePlayerId !== viewingPlayerId;
@@ -215,6 +228,11 @@ export function createShootingScreen(container, {
       : [];
     if (!precisionOptions.some((option) => option.unitId === precisionAllocationId)) precisionAllocationId = null;
 
+    const explicitCover = coverSelections.get(coverKey(attackerId,selectedTargetId));
+    const selectedCover = explicitCover??true;
+    const forecastState = coverForecastState(state);
+    const coverControl = state.phase==='shooting' && attackerId && selectedTargetId
+      ? `<div class="shoot-target-cover" role="group" aria-label="Target cover for this shooter"><strong>Target cover</strong><div class="shoot-target-cover__choices"><button type="button" data-shoot-cover="false" aria-pressed="${selectedCover===false}">Exposed</button><button type="button" data-shoot-cover="true" aria-pressed="${selectedCover===true}">In cover</button></div><small>${explicitCover===undefined?'Default: assumes in cover · forecast only':'Selected for this shooter · forecast only'}</small></div>` : '';
     let comparison = null, mapReused = false;
     if (layoutMode === "tabletop") {
       const activeUnitId = selectedAttackerId ?? pendingUnit?.unitId;
@@ -236,10 +254,10 @@ export function createShootingScreen(container, {
         { label: 'Finished', unitIds: new Set(model.activations.map(item => item.unitId).filter(id => !actingIds.has(id))) }
       ] : [];
       comparison = !incomingAttackMode && attackerId && selectedWeapon
-        ? compareTargets(state, { playerId: activeUnit.ownerId, attackerId, weapon: selectedWeapon }) : null;
+        ? compareTargets(forecastState, { playerId: activeUnit.ownerId, attackerId, weapon: selectedWeapon }) : null;
       const targetComparison = incomingAttackMode
-        ? incomingForecast(state, { attackerId, targetId: selectedTargetId, weapon: selectedWeapon })
-        : shootingTargetComparisonCards(attackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId, comparison);
+        ? incomingForecast(forecastState, { attackerId, targetId: selectedTargetId, weapon: selectedWeapon })
+        : shootingTargetComparisonCards(attackerId, selectedWeaponId, selectedTargetId, forecastState, weapons, perspectivePlayerId, comparison);
       const currentEvent = event => event.payload?.round === state.battle?.round &&
         event.payload?.turn === state.turn && event.payload?.phase === 'shooting';
       const finished = (state.history ?? []).findLast(event => event.type === 'combat.activation_finished' && currentEvent(event));
@@ -252,7 +270,11 @@ export function createShootingScreen(container, {
       const beforeAttackPrompt = activeActivation && selectedTargetId && selectedWeapon
         ? renderContextualUnitPrompts(state, {playerId:model.activePlayerId,window:'before-attack',
           unitId:selectedAttackerId,targetId:selectedTargetId}) : '';
-      const renderTabletop = mapMarkup => `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=stable-combat-dec11', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
+      const shootingReferenceControls = coverControl+
+        (activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : "")+
+        (activeActivation && selectedTargetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Shooter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? selectedTargetId,rollTypes:['save'],label:'Defender'}) : '')+
+        (activeActivation ? renderCombatHazardRerollControl(state,attackerId) : '');
+      const renderTabletop = mapMarkup => `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=cover-reroll-dec16', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
         <aside class="combat-workspace__rail" id="live-units" aria-label="Shooting units and targets">
           ${renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId: activeUnitId })}
           ${renderPhaseArmyRoster(state, perspectivePlayerId, { selectedUnitId:activeUnitId, selectableIds, targetIds:[selectedTargetId], sections, enableAdjust:state.phase === 'shooting' })}
@@ -290,9 +312,8 @@ export function createShootingScreen(container, {
               ${preview ? '<small>Preview · choose Shoot to start recording.</small>' : ''}
               ${activeActivation && !selectedTargetId ? '<small role="status">Choose an eligible target.</small>' : activeActivation && !selectedWeaponId ? '<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>' : ""}
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets, collapseSelected: true })}
-              <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true, allowTargetCorrection:state.phase==='shooting' })}</div>
+              <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true, allowTargetCorrection:state.phase==='shooting', shootingControls:shootingReferenceControls })}</div>
               ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false,showEffects:false})}
-              ${activeActivation && precisionOptions.length ? `<label>Precision allocation · optional<select data-shoot-precision><option value="">Normal allocation</option>${precisionOptions.map((option) => `<option value="${escapeHtml(option.unitId)}" ${option.unitId === precisionAllocationId ? "selected" : ""}>${escapeHtml(unitDisplayName(state,option.unitId))}</option>`).join("")}</select><small>Choose an attached Leader only if you allocated this Precision weapon’s wounds to that Character on the tabletop.</small></label>` : ""}
 
             </div>` : ""}
 
@@ -300,21 +321,19 @@ export function createShootingScreen(container, {
             <div class="shoot-tabletop__abilities">
             ${renderCustodesKatahPhasePanel(state, { phase: "shooting", unitId: activeUnitId, playerId: viewingPlayerId })}
             ${state.phase === 'shooting' ? renderStratagemOpportunityReminders(state, {perspectivePlayerId,selectedUnitId:reminderUnitId,livePanel:true}) : ''}
-              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId,quickControls:true})}</div>` : ''}
-              ${activeActivation && selectedTargetId && selectedWeapon ? renderCommandRerollControl(state,{unitId:attackerId,rollTypes:commandRerollAttackTypes(selectedWeapon).filter(t=>t!=='hazard'),label:'Shooter'}) + renderCommandRerollControl(state,{unitId:precisionAllocationId ?? selectedTargetId,rollTypes:['save'],label:'Defender'}) : ''}
-              ${activeActivation ? renderCombatHazardRerollControl(state,attackerId) + renderFiringDeckHazardControls(state,attackerId) : ''}
+              ${activeActivation ? renderFiringDeckHazardControls(state,attackerId) : ''}
               ${beforeAttackPrompt}
             </div>
             <section class="shoot-tabletop__advisor" aria-label="${incomingAttackMode ? 'Incoming damage estimate' : 'Tactical Advisor'}">
-              <div class="shoot-tabletop__advisor-heading"><div><span class="kicker">${incomingAttackMode ? 'DEFENSIVE REVIEW' : 'TACTICAL ADVISOR'}</span><h2>${incomingAttackMode ? 'Incoming attack' : 'Compare your targets'}</h2></div><span>${selectedTargetId ? "Selected target" : "Choose target"}</span></div>
+              <div class="shoot-tabletop__advisor-heading"><div><span class="kicker">${incomingAttackMode ? 'DEFENSIVE REVIEW' : 'TACTICAL ADVISOR'}</span><h2>${incomingAttackMode ? 'Incoming attack' : 'Compare your targets'}</h2></div><span>${selectedTargetId ? "Selected target" : "Choose target · cover assumed"}</span></div>
               <div class="shoot-tabletop__target-comparisons">${targetComparison}</div>
               ${!incomingAttackMode && attackerId && selectedWeaponId && selectedTargetId ? `<details class="shoot-tabletop__selected-target" data-view-key="shoot-selected-target" open><summary>Selected target details</summary><div class="shoot-tabletop__advisor-scroll">
-                ${shootingAdvisory(attackerId, selectedWeaponId, selectedTargetId, state, weapons, perspectivePlayerId, { openDetails: false, comparison, deferFullAttack:true })}
+                ${shootingAdvisory(attackerId, selectedWeaponId, selectedTargetId, forecastState, weapons, perspectivePlayerId, { openDetails: false, comparison, deferFullAttack:true })}
               </div></details>` : ''}
             </section>
 
             
-            ${state.phase === "shooting" && activeActivation ? `<div class="shoot-tabletop__phase-navigation"><button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Shooting · Charge →</button><small>Finish the current unit before ending Shooting.</small></div>` : ""}
+              ${activeActivation && selectedTargetId ? `<div class="shoot-tabletop__defensive-controls">${renderTargetDefenseReminders(state, {targetUnitId:selectedTargetId,allocationTargetId:precisionAllocationId,attackerId:selectedAttackerId,weapon:selectedWeapon,phase:'shooting',viewingPlayerId,quickControls:true})}</div>` : ''}
             <details class="shoot-tabletop__history" data-view-key="shoot-history"><summary>Phase history · ${model.attacks.length} attacks</summary>
               <ol class="history">${model.attacks.length ? model.attacks.map((item) => renderShootingHistoryRow(item, state, gameData)).join("") : "<li>No attacks recorded yet.</li>"}</ol>
             </details>
@@ -345,7 +364,7 @@ export function createShootingScreen(container, {
     }
 
     restoreView();
-    if(layoutMode==='tabletop' && !incomingAttackMode) bindShootingFullAttack(container,state,{attackerId,targetId:selectedTargetId,weapon:selectedWeapon,comparison});
+    if(layoutMode==='tabletop' && !incomingAttackMode) bindShootingFullAttack(container,forecastState,{attackerId,targetId:selectedTargetId,weapon:selectedWeapon,comparison});
     bindCommandRerollControls(container,session,message=>{attackError=message;render();});
     if(layoutMode==='tabletop')bindLiveDefenseControls(container,session,{phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId},message=>{attackError=message;render();});
     const renderedActiveUnitId = selectedAttackerId ?? pendingUnitId ?? null;
@@ -436,6 +455,14 @@ export function createShootingScreen(container, {
         render();
       });
 
+      container.querySelectorAll('[data-shoot-cover]').forEach(button=>button.addEventListener('click',()=>{
+        if (state.phase!=='shooting'||!attackerId||!selectedTargetId) return;
+        const value=button.getAttribute('data-shoot-cover')==='true';
+        const key=coverKey(attackerId,selectedTargetId);
+        if (coverSelections.get(key)===value) return;
+        coverSelections=new Map(coverSelections).set(key,value);
+        render();
+      }));
       mapMarkers.update(container,{selectUnit:selectMapUnit,targets,selectableIds,selectedTargetId,activeUnitId:renderedActiveUnitId});
       container.querySelectorAll?.("[data-advisor-target]").forEach((button) => button.addEventListener?.("click", () => {
         selectMapUnit(button.getAttribute?.("data-advisor-target"));
@@ -573,7 +600,7 @@ export function createShootingScreen(container, {
         return;
       }
       try {
-        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage: damage, firingDeckSelectionConfirmed:!combined&&container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
+        resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage: damage, targetCover:layoutMode==='tabletop'&&!combined?(coverSelections.get(coverKey(selectedAttackerId,targetId))??true):undefined, targetCoverAssumed:layoutMode==='tabletop'&&!combined&&!coverSelections.has(coverKey(selectedAttackerId,targetId)), firingDeckSelectionConfirmed:!combined&&container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
         selectedWeaponId = combined ? null : weaponId;
         if (layoutMode !== "tabletop" || combined) selectedTargetId = null;
         precisionAllocationId = null;

@@ -62,8 +62,9 @@ test('map surface retains the actual map node on same-state browsing and rebuild
  let builds=0,full=0,patches=0,identityUpdates=0;
  const replacement=()=>({replaceWith(){patches++;}});
  const label={replaceWith(){identityUpdates++;},remove(){identityUpdates++;}};
- const viewport={querySelector:()=>label};
- const map={querySelector:()=>viewport};
+ const viewport={querySelector(){throw Error('The board must not be searched for the identity');}};
+ const toolbar={querySelector:s=>s==='[data-shoot-map-identity]'?label:null};
+ const map={querySelector:s=>s==='.live-map__tools'?toolbar:s==='[data-live-map-viewport]'?viewport:null};
  const rail=replacement(),panel=replacement();
  const find=selector=>selector==='#live-units'?rail:selector==='.shoot-tabletop__control-panel'?panel:null;
  const main={className:'before',querySelector:find};
@@ -80,4 +81,31 @@ test('map surface retains the actual map node on same-state browsing and rebuild
  assert.equal(surface.render({...options,shooterId:'b'}),false);
  assert.equal(surface.render({...options,shooterId:'b',state:{}}),false);
  assert.equal(builds,3);assert.equal(full,3);
+});
+
+test('retained Shooting toolbar inserts and removes identity without moving the viewport',()=>{
+ let full=0, patches=0, inserts=0, removals=0, mounted=false, identityNode=null;
+ const viewport={querySelector(){throw Error('No map overlay');}};
+ const toolbar={
+   querySelector:selector=>selector==='[data-shoot-map-identity]'?identityNode:null,
+   insertAdjacentHTML(position,markup){
+     assert.equal(position,'afterbegin'); assert.match(markup,/data-shoot-map-identity/);
+     inserts++; identityNode={replaceWith(){throw Error('Unexpected replacement');},remove(){removals++;identityNode=null;}};
+   }
+ };
+ const map={querySelector:s=>s==='.live-map__tools'?toolbar:s==='[data-live-map-viewport]'?viewport:null};
+ const el={replaceWith(){patches++;}};
+ const find=selector=>['#live-units','.shoot-tabletop__control-panel'].includes(selector)?el:null;
+ const main={className:'before',querySelector:find}, next={className:'after',querySelector:find};
+ const container={ownerDocument:{createElement:()=>{
+   let markup=''; return {set innerHTML(v){markup=v;},content:{querySelector:selector=>selector==='.shoot-screen--tabletop'?next:selector==='[data-shoot-map-identity]'&&markup?{}:null}};
+ }},
+ querySelector:selector=>!mounted?null:selector==='.shoot-screen--tabletop'?main:selector==='[data-tabletop-map-phase="shooting"]'?map:null,
+ set innerHTML(v){full++;mounted=true;}};
+ const surface=createShootingMapSurface(container),state={};
+ const options={state,shooterId:'a',perspectivePlayerId:'p1',identity:'',renderMap:()=> 'map',renderScreen:markup=>markup};
+ assert.equal(surface.render(options),false);
+ assert.equal(surface.render({...options,identity:'<div data-shoot-map-identity>Target</div>'}),true);
+ assert.equal(surface.render(options),true);
+ assert.equal(full,1);assert.equal(inserts,1);assert.equal(removals,1);assert.equal(patches,4);
 });

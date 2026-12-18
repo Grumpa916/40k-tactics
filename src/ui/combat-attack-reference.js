@@ -1,5 +1,5 @@
 import { unitDisplayName } from './map-unit-labels.js';
-import { getBattleRosterUnit, getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
+import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { groupWeaponCards, weaponAllocationQuantity } from './weapon-mode-card-groups.js';
@@ -47,16 +47,16 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     if(weapon && String(weapon.profileName??weapon.name).replace(/[’‘]/g,"'").toLowerCase()==="watcher's axe")
       add('moment-shackle-attacks','Moment Shackle active','+3 Watcher’s Axe attacks for Trajann this phase.');
   }
-  if(rows.some(([title])=>title==='Magna Imperator') && rows.some(([title])=>['Captain-General','Moritoi Ancients','Dacatarai active'].includes(title))) rows.push(['Re-roll limit','Never re-roll a die twice.']);
   return compactRuleList(rows,'Attack reminders')+
     (phase==='fight'?renderFightTargetRuleStatus(state,{attackerId:source.id,targetId:target?.id}):'');
 }
 
-function defenseReminders(state,phase,attackerId,member,weapon) {
+function defenseReminders(state,phase,attackerId,member,weapon,defenseReview=null) {
   if(!weapon || state.phase!==phase || state.battle?.status!=='active') return '';
-  const rows=getTargetDefenseReminders(state,{targetUnitId:member.id,attackerId,weapon,phase})
-    .filter(entry=>!['personal-fnp','ap-zero'].includes(entry.id))
-    .map(entry=>[entry.title,entry.effect]);
+  const entries=defenseReview?defenseReview.inlineEntries(member.id):
+    getTargetDefenseReminders(state,{targetUnitId:member.id,attackerId,weapon,phase})
+      .filter(entry=>!['personal-fnp','ap-zero'].includes(entry.id));
+  const rows=entries.map(entry=>[entry.title,entry.effect]);
   return compactRuleList(rows,'Target defense reminders for '+member.name);
 }
 
@@ -69,7 +69,7 @@ function characteristic(profile, names) {
   const entries = Object.entries(profile);
   for (const name of names) {
     const match = entries.find(([label]) => key(label) === key(name));
-    if (match && match[1] !== '' && match[1] != null) return match[1];
+    if (match && match[1] != null && !/^(?:\s*|unknown|—|-)$/i.test(String(match[1]).trim())) return match[1];
   }
   return null;
 }
@@ -83,21 +83,21 @@ function stat(label, value, { save = false } = {}) {
 const remainingText = (value, initial) => (Number.isInteger(value)?String(value):'Unknown') + (Number.isInteger(initial)?' / '+initial:'');
 
 function targetMember(state, unit, liveVitals = false) {
-  const roster = getBattleRosterUnit(state, unit);
-  const saved = roster?.datasheet?.characteristics;
-  const battle = unit.profile?.characteristics ?? unit.characteristics;
-  const profile = saved && Object.keys(saved).length ? saved
-    : battle && Object.keys(battle).length ? battle : getBattleUnitDatasheet(state, unit)?.characteristics;
+  const saved = getBattleUnitDatasheet(state, unit)?.characteristics;
+  // A partial live or saved profile should not hide the other known fields.
+  // Match the live combat-profile precedence, with reviewed sheet fallback.
+  const value = names => characteristic(unit.characteristics,names) ??
+    characteristic(unit.profile?.characteristics,names) ?? characteristic(saved,names);
   const vitals = getLiveUnitVitals(state, unit);
   const fnp = getRecordedCombatRules(state, unit).feelNoPain;
   return `<div class="combat-attack-reference__member"><strong>${esc(unitDisplayName(state,unit))}</strong>
-    <dl>${stat('T', characteristic(profile, ['toughness', 'T']))}
-    ${stat('Save', characteristic(profile, ['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
-    ${stat('Invulnerable', characteristic(profile, ['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
-    ${stat('W', characteristic(profile, ['wounds', 'W']))}
+    <dl>${stat('T', value(['toughness', 'T']))}
+    ${stat('Save', value(['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
+    ${stat('Invulnerable', value(['invulnerableSave', 'invulnerable', 'invSave', 'inSv']), { save:true })}
+    ${stat('W', value(['wounds', 'W']))}
     ${stat('FNP', Number.isInteger(fnp) && fnp >= 2 && fnp <= 6 ? fnp : null, { save:true })}
     ${liveVitals ? stat('Battle-shock',isUnitBattleShocked(unit)?'On':'Off') : stat('Remaining', vitals.wounds)+stat('Models', vitals.models)}</dl>
-    ${liveVitals ? `<div class="combat-attack-reference__live-vitals"><div><small>Wounds left</small><strong>${esc(remainingText(vitals.wounds,vitals.startingWounds))}</strong></div><div><small>Models left</small><strong>${esc(remainingText(vitals.models,vitals.startingModels))}</strong></div></div>` : ''}</div>`;
+    ${liveVitals ? `<div class="combat-attack-reference__live-vitals"><div><small>Wounds left</small><strong>${esc(remainingText(vitals.wounds,vitals.startingWounds))}</strong></div><div><small>Models left</small><strong>${esc(remainingText(vitals.models,vitals.startingModels))}</strong></div></div>${vitals.models==null&&Number.isInteger(vitals.startingModels)&&vitals.startingModels>1?'<small>Surviving models not confirmed. Use Correct target status to enter the tabletop count.</small>':''}` : ''}</div>`;
 }
 
 function targetCorrection(state, members, targetId) {
@@ -123,20 +123,27 @@ function targetCorrection(state, members, targetId) {
       renderRosterUnitQuickAdjust(state,unit,{confirmedVitalsOnly:true}).replaceAll('data-view-key="','data-view-key="target-')+'</div>').join('')+'</details>';
 }
 
-function weaponCard(weapon, selectedId, phase, selectable = false) {
+// Quantity variants reserve the same physical weapon profile. Distinct
+// profiles/sources still have distinct base IDs.
+export function fightWeaponRecordingKey(id) {
+  return typeof id==='string' && id ? id.replace(/:mode-qty:\d+$/, '') : null;
+}
+const recordedBadge='<span class="combat-attack-reference__recorded">✓ Recorded</span>';
+
+function weaponCard(weapon, selectedId, phase, selectable = false, recorded = false) {
   const c = weapon.characteristics ?? {};
   const skill = characteristic(c, ['skill', phase === 'fight' ? 'weaponSkill' : 'ballisticSkill', phase === 'fight' ? 'WS' : 'BS']);
   const selected = weapon.id === selectedId;
   const rawRange = characteristic(c, ['range', 'R']);
   const range = rawRange != null && /^\d+(?:\.\d+)?$/.test(String(rawRange).trim())
     ? `${String(rawRange).trim()}″` : rawRange;
-  const body = `<strong>${esc(weapon.name ?? weapon.id)}${selected ? ' · Selected' : ''}</strong>
+  const body = `<strong>${esc(weapon.name ?? weapon.id)}${selected ? ' · Selected' : ''}${recorded?recordedBadge:''}</strong>
     <dl>${phase === 'shooting' ? stat('Range', range) : ''}${stat('A', characteristic(c, ['attacks', 'A']))}
     ${stat(phase === 'fight' ? 'WS' : 'BS', skill, { save:true })}
     ${stat('S', characteristic(c, ['strength', 'S']))}
     ${stat('AP', characteristic(c, ['ap', 'armourPenetration']))}
     ${stat('D', characteristic(c, ['damage', 'D']))}</dl>${renderWeaponAbilityLabels(weapon)}`;
-  const classes = `combat-attack-reference__weapon${selected ? ' is-selected' : ''}`;
+  const classes = `combat-attack-reference__weapon${selected ? ' is-selected' : ''}${recorded ? ' is-recorded' : ''}`;
   if (selectable) {
     // Buttons contain phrasing content rather than a definition list. Preserve
     // the visible stat names, and keep one native tap target per weapon.
@@ -150,43 +157,61 @@ function weaponCard(weapon, selectedId, phase, selectable = false) {
 
 }
 
-function modeCard(group,phase,interactive){
+function modeCard(group,phase,interactive,isRecorded=()=>false){
   const attr=phase==='fight'?'data-fight-weapon-choice':'data-shoot-weapon-choice';
   const chosen=group.selectedProfile,current=group.selected,preview=group.preview;
   const label=chosen?.label??group.profiles[0].label;
-  const button=(weapon,text,pressed=false)=>`<button type="button" ${attr}="${esc(weapon.id)}" aria-pressed="${String(pressed)}">${esc(text)}</button>`;
+  const button=(weapon,text,pressed=false,recorded=false)=>`<button type="button" ${attr}="${esc(weapon.id)}" aria-pressed="${String(pressed)}"${recorded?' class="is-recorded"':''}>${esc(text)}${recorded?recordedBadge:''}</button>`;
   const profiles=interactive?'<div class="combat-mode-card__options" role="group" aria-label="Weapon profile">'+group.profiles.map(profile=>
-    button(profile.selected??profile.default,profile.label,!!profile.selected)).join('')+'</div>':
+    button(profile.selected??profile.default,profile.label,!!profile.selected,profile.options.some(isRecorded))).join('')+'</div>':
     '<small>Available profiles: '+esc(group.profiles.map(p=>p.label).join(' · '))+'</small>';
   const counts=interactive&&chosen?'<details class="combat-mode-card__quantity" data-view-key="'+esc('weapon-quantity:'+group.key)+'"><summary>Weapons allocated · '+esc(weaponAllocationQuantity(current))+' of '+esc(group.equipped)+'</summary><div class="combat-mode-card__options" role="group" aria-label="Weapon quantity">'+chosen.options.slice().reverse().map(w=>w.id===current.id?
     '<span class="combat-mode-card__current" aria-label="Selected quantity '+esc(weaponAllocationQuantity(w))+'">'+esc(weaponAllocationQuantity(w))+'</span>':button(w,String(weaponAllocationQuantity(w))+(weaponAllocationQuantity(w)===group.equipped?' · All':''))).join('')+'</div></details>':'';
-  const ref=weaponCard({...preview,name:label+' · '+weaponAllocationQuantity(preview)+'/'+group.equipped+' weapons'+(current?'':' · Preview')},current?.id,phase,false);
+  const ref=weaponCard({...preview,name:label+' · '+weaponAllocationQuantity(preview)+'/'+group.equipped+' weapons'+(current?'':' · Preview')},current?.id,phase,false,isRecorded(preview));
   return `<section class="combat-mode-card${current?' is-selected':''}" data-weapon-mode-group="${esc(group.key)}"><strong>${esc(group.title)}</strong><small>${esc(group.equipped)} equipped weapons</small>${profiles}${counts}${ref}${interactive&&!current?'<small>Choose a profile; defaults to its maximum available quantity.</small>':''}</section>`;
 }
 
 // The active weapon options already account for the saved loadout. This view
 // displays their characteristics without inferring rolls or changing the game.
-export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false } = {}) {
+export function renderCombatAttackReference(state, { phase, attackerId, targetId, weapons = [], selectedWeaponId, selectableWeapons = false, allowTargetCorrection = false, shootingControls = '', defenseReview = null, recordedWeaponIds = new Set(), combinedDamageRecorded = false } = {}) {
   const interactive = selectableWeapons && ['shooting','fight'].includes(phase);
   if (!attackerId || !['shooting', 'fight'].includes(phase) || (!targetId && !interactive)) return '';
   const target = (state?.units ?? []).find(unit => unit.id === targetId);
   if (!target && !interactive) return '';
   const members = target ? (getArmyUnitDisplayGroup(state, targetId)?.members ?? [target]) : [];
-  // In Shooting only, keep the selected profile beside the target at the top.
-  // Preserve the weapon chooser order and the relative order of other cards.
+  // Keep the selected Fight group first, beside the target. Preserve the
+  // relative order of the remaining cards and the existing Shooting chooser.
   const selected = weapons.find(weapon => weapon.id === selectedWeaponId);
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=weapon-abilities-dec14', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=weapon-reminders-dec18', import.meta.url).href;
+  const isRecorded=weapon=>phase==='fight'&&recordedWeaponIds.has(fightWeaponRecordingKey(weapon.id));
+  const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive,isRecorded):weaponCard(group.weapon,selectedWeaponId,phase,interactive,isRecorded(group.weapon));
+  const targetTitle=target?'Target · '+esc(unitDisplayName(state,target)):'Target · Choose a unit';
+  const targetCards=`${!target?'<small>Select an eligible target on the map or above.</small>':''}
+    ${members.map(member=>targetMember(state,member,phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected,defenseReview)).join('')}
+    ${members.length>1?'<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>':''}`;
+  const reminders=attackReminders(state,phase,attackerId,target,selected);
+  if(phase==='fight'){
+    const selectedGroup=selected&&groups.find(group=>(group.kind==='mode'?group.selected?.id:group.weapon.id)===selectedWeaponId);
+    const ordered=selectedGroup?[selectedGroup,...groups.filter(group=>group!==selectedGroup)]:groups;
+    const [first,...remaining]=ordered;
+    return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
+      <h2>Attack reference</h2>${combinedDamageRecorded?'<small class="fight-reference__combined-recorded">Combined damage recorded · individual weapons not identified.</small>':''}<div class="combat-attack-reference__columns combat-attack-reference__columns--fight">
+        <h3 class="fight-reference__weapon-heading">Melee weapons</h3>
+        <h3 class="fight-reference__target-heading">${targetTitle}</h3>
+        <div class="fight-reference__weapons">${first?groupCard(first):'<p>No confirmed weapon profile available.</p>'}
+          ${reminders}${remaining.map(groupCard).join('')}</div>
+        <div class="fight-reference__target">${targetCards}</div>
+      </div></section>`;
+  }
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
       <div><h3>${phase === 'fight' ? 'Melee weapons' : 'Available ranged weapons'}</h3>
-        ${attackReminders(state,phase,attackerId,target,selected)}
-        ${groups.length ? groups.map(group => group.kind==='mode'?modeCard(group,phase,interactive):weaponCard(group.weapon, selectedWeaponId, phase, interactive)).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
-      <div><h3>${target ? 'Target · '+esc(unitDisplayName(state,target)) : 'Target · Choose a unit'}</h3>${!target ? '<small>Select an eligible target on the map or above.</small>' : ''}
-        ${members.map(member => targetMember(state, member, phase==='shooting'&&interactive)+defenseReminders(state,phase,attackerId,member,selected)).join('')}
-        ${members.length > 1 ? '<small>Attached models retain their own profiles; confirm wound allocation on the tabletop.</small>' : ''}</div>
-    </div>${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
+        ${reminders}
+        ${groups.length ? groups.map(groupCard).join('') : '<p>No confirmed weapon profile available.</p>'}</div>
+      <div><h3>${targetTitle}</h3>${targetCards}</div>
+    </div>${phase==='shooting'&&interactive&&shootingControls?`<div class="shoot-reference-controls">${shootingControls}</div>`:''}${allowTargetCorrection&&phase==='shooting'&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
 }
 

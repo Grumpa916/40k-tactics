@@ -105,6 +105,8 @@ test('Fight panel omits routine copy while retaining active combat controls', ()
     assert.doesNotMatch(html,/Other deployed formations: tap their map marker/);
     assert.doesNotMatch(html,/Choose weapon and target\. The first recorded attack/);
     assert.doesNotMatch(html,/Confirm Fight legality from the tabletop now/);
+    assert.doesNotMatch(html,/Fight timing &amp; guidance|data-view-key="fight-guidance"/);
+    assert.match(html,/Phase history · 0 attacks/);
     assert.match(html,/Melee weapon/);
     assert.equal(x.root.querySelectorAll('[data-fight-weapon-choice]').length,2);
     assert.ok(x.root.querySelector('[data-fight-target]'));
@@ -121,6 +123,8 @@ test('Fight keeps target and weapon profiles ahead of optional advice, with comp
   assert.match(html,/class="fight-quick-attack"/);
   assert.match(html,/class="fight-quick-navigation"/);
   assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-weapon-choice'));
+  assert.ok(html.indexOf('data-fight-map-target')<html.indexOf('data-fight-target'));
+  assert.ok(html.indexOf('data-fight-target')<html.indexOf('data-fight-change-fighter'),'change fighter is to the right of manual target');
   assert.ok(html.indexOf('data-fight-weapon-choice')<html.indexOf('Fight Tactical Advisor'));
   assert.equal(x.root.querySelector('[data-fight-damage-plus]'),null);
   assert.equal(x.root.querySelector('[data-fight-attack]').disabled,true);
@@ -152,6 +156,95 @@ test('Fight weapon choices are visible once and require only one tap without cha
   } finally { x.screen.destroy(); }
 });
 
+test('Fight map identity follows the actual attacker and target, not a previous selection',()=>{
+  const x=setup('fight',engage(state('fight')));
+  const identity=()=>x.root.innerHTML.match(/<div class="combat-map-toolbar-identity"[^>]*>([\s\S]*?)<\/div>/)?.[1]??'';
+  try{
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    const checkToolbar=()=>{
+      const html=x.root.innerHTML;
+      const toolbar=html.match(/<nav class="live-map__tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1]??'';
+      assert.match(toolbar,/data-fight-map-identity/);
+      assert.match(toolbar,/data-live-map-zoom/);
+      assert.doesNotMatch(html.slice(html.indexOf('data-live-map-viewport>')),/data-fight-map-identity/);
+      assert.equal((html.match(/data-fight-map-identity/g)??[]).length,1);
+    };
+    checkToolbar();
+    click(x,'data-map-unit-id','fighter');
+    assert.match(identity(),/<small>Attacker<\/small><strong>FIG · fighter<\/strong>[\s\S]*Choose target/);
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Target<\/small><strong>EN1 · enemy 1<\/strong>/);
+    click(x,'data-map-unit-id','enemy2');
+    assert.match(identity(),/<small>Target<\/small><strong>EN2 · enemy2 2<\/strong>/);
+    checkToolbar();
+    assert.doesNotMatch(identity(),/enemy 1/);
+    click(x,'data-fight-attack');
+    assert.match(identity(),/FIG · fighter[\s\S]*Choose target/);
+    assert.doesNotMatch(identity(),/EN2 ·/);
+    click(x,'data-fight-change-fighter');
+    assert.match(identity(),/Choose fighter[\s\S]*Choose target/);
+    click(x,'data-map-unit-id','enemy');
+    assert.match(identity(),/<small>Attacker<\/small><strong>EN1 · enemy 1<\/strong>/);
+  }finally{x.screen.destroy();}
+});
+
+test('Fight recorded weapon indicator comes from actual current fighter attacks, survives reselect, and clears on Undo',()=>{
+  const x=setup('fight',engage(state('fight')));
+  const recorded=id=>x.root.node('[data-fight-weapon-choice]',id).getAttribute('class').split(' ').includes('is-recorded');
+  try{
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    assert.equal(recorded('blade'),false);
+    click(x,'data-fight-attack'); // zero damage is a recorded attack
+    assert.equal(recorded('blade'),true);
+    assert.equal(recorded('claws'),false);
+    assert.match(x.root.innerHTML,/✓ Recorded/);
+    click(x,'data-fight-weapon-choice','claws');
+    assert.equal(recorded('blade'),true);
+    assert.equal(recorded('claws'),false);
+    click(x,'data-fight-change-fighter');
+    click(x,'data-map-unit-id','enemy');
+    assert.equal(recorded('blade'),false,'same catalog weapon on other fighter is separate');
+    click(x,'data-fight-change-fighter');
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy2');
+    assert.equal(recorded('blade'),true);
+    assert.match(x.root.innerHTML,/Record additional weapon damage/);
+    assert.equal(x.root.node('[data-fight-attack]').disabled,false,'split attacks remain available');
+    assert.equal(x.session.undoLastAction(),true);
+    assert.equal(recorded('blade'),false,'only committed history controls the indicator');
+  } finally{x.screen.destroy();}
+});
+
+test('Fight recorded indicator is restored from saved history and expires next turn',()=>{
+  const initial=engage(state('fight'));
+  initial.history.push({type:'combat.attack_resolved',payload:{phase:'fight',round:1,turn:1,attackerId:'fighter',targetId:'enemy',weaponId:'blade',actualDamage:0}});
+  for(const [snapshot,expected] of [[initial,true],[{...initial,turn:2},false]]){
+    const x=setup('fight',structuredClone(snapshot));
+    try{
+      click(x,'data-map-unit-id','fighter');
+      assert.equal(x.root.node('[data-fight-weapon-choice]','blade').getAttribute('class').includes('is-recorded'),expected);
+      assert.equal(x.root.node('[data-fight-weapon-choice]','claws').getAttribute('class').includes('is-recorded'),false);
+    }finally{x.screen.destroy();}
+  }
+});
+
+test('Fight combined damage does not falsely label an individual weapon as recorded',()=>{
+  const x=setup('fight',engage(state('fight')));
+  try{
+    click(x,'data-map-unit-id','fighter');
+    click(x,'data-fight-weapon-choice','blade');
+    click(x,'data-map-unit-id','enemy');
+    click(x,'data-fight-damage-plus');
+    click(x,'data-fight-record-total');
+    assert.match(x.root.innerHTML,/Combined damage recorded · individual weapons not identified/);
+    assert.doesNotMatch(x.root.innerHTML,/combat-attack-reference__weapon[^\"]*is-recorded/);
+  }finally{x.screen.destroy();}
+});
+
 test('Fight map preview does not activate; first attack and second weapon share one activation', () => {
   const x = setup('fight',engage(state('fight')));
   try {
@@ -160,6 +253,9 @@ test('Fight map preview does not activate; first attack and second weapon share 
     x.root.click('[data-fight-weapon-choice]','blade');
     click(x,'data-map-unit-id','enemy');
     assert.match(x.root.innerHTML,/value="enemy" selected/);
+    assert.doesNotMatch(x.root.innerHTML,/class="fight-advisory__recommendation"/,'full analysis must be explicitly requested');
+    assert.ok(x.root.querySelector('[data-fight-full-analysis]'));
+    click(x,'data-fight-full-analysis');
     assert.match(x.root.innerHTML,/expected retaliation/);
     assert.match(x.root.innerHTML,/data-view-key="fight-advisor-details"/);
     assert.match(x.root.innerHTML,/<summary>More analysis · survival, destruction &amp; rules<\/summary>/);
@@ -167,6 +263,7 @@ test('Fight map preview does not activate; first attack and second weapon share 
     assert.doesNotMatch(x.root.innerHTML,/<h2>Fight Advisor<\/h2>/, 'avoid duplicate panel headings in tabletop mode');
     click(x,'data-map-unit-id','enemy2');
     assert.match(x.root.innerHTML,/value="enemy2" selected/);
+    assert.doesNotMatch(x.root.innerHTML,/class="fight-advisory__recommendation"/,'new target does not reuse a stale analysis');
     assert.equal(x.session.getState().history.filter(e => e.type === 'fight.unit_activated').length,0);
     click(x,'data-fight-damage-plus'); click(x,'data-fight-attack');
     assert.equal(x.session.getState().units.find(u => u.id === 'enemy2').wounds,19);
@@ -384,9 +481,9 @@ test('tabletop Fight records split total damage with no selected melee profile',
  }finally{x.screen.destroy();}
 });
 
-// Exercise the actual Finish unit → reacting unit → target → damage flow,
-// without a dropdown, Rules menu, or weapon selection requirement.
-test('Counteroffensive appears after enemy finishes during opponent turn and one tap selects reacting unit',()=>{
+// Exercise Finish unit → optional Fight type → reacting unit → target → damage.
+// Nothing is spent merely by rendering the available choice.
+test('Counteroffensive is selectable after enemy finishes during opponent turn',()=>{
  const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};
  const x=setup('fight',initial);
@@ -397,6 +494,9 @@ test('Counteroffensive appears after enemy finishes during opponent turn and one
   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
   click(x,'data-fight-finish-entry');
   assert.match(x.root.innerHTML,/data-counteroffensive-use="fighter"/);
+  assert.match(x.root.innerHTML,/<details class="fight-type" data-view-key="fight-type" data-fight-type>/);
+  assert.match(x.root.innerHTML,/Regular Fight/);
+  assert.equal(x.session.getState().commandPoints.p1,3);
   assert.ok(x.root.innerHTML.indexOf('data-counteroffensive-key=')<x.root.innerHTML.indexOf('class="combat-workspace__scroll"'));
   click(x,'data-counteroffensive-use','fighter');
   assert.equal(x.session.getState().commandPoints.p1,1);
@@ -410,6 +510,83 @@ test('Counteroffensive appears after enemy finishes during opponent turn and one
   assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
  }finally{x.screen.destroy()}
 });
+
+// Drive the real Charge controls rather than relying on preseeded engagement
+// events. Both armies are recorded from the same p1 tabletop perspective.
+for(const activePlayer of ['p1','p2']){
+ test('optional Counteroffensive works after two recorded charges during '+activePlayer+' turn, preserving the chosen attack',()=>{
+  const initial=state('charge',activePlayer);
+  initial.commandPoints={p1:3,p2:3};
+  initial.units.push({...initial.units[0],id:'fighter2',name:'fighter2',position:{x:21,y:21}});
+  const chargers=activePlayer==='p1'?['fighter','fighter2']:['enemy','enemy2'];
+  const defenders=activePlayer==='p1'?['enemy','enemy2']:['fighter','fighter2'];
+  const reactingPlayer=activePlayer==='p1'?'p2':'p1';
+  const c=setup('charge',initial);
+  let charged;
+  try{
+   for(let i=0;i<2;i++){
+    click(c,'data-map-unit-id',chargers[i]);click(c,'data-map-unit-id',defenders[i]);
+    measured(c,defenders[i],5);click(c,'data-charge-success');
+   }
+   assert.equal(c.session.getState().history.filter(e=>e.type==='charge.outcome_recorded'&&e.payload.outcome==='successful').length,2);
+   click(c,'data-charge-complete');
+   if(c.root.querySelector('[data-heroic-decline]'))click(c,'data-heroic-decline');
+   charged=c.session.getState();
+   assert.equal(charged.phase,'fight');
+  }finally{c.screen.destroy()}
+  const x=setup('fight',charged);
+  try{
+   assert.match(x.root.innerHTML,/Regular Fight/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   click(x,'data-map-unit-id',chargers[0]);click(x,'data-fight-map-target');click(x,'data-map-unit-id',defenders[0]);
+   click(x,'data-fight-damage-plus');click(x,'data-fight-attack');
+   assert.match(x.root.innerHTML,/Finish the active player/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   click(x,'data-fight-finish-entry');
+   assert.match(x.root.innerHTML,/Counter-offensive available/);
+   assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+   // A DIFFERENT defending formation interrupts, not necessarily the target
+   // of the previous attack. Choose the fighter, weapon, target and damage.
+   click(x,'data-map-unit-id',defenders[1]);
+   click(x,'data-fight-weapon-choice','blade');click(x,'data-map-unit-id',chargers[1]);
+   click(x,'data-fight-damage-plus');
+   assert.match(x.root.innerHTML,/Use for selected fighter/);
+   assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+   click(x,'data-counteroffensive-use',defenders[1]);
+   assert.equal(x.session.getState().commandPoints[reactingPlayer],1);
+   assert.equal(x.session.getState().commandPoints[activePlayer],3);
+   assert.match(x.root.innerHTML,/Counteroffensive active/);
+   assert.match(x.root.innerHTML,/data-fight-damage-value>1</);
+   click(x,'data-fight-attack');
+   const combat=x.session.getState();
+   const attack=combat.history.filter(e=>e.type==='combat.attack_resolved').at(-1);
+   assert.equal(attack.payload.attackerId,defenders[1]);
+   assert.equal(attack.payload.targetId,chargers[1]);
+   assert.equal(combat.units.find(u=>u.id===chargers[1]).wounds,19);
+   assert.match(x.root.innerHTML,/Counter-offensive recorded/);
+   click(x,'data-fight-finish-entry');
+   assert.match(x.root.innerHTML,/Regular Fight/);
+   assert.doesNotMatch(x.root.innerHTML,/data-counteroffensive-use=/);
+   assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used').length,1);
+  }finally{x.screen.destroy()}
+ });
+}
+test('Regular Fight remains the default and never spends CP even with a Counteroffensive offer',()=>{
+ const initial=engage(state('fight','p2'),['enemy']);
+ initial.commandPoints={p1:3,p2:3};
+ const x=setup('fight',initial);
+ try{
+  click(x,'data-map-unit-id','enemy');click(x,'data-fight-map-target');click(x,'data-map-unit-id','fighter');
+  click(x,'data-fight-attack');click(x,'data-fight-finish-entry');
+  assert.match(x.root.innerHTML,/Counter-offensive available/);
+  click(x,'data-map-unit-id','fighter');click(x,'data-fight-weapon-choice','blade');click(x,'data-map-unit-id','enemy');
+  click(x,'data-fight-attack');click(x,'data-fight-finish-entry');
+  assert.deepEqual(x.session.getState().commandPoints,{p1:3,p2:3});
+  assert.equal(x.session.getState().history.filter(e=>e.type==='fight.counteroffensive_used'||e.type==='fight.counteroffensive_declined').length,0);
+  assert.equal(x.session.getState().history.filter(e=>e.type==='combat.attack_resolved').length,2);
+ }finally{x.screen.destroy()}
+});
+
 test('Counteroffensive pending selection survives reload and keeps its reacting fighter selected',()=>{
  const initial=engage(state('fight','p2'),['enemy']);
  initial.commandPoints={p1:3,p2:3};

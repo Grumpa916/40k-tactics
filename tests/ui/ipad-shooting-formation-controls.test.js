@@ -86,7 +86,7 @@ test('iPad Shooting layout keeps attack and Action controls ahead of Tactical Ad
   assert.match(css, /shoot-tabletop__advisor\s*\{\s*order:1;/);
   assert.match(css, /shoot-tabletop__unit-header\s*\{\s*flex:none;/);
   assert.match(css, />\s*\.shoot-tabletop__unit-header\s*\{\s*flex:none; max-height:none; overflow:visible;/);
-  assert.match(css, /shoot-tabletop__defensive-controls\s*\{\s*order:0;/);
+  assert.match(css, /shoot-tabletop__defensive-controls\s*\{\s*order:11;/);
   assert.match(css, /shoot-tabletop__unit-picker\s*\{\s*order:4;/);
   assert.match(css, /\.shoot-target-picker\s*\{\s*order:0;/);
   assert.ok(css.includes('.shoot-tabletop__attack-controls .shoot-weapon-picker { order:3; }'));

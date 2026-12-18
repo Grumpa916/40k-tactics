@@ -24,7 +24,16 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     return parsed;
   };
 
+  // The attack count has already been scaled by the live weapon adapter.
+  // Only per-weapon additive attack bonuses need the number of weapons in
+  // this specific pool, not the original equipped or full formation count.
+  // Firing Deck is one borrowed weapon per selected option.
+  const selectedQuantity=weapon.firingDeck?1:(weapon.weaponModeQuantity??weapon.activeQuantity??1);
+  const weaponCount=!weapon.quantityUncertain&&Number.isInteger(selectedQuantity)&&selectedQuantity>0
+    ?selectedQuantity:1;
+
   return Object.freeze({
+    weaponCount,
     weaponType: weapon.type,
     weaponName: weapon.profileName ?? weapon.name ?? null,
     lance: weaponCharacteristics.lance === true,
@@ -43,7 +52,11 @@ export function buildAttackProfile({ attacker, target, weapon } = {}) {
     woundReroll: strongestReroll(weaponCharacteristics.woundReroll, attackerCharacteristics.woundReroll),
     save: values.save,
     invulnerableSave: values.invulnerableSave,
-    cover: weapon.type==='ranged' && weaponCharacteristics.ignoresCover!==true && characteristics.cover===true,
+    // December 2026 Core v1.7: Ignores Cover has no effect on a unit
+    // with Stealth. Stealth itself confers Benefit of Cover.
+    cover: weapon.type==='ranged' &&
+      (characteristics.cover===true || targetCharacteristics.stealth===true) &&
+      (weaponCharacteristics.ignoresCover!==true || targetCharacteristics.stealth===true),
     saveModifier: optionalInteger(targetCharacteristics.saveModifier??weaponCharacteristics.saveModifier,'Save modifier'),
     saveReroll: characteristics.saveReroll ?? "none",
     saveRerollCount: characteristics.saveRerollCount ?? null,

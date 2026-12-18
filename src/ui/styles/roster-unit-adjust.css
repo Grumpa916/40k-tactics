@@ -27,3 +27,20 @@
 .roster-unit-editor .unit-quick-adjust__message, .roster-unit-editor [data-casualty-message] { display:block; min-width:0; color:#f7d0ab; overflow-wrap:anywhere; font-size:10px; }
 .roster-unit-editor > summary:focus-visible, .roster-unit-editor button:focus-visible { outline:2px solid #c4e99b; outline-offset:1px; }
 .phase-army-roster__entry, .movement-roster__item { min-width:0; margin:0 0 4px; }
+
+/* Both phase and Movement rosters use the same destroyed-row presentation.
+   Keep tokens legible and ownership recognizable; name and status use dark
+   text on the requested pale red fill, while corrections remain available. */
+.roster-destroyed-heading {
+  margin:9px 3px 4px; padding:3px 4px; border-bottom:1px solid #a36a6a;
+  color:#ffc5c5; font-size:11px;
+}
+.phase-army-roster button.phase-army-roster__unit.is-destroyed,
+.movement-roster button.movement-roster__row.is-destroyed {
+  background:#edbcbc!important; border-color:#ce8387!important; color:#421e24!important;
+}
+.phase-army-roster__unit.is-destroyed .phase-army-roster__token,
+.movement-roster__row.is-destroyed .movement-roster__token { color:#fff; }
+.phase-army-roster__unit.is-destroyed .phase-army-roster__vitals > b,
+.movement-roster__row.is-destroyed .movement-roster__vitals,
+.movement-roster__row.is-destroyed .movement-roster__vitals b { color:#5b252b; }

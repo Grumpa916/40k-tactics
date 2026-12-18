@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getOverwatchOffer, declineOverwatch, recordOverwatchUse } from '../../src/rules/overwatch-interrupt.js';
-import { renderOverwatchInterrupt } from '../../src/ui/overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, renderOverwatchWeaponReference, refreshOverwatchWeaponReference, overwatchInterruptCommand } from '../../src/ui/overwatch-interrupt-controls.js';
 
 const battle = () => ({
   battle: { status: 'active', round: 2 }, activePlayer: 'p2', turn: 2, phase: 'movement',
@@ -61,4 +61,57 @@ test('Overwatch rejects invalid confirmations and stale offers without CP change
   assert.equal(restored.commandPoints.p1,2);
   assert.ok(getOverwatchOffer({...restored,turn:3}));
   assert.equal(JSON.stringify(state),original);
+});
+
+test('Overwatch shows selected equipped ranged profiles and new selection replaces the reference',()=>{
+  const state=battle();
+  const roster=(id,name,weapon,ability='')=>({id,name,modelCount:1,equippedWeapons:[{name:weapon,quantity:1}],datasheet:{
+    characteristics:{Wounds:2,Toughness:4,Save:'3+'},weapons:[
+      {name:weapon,range:'24"',attacks:3,skill:'3+',strength:5,ap:-1,damage:2,abilities:ability},
+      {name:'Unequipped gun',range:'36"',attacks:1,skill:'3+',strength:8,ap:-2,damage:3},
+      {name:'Melee blade',range:'Melee',attacks:2,skill:'3+',strength:5,ap:0,damage:1}
+    ]
+  }});
+  state.armyRosters={p1:{faction:'Other',units:[roster('g','Guard','Spear launcher','Torrent'),roster('b','Backup','Rifle')]}};
+  state.units[0]={...state.units[0],metadata:{rosterUnitId:'g',modelCount:1}};
+  state.units.push({id:'backup',ownerId:'p1',name:'Backup',status:'deployed',metadata:{rosterUnitId:'b',modelCount:1}});
+  const before=JSON.stringify(state);
+  const html=renderOverwatchInterrupt(state,{mapPick:true,reviewOpen:true});
+  assert.match(html,/data-overwatch-weapons/);
+  assert.match(html,/Spear launcher/);
+  assert.match(html,/<dt>Range<\/dt><dd>24″<\/dd>/);
+  assert.match(html,/<dt>A<\/dt><dd>3<\/dd>/);
+  assert.match(html,/<dt>BS<\/dt><dd>3\+<\/dd>/);
+  assert.match(html,/<dt>S<\/dt><dd>5<\/dd>/);
+  assert.match(html,/<dt>AP<\/dt><dd>-1<\/dd>/);
+  assert.match(html,/<dt>D<\/dt><dd>2<\/dd>/);
+  assert.match(html,/Torrent/);
+  assert.doesNotMatch(renderOverwatchWeaponReference(state,'guard'),/Unequipped gun|Melee blade|Rifle/);
+  const field={value:'backup'},reference={innerHTML:''};
+  const root={querySelector:selector=>selector==='[data-overwatch-unit]'?field:selector==='[data-overwatch-weapons]'?reference:null};
+  refreshOverwatchWeaponReference(root,state);
+  assert.match(reference.innerHTML,/Rifle/);
+  assert.doesNotMatch(reference.innerHTML,/Spear launcher/);
+  assert.equal(JSON.stringify(state),before);
+});
+
+test('Overwatch has a compact top decision row and record acknowledges tabletop reminders without checkboxes',()=>{
+  const state=battle(), offer=getOverwatchOffer(state);
+  const html=renderOverwatchInterrupt(state,{mapPick:true,reviewOpen:true});
+  assert.match(html,/<div class="overwatch-actions">[^]*?data-overwatch-decline[^]*?data-overwatch-close[^]*?<\/div>/);
+  assert.ok(html.indexOf('data-overwatch-close')<html.indexOf('data-overwatch-unit'));
+  assert.doesNotMatch(html,/data-overwatch-timing|data-overwatch-eligible/);
+  assert.match(html,/Tabletop check: firing unit unengaged; target visible, eligible and within 24″/);
+  const fieldValues={'[data-overwatch-unit]':{value:'guard'},'[data-overwatch-target]':{value:'enemy'},'[data-overwatch-damage]':{value:'0'}};
+  const root={getAttribute:()=>offer.triggerKey,querySelector:key=>fieldValues[key]??null};
+  const button={closest:()=>root};
+  const command=overwatchInterruptCommand({target:{closest:key=>key==='[data-overwatch-use]'?button:null}});
+  assert.equal(command.payload.timingConfirmed,true);
+  assert.equal(command.payload.inRangeConfirmed,true);
+  assert.equal(command.payload.visibilityConfirmed,true);
+  assert.equal(command.payload.unengagedConfirmed,true);
+  const next=recordOverwatchUse(state,command.payload);
+  assert.equal(next.commandPoints.p1,2);
+  assert.equal(next.commandPoints.p2,2);
+  assert.equal(getOverwatchOffer(next),null);
 });

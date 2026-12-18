@@ -1,6 +1,7 @@
 import { renderAllocationOutlook } from './advisor-allocation-outlook.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { renderFullAttackAdvisor } from './full-attack-advisor.js';
+import { bindCompactFullAttack } from './full-attack-compact-view.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { getShootingTargetComparison } from '../rules/tactical-shooting-comparison.js';
@@ -17,6 +18,9 @@ export function shootingTargetComparisonCards(attackerId, weaponId, selectedTarg
   const cards = result.comparisons.map((item) => {
     const destroy = Number.isFinite(item.destructionProbability) ? Math.round(item.destructionProbability * 100) + '%' : '—';
     const expected = Number.isFinite(item.expectedDamage) ? item.expectedDamage.toFixed(1) : '—';
+    const unavailable = !Number.isFinite(item.expectedDamage)
+      ? '<small role="note">Forecast unavailable: '+escapeHtml(item.allocationReason ?? 'Check target model and wound totals.')+'</small>'
+      : '';
     const primaryStrategy = item.strategicContext?.primaryStrategy;
     const mission = primaryStrategy?.active && primaryStrategy.nextKillVpLeverage > 0
       ? `kill +${primaryStrategy.nextKillVpLeverage} VP`
@@ -24,7 +28,7 @@ export function shootingTargetComparisonCards(attackerId, weaponId, selectedTarg
         ? item.secondaryMissionImpact?.label ?? 'none'
         : item.primaryMissionImpact?.label ?? 'none';
     return `<button type="button" class="shoot-tabletop__comparison${item.targetUnitId === selectedTargetId ? ' is-selected' : ''}" data-advisor-target="${escapeHtml(item.targetUnitId)}">
-      <span><strong>#${item.rank} ${escapeHtml(state.units?.some(u=>u.id===item.targetUnitId)?unitDisplayName(state,item.targetUnitId):item.targetName)}</strong><small>${escapeHtml(item.recommendation)}</small></span>
+      <span><strong>#${item.rank} ${escapeHtml(state.units?.some(u=>u.id===item.targetUnitId)?unitDisplayName(state,item.targetUnitId):item.targetName)}</strong><small>${escapeHtml(item.recommendation)}</small>${unavailable}</span>
       <span class="shoot-tabletop__comparison-stats"><b>${expected}</b><small>${item.damageModel==='mixed-shield-bounds'?'wound lower bound':'wounds removed'}</small><b>${destroy}</b><small>${item.damageModel==='mixed-shield-bounds'?'kill lower bound':'kill estimate'}</small><b>${escapeHtml(mission)}</b><small>mission</small></span>
     </button>`;
   });
@@ -56,18 +60,29 @@ export function shootingAdvisory(attackerId, weaponId, targetId, state, weapons,
   const confidence = recommendation.confidence ? recommendation.confidence : "low";
   const rangeConfidence = recommendation.rangeConfidence ? recommendation.rangeConfidence : "low";
   const unresolved = recommendation.secondaryMissionImpact?.unresolvedMissions ?? [];
+  const blastBonus = recommendation.damageDistribution?.contextualAbilities?.blastBonus;
+  const baseAttacks = weapon?.characteristics?.attacks;
+  const blastSummary = Number.isInteger(blastBonus) && blastBonus>0 && Number.isInteger(baseAttacks)
+    ? 'Blast attack pool: '+baseAttacks+' base + '+blastBonus+' = '+(baseAttacks+blastBonus)+' attacks against this target.'
+    : '';
+  const forecastWarning = !Number.isFinite(recommendation.expectedDamage)
+    ? 'Model-aware forecast unavailable: '+(recommendation.allocationReason ?? 'Check target model and wound totals in Correct target status.')
+    : '';
   return `
     <aside class="shoot-advisory" data-shoot-advisory>
       <div class="shoot-advisory__heading"><h3>Shooting Advisor</h3><span>${escapeHtml(recommendation.rangeStatus)} range</span></div>
       ${primaryStrategy?.active ? `<p><strong>${escapeHtml(primaryStrategy.missionName)}:</strong> ${escapeHtml(primaryStrategy.reason)}</p>` : ''}
+      ${blastSummary ? `<p role="note">${escapeHtml(blastSummary)}</p>` : ''}
+      ${forecastWarning ? `<p role="status">${escapeHtml(forecastWarning)}</p>` : ''}
       <div class="shoot-advisory__grid">
         <div><strong>${expected}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'wound lower bound':'expected wounds removed'}</span></div>
         <div><strong>${expectedOrMore}</strong><span>chance of ${escapeHtml(recommendation.expectedDamageThreshold ?? "expected")}+ wounds removed</span></div>
         <div><strong>${destruction}</strong><span>${recommendation.damageModel==='mixed-shield-bounds'?'destruction lower bound':'destruction estimate'}</span></div>
       </div>
+      ${deferFullAttack ? '<div data-shoot-full-attack-host><button type="button" data-shoot-full-attack-request>Calculate Full Attack · shot → charge → fight</button><small>Optional combined forecast. Shooting estimates above remain available immediately.</small></div>' : ''}
       ${renderAllocationOutlook({allocation:recommendation.allocation})}
       ${renderAdvisorDecisionSummary(recommendation)}
-      ${deferFullAttack ? '<div data-shoot-full-attack-host><button type="button" data-shoot-full-attack-request>Calculate Full Attack · shot → charge → fight</button><small>Optional combined forecast. Shooting estimates above remain available immediately.</small></div>' : renderFullAttackAdvisor(state, { attackerId, targetId, weapon, shooting: recommendation, mapDistance: recommendation.targetDistance })}
+      ${!deferFullAttack ? renderFullAttackAdvisor(state, { attackerId, targetId, weapon, shooting: recommendation, mapDistance: recommendation.targetDistance }) : ''}
       ${renderAdvisorDamageReduction(recommendation.damageDistribution?.contextualAbilities)}
       ${renderAdvisorAppliedRules(recommendation.damageDistribution?.contextualAbilities?.appliedRules)}
       <details class="shoot-advisory__details" data-view-key="shoot-assumptions" ${openDetails ? "open" : ""}><summary>Advisor assumptions &amp; detail</summary>
@@ -132,9 +147,8 @@ export function bindShootingFullAttack(container, state, {attackerId, targetId, 
   request.addEventListener('click',()=>{
     request.disabled=true;
     try {
-      host.innerHTML=render(state,{attackerId,targetId,weapon,shooting:recommendation,mapDistance:recommendation.targetDistance});
-      const details=host.querySelector?.('details');
-      if(details)details.open=true;
+      host.innerHTML=render(state,{attackerId,targetId,weapon,shooting:recommendation,mapDistance:recommendation.targetDistance},{compact:true});
+      bindCompactFullAttack(host);
     } catch(error) {
       request.disabled=false;
       const note=host.querySelector?.('small');

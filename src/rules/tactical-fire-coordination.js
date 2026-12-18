@@ -28,7 +28,7 @@ function evaluateWeapon(state, attacker, target, weapon, distance = null) {
   const source = weapon.sourceUnitId ? unitById(state, weapon.sourceUnitId) ?? attacker : attacker;
   try {
     const attackerProfile = getProbabilisticUnitProfile(state, source);
-    const targetProfile = getProbabilisticUnitProfile(state, target);
+    const targetProfile = getProbabilisticUnitProfile(state, target,{shootingAttackerId:attacker.id});
     const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon:withShootingEngagementModifier(weapon,engagement)});
     if(!Number.isFinite(impact.expectedDamage))return null;
     return Object.freeze({

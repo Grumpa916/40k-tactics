@@ -13,7 +13,7 @@
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__action-choice,
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__action-picker { order:0; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__advisor { order:1; }
-.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__defensive-controls { order:0; }
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__defensive-controls { order:11; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__unit-picker { order:4; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__attack-controls { margin:4px 0 8px; padding:8px; border:1px solid #506454; border-radius:10px; background:#111a16; display:flex; flex-direction:column; gap:6px; }
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__change-shooter { order:0; min-height:44px; width:100%; flex:none; touch-action:manipulation; }
@@ -64,68 +64,10 @@
 .shoot-tabletop__end-review p { margin:4px 0; }
 
 
-/* Compact selection anchored inside the map viewport below the toolbar.
-   Never consume vertical map space or intercept drag/taps. */
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .combat-workspace__map,
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop .live-map__viewport {
   position:relative;
 }
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity {
-  position:absolute;
-  top:8px;
-  left:10px;
-  z-index:4;
-  pointer-events:none;
-  display:flex;
-  align-items:center;
-  gap:5px;
-  max-width:46%;
-  min-width:0;
-  padding:3px 5px;
-  border:1px solid #9f8458;
-  border-radius:6px;
-  background:#252124;
-  color:#f9e7c4;
-  font-size:12px;
-  line-height:1.2;
-  box-shadow:0 1px 5px #0006;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item {
-  display:flex;
-  min-width:0;
-  align-items:baseline;
-  gap:4px;
-  overflow:hidden;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item + .shoot-tabletop__map-identity-item {
-  border-left:1px solid #856d4d;
-  padding-left:6px;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item small {
-  flex:none;
-  color:#e8c98e;
-  font-size:10px;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item strong {
-  display:block;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  font-size:12px;
-  font-weight:700;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item:first-child {
-  flex:1 1 auto;
-}
-.battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item:last-child:not(:first-child) {
-  flex:1 1 auto;
-}
-@media(max-width:960px) {
-  .battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity { max-width:36%; }
-  .battle-shell.is-tabletop-experiment .shoot-tabletop__map-identity-item small { display:none; }
-}
-
 
 /* Shooting now shares Fight's iPad-friendly, always-visible weapon choice
    pattern. Source-backed special rules appear only for the selected weapon. */
@@ -436,3 +378,19 @@
 .shoot-screen .shoot-target-correction .shoot-target-correction__actions > [data-cancel-target-vitals] { grid-column:2; grid-row:1; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference__columns { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
 .shoot-screen--tabletop.is-recording-attack .combat-attack-reference { padding:6px; margin:4px 0; }
+
+/* Passive defenses follow the general rules reminders and precede history. */
+.battle-shell.is-tabletop-experiment .shoot-screen--tabletop .shoot-tabletop__control-scroll > .shoot-tabletop__history { order:12; }
+
+/* A one-tap, shooter-specific forecast assumption; no modal or extra record action. */
+.shoot-screen .shoot-target-cover { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 8px; }
+.shoot-screen .shoot-target-cover small { grid-column:1/-1; }
+.shoot-screen .shoot-target-cover__choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.shoot-screen .shoot-target-cover__choices button { min-height:44px; padding:4px; border:1px solid #668075; border-radius:6px; background:#182722; color:#eaf4ee; touch-action:manipulation; }
+.shoot-screen .shoot-target-cover__choices button[aria-pressed="true"] { background:#256b50; border-color:#9be3bc; color:#fff; font-weight:700; }
+
+/* Keep everyday shooting controls immediately before the optional repairs. */
+.shoot-screen .shoot-reference-controls { display:grid; gap:6px; margin:8px 0; }
+
+/* Classic phase view: keep weapon abilities compact and readable. */
+.weapon-ability-labels { display:block; margin:4px 0; font-size:12px; line-height:1.3; font-weight:600; color:#d5eab6; white-space:normal; overflow-wrap:anywhere; }

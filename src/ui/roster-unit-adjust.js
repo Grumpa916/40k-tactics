@@ -5,7 +5,7 @@ const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<',
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 
 export function rosterUnitEditorStylesheet() {
-  return '<link rel="stylesheet" href="' + new URL('./styles/roster-unit-adjust.css', import.meta.url).href + '">';
+  return '<link rel="stylesheet" href="' + new URL('./styles/roster-unit-adjust.css?v=destroyed-roster-dec15', import.meta.url).href + '">';
 }
 
 // Keep every adjustment closed until its unit row is tapped. The unit row

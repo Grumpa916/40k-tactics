@@ -73,16 +73,16 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     });
   apply(profile.weaponType==='ranged' && !profile.psychic && own.has('marine-master-forged-firearms'),
     'Master-forged Firearms: bearer non-Psychic ranged weapon +1 A/S/AP/D', () => {
-      const addOne=value=>{
-        if(Number.isInteger(value))return value+1;
+      const addFlat=(value,bonus=1)=>{
+        if(Number.isInteger(value))return value+bonus;
         const plain=String(value??'').trim();
-        if(/^\d+$/.test(plain))return Number(plain)+1;
+        if(/^\d+$/.test(plain))return Number(plain)+bonus;
         const dice=plain.match(/^(\d*)D([36])(?:\+(\d+))?$/i);
-        return dice?`${dice[1]??''}D${dice[2]}+${Number(dice[3]??0)+1}`:value;
+        return dice?`${dice[1]??''}D${dice[2]}+${Number(dice[3]??0)+bonus}`:value;
       };
-      result.attacks=addOne(result.attacks);
+      result.attacks=addFlat(result.attacks,Number.isInteger(profile.weaponCount)&&profile.weaponCount>0?profile.weaponCount:1);
       result.strength+=1;improveAp();
-      result.damage=addOne(result.damage);
+      result.damage=addFlat(result.damage);
     });
 
   // 11th-edition Vertus Quicksilver Execution is a repeatable, charge-triggered
@@ -173,7 +173,7 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     'Synaptic Control: reduce Damage allocated to bearer by 1', () => { result.damageReduction += 1; });
   apply(enemy.has('golden-laurels'), 'Golden Laurels: worsen incoming AP by 1', worsenAp);
   for (const [id, label] of [['sentinel-shield','Praesidium Shield'],['unyielding-ancient','Unyielding Ancient']]) {
-    apply(enemy.has(id) && profile.strength > profile.toughness, `${label}: -1 to Wound against higher Strength`, () => { result.woundModifier += 1; });
+    apply(enemy.has(id) && result.strength > result.toughness, `${label}: -1 to Wound against higher Strength`, () => { result.woundModifier += 1; });
   }
   apply(enemy.has('captain-shield'), 'Equipped Praesidium Shield: reduce Damage by 1', () => { result.damageReduction += 1; });
   apply(enemy.has('guardian-eternal') && profile.weaponType === 'ranged', 'Guardian Eternal: reduce ranged Damage by 1', () => { result.damageReduction += 1; });

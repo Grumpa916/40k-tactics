@@ -95,7 +95,7 @@ export function getShootingTargetPriorities(state, {
     if (weapon?.characteristics) {
       try {
         const attackerProfile = getProbabilisticUnitProfile(state, sourceAttacker);
-        const targetProfile = getProbabilisticUnitProfile(state, target);
+        const targetProfile = getProbabilisticUnitProfile(state, target,{shootingAttackerId:attackerId});
         const effectiveWeapon = withShootingEngagementModifier(weapon, engagement);
         const impact=getTacticalAllocationImpact(state,target,{attacker:attackerProfile,target:targetProfile,weapon:effectiveWeapon});
         damageDistribution=withShootingEngagementExplanation(impact.rawDistribution,engagement);
@@ -110,8 +110,10 @@ export function getShootingTargetPriorities(state, {
         impactClassification=classifyShootingImpact({expectedDamage,destructionProbability,targetWounds});
         if(Number.isFinite(expectedDamage))priority+=Math.min(3,expectedDamage);
         if(Number.isFinite(destructionProbability))priority+=Math.min(2,destructionProbability*2);
-      } catch {
-        // Incomplete profiles remain eligible; probabilistic impact is optional advisory data.
+      } catch(error) {
+        // Preserve target eligibility, but never silently hide why the
+        // model-aware forecast is unavailable. The UI escapes this reason.
+        allocationReason='Forecast unavailable: '+(error?.message ?? String(error));
       }
     }
 

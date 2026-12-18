@@ -41,3 +41,13 @@ export function getArmyUnitDisplayGroup(state, unitId) {
 export function armyUnitMemberRole(group, unit) {
   return group.attached ? unit.id === group.root.id ? 'Bodyguard' : 'Leader' : '';
 }
+
+// UI-only stable partition: destroyed members are already separated by
+// getArmyUnitDisplayGroups, so living formations retain their existing order.
+export function partitionArmyUnitDisplayGroups(state, units) {
+  const living=[],destroyed=[];
+  for(const group of getArmyUnitDisplayGroups(state,units)){
+    (group.root.status==='destroyed'?destroyed:living).push(group);
+  }
+  return {living,destroyed};
+}

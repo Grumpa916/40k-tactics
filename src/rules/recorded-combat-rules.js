@@ -11,6 +11,7 @@ import { rulesContextKey } from './rules-phase-window.js';
 import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js';
 import { distanceBetween } from './tactical-context-utils.js';
 import { getCustodesMoritoiContext } from './custodes-moritoi-context.js';
+import { getPendingAttachedEffects } from './pending-attached-effects.js';
 
 // Only these reviewed descriptions are modeled. An older saved datasheet with a
 // different rule bearing the same name must not silently receive today's effect.
@@ -60,7 +61,36 @@ export function captainGeneralDistance(state, unit) {
   return distanceBetween(modelPoint(unit), modelPoint(commander));
 }
 
-export function getRecordedCombatRules(state, unit) {
+// Only reviewed unit-wide abilities already modeled by this engine are
+// eligible for deferral. Bearer-only abilities, external auras, stratagems
+// and phase-scoped resources are deliberately not copied.
+const conferredDatasheetIds=new Set(['aegis-of-the-emperor','slayer-of-tyrants','dread-foe',
+  'reap-a-terrible-tally','quicksilver-execution','death-blow','living-fortress',
+  'golden-laurels','sentinel-shield','swift-onslaught']);
+const unitWideMarineNames=new Set(['Furious Assault','Champion of the First Company','Honour of Vigilance']);
+const unitWideTyranidNames=new Set(['Ocular Adaptation','Parasitic Biomorphology','Destabilising Predation']);
+const enhancementCode=(prefix,name)=>prefix+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+export function captureConferredEffectsOnDestruction(state,source){
+  const members=getCombatFormationMembers(state,source).filter(m=>m.status==='deployed');
+  if(source?.status!=='deployed'||members.length<2||!members.some(m=>m.id===source.id))return [];
+  const sheet=getBattleUnitDatasheet(state,source),roster=getBattleRosterUnit(state,source);
+  const codes=new Set(rules.filter(rule=>conferredDatasheetIds.has(rule.id)&&matches(sheet,rule)).map(rule=>rule.id));
+  for(const def of getSpaceMarineEnhancementDefinitions(roster))
+    if(unitWideMarineNames.has(def.name))codes.add(enhancementCode('marine-',def.name));
+  for(const name of getUnitUpgradeNames(roster))
+    if(unitWideTyranidNames.has(name))codes.add(enhancementCode('tyranid-',name));
+  // Intersect with the recipient's pre-destruction effects, so no ability is
+  // added that the current reviewed rules did not already confer.
+  return members.filter(m=>m.id!==source.id).flatMap(member=>{
+    const existing=new Set(getRecordedCombatRules(state,member).effects);
+    const effects=[...codes].filter(code=>existing.has(code));
+    return effects.length?[{sourceUnitId:source.id,sourceName:source.name??source.id,
+      recipientUnitIds:[member.id],effects}]:[];
+  });
+}
+
+export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}) {
   const root = getCombatFormationRoot(state, unit);
   const members = getCombatFormationMembers(state, root).filter(member => member.status === 'deployed');
   const datasheets = members.map(member => getBattleUnitDatasheet(state, member));
@@ -68,9 +98,7 @@ export function getRecordedCombatRules(state, unit) {
   // Unit-wide Tyranid Enhancements apply to the attached formation; effects
   // worded "bearer" stay on that single model. Do not infer unrecorded
   // once-per-battle activations or selected target conditions.
-  const unitWideTyranid = new Set([
-    'Ocular Adaptation', 'Parasitic Biomorphology', 'Destabilising Predation'
-  ]);
+  const unitWideTyranid = unitWideTyranidNames;
   const moritoi=getCustodesMoritoiContext(state,{playerId:unit.ownerId,unitId:unit.id});
   if(moritoi.hitReroll==='ones')effects.push('moritoi-hit-ones');
   if(moritoi.woundReroll==='ones')effects.push('moritoi-wound-ones');
@@ -91,7 +119,7 @@ export function getRecordedCombatRules(state, unit) {
     }
     // Only explicit unit-wide permanent effects pass between attached members.
     // Bearer-only defences and weapon bonuses stay on the equipped model.
-    const unitWideNames=new Set(['Furious Assault','Champion of the First Company','Honour of Vigilance']);
+    const unitWideNames=unitWideMarineNames;
     for(const member of members)for(const def of getSpaceMarineEnhancementDefinitions(getBattleRosterUnit(state,member))){
       if(unitWideNames.has(def.name) && !effects.includes(toCode(def.name))) effects.push(toCode(def.name));
     }
@@ -150,7 +178,6 @@ export function getRecordedCombatRules(state, unit) {
   const rootToughness = root?.characteristics?.toughness ?? root?.profile?.characteristics?.toughness ?? getBattleUnitDatasheet(state, root)?.characteristics?.Toughness;
   const auramiteAttackers=getActiveGuardiansEffects(state,unit.id).filter(use=>use.stratagemId==='in-auramite-clad').map(use=>use.enemyUnitId);
   const vigilAttackers=getActiveGuardiansEffects(state,unit.id).filter(use=>use.stratagemId==='vigil-unending').map(use=>use.enemyUnitId);
-  const kaptaris=state.phase==='fight' && (state.history??[]).some(event=>event.type==='custodes.katah_expended' && event.payload?.unitId===root?.id && event.payload.katahName==='Kaptaris' && event.payload.round===state.battle?.round && event.payload.turn===state.turn);
   // Only recorded expenditures for this formation, round, turn and phase
   // affect its forecasts. A re-ready event changes readiness, not an effect
   // whose current phase has not expired.
@@ -159,6 +186,7 @@ export function getRecordedCombatRules(state, unit) {
     event.payload?.unitId===root?.id && event.payload.playerId===unit.ownerId &&
     event.payload.phase===state.phase && event.payload.round===state.battle?.round &&
     event.payload.turn===state.turn).map(event=>event.payload.katahName));
+  const kaptaris=state.phase==='fight' && activeKatahs.has('Kaptaris');
   if (state.phase==='fight') {
     if (activeKatahs.has('Rendax')) effects.push('katah-rendax');
     if (activeKatahs.has('Dacatarai')) effects.push('katah-dacatarai');
@@ -188,7 +216,10 @@ export function getRecordedCombatRules(state, unit) {
       effects.push('captain-general-aura');
     }
   }
-  return { effects, chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
+  const pendingAttachedEffects=getPendingAttachedEffects(state,{incomingAttackerId,targetId:unit.id});
+  for(const entry of pendingAttachedEffects)for(const effect of entry.effects)
+    if(!effects.includes(effect))effects.push(effect);
+  return { effects, ...(pendingAttachedEffects.length?{pendingAttachedEffects}:{}), chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
     unitToughness: Number.isFinite(Number(rootToughness)) && Number(rootToughness) > 0 ? Number(rootToughness) : null,
     feelNoPain: fnp.length ? Math.min(...fnp) : 0 };
 }

@@ -12,7 +12,7 @@ export function prepareBattleAttack(state, { attackerId, targetId, weapon } = {}
   if(!attacker||!sourceAttacker||!target) return {reason:'Attacker, weapon bearer or target is missing.'};
   const engagement=state?.phase==='shooting'?getShootingEngagementContext(state,{attackerId,targetId,weapon}):null;
   if(engagement&&!engagement.eligible) return {reason:engagement.reason};
-  const targetProfile=getProbabilisticUnitProfile(state,target);
+  const targetProfile=getProbabilisticUnitProfile(state,target,{incomingAttackerId:attackerId});
   const goldenLightActive=(state.history??[]).some(event=>event.type==='custodes.detachment_stratagem_used'&&isGoldenLightActive(state,event,target.id));
   const defensiveTarget=goldenLightActive?{...targetProfile,combatRules:{...(targetProfile.combatRules??{}),goldenLightOfMoirades:true}}:targetProfile;
   const args={attacker:getProbabilisticUnitProfile(state,sourceAttacker),target:defensiveTarget,weapon:withShootingEngagementModifier(weapon,engagement)};

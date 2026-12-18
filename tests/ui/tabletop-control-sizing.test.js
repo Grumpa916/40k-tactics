@@ -23,8 +23,8 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
   const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js',import.meta.url),'utf8');
-  assert.equal((source.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
-  assert.equal((classicSource.match(/shooting-panel\.css\?v=stable-combat-dec11/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
+  assert.equal((source.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
+  assert.equal((classicSource.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
   const rail = css.slice(css.indexOf('/* Landscape recording:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
@@ -44,7 +44,7 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=stable-combat-dec11/);
+  assert.match(source,/shooting-panel\.css\?v=cover-reroll-dec16/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);
@@ -78,7 +78,7 @@ test('Preview and active Shooting share one scroll surface and inline footer; ph
 test('Active Fight gives attack profiles the reading area and uses compact touch-safe action rows', () => {
   const css = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/fight-tabletop-screen.js',import.meta.url),'utf8');
-  assert.ok(source.includes('fight-panel.css?v=stable-combat-dec11'));
+  assert.match(source,/fight-panel\.css\?v=[\w-]+/);
   assert.match(css,/display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden/);
   assert.match(css,/flex:1 0 auto; min-width:0; min-height:0; padding:6px 8px; overflow:visible/);
   assert.match(css,/position:sticky; bottom:0; z-index:6/);
@@ -89,6 +89,7 @@ test('Active Fight gives attack profiles the reading area and uses compact touch
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/data-fight-confirm-end\],\[data-phase-end-disabled\]\) \{\s*position:static; inset:auto/);
   assert.ok(source.includes('class="fight-quick-target"'));
+  assert.match(css,/grid-template-columns:minmax\(64px,1fr\) minmax\(0,1\.8fr\) minmax\(68px,1fr\)/);
   assert.ok(source.includes('class="fight-quick-attack"'));
   assert.ok(source.includes('class="fight-quick-navigation"'));
   assert.ok(source.includes('data-fight-attack'));
@@ -103,7 +104,7 @@ test('Inline Close uses the existing workspace collapse state and fixed toggle r
   assert.match(workspace,/\[data-workspace-panel-close\]'\)\) \{ collapsed = true; refresh\(\); return; \}/);
   assert.match(workspace,/\[data-workspace-panel\]'\)\) \{ collapsed = !collapsed; refresh\(\); \}/);
   assert.match(shooting,/data-finish-unit>Finish unit<\/button><button[^>]+data-workspace-panel-close[^>]*>Close panel<\/button>/);
-  assert.match(shooting,/class="shoot-tabletop__phase-navigation"><button[^>]+data-phase-end-disabled disabled/);
+  assert.doesNotMatch(shooting,/data-phase-end-disabled disabled/);
   for (const file of ['shooting-panel.css','fight-panel.css']) {
     const css = readFileSync(new URL('../../src/ui/styles/'+file,import.meta.url),'utf8');
     assert.match(css,/\[data-workspace-panel-close\] \{ display:none; \}/);

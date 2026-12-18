@@ -1,6 +1,7 @@
 import { inspectAttackDamageForecast } from '../rules/attack-damage-forecast.js';
 import { getIncomingDamageComparison } from '../rules/incoming-damage-comparison.js';
 import { escapeHtml } from './combat-workspace.js';
+import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { renderAdvisorOptionImpact } from './advisor-option-impact.js';
 
@@ -47,6 +48,7 @@ export function renderIncomingDamageForecast(state, { attackerId = null, targetI
       damageReduction: comparison.forecast.damageReduction,
       appliedRules: comparison.forecast.appliedRules
     })}
+    ${renderAdvisorAppliedRules(comparison.forecast.appliedRules)}
     <small>Uses saved profiles and current recorded defenses. Tabletop rolls determine the result; record actual damage once after resolving the attack.</small>
   </div>`;
 }

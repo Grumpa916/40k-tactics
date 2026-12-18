@@ -107,8 +107,8 @@ test('actual opponent Shooting target changes keep the correct defensive opportu
   assert.ok(root.innerHTML.indexOf('data-live-defense-window')<root.innerHTML.indexOf('class="shoot-tabletop__control-scroll"'));
   assert.equal(session.getState().commandPoints.p1,3);
   const defense = root.innerHTML.indexOf('class="shoot-tabletop__defensive-controls"');
-  const reroll = root.innerHTML.indexOf('data-command-reroll-root', defense);
-  assert.ok(defense >= 0 && reroll > defense, 'defensive controls precede rerolls');
+  const reroll = root.innerHTML.indexOf('data-command-reroll-root');
+  assert.ok(reroll >= 0 && defense > reroll, 'passive target defenses follow actionable rerolls');
   root.click('[data-live-defense-use]','in-auramite-clad');
   assert.equal(session.getState().commandPoints.p1,2);
   assert.match(root.innerHTML,/In Auramite Clad active/);

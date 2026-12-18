@@ -13,11 +13,26 @@ export function getLiveUnitVitals(state, unit) {
     ? ({ intercessors: { name: 'Intercessor Squad', count: 5 }, captain: { name: 'Captain', count: 1 }, enemy: { name: 'Enemy Guard', count: 10 } })[unit.id] : null;
   const demoCount = demoModels && demoModels.name === unit.name ? demoModels.count : null;
   const startingModels = positive(unit.startingStrength ?? unit.strength?.starting ?? unit.metadata?.startingStrength ?? unit.metadata?.modelCount ?? roster?.modelCount ?? unit.modelCount ?? demoCount) ?? (unit.models?.length || null);
-  const perModel = positive(unit.profile?.characteristics?.wounds ?? unit.characteristics?.wounds ?? sheet?.characteristics?.Wounds ?? sheet?.characteristics?.wounds);
+  const perModel = [unit.characteristics?.wounds, unit.profile?.characteristics?.wounds, sheet?.characteristics?.Wounds, sheet?.characteristics?.wounds].map(positive).find(value=>value!=null) ?? null;
   const raveners=getRavenerModelState(state,unit);
-  const damage = (state.history ?? []).filter(event => event.type === 'combat.attack_resolved' && event.payload?.targetId === unit.id)
+  const damage = (state.history ?? []).filter(event => event.type === 'combat.attack_resolved' && (event.payload?.allocationTargetId ?? event.payload?.targetId) === unit.id)
     .reduce((sum,event) => sum + (event.payload.actualDamage ?? event.payload.result?.damage?.totalDamage ?? 0),0);
-  const models = unit.status === 'destroyed' ? 0 : Number.isFinite(unit.currentStrength) ? unit.currentStrength : Number.isFinite(unit.metadata?.currentModelCount) ? unit.metadata.currentModelCount : startingModels === 1 ? (Number.isFinite(unit.wounds) && unit.wounds <= 0 ? 0 : startingModels) : damage === 0 ? startingModels : null;
+  // Read all authoritative count representations used by saved battles.
+  // Coordinates-only model arrays and total wounds do not establish casualties.
+  const validCount = count => Number.isInteger(count) && count >= 0 &&
+    (startingModels == null || count <= startingModels);
+  const explicitCount = [unit.currentStrength, unit.remainingStrength, unit.strength?.remaining,
+    unit.metadata?.currentModelCount, unit.liveWargear?.modelsRemaining].find(validCount);
+  const trackedModels = Array.isArray(unit.models) && unit.models.length === startingModels &&
+    unit.models.every(model => model && (typeof model.destroyed === 'boolean' ||
+      typeof model.isAlive === 'boolean' || Number.isFinite(model.wounds) ||
+      ['deployed','destroyed','reserves','embarked'].includes(model.status)))
+    ? unit.models.filter(model => model.destroyed !== true && model.isAlive !== false &&
+      model.status !== 'destroyed' && !(Number.isFinite(model.wounds) && model.wounds <= 0)).length
+    : null;
+  const models = unit.status === 'destroyed' ? 0 : explicitCount ?? trackedModels ??
+    (startingModels === 1 ? (Number.isFinite(unit.wounds) && unit.wounds <= 0 ? 0 : startingModels)
+      : damage === 0 ? startingModels : null);
   const shields=getStormShieldWounds(roster,unit,{startingModels,models,perModel});
   const startingWounds = raveners?.startingWounds ?? shields?.startingWounds ?? positive(unit.startingWounds) ?? (perModel && startingModels ? perModel * startingModels : null);
   const woundCap = raveners ? (models===0?0:raveners.woundCap) : shields ? shields.woundCap : perModel && Number.isFinite(models) ? perModel * models : startingWounds;

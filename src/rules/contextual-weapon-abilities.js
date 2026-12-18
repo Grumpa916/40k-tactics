@@ -67,8 +67,9 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
   const targetModels = Number.isInteger(target?.modelCount) && target.modelCount >= 0
     ? target.modelCount
     : null;
+  const weaponCount=Number.isInteger(profile.weaponCount)&&profile.weaponCount>0?profile.weaponCount:1;
   const blastBonus = Number.isInteger(profile.blast) && profile.blast > 0 && Number.isInteger(targetModels)
-    ? profile.blast * Math.floor(targetModels / 5)
+    ? weaponCount * profile.blast * Math.floor(targetModels / 5)
     : 0;
   // Core 24.06: each physical weapon gets X extra attack dice per complete
   // five target models at Select Targets, only when all its attacks go there.
@@ -79,7 +80,7 @@ export function getContextualWeaponProfile({ attacker, target, profile } = {}) {
     Number.isSafeInteger(cleaveTargetModels)&&cleaveTargetModels>0
     ? profile.cleave*profile.cleaveWeaponCount*Math.floor(cleaveTargetModels/5) : 0;
   const rapidFireBonus = rangeStatus === 'within' && Number.isInteger(profile.rapidFire) && profile.rapidFire > 0
-    ? profile.rapidFire
+    ? weaponCount * profile.rapidFire
     : 0;
   const meltaBonus = rangeStatus === 'within' && Number.isInteger(profile.melta) && profile.melta > 0
     ? profile.melta

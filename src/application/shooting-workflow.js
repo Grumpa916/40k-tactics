@@ -186,7 +186,9 @@ export function resolveShootingAttack(session, {
   weapon,
   combinedResult = false,
   actualDamage = null,
-  firingDeckSelectionConfirmed=false
+  firingDeckSelectionConfirmed=false,
+  targetCover,
+  targetCoverAssumed=false
 } = {}, context = {}) {
   if (!session || typeof session.dispatch !== "function") {
     throw new TypeError("A game session is required.");
@@ -199,6 +201,7 @@ export function resolveShootingAttack(session, {
       weapon,
       ...(combinedResult?{combinedResult:true}:{}),
       actualDamage,
+      ...(typeof targetCover==='boolean'&&!combinedResult?{targetCover,...(targetCoverAssumed===true?{targetCoverAssumed:true}:{})}:{}),
       firingDeckSelectionConfirmed
     }),
     context
@@ -277,7 +280,7 @@ export function getShootingWeaponOptions(state, { attackerId, gameData = null, p
       sourceUnitId: attacker.id,
       sourceUnitName: attacker.name ?? attacker.id,
       formationUnitId: attacker.id,
-      ...(weapon.abilities!=null?{displayAbilities:weapon.abilities}:{}),
+      ...(weapon.abilities != null ? { displayAbilities: weapon.abilities } : {}),
       characteristics: { ...(weapon.characteristics ?? {}) }
     }));
   return withFiringDeck(linkedWeapons.length ? linkedWeapons : getCombatFormationWeaponOptions(state, attacker, { type: "ranged" }));

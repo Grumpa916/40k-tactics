@@ -359,11 +359,14 @@ export function getCombatFormationWeaponOptions(state, unit, { type = null } = {
 }
 
 function firstCombatValue(unit, datasheet, liveKey, datasheetKeys) {
-  const live = unit?.characteristics?.[liveKey] ?? unit?.profile?.characteristics?.[liveKey];
-  if (live !== undefined && live !== null) return live;
+  // Blank/unknown live values are not a confirmed characteristic and must
+  // not mask the saved datasheet value used by the attack calculator.
+  for (const live of [unit?.characteristics?.[liveKey],unit?.profile?.characteristics?.[liveKey]]) {
+    if (parseCombatCharacteristic(live) != null) return live;
+  }
   for (const key of datasheetKeys) {
     const value = datasheet?.characteristics?.[key];
-    if (value !== undefined && value !== null) return value;
+    if (parseCombatCharacteristic(value) != null) return value;
   }
   return null;
 }
@@ -391,7 +394,7 @@ function reviewedTyranidWoundBrackets(unit, datasheet, datasheetId, vitals) {
   return ability ? { woundBrackets:[{maxWoundsRemaining:max,hitRollModifier:-1}] } : {};
 }
 
-export function getProbabilisticUnitProfile(state, unit) {
+export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=null,shootingAttackerId=incomingAttackerId}={}) {
   if (!unit) return null;
   const datasheet = getBattleUnitDatasheet(state, unit);
   const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
@@ -423,9 +426,20 @@ export function getProbabilisticUnitProfile(state, unit) {
   const formation=getCombatFormationMembers(state,unit);
   const counts=formation.map(m=>getLiveUnitVitals(state,m).models);
   const formationCount=counts.length&&counts.every(n=>Number.isSafeInteger(n)&&n>=0)?counts.reduce((a,b)=>a+b,0):null;
+  // Stealth only grants a formation Cover if every surviving member has
+  // a sourced Stealth ability or explicit live marker. Never infer
+  // conditional nearby auras / distances from the map.
+  const survivingMembers=formation.filter(member=>member.status!=='destroyed' && member.wounds!==0);
+  const hasStealth=survivingMembers.length>0 && survivingMembers.every(member=>
+    member.characteristics?.stealth===true || member.profile?.characteristics?.stealth===true ||
+    (getBattleUnitDatasheet(state,member)?.abilities??[]).some(a=>String(a?.name??'').trim().toLowerCase()==='stealth'));
   // Capture the first recorded pre-attack count for each target in this
   // activation. Never substitute the current count after its own casualties.
   const root=getCombatFormationRoot(state,unit);
+  // Cover is a shooter/target-specific forecast assumption or override.
+  // The UI's immutable view is not the persisted battle state.
+  const cover = state.phase==='shooting' && shootingAttackerId
+    ? (state.shootingCoverOverrides?.get?.(JSON.stringify([shootingAttackerId,root?.id??unit.id])) ?? state.shootingCoverDefault) : undefined;
   const cleaveSelectionCounts={};
   if(state.phase==='fight')for(const e of state.history??[]){
     const p=e.payload??{};
@@ -451,7 +465,7 @@ export function getProbabilisticUnitProfile(state, unit) {
 
   return {
     ...unit,
-    combatRules: getRecordedCombatRules(state, unit),
+    combatRules: getRecordedCombatRules(state, unit,{incomingAttackerId}),
     wounds: vitals.wounds,
     modelCount: vitals.models,
     ...(formation.length>1?{cleaveFormationModelCount:formationCount}:{}),
@@ -461,6 +475,8 @@ export function getProbabilisticUnitProfile(state, unit) {
     characteristics: {
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
+      ...(typeof cover==='boolean'?{cover:cover||hasStealth}:hasStealth?{cover:true}:{}),
+      ...(formation.length>1?{stealth:hasStealth}:hasStealth?{stealth:true}:{}),
       ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),

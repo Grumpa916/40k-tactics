@@ -7,6 +7,8 @@ import { registerCoreCommandHandlers } from '../../src/engine/register-core-comm
 import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { createShootingScreen } from '../../src/ui/shooting-screen.js';
 import { createPrototypeWorkspace } from '../../src/ui/prototype-workspace.js';
+import { getAttackDamageForecast } from '../../src/rules/attack-damage-forecast.js';
+import { getShootingTargetComparison } from '../../src/rules/tactical-shooting-comparison.js';
 import { getTargetThreatImpact } from '../../src/rules/tactical-threat-impact.js';
 
 function testState() {
@@ -431,7 +433,7 @@ test('Shooting map identifies selected unit and target without opening the Units
   try {
     assert.doesNotMatch(root.innerHTML,/data-shoot-map-identity/);
     root.click('[data-map-unit-id]','exo');
-    assert.match(root.innerHTML,/<div class="shoot-tabletop__map-identity" data-shoot-map-identity[^>]*>[\s\S]*?<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
+    assert.match(root.innerHTML,/<div class="combat-map-toolbar-identity" data-shoot-map-identity[^>]*>[\s\S]*?<small>Selected unit<\/small><strong>Exocrine<\/strong>/);
     root.click('[data-map-unit-id]','marine');
     assert.match(root.innerHTML,/<small>Target<\/small><strong>Intercessor Squad<\/strong>/);
     assert.match(root.innerHTML,/<small>Shooter<\/small><strong>Exocrine<\/strong>/);
@@ -439,11 +441,14 @@ test('Shooting map identifies selected unit and target without opening the Units
     assert.doesNotMatch(root.innerHTML,/data-shoot-map-identity/);
   } finally {screen.destroy();}
 });
-test('selected-unit name is a noninteractive overlay that preserves the full 60:44 map height',()=>{
-  const css=readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
-  assert.match(css,/\.shoot-tabletop__map-identity\s*\{[\s\S]*?position:absolute;/);
-  assert.match(css,/\.shoot-tabletop__map-identity\s*\{[\s\S]*?pointer-events:none;/);
-  assert.match(css,/\.shoot-tabletop__map-identity-item strong\s*\{[\s\S]*?text-overflow:ellipsis;/);
+test('selected-unit name uses normal toolbar flow without covering the map',()=>{
+  const css=readFileSync(new URL('../../src/ui/styles/live-map-key.css',import.meta.url),'utf8');
+  const rule=css.match(/\.combat-map-toolbar-identity\s*\{([^}]+)\}/)?.[1]??'';
+  assert.match(rule,/display:flex/);
+  assert.match(rule,/flex:1 1 220px/);
+  assert.doesNotMatch(rule,/position:absolute|position:fixed/);
+  assert.match(css,/\.combat-map-toolbar-identity__item strong\s*\{[^}]*text-overflow:ellipsis/);
+  assert.match(css,/flex-wrap:wrap !important/);
 });
 
 test('both tabletop Shooting turns pin identity, round and vitals and keep reference below weapon choices', () => {
@@ -472,10 +477,13 @@ test('both tabletop Shooting turns pin identity, round and vitals and keep refer
       assert.match(header, new RegExp('data-view-key="phase-selected-vitals-'+shooter+'"'));
       assert.ok(header.indexOf('combat-workspace__unit-identity') < header.indexOf('shoot-tabletop__phase-heading'));
       assert.ok(header.indexOf('shoot-tabletop__phase-heading') < header.indexOf('shoot-tabletop__unit-status'));
-      const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-tabletop__attack-reference','class="shoot-weapon-picker','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__advisor"'].map(marker=>panel.indexOf(marker));
-      assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, selectable reference, effects, defenses, forecast order');
-      assert.match(html,/data-live-map-viewport>\s*<div class="shoot-tabletop__map-identity"/);
-      assert.ok(html.indexOf('class="live-map__tools"') < html.indexOf('data-shoot-map-identity'));
+      const positions = ['data-change-shooter','class="shoot-target-picker','class="shoot-tabletop__attack-reference','class="shoot-weapon-picker','class="shoot-tabletop__advisor"','class="shoot-tabletop__defensive-controls','class="shoot-tabletop__history"'].map(marker=>panel.indexOf(marker));
+      assert.ok(positions.every((index,i)=>index>=0 && (i===0 || index>positions[i-1])), 'target, selectable reference, effects, forecast, defenses and history order');
+      const toolbar=html.match(/<nav class="live-map__tools"[^>]*>([\s\S]*?)<\/nav>/)?.[1]??'';
+      assert.match(toolbar,/data-shoot-map-identity/);
+      assert.match(toolbar,/data-live-map-zoom/);
+      assert.doesNotMatch(html.slice(html.indexOf('data-live-map-viewport>')),/data-shoot-map-identity/);
+      assert.equal((html.match(/data-shoot-map-identity/g)??[]).length,1);
       assert.doesNotMatch(panel,/class="shoot-weapon-picker__choices"/);
       assert.match(panel,/data-shoot-weapon-choice=/);
       assert.match(panel, /data-shoot-damage-plus/);
@@ -542,7 +550,7 @@ test('compact Shooting shows damage only for a valid attack and records zero dam
     assert.doesNotMatch(footer,/data-phase-end-disabled/);
     assert.match(footer,/data-finish-unit/);
     assert.match(footer,/data-workspace-panel-close/);
-    assert.equal(root.node('[data-phase-end-disabled]').disabled,true);
+    assert.equal(root.querySelector('[data-phase-end-disabled]'),null);
     root.click('[data-shoot-target-clear]');
     assert.equal(root.querySelector('[data-shoot-damage-plus]'),null);
     assert.equal(root.node('[data-attack]').disabled,true);
@@ -644,7 +652,7 @@ test('live Shooting reference exposes target totals and in-place corrections whi
    assert.match(css,/\.shoot-target-correction__actions button\s*\{[^}]*min-height:44px/);
    assert.match(css,/\[data-confirm-target-vitals\]\s*\{[^}]*grid-column:1; grid-row:1/);
    assert.match(css,/\[data-cancel-target-vitals\]\s*\{[^}]*grid-column:2; grid-row:1/);
-   assert.match(root.innerHTML,/shooting-panel\.css\?v=stable-combat-dec11/);
+   assert.match(root.innerHTML,/shooting-panel\.css\?v=cover-reroll-dec16/);
    assert.doesNotMatch(draft,/data-adjust-unit-wounds|data-record-casualty|data-toggle-live-battle-shock/);
    assert.match(root.innerHTML,/Live adjustments · apply immediately/);
    session.dispatch({type:'unit.confirm_vitals',payload:{unitId:'marine',models:4,wounds:7}});
@@ -672,4 +680,122 @@ test('Shooting activation and attack each redraw once after synchronous session 
    assert.equal(root.renderCount-before,1);
    assert.equal(session.getState().history.filter(event=>event.type==='combat.attack_resolved').length,1);
  } finally {screen.destroy();}
+});
+
+
+test('target cover changes outgoing and incoming Shooting forecasts without changing battle state or entered damage',()=>{
+  for (const perspectivePlayerId of ['p1','p2']) {
+    clearCommandHandlers(); registerCoreCommandHandlers();
+    const state=testState();
+    state.units[1]={...state.units[1],startingStrength:1,currentStrength:1,startingWounds:10,wounds:10,
+      profile:{characteristics:{toughness:4,save:3,wounds:10}}};
+    state.units.push({...state.units[1],id:'marine2',name:'Second target',position:{x:24,y:26}});
+    const session=createGameSession(state), root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId,gameData});
+    try {
+      root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+      root.click('[data-shoot-weapon-choice]','bio');root.click('[data-shoot-target-choice]','marine');
+      assert.match(root.innerHTML,/Default: assumes in cover/);
+      assert.equal(root.node('[data-shoot-cover]','true').getAttribute('aria-pressed'),'true');
+      assert.match(root.innerHTML,/Benefit of Cover: worsen Ballistic Skill by 1/i);
+      const damageLabel=perspectivePlayerId==='p1'?'expected wounds removed':'current estimated damage';
+      const damagePattern=new RegExp('<strong>([0-9.]+)</strong><span>'+damageLabel+'</span>');
+      const coveredDamage=Number(root.innerHTML.match(damagePattern)?.[1]);
+      assert.ok(Number.isFinite(coveredDamage)&&coveredDamage>0);
+      root.click('[data-shoot-damage-plus]');
+      const before=session.getState();
+      root.click('[data-shoot-cover]','false');
+      assert.equal(session.getState(),before);
+      assert.equal(root.node('[data-shoot-cover]','false').getAttribute('aria-pressed'),'true');
+      assert.doesNotMatch(root.innerHTML,/Benefit of Cover: worsen Ballistic Skill by 1/i);
+      const exposedDamage=Number(root.innerHTML.match(damagePattern)?.[1]);
+      assert.ok(Number.isFinite(exposedDamage)&&coveredDamage<exposedDamage);
+      assert.match(root.innerHTML,/data-shoot-damage-value>1</);
+      root.click('[data-shoot-target-choice]','marine2');
+      assert.match(root.innerHTML,/Default: assumes in cover/);
+      assert.equal(root.node('[data-shoot-cover]','true').getAttribute('aria-pressed'),'true');
+      root.click('[data-shoot-damage-plus]');
+      root.click('[data-attack]');
+      const defaultEvent=session.getState().history.find(e=>e.type==='combat.attack_resolved');
+      assert.equal(defaultEvent.payload.targetCover,true);
+      assert.equal(defaultEvent.payload.targetCoverAssumed,true);
+      assert.ok(defaultEvent.payload.reviewSnapshot.context.appliedRules.some(rule=>rule.includes('Benefit of Cover')));
+      root.click('[data-shoot-target-choice]','marine');
+      assert.equal(root.node('[data-shoot-cover]','false').getAttribute('aria-pressed'),'true');
+      root.click('[data-shoot-damage-plus]');
+      root.click('[data-attack]');
+      const event=session.getState().history.filter(e=>e.type==='combat.attack_resolved').at(-1);
+      assert.ok(event);
+      assert.equal(event.payload.targetCover,false);
+      assert.equal(event.payload.targetCoverAssumed,undefined);
+      assert.equal(event.payload.actualDamage,1);
+      assert.equal(session.getState().units.find(u=>u.id==='marine').wounds,9);
+      assert.equal(session.getState().units.find(u=>u.id==='marine').characteristics?.cover,undefined);
+      assert.ok(!(event.payload.reviewSnapshot.context.appliedRules??[]).some(rule=>rule.includes('Benefit of Cover')));
+    } finally {screen.destroy();}
+  }
+});
+
+
+test('cover override matches independent dice arithmetic, destruction chance and shooter isolation',()=>{
+  const state=testState();
+  state.units[1]={...state.units[1],startingStrength:1,currentStrength:1,startingWounds:10,wounds:10,
+    profile:{characteristics:{toughness:4,save:3,wounds:10}}};
+  state.units.push({...state.units[0],id:'exo2'});
+  const weapon=gameData.weapons[0], key=JSON.stringify(['exo','marine']);
+  const cover={...state,shootingCoverOverrides:new Map([[key,true]])};
+  const check=(s,attackerId,w=weapon)=>getAttackDamageForecast(s,{attackerId,targetId:'marine',weapon:w,includeAllocation:true});
+  // 6 attacks, BS 3+ exposed or 4+ in cover; S9/T4 wounds on 2+;
+  // AP-3 against 3+ succeeds on 6+; 3 damage per failed save.
+  const p0=(4/6)*(5/6)*(5/6), p1=(3/6)*(5/6)*(5/6);
+  const kill=p=>15*p**4*(1-p)**2+6*p**5*(1-p)+p**6;
+  const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-9,`${x} != ${y}`);
+  const exposed=check(state,'exo'),covered=check(cover,'exo');
+  near(exposed.expectedDamage,18*p0); near(covered.expectedDamage,18*p1);
+  near(exposed.allocation.destructionProbability,kill(p0)); near(covered.allocation.destructionProbability,kill(p1));
+  near(check(cover,'exo2').expectedDamage,exposed.expectedDamage);
+  const defaults={...state,shootingCoverDefault:true,shootingCoverOverrides:new Map([[key,false]])};
+  near(check(defaults,'exo').expectedDamage,exposed.expectedDamage);
+  near(check(defaults,'exo2').expectedDamage,covered.expectedDamage);
+  near(check(cover,'exo',{...weapon,characteristics:{...weapon.characteristics,ignoresCover:true}}).expectedDamage,exposed.expectedDamage);
+  const ranking=getShootingTargetComparison(cover,{playerId:'p1',attackerId:'exo',weapon}).comparisons.find(c=>c.targetUnitId==='marine');
+  near(ranking.expectedDamage,covered.allocation.expectedDamage);
+  near(ranking.destructionProbability,kill(p1));
+});
+
+
+test('live Shooting exposes one immediate re-roll button per selected army and redraws its used state',()=>{
+  for (const perspectivePlayerId of ['p1','p2']) {
+    clearCommandHandlers(); registerCoreCommandHandlers();
+    const state=testState(); state.commandPoints={p1:2,p2:2};
+    const session=createGameSession(state),root=fakeDom();
+    const screen=createShootingScreen(root,{session,perspectivePlayerId,gameData});
+    try {
+      root.click('[data-map-unit-id]','exo');root.click('[data-choice-shoot]');
+      root.click('[data-shoot-weapon-choice]','bio');root.click('[data-shoot-target-choice]','marine');
+      assert.equal(root.querySelectorAll('[data-command-reroll-use]').length,2);
+      const correctionIndex=root.innerHTML.indexOf('Correct target status');
+      assert.ok(correctionIndex>0);
+      assert.ok(root.innerHTML.indexOf('data-shoot-cover="true"')<correctionIndex);
+      assert.ok(root.innerHTML.indexOf('data-command-reroll-direct="shooting-attack"')<correctionIndex);
+      assert.ok(root.innerHTML.indexOf('data-command-reroll-direct="save"')<correctionIndex);
+      assert.doesNotMatch(root.innerHTML,/data-command-reroll-type|data-command-reroll-confirm/);
+      const press=(type,unitId)=>{
+        const button=root.node('[data-command-reroll-direct]',type);
+        button.closest=selector=>selector==='[data-command-reroll-use]'?button:{getAttribute:()=>unitId};
+        root.click('[data-command-reroll-direct]',type);
+      };
+      press('shooting-attack','exo');
+      assert.equal(session.getState().commandPoints.p1,1);
+      assert.equal(session.getState().commandPoints.p2,2);
+      assert.equal(root.node('[data-command-reroll-direct]','shooting-attack').disabled,true);
+      assert.equal(root.node('[data-command-reroll-direct]','save').disabled,false);
+      press('save','marine');
+      assert.equal(session.getState().commandPoints.p2,1);
+      assert.equal(root.node('[data-command-reroll-direct]','save').disabled,true);
+      assert.match(root.innerHTML,/data-shoot-weapon-choice="bio" aria-pressed="true"/);
+      assert.match(root.innerHTML,/data-shoot-target-choice="marine" aria-pressed="true"/);
+      assert.equal(session.getState().history.filter(event=>event.type==='combat.attack_resolved').length,0);
+    } finally {screen.destroy();}
+  }
 });

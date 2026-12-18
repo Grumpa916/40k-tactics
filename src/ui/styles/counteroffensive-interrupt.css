@@ -1,6 +1,11 @@
-/* Inline, non-modal, visible above the scrolling Fight details. */
-.counteroffensive-interrupt{box-sizing:border-box;padding:6px;border:1px solid #d7af61;border-radius:8px;background:#192b34;color:#fff;display:grid;gap:4px;font-size:12px;min-width:0}
-.counteroffensive-interrupt strong{color:#f5dca6;font-size:14px}
+/* Optional Fight type refinement. Keep the default one compact touch row. */
+.combat-workspace[data-combat-phase="fight"] .fight-type{margin:3px 0;padding:0;border:1px solid #536568;border-radius:6px;background:#1d2927;font-size:12px}
+.combat-workspace[data-combat-phase="fight"] .fight-type > summary{box-sizing:border-box;min-height:44px;padding:6px 8px;cursor:pointer;touch-action:manipulation;line-height:1.25}
+.fight-type > summary strong{color:#eff7ed}
+.fight-type__available{display:block;color:#c4e99b;font-weight:750;margin-left:14px}
+.combat-workspace[data-combat-phase="fight"] .fight-type .counteroffensive-interrupt{box-sizing:border-box;margin:0 5px 5px;padding:6px;border:1px solid #d7af61;border-radius:6px;background:#192b34;color:#fff;display:grid;gap:4px;font-size:12px;min-width:0}
+.counteroffensive-interrupt strong{color:#f5dca6;font-size:13px}
 .counteroffensive-interrupt__units{display:grid;gap:4px;max-height:144px;overflow:auto;overscroll-behavior:contain}
 .counteroffensive-interrupt button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation}
 .counteroffensive-interrupt [data-counteroffensive-use]{background:#c4e99b;color:#17212b;font-weight:750}
+.fight-type-active{display:grid;gap:2px;margin:3px 0;padding:5px 8px;border:1px solid #d7af61;border-radius:6px;background:#192b34;color:#f5dca6;font-size:12px}

@@ -1,12 +1,14 @@
 import { getFullAttackAdvice } from '../rules/full-attack-advisor.js';
 import { escapeHtml as esc } from './combat-workspace.js';
+import { renderCompactFullAttack } from './full-attack-compact-view.js';
 let previousState, cache = new Map();
 const percent = value => `${Math.round(value * 100)}%`;
-export function renderFullAttackAdvisor(state, options) {
+export function renderFullAttackAdvisor(state, options, {compact=false}={}) {
   if (previousState !== state) { previousState = state; cache = new Map(); }
   const key = JSON.stringify([options.attackerId, options.targetId, options.weapon, options.mapDistance, options.measuredDistance]);
   if (!cache.has(key)) cache.set(key, getFullAttackAdvice(state, options));
   const advice = cache.get(key);
+  if (compact) return renderCompactFullAttack(advice,options);
   if (!advice.available) return `<details data-view-key="full-attack"><summary>Full Attack · unavailable</summary><p>${esc(advice.reason)}</p></details>`;
   const mission = advice.mission;
   return `<details data-view-key="full-attack" class="shoot-advisory__details" data-full-attack>

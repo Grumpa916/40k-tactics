@@ -50,7 +50,7 @@ export function renderSelectedUnitIdentity(state, selectedUnitId) {
 // guidance belongs in the context panel instead of consuming map height.
 export function renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId, interactivePlayerId = null, mapView = createLiveMapView(), mapExtra = '' }) {
   const styles = new URL('./styles/combat-workspace.css?v=guidance-rows-2', import.meta.url).href;
-  const mapKeyStyles = new URL('./styles/live-map-key.css?v=overlay-legend-2', import.meta.url).href;
+  const mapKeyStyles = new URL('./styles/live-map-key.css?v=attack-identity-toolbar-dec16', import.meta.url).href;
   const selectedUnit = (state?.units ?? []).find(unit => unit.id === selectedUnitId) ?? null;
   const selectedName = selectedUnit ? unitDisplayLabels(state.units ?? [], state).get(selectedUnit.id) ?? selectedUnit.name ?? selectedUnit.id : '';
   const selectedUnitBanner = selectedUnit
@@ -60,22 +60,25 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
     mode: 'live', perspectivePlayerId, interactivePlayerId, selectedUnitId, showZoomControls: false,
     showMapPlanner: phase === 'movement', showMapKey: true
   }));
-  // Anchor the Shooting identity inside the map viewport, below the toolbar.
-  // Keep the generic mapExtra fallback for other phases and custom map views.
-  if (phase === 'shooting' && mapExtra && mapHtml.includes('data-live-map-viewport>')) {
-    mapHtml = mapHtml.replace('data-live-map-viewport>', () => 'data-live-map-viewport>' + mapExtra);
+  // Attack identity belongs in the existing toolbar, never over the board.
+  // Custom map renderers without a toolbar still place it above the map.
+  const attackIdentity = ['shooting','fight'].includes(phase);
+  const toolbar = '<nav class="live-map__tools" aria-label="Live battlefield display controls">';
+  if (attackIdentity && mapExtra && mapHtml.includes(toolbar)) {
+    mapHtml = mapHtml.replace(toolbar, () => toolbar + mapExtra);
     mapExtra = '';
   }
   return `<link rel="stylesheet" href="${escapeHtml(styles)}"><link rel="stylesheet" href="${escapeHtml(mapKeyStyles)}"><section class="combat-workspace__map" data-tabletop-map-phase="${escapeHtml(phase)}">
       ${selectedUnitBanner}
+      ${attackIdentity ? mapExtra : ''}
       ${mapHtml}
-      ${mapExtra}
+      ${attackIdentity ? '' : mapExtra}
     </section>`;
 }
 
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
-export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true }) {
+export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true, mapMarkup = null, showAdaptiveExecution = true }) {
   const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
   const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
     selectedUnitId:mapSelectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
@@ -84,14 +87,14 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
   leftRail = rosterRail + (useTacticalPanel && !leftRail
     ? renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId })
     : '');
-  const adaptiveExecution = state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
+  const adaptiveExecution = showAdaptiveExecution && state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
   const momentShackle = state.phase === phase ? renderMomentShacklePhasePrompt(state,{perspectivePlayerId}) : '';
   const momentNotice = phase==='fight' && momentShackle.includes('data-record-rule-use')
     ? '<p class="combat-workspace__phase-notice"><a href="#fight-moment-shackle">Moment Shackle · start of phase decision ↓</a></p>' : '';
   const hasLeftRail = Boolean(String(leftRail ?? '').trim());
   return `<main class="combat-workspace${hasLeftRail ? ' has-left-rail' : ''}" data-combat-phase="${phase}">
     ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
-    ${renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
+    ${mapMarkup ?? renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${showIdentity ? renderSelectedUnitIdentity(state, selectedUnitId) : ''}
       ${topControls ? `<div class="combat-workspace__top-controls">${topControls}${phase === 'fight' ? renderSelectedUnitActiveStatus(state, selectedUnitId) : ''}</div>` : ''}
@@ -99,7 +102,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     </section></main>`;
 }
 
-export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect }) {
+export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect, markerController = null }) {
   bindPhaseArmySelection(container, onRosterSelect);
   bindLiveTacticalPanel(container, {
     onSelectUnit: onSelect,
@@ -108,6 +111,10 @@ export function bindCombatMap(container, { state, selectedUnitId, targetIds = []
       if (unitId) onSelect?.(unitId);
     }
   });
+  if(markerController){
+    markerController.update(container,{state,selectedUnitId,targetIds,selectableIds,onSelect});
+    return;
+  }
   const targets = new Set(targetIds), selectable = new Set(selectableIds);
   container.querySelectorAll?.('[data-map-unit-id]').forEach(marker => {
     const markerId = marker.getAttribute('data-map-unit-id');

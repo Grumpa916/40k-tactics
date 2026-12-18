@@ -10,7 +10,7 @@ export function getWeaponAbilityLabels(weapon){
   const text=value.trim().replace(/\s+/g,' ');
   if(text&&!labels.some(label=>label.toLowerCase()===text.toLowerCase()))labels.push(text);
  };
- const raw=weapon.abilities||c.abilities||weapon.displayAbilities;
+ const raw=[weapon.abilities,c.abilities,weapon.displayAbilities].find(value=>typeof value==='string'?value.trim().length:Array.isArray(value)?value.length:Boolean(value));
  if(typeof raw==='string')raw.split(/[,;\n]+/).forEach(add);
  else if(Array.isArray(raw))raw.forEach(item=>add(typeof item==='string'?item:item?.name));
  for(const entry of Array.isArray(c.conditionalAbilities)?c.conditionalAbilities:[])add(entry?.label);
@@ -23,7 +23,7 @@ export function getWeaponAbilityLabels(weapon){
   ['extraAttacks','Extra Attacks'],['lance','Lance'],['hazardous','Hazardous'],
   ['indirectFire','Indirect Fire'],['oneShot','One Shot']
  ])if(c[key]===true&&!has(label))add(label);
- if(c.closeQuarters===true&&!has('Pistol')&&!has('Close-quarters'))add('Close-quarters');
+ if(c.closeQuarters===true&&!has('Pistol')&&!has('Close-quarters'))add('Pistol');
  for(const [key,label] of [['sustainedHits','Sustained Hits'],['rapidFire','Rapid Fire'],['melta','Melta'],['cleave','Cleave']]){
   if(Number.isInteger(c[key])&&c[key]>0&&!has(label))add(label+' '+c[key]);
  }
