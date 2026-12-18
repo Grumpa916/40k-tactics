@@ -5,6 +5,8 @@ import {getFightOpportunityRecommendations} from '../../src/rules/tactical-fight
 import {getProbabilisticFightRetaliation} from '../../src/rules/probabilistic-fight-retaliation.js';
 import {getTacticalAllocationImpact} from '../../src/rules/tactical-allocation-impact.js';
 import {getProbabilisticUnitProfile} from '../../src/rules/saved-roster-combat-profile.js';
+import {recordUnitCasualty} from '../../src/engine/unit-casualty-transitions.js';
+import {confirmUnitVitals} from '../../src/engine/unit-vitals-transitions.js';
 const near=(a,b)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<1e-8,a+' != '+b);
 const p=5/6;
 const weapon={id:'hammer',name:'Hammer',type:'melee',characteristics:{attacks:1,skill:2,strength:8,ap:0,damage:6,torrent:true,range:24}};
@@ -120,4 +122,35 @@ test('P0-2C3: invalid weapon math emits a readable failure reason instead of a s
  assert.ok(item);
  assert.equal(item.expectedDamage,null);
  assert.match(item.allocationReason,/Forecast unavailable/);
+});
+
+test('P0-2C3: real casualty/confirmation paths unlock Blast 2 model-aware forecast',()=>{
+  const state=setup('shooting'),target=state.units[1];
+  target.name='Prosecutor Squad';
+  Object.assign(target,{startingStrength:10,currentStrength:10,startingWounds:10,wounds:10,
+    characteristics:{toughness:3,save:3,wounds:1,weaponSkill:3,ballisticSkill:3}});
+  const saved=state.armyRosters.p2.units[0];
+  saved.modelCount=10;saved.equippedWeapons=[{name:'Blade',quantity:10}];
+  saved.datasheet.characteristics={Toughness:3,Save:3,Wounds:1};
+  const blast={id:'stranglethorn',name:'Stranglethorn cannon',type:'ranged',
+    characteristics:{range:36,attacks:4,skill:3,strength:8,ap:-2,damage:2,blast:2}};
+  const pick=s=>getShootingTargetPriorities(s,{playerId:'p1',attackerId:'a',weapon:blast}).priorities
+    .find(x=>x.targetUnitId==='b');
+  const initial=JSON.stringify(state);
+  const after=recordUnitCasualty(state,{unitId:'b'});
+  const result=pick(after);
+  assert.ok(result,'target must remain eligible after one casualty');
+  assert.equal(result.damageDistribution.contextualAbilities.blastBonus,2);
+  assert.equal(result.damageModel,'uniform-no-spillover',result.allocationReason);
+  near(result.expectedDamage,6*(4/6)*(5/6)*(4/6));
+  assert.ok(Number.isFinite(result.destructionProbability));
+  assert.equal(JSON.stringify(state),initial);
+  // Legacy battle: casualty count changed while the old ten-wound raw field survived.
+  const legacy={...after,units:after.units.map(u=>u.id==='b'?{...u,wounds:10}:u)};
+  assert.equal(pick(legacy).expectedDamage,null);
+  const fixed=confirmUnitVitals(legacy,{unitId:'b',wounds:9,models:9});
+  assert.equal(fixed.units.find(u=>u.id==='b').wounds,9);
+  const repaired=pick(fixed);
+  assert.equal(repaired.damageModel,'uniform-no-spillover',repaired.allocationReason);
+  near(repaired.expectedDamage,6*(4/6)*(5/6)*(4/6));
 });
