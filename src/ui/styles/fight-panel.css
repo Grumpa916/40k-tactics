@@ -1,4 +1,4 @@
-/* Compact iPad Fight: map width unchanged; no second scrolling action rail. */
+/* Compact iPad Fight: prioritize map area for model engagement placement. */
 .combat-workspace[data-combat-phase="fight"] .combat-workspace__top-controls {
   flex:none; padding:6px 8px; background:#223139; border-bottom:1px solid #40545c;
 }
@@ -41,11 +41,11 @@
 .combat-workspace[data-combat-phase="fight"] .combat-attack-reference__columns { grid-template-columns:repeat(2,minmax(0,1fr)); }
 @media (orientation:landscape) and (min-width:761px) {
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .combat-workspace.has-left-rail[data-combat-phase="fight"] {
-    --live-controls-track:clamp(410px,48vw,680px);
+    --live-controls-track:clamp(340px,29vw,420px);
     grid-template-columns:var(--live-roster-track,0px) minmax(0,1fr) var(--live-controls-track) !important;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-live-roster-open=true]:not([data-controls-collapsed=true]) .combat-workspace.has-left-rail[data-combat-phase="fight"] {
-    --live-controls-track:clamp(270px,32vw,400px);
+    --live-controls-track:clamp(320px,25vw,360px);
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .combat-workspace[data-combat-phase="fight"].is-recording-fight > .combat-workspace__panel {
     display:flex; flex-direction:column; min-height:0; overflow-y:auto; overflow-x:hidden;
@@ -87,3 +87,11 @@
 
 /* Classic phase view: keep weapon abilities compact and readable. */
 .weapon-ability-labels { display:block; margin:4px 0; font-size:12px; line-height:1.3; font-weight:600; color:#d5eab6; white-space:normal; overflow-wrap:anywhere; }
+
+/* A compact Fight sidebar keeps weapon and target cards side-by-side while
+   giving each target characteristic enough horizontal room to read. */
+@media (orientation:landscape) and (min-width:761px) {
+  .battle-shell.is-tabletop-experiment .combat-workspace[data-combat-phase="fight"] .combat-attack-reference__member dl {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
