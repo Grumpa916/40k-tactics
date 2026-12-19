@@ -108,6 +108,24 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
-  assert.ok(html.includes('custodes-theme.css?v=advisor-dark-metrics-dec18'));
+  assert.ok(html.includes('custodes-theme.css?v=selected-weapon-ability-ink-dec18'));
+  assert.match(css,/\.weapon-ability-labels/);
   assert.match(css,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\]/);
+});
+
+
+test('selected gold Shooting and Fight weapon abilities use dark readable ink without recoloring Classic or unselected cards',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const start=css.indexOf('/* Selected gold weapon cards need DARK ability labels.');
+  assert.ok(start>0,'explicit weapon label contrast scope exists');
+  const rule=css.slice(start);
+  assert.match(rule,/\[data-app-theme="custodes"\]/);
+  assert.match(rule,/:is\(\.shoot-screen--tabletop,\.combat-workspace\[data-combat-phase="fight"\]\)/);
+  assert.match(rule,/button\.combat-attack-reference__weapon\[aria-pressed="true"\] \.weapon-ability-labels/);
+  assert.match(rule,/color:#2b2017 !important;/);
+  assert.match(rule,/font-size:13px;/);
+  assert.match(rule,/font-weight:750;/);
+  assert.doesNotMatch(rule,/\[data-app-theme="classic"\]|\.battlefield-map__unit|\.shoot-advisory__grid/);
+  const weapon=read('src/ui/styles/combat-attack-reference.css');
+  assert.match(weapon,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);
 });

@@ -550,43 +550,38 @@
   color:#261d1a !important; opacity:1;
 }
 
-/* High-contrast Shooting Advisor, verified design revision: the previous
-   light-on-light metrics and already-dark text made no perceptible difference.
-   Restrict these dark value tiles to offensive selected-target details only. */
+/* iPad Shooting Advisor: explicit ink and opaque text on parchment subcards.
+   Scoped to offensive selected-target detail; never recolor dark weapon cards. */
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target > summary,
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory {
-  color:#1e1715 !important;
+  color:#261d1a !important;
 }
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory {
-  background:#fff8e8 !important;
-}
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory :is(h3,p,small,li,summary) {
-  color:#1e1715 !important; opacity:1 !important;
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory :is(h3,strong,small,p,span,li,summary),
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-allocation-outlook] {
+  color:#261d1a !important; opacity:1 !important;
 }
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div {
-  background:#362725 !important;
-  border:1px solid #ad8a59 !important;
-  color:#fff4df !important;
+  background:#f2e4c5 !important; border-color:#b68d55 !important;
 }
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div :is(strong,span) {
-  color:#fff4df !important;
-  opacity:1 !important;
-}
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div strong {
-  font-size:20px; font-weight:800;
-}
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div span {
-  font-size:13px; font-weight:650; line-height:1.35;
-}
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-allocation-outlook] {
-  color:#1e1715 !important; opacity:1 !important;
+  color:#261d1a !important; opacity:1 !important;
 }
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-shoot-full-attack-request] {
   display:block; width:100%; min-height:44px; box-sizing:border-box;
-  white-space:normal; overflow-wrap:anywhere; text-align:left;
-  line-height:1.35; font-weight:750;
-  background:#263b34 !important; color:#fff5de !important; border-color:#93bba6 !important;
+  white-space:normal; overflow-wrap:anywhere; text-align:left; line-height:1.35;
+  background:#f4e7c9 !important; color:#261d1a !important;
 }
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-shoot-full-attack-host] > small {
-  display:block; color:#30231d !important; opacity:1 !important; line-height:1.4;
+  display:block; color:#453729 !important; opacity:1 !important; line-height:1.4;
+}
+
+/* Selected gold weapon cards need DARK ability labels.  The generic passive
+   label is pale green for dark cards; never use it on the gold selection.
+   Keep unselected profiles and the Classic theme unchanged. */
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) button.combat-attack-reference__weapon[aria-pressed="true"] .weapon-ability-labels {
+  color:#2b2017 !important;
+  font-size:13px;
+  font-weight:750;
+  opacity:1 !important;
+  text-shadow:none;
 }

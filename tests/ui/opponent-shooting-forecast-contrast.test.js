@@ -44,13 +44,9 @@ test('defensive review and option headings have explicit readable paired colors'
   assert.match(theme,/\.incoming-damage-forecast \.advisor-option-impact > header \{[\s\S]*?background:#fff8e8 !important; color:#261d1a !important;/);
 });
 
-test('offensive selected-target forecast has a visibly different dark metric tile and ivory legible text',()=>{
-  const offensive=theme.slice(theme.indexOf('/* High-contrast Shooting Advisor, verified design revision'));
-  assert.ok(offensive.length>1300);
-  assert.match(offensive,/\.shoot-tabletop__selected-target \.shoot-advisory__grid > div \{\s*background:#362725 !important;/);
-  assert.match(offensive,/\.shoot-tabletop__selected-target \.shoot-advisory__grid > div :is\(strong,span\) \{\s*color:#fff4df !important;\s*opacity:1 !important;/);
-  assert.match(offensive,/\.shoot-tabletop__selected-target \.shoot-advisory__grid > div span \{\s*font-size:13px; font-weight:650;/);
-  assert.match(offensive,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\] \{[\s\S]*?width:100%[\s\S]*?background:#263b34 !important; color:#fff5de !important;/);
-  assert.match(offensive,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-host\] > small \{\s*display:block; color:#30231d !important; opacity:1 !important;/);
-  assert.doesNotMatch(offensive,/\.combat-attack-reference__weapon|\.battlefield-map__unit|\.shoot-tabletop__target-comparisons/);
+test('offensive selected-target forecast uses readable text and full-width detailed action in Custodes theme',()=>{
+  assert.match(theme,/\.shoot-tabletop__selected-target \.shoot-advisory :is\(h3,strong,small,p,span,li,summary\)/);
+  assert.match(theme,/\.shoot-tabletop__selected-target \.shoot-advisory__grid > div :is\(strong,span\) \{\s*color:#261d1a !important; opacity:1 !important;/);
+  assert.match(theme,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\] \{[\s\S]*?width:100%[\s\S]*?background:#f4e7c9 !important; color:#261d1a !important;/);
+  assert.match(theme,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-host\] > small \{\s*display:block; color:#453729 !important; opacity:1 !important;/);
 });
