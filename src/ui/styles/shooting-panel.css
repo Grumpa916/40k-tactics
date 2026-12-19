@@ -140,13 +140,18 @@
   .shoot-screen .shoot-target-picker__choices { grid-template-columns:minmax(0,1fr); }
 }
 
-/* Landscape recording: stable roster/map/control tracks for all Shooting states.
-   Keep explicit drawer/collapse changes, never resize when an attack starts. */
+/* Landscape Shooting: widen the analysis panel, keep its width stable between
+   preview and recording, and preserve the explicit drawer/collapse states. */
 @media (orientation:landscape) and (min-width:761px) {
   .battle-shell.is-tabletop-experiment[data-battle-focus=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster {
     --live-controls-track:clamp(410px,48vw,680px);
     grid-template-columns:var(--live-roster-track,0px) minmax(0,1fr) var(--live-controls-track) !important;
     grid-template-areas:"roster map controls";
+  }
+  /* Keep Shooting wide even during the initial render before the workspace
+     sets data-battle-focus=true. Hidden Units is an absolute overlay, not a track. */
+  .battle-shell.is-tabletop-experiment:not([data-battle-focus=true]):not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster {
+    grid-template-columns:minmax(0,1fr) clamp(410px,48vw,680px) !important;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-live-roster-open=true]:not([data-controls-collapsed=true]) .shoot-screen--tabletop.has-army-roster {
     --live-controls-track:clamp(270px,32vw,400px);

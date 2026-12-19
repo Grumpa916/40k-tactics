@@ -17,25 +17,28 @@ test('tabletop toolbar keeps compact tools and shooting damage controls are larg
   assert.match(combat, /\.combat-workspace__damage \* \{[^}]*touch-action:manipulation/);
 });
 
-test('Landscape Shooting keeps preview and recording the same width and preserves touch controls', () => {
+test('Landscape Shooting gets the wide analysis panel while Fight gets more map space', () => {
   const css = readFileSync(new URL('../../src/ui/styles/shooting-panel.css',import.meta.url),'utf8');
   const source = readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');
   const roster = readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   assert.ok(source.includes("state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''"));
   const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js',import.meta.url),'utf8');
-  assert.equal((source.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
-  assert.equal((classicSource.match(/shooting-panel\.css\?v=cover-reroll-dec16/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
-  const rail = css.slice(css.indexOf('/* Landscape recording:'));
+  assert.equal((source.match(/shooting-panel\.css\?v=phase-panel-width-dec18/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
+  assert.equal((classicSource.match(/shooting-panel\.css\?v=phase-panel-width-dec18/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
+  const rail = css.slice(css.indexOf('/* Landscape Shooting:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
   assert.equal(rail.match(recordingWidth)?.[1], 'clamp(410px,48vw,680px)');
-  assert.equal(rail.match(recordingWidth)?.[1], fightCss.match(recordingWidth)?.[1], 'Shooting and Fight share the active panel width with the roster closed');
+  assert.equal(fightCss.match(recordingWidth)?.[1], 'clamp(340px,29vw,420px)');
+  assert.notEqual(rail.match(recordingWidth)?.[1], fightCss.match(recordingWidth)?.[1], 'Fight must have a smaller right panel than Shooting');
   assert.match(rail,/not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster \{/);
   assert.doesNotMatch(rail,/\.has-army-roster\.is-recording-attack/);
-  assert.match(fightCss,/\.combat-workspace\.has-left-rail\[data-combat-phase="fight"\] \{\s*--live-controls-track:clamp\(410px,48vw,680px\)/);
-  assert.match(fightCss,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
+  assert.match(fightCss,/\.combat-workspace\.has-left-rail\[data-combat-phase="fight"\] \{\s*--live-controls-track:clamp\(340px,29vw,420px\)/);
+  assert.match(fightCss,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(320px,25vw,360px\)/);
+  assert.match(fightCss,/\.combat-attack-reference__member dl \{\s*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(rail,/grid-template-columns:var\(--live-roster-track,0px\) minmax\(0,1fr\) var\(--live-controls-track\) !important/);
   assert.match(rail,/grid-template-areas:"roster map controls"/);
+  assert.match(rail,/not\(\[data-battle-focus=true\]\):not\(\[data-controls-collapsed=true\]\) \.shoot-screen--tabletop\.has-army-roster \{\s*grid-template-columns:minmax\(0,1fr\) clamp\(410px,48vw,680px\) !important/);
   assert.match(rail,/data-live-roster-open=true[^{]+\{\s*--live-controls-track:clamp\(270px,32vw,400px\)/);
   assert.match(roster,/data-controls-collapsed=true[^{]+\{\s*--live-controls-track:0px/);
   assert.match(rail,/data-controls-collapsed=true\][^{]+\.shoot-tabletop__control-panel \{\s*display:none/);
@@ -44,7 +47,7 @@ test('Landscape Shooting keeps preview and recording the same width and preserve
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__unit-header \{ flex:none; max-height:none; overflow:visible/);
   assert.match(fullWidth,/\.shoot-tabletop__control-panel > \.shoot-tabletop__control-scroll \{\s*flex:none; min-height:0; min-width:0; overflow:visible/);
   assert.match(fullWidth,/\.shoot-target-picker__choices \{\s*max-height:none; overflow:visible/);
-  assert.match(source,/shooting-panel\.css\?v=cover-reroll-dec16/);
+  assert.match(source,/shooting-panel\.css\?v=phase-panel-width-dec18/);
   assert.match(fullWidth,/position:sticky; bottom:0; z-index:6/);
   assert.match(fullWidth,/display:grid; grid-template-columns:repeat\(6,minmax\(0,1fr\)\); align-items:stretch/);
   assert.match(fullWidth,/gap:4px; flex:none; min-height:0; min-width:0; max-height:none;\s*box-sizing:border-box; padding:6px 8px; overflow:visible/);

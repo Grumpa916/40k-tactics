@@ -156,7 +156,7 @@ export function createFightTabletopScreen(container, { session, perspectivePlaye
     const endFightControl = endReview ? '' : active && unit ? '<button class="phase-end__primary" type="button" data-phase-end-disabled disabled>End Fight · Review remaining →</button>' : `<button class="phase-end__review-button" type="button" data-fight-complete ${state.phase === 'fight' ? '' : 'disabled'}>End Fight · Review remaining →</button>`;
     const selectableIds = state.units.filter(unit => unit.status === 'deployed').map(unit => unit.id);
     const targetIds = targetId ? [targetId] : [];
-    const fightStyles = new URL('./styles/fight-panel.css?v=target-row-dec15', import.meta.url).href;
+    const fightStyles = new URL('./styles/fight-panel.css?v=phase-panel-width-dec18', import.meta.url).href;
     // Use the recording selection, never the inspected map unit, as identity.
     const identityItem = (caption, name) => `<span class="combat-map-toolbar-identity__item" title="${esc(caption + ': ' + name)}"><small>${caption}</small><strong>${esc(name)}</strong></span>`;
     const identity = `<div class="combat-map-toolbar-identity" data-fight-map-identity aria-live="polite" aria-label="Fight attacker and target">${identityItem('Attacker',attackerId ? fighterLabel(attackerId) : 'Choose fighter')}${identityItem('Target',targetId ? fighterLabel(targetId) + (precisionAllocationId ? ' · Precision: ' + displayName(precisionAllocationId) : '') : 'Choose target')}</div>`;
