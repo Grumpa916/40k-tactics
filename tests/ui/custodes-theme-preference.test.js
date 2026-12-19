@@ -108,7 +108,7 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
-  assert.ok(html.includes('custodes-theme.css?v=unified-selected-combat-cards-dec18'));
+  assert.ok(html.includes('custodes-theme.css?v=fight-advisor-contrast-fnp-dec19'));
   assert.match(css,/\.weapon-ability-labels/);
   assert.match(css,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\]/);
 });
@@ -147,4 +147,24 @@ test('Fight top strip and sticky footer use warm Custodes palette without changi
   assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__top-controls \{\s*background:#2b2421 !important;\s*border-bottom-color:#94764c !important;/);
   assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__panel > footer \{\s*background:#201a1b !important;\s*border-top-color:#a38353 !important;/);
   assert.doesNotMatch(part,/\.combat-workspace__map|\.battlefield-map__unit/);
+});
+
+test('Custodes Fight advisor disclosure and model-aware damage tiles remain readable on ivory',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const start=css.indexOf('/* Fight detail disclosure and model-aware allocation metrics');
+  assert.ok(start>0);
+  const end=css.indexOf('/* Fight and Shooting share Custodes selected weapon colors:',start);
+  const part=css.slice(start,end);
+  assert.match(part,/\[data-app-theme="custodes"\]/);
+  assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__advisor \.fight-advisory__more > summary \{\s*color:#261d1a !important;\s*opacity:1 !important;/);
+  assert.match(part,/\.combat-workspace__advisor \[data-allocation-outlook\] \.shoot-advisory__grid \{\s*display:grid;/);
+  assert.match(part,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(part,/\.shoot-advisory__grid > div \{\s*display:flex;\s*flex-direction:column;/);
+  assert.match(part,/\.shoot-advisory__grid > div > :is\(strong,span\) \{\s*display:block;\s*color:#261d1a !important;/);
+  assert.doesNotMatch(part,/\.combat-workspace__map|\.battlefield-map__unit|\[data-app-theme="classic"\]/);
+  const advisor=read('src/ui/fight-advisor.js');
+  assert.match(advisor,/<details class="fight-advisory__more" data-view-key="fight-advisor-details">/);
+  const alloc=read('src/ui/advisor-allocation-outlook.js');
+  assert.match(alloc,/data-allocation-outlook/);
+  assert.match(alloc,/class="shoot-advisory__grid"/);
 });

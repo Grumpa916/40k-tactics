@@ -208,3 +208,39 @@ test('alternate profile preview shows its own labels only',()=>{
  assert.match(render('standard'),/Rapid Fire 1/);assert.doesNotMatch(render('standard'),/Hazardous/);
  assert.match(render('charged'),/Hazardous · Devastating Wounds/);assert.doesNotMatch(render('charged'),/Rapid Fire 1/);
 });
+
+test('Fight and Shooting target reference displays Telemon Augury FNP 5+ from combat profile, without changing game state',async()=>{
+  const {ARMY_UNIT_CATALOG}=await import('../../src/data/army-unit-catalog.js');
+  const telemon=ARMY_UNIT_CATALOG.find(item=>item.id==='adeptus-custodes:telemon-heavy-dreadnought');
+  assert.ok(telemon?.datasheet);
+  const referenceState=structuredClone(state);
+  referenceState.phase='fight';
+  referenceState.battle.status='active';
+  referenceState.armyRosters.p2={
+    faction:'Adeptus Custodes',detachments:['Might of the Moritoi'],
+    units:[{id:'telemon-roster',name:telemon.name,datasheetId:telemon.id,
+      datasheet:telemon.datasheet,modelCount:1,
+      unitUpgrades:[{name:'Augury Uplink'}]}]
+  };
+  referenceState.units[1]={id:'defender',ownerId:'p2',name:'Telemon Heavy Dreadnought',
+    status:'deployed',metadata:{rosterUnitId:'telemon-roster',modelCount:1},
+    startingStrength:1,currentStrength:1,startingWounds:14,wounds:14};
+  const weapon=[{id:'blade',name:'Blade',type:'melee',characteristics:{
+    attacks:3,skill:3,strength:10,ap:-2,damage:3
+  }}];
+  const reference=phase=>renderCombatAttackReference({...referenceState,phase},{
+    phase,attackerId:'attacker',targetId:'defender',weapons:weapon,
+    selectedWeaponId:'blade',selectableWeapons:true});
+  const before=JSON.stringify(referenceState);
+  for(const phase of ['shooting','fight']){
+    assert.match(reference(phase),/<dt>FNP<\/dt><dd>5\+<\/dd>/);
+  }
+  assert.equal(JSON.stringify(referenceState),before,'read-only FNP display cannot mutate battle');
+  referenceState.armyRosters.p2.units[0].unitUpgrades=[];
+  assert.match(reference('fight'),/<dt>FNP<\/dt><dd>—<\/dd>/,
+    'FNP must not be inferred from an unequipped upgrade');
+  referenceState.armyRosters.p2.units[0].unitUpgrades=[{name:'Augury Uplink'}];
+  referenceState.units[1].characteristics={damagePrevention:4};
+  assert.match(reference('fight'),/<dt>FNP<\/dt><dd>4\+<\/dd>/,
+    'a stronger confirmed 4+ FNP takes priority over Augury 5+');
+});
