@@ -25,7 +25,7 @@ test('Landscape Shooting gets the wide analysis panel while Fight gets more map 
   const classicSource = readFileSync(new URL('../../src/ui/shooting-classic-view.js',import.meta.url),'utf8');
   assert.equal((source.match(/shooting-panel\.css\?v=phase-panel-width-dec18/g) ?? []).length, 1, 'live layout loads the refreshed stylesheet');
   assert.equal((classicSource.match(/shooting-panel\.css\?v=phase-panel-width-dec18/g) ?? []).length, 1, 'classic layout loads the same refreshed stylesheet');
-  const rail = css.slice(css.indexOf('/* Landscape recording:'));
+  const rail = css.slice(css.indexOf('/* Landscape Shooting:'));
   const fightCss = readFileSync(new URL('../../src/ui/styles/fight-panel.css',import.meta.url),'utf8');
   const recordingWidth = /--live-controls-track:(clamp\([^;]+\));/;
   assert.equal(rail.match(recordingWidth)?.[1], 'clamp(410px,48vw,680px)');
