@@ -108,6 +108,43 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
-  assert.ok(html.includes('custodes-theme.css?v=shoot-advisor-contrast-dec18'));
+  assert.ok(html.includes('custodes-theme.css?v=unified-selected-combat-cards-dec18'));
+  assert.match(css,/\.weapon-ability-labels/);
   assert.match(css,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\]/);
+});
+
+
+test('Custodes selected Shooting and Fight weapons share gold, dark stats and legible ability labels',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const start=css.indexOf('/* Fight and Shooting share Custodes selected weapon colors:');
+  assert.ok(start>0,'new selected-card appearance rule exists');
+  const scoped=css.slice(start);
+  assert.match(scoped,/\[data-app-theme="custodes"\]/);
+  assert.match(scoped,/:is\(\.shoot-screen--tabletop,\.combat-workspace\[data-combat-phase="fight"\]\)/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \{\s*background:#e6c486 !important;\s*border-color:#ffe1a0 !important;\s*color:#2c2018 !important;/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \.weapon-ability-labels \{\s*color:#2b2017 !important;\s*font-size:13px;\s*font-weight:750;/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected > strong,/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected :is\(dt,dd,\.combat-attack-reference__stat-label,\.combat-attack-reference__stat-value\) \{\s*color:#2c2018 !important;/);
+  assert.doesNotMatch(scoped,/\[data-app-theme="classic"\]|\.battlefield-map__unit|\.shoot-advisory__grid/);
+  const original=read('src/ui/styles/combat-attack-reference.css');
+  assert.match(original,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);
+});
+
+test('Fight record action matches Shooting crimson without altering disabled or secondary actions',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const suffix=css.slice(css.indexOf('/* The Fight attack-record action uses the same Custodes crimson'));
+  assert.match(suffix,/\.combat-workspace\[data-combat-phase="fight"\] \.fight-quick-attack > button\[data-fight-attack\]:not\(:disabled\)/);
+  assert.match(suffix,/background:linear-gradient\(180deg,#8a3035,#5b1721\) !important;/);
+  assert.match(suffix,/color:#fff2d8 !important;/);
+  assert.match(suffix,/border-color:#ddb06d !important;/);
+  assert.doesNotMatch(suffix,/\[data-fight-attack\]:disabled|\[data-fight-skip\]|\[data-workspace-panel-close\]/);
+});
+
+
+test('Fight top strip and sticky footer use warm Custodes palette without changing map surfaces',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const part=css.slice(css.indexOf("/* Fight's header strip and sticky footer"));
+  assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__top-controls \{\s*background:#2b2421 !important;\s*border-bottom-color:#94764c !important;/);
+  assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__panel > footer \{\s*background:#201a1b !important;\s*border-top-color:#a38353 !important;/);
+  assert.doesNotMatch(part,/\.combat-workspace__map|\.battlefield-map__unit/);
 });
