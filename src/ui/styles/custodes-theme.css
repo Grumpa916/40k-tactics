@@ -595,3 +595,12 @@
   opacity:1 !important;
   text-shadow:none;
 }
+
+/* The Fight attack-record action uses the same Custodes crimson as the
+   Shooting record button. Keep disabled actions and secondary buttons intact. */
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .combat-workspace[data-combat-phase="fight"] .fight-quick-attack > button[data-fight-attack]:not(:disabled) {
+  background:linear-gradient(180deg,#8a3035,#5b1721) !important;
+  color:#fff2d8 !important;
+  border-color:#ddb06d !important;
+  box-shadow:inset 0 1px 0 rgba(255,216,164,.28);
+}

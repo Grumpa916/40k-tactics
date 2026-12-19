@@ -129,3 +129,13 @@ test('Custodes selected Shooting and Fight weapons share gold, dark stats and le
   const original=read('src/ui/styles/combat-attack-reference.css');
   assert.match(original,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);
 });
+
+test('Fight record action matches Shooting crimson without altering disabled or secondary actions',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const suffix=css.slice(css.indexOf('/* The Fight attack-record action uses the same Custodes crimson'));
+  assert.match(suffix,/\.combat-workspace\[data-combat-phase="fight"\] \.fight-quick-attack > button\[data-fight-attack\]:not\(:disabled\)/);
+  assert.match(suffix,/background:linear-gradient\(180deg,#8a3035,#5b1721\) !important;/);
+  assert.match(suffix,/color:#fff2d8 !important;/);
+  assert.match(suffix,/border-color:#ddb06d !important;/);
+  assert.doesNotMatch(suffix,/\[data-fight-attack\]:disabled|\[data-fight-skip\]|\[data-workspace-panel-close\]/);
+});
