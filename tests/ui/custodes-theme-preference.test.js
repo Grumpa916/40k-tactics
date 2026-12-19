@@ -108,6 +108,6 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
-  assert.ok(html.includes('custodes-theme.css?v=shoot-advisor-contrast-dec18'));
+  assert.ok(html.includes('custodes-theme.css?v=advisor-dark-metrics-dec18'));
   assert.match(css,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\]/);
 });
