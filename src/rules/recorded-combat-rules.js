@@ -1,11 +1,13 @@
 import { matchesLionsModelHistory } from './unleash-the-lions-lineage.js';
 import { getRecordedHyperAdaptation } from './tyranid-decision-reminders.js';
 import { ADEPTUS_CUSTODES_DATASHEET_DETAILS } from '../data/adeptus-custodes-datasheet-details.js';
+import { getTyranidDatasheetDetails } from '../data/tyranid-datasheet-details.js';
 import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
 import { getSpaceMarineEnhancementDefinitions } from './space-marines-enhancements.js';
 import { getActiveSpaceMarineUnitDoctrines } from './space-marine-doctrines.js';
 import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { getBattleRosterUnit, getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot } from './battle-unit-reference.js';
+import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getActiveGuardiansEffects } from './stratagem-use-state.js';
 import { rulesContextKey } from './rules-phase-window.js';
 import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js';
@@ -33,6 +35,25 @@ const rules = [
   description: ADEPTUS_CUSTODES_DATASHEET_DETAILS[`adeptus-custodes:${datasheetId}`]?.abilities.find(ability => ability.name === name)?.description
 }));
 const normalized = value => String(value ?? '').trim().toLowerCase();
+const reviewedAlphaLeader = getTyranidDatasheetDetails('tyranids:old-one-eye')?.abilities
+  .find(ability => ability.name === 'Alpha Leader')?.description;
+
+function hasActiveAlphaLeader(state,root,members) {
+  const bodyguard = getBattleRosterUnit(state,root);
+  if (!reviewedAlphaLeader || root?.status !== 'deployed' ||
+      bodyguard?.datasheetId !== 'tyranids:carnifexes' ||
+      !(getLiveUnitVitals(state,root).models > 0)) return false;
+  return members.some(leader => {
+    if (leader.id === root.id || leader.status !== 'deployed') return false;
+    const roster = getBattleRosterUnit(state,leader);
+    if (roster?.datasheetId !== 'tyranids:old-one-eye' ||
+        roster?.attachedToBodyguardId !== bodyguard.id ||
+        !(getLiveUnitVitals(state,leader).wounds > 0)) return false;
+    return (getBattleUnitDatasheet(state,leader)?.abilities ?? []).some(ability =>
+      normalized(ability.name) === 'alpha leader' &&
+      normalized(ability.description) === normalized(reviewedAlphaLeader));
+  });
+}
 
 function matches(datasheet, rule) {
   return rule.description && (datasheet?.abilities ?? []).some(ability =>
@@ -95,6 +116,10 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   const members = getCombatFormationMembers(state, root).filter(member => member.status === 'deployed');
   const datasheets = members.map(member => getBattleUnitDatasheet(state, member));
   const effects = rules.filter(rule => datasheets.some(datasheet => matches(datasheet, rule))).map(rule => rule.id);
+  // A living, explicitly attached Old One Eye confers full Hit re-rolls to
+  // attacks from his Carnifex formation (ranged and melee). Do not promote
+  // standalone Carnifexes, dead Leaders or older same-named saved rules.
+  if (hasActiveAlphaLeader(state,root,members)) effects.push('tyranid-alpha-leader');
   // Unit-wide Tyranid Enhancements apply to the attached formation; effects
   // worded "bearer" stay on that single model. Do not infer unrecorded
   // once-per-battle activations or selected target conditions.

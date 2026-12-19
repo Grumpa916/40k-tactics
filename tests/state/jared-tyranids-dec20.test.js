@@ -65,3 +65,86 @@ test('December published weapon anchors',()=>{
  assert.equal(w('old-one-eye',"Old One Eye's claws and talons (sweep)").damage,2);
  assert.equal(w('carnifexes','Stranglethorn cannon').abilities,'Blast 2');
 });
+
+test('P0-2C C-02B: attached Old One Eye grants full Hit re-rolls to two Enhanced Senses Carnifexes in Shooting',async()=>{
+  const {getShootingTargetPriorities}=await import('../../src/rules/tactical-shooting-targets.js');
+  const {getExpectedDamage}=await import('../../src/rules/expected-damage.js');
+  const {getRecordedCombatRules}=await import('../../src/rules/recorded-combat-rules.js');
+  const r=parse(fixture).roster;
+  const body=r.units.find(u=>u.name==='Carnifexes'&&u.modelCount===2);
+  const solo=r.units.find(u=>u.name==='Carnifexes'&&u.modelCount===1);
+  const leader=r.units.find(u=>u.name==='Old One Eye');
+  assert.equal(leader.attachedToBodyguardId,body.id);
+  const tele=ARMY_UNIT_CATALOG.find(u=>u.id==='adeptus-custodes:telemon-heavy-dreadnought');
+  assert.ok(tele?.datasheet);
+  const make=(id,ownerId,name,rosterId,models,per,x)=>({id,ownerId,name,status:'deployed',
+    position:{x,y:5},metadata:{rosterUnitId:rosterId,modelCount:models},
+    startingStrength:models,currentStrength:models,startingWounds:models*per,wounds:models*per});
+  const state={phase:'shooting',turn:1,activePlayer:'p1',battle:{status:'active',round:1,activePlayerId:'p1'},
+    players:[{id:'p1'},{id:'p2'}],history:[],objectives:[],
+    armyRosters:{p1:r,p2:{faction:'Adeptus Custodes',detachments:['Might of the Moritoi'],units:[
+      {id:'r-tele',name:'Telemon Heavy Dreadnought',modelCount:1,
+        datasheetId:tele.id,datasheet:tele.datasheet,unitUpgrades:[{name:'Augury Uplink'}]}
+    ]}},
+    units:[make('duo','p1','Carnifexes',body.id,2,8,2),
+      make('eye','p1','Old One Eye',leader.id,1,9,3),
+      make('solo','p1','Carnifexes',solo.id,1,8,25),
+      make('tele','p2','Telemon Heavy Dreadnought','r-tele',1,14,15)]};
+  const duel=state.units[0],gun=getDatasheetWeaponOptions(state,duel,{type:'ranged'})
+    .find(w=>norm(w.name)==='heavy venom cannon');
+  assert.ok(gun);assert.equal(gun.characteristics.attacks,4);
+  const snapshot=JSON.stringify(state);
+  const attacker=getProbabilisticUnitProfile(state,duel);
+  const target=getProbabilisticUnitProfile(state,state.units[3]);
+  const result=getExpectedDamage({attacker,target,weapon:gun});
+  assert.equal(result.hitReroll,'failed');
+  assert.ok(result.contextualAbilities.appliedRules.some(rule=>rule.startsWith('Alpha Leader:')));
+  assert.ok(result.expectedDamage>3.0&&result.expectedDamage<3.4,'expected around 3.2 with defensive effects');
+  const priority=getShootingTargetPriorities(state,{playerId:'p1',attackerId:'duo',weapon:gun})
+    .priorities.find(item=>item.targetUnitId==='tele');
+  assert.ok(priority,'Telemon must be a shooting candidate');
+  assert.ok(priority.expectedDamage>3.0&&priority.expectedDamage<3.4,
+    'model-aware shooting target forecast must include hit re-rolls');
+  assert.equal(getRecordedCombatRules(state,duel).effects.includes('tyranid-alpha-leader'),true);
+  assert.equal(getRecordedCombatRules(state,state.units[1]).effects.includes('tyranid-alpha-leader'),true);
+  assert.equal(getRecordedCombatRules(state,state.units[2]).effects.includes('tyranid-alpha-leader'),false,
+    'unattached Carnifexes never get Old One Eye re-rolls');
+  const disabled=JSON.parse(snapshot);
+  disabled.units.find(u=>u.id==='eye').status='destroyed';
+  disabled.units.find(u=>u.id==='eye').wounds=0;
+  const without=getExpectedDamage({attacker:getProbabilisticUnitProfile(disabled,disabled.units[0]),
+    target:getProbabilisticUnitProfile(disabled,disabled.units[3]),weapon:gun});
+  assert.equal(without.hitReroll,'none');
+  assert.ok(without.expectedDamage>2.2&&without.expectedDamage<2.6,'without Alpha Leader near 2.4');
+  assert.ok(result.expectedDamage>without.expectedDamage);
+  const detached=JSON.parse(snapshot);detached.armyRosters.p1.units.find(u=>u.id===leader.id).attachedToBodyguardId=null;
+  assert.equal(getRecordedCombatRules(detached,detached.units[0]).effects.includes('tyranid-alpha-leader'),false);
+  const stale=JSON.parse(snapshot);
+  stale.armyRosters.p1.units.find(u=>u.id===leader.id).datasheet.abilities
+    .find(ability=>ability.name==='Alpha Leader').description='Old rules: +1 to melee Hit rolls.';
+  assert.equal(getRecordedCombatRules(stale,stale.units[0]).effects.includes('tyranid-alpha-leader'),false);
+  const absent=JSON.parse(snapshot);absent.units.find(u=>u.id==='eye').wounds=0;
+  assert.equal(getRecordedCombatRules(absent,absent.units[0]).effects.includes('tyranid-alpha-leader'),false,
+    'zero-wound leader cannot grant rerolls even with stale deployed status');
+  assert.equal(JSON.stringify(state),snapshot,'forecast and effect lookup must not mutate battle state');
+});
+
+test('P0-2C C-02B: Alpha Leader affects Fight as well as Shooting without upgrading detached bodyguards',async()=>{
+  const {getRecordedCombatRules}=await import('../../src/rules/recorded-combat-rules.js');
+  const {getExpectedDamage}=await import('../../src/rules/expected-damage.js');
+  const r=parse(fixture).roster,body=r.units.find(u=>u.name==='Carnifexes'&&u.modelCount===2);
+  const leader=r.units.find(u=>u.name==='Old One Eye');
+  const unit=(id,rosterId,models,per)=>({id,ownerId:'p1',status:'deployed',metadata:{rosterUnitId:rosterId,modelCount:models},
+    startingStrength:models,currentStrength:models,startingWounds:models*per,wounds:models*per});
+  const s={phase:'fight',turn:1,battle:{status:'active',round:1,activePlayerId:'p1'},history:[],
+    armyRosters:{p1:r},units:[unit('fex',body.id,2,8),unit('eye',leader.id,1,9)]};
+  assert.equal(getRecordedCombatRules(s,s.units[0]).effects.includes('tyranid-alpha-leader'),true);
+  const weapon=getDatasheetWeaponOptions(s,s.units[0],{type:'melee'}).find(w=>norm(w.name)==='carnifex scything talons');
+  assert.ok(weapon);
+  const target={id:'t',characteristics:{toughness:9,save:3,wounds:14},wounds:14,keywords:['Vehicle']};
+  const calc=getExpectedDamage({attacker:getProbabilisticUnitProfile(s,s.units[0]),target,weapon});
+  assert.equal(calc.hitReroll,'failed');
+  s.units[0].status='destroyed';s.units[0].wounds=0;
+  assert.equal(getRecordedCombatRules(s,s.units[1]).effects.includes('tyranid-alpha-leader'),false,
+    'Old One Eye alone after bodyguard loss is not still leading');
+});

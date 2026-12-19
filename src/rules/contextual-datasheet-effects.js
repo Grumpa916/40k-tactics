@@ -103,6 +103,10 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   // wounds as eligible for Precision.
   apply(own.has('tyranid-hyper-adaptation-hive-predators') && keywords.includes('character'),
     'Hive Predators: Precision only on Critical Hits (resolve allocation at table)', () => {});
+  apply(own.has('tyranid-alpha-leader'),
+    'Alpha Leader: re-roll Hit rolls while Old One Eye leads Carnifexes', () => {
+      result.hitReroll = strongestReroll(result.hitReroll, 'failed');
+    });
   apply(own.has('tyranid-surprise-assault'),
     'Subterranean Assault: re-roll Hit rolls of 1', () => {
       result.hitReroll = strongestReroll(result.hitReroll,'ones');
