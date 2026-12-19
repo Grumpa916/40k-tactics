@@ -108,25 +108,23 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.live-map__tools :is\(button,summary\)\[aria-pressed="true"\] \{\s*background:var\(--custodes-selected-bg\);\s*border-color:var\(--custodes-selected-border\);/);
   assert.match(css,/\.battle-shell\.is-tabletop-experiment\[data-app-theme="custodes"\] \.battle-shell__player-summary\.is-active :is\(\.battle-shell__summary-value,\.battle-shell__summary-time\) \{\s*background:#f5e9cb;/);
-  assert.ok(html.includes('custodes-theme.css?v=selected-weapon-ability-ink-dec18'));
+  assert.ok(html.includes('custodes-theme.css?v=unified-selected-combat-cards-dec18'));
   assert.match(css,/\.weapon-ability-labels/);
   assert.match(css,/\.shoot-tabletop__selected-target \[data-shoot-full-attack-request\]/);
 });
 
 
-test('selected gold Shooting weapon ability labels use dark ink without recoloring green Fight cards or Classic',()=>{
+test('Custodes selected Shooting and Fight weapons share gold, dark stats and legible ability labels',()=>{
   const css=read('src/ui/styles/custodes-theme.css');
-  const start=css.indexOf('/* Selected GOLD Shooting weapon cards need dark ability labels.');
-  assert.ok(start>0,'explicit weapon label contrast scope exists');
-  const rule=css.slice(start);
-  assert.match(rule,/\[data-app-theme="custodes"\]/);
-  assert.match(rule,/\.shoot-screen--tabletop button\.combat-attack-reference__weapon/);
-  assert.doesNotMatch(rule,/\.combat-workspace\[data-combat-phase="fight"\]/);
-  assert.match(rule,/button\.combat-attack-reference__weapon\[aria-pressed="true"\] \.weapon-ability-labels/);
-  assert.match(rule,/color:#2b2017 !important;/);
-  assert.match(rule,/font-size:13px;/);
-  assert.match(rule,/font-weight:750;/);
-  assert.doesNotMatch(rule,/\[data-app-theme="classic"\]|\.battlefield-map__unit|\.shoot-advisory__grid/);
-  const weapon=read('src/ui/styles/combat-attack-reference.css');
-  assert.match(weapon,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);
+  const start=css.indexOf('/* Fight and Shooting share Custodes selected weapon colors:');
+  assert.ok(start>0,'new selected-card appearance rule exists');
+  const scoped=css.slice(start);
+  assert.match(scoped,/\[data-app-theme="custodes"\]/);
+  assert.match(scoped,/:is\(\.shoot-screen--tabletop,\.combat-workspace\[data-combat-phase="fight"\]\)/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \{\s*background:#e6c486 !important;\s*border-color:#ffe1a0 !important;\s*color:#2c2018 !important;/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \.weapon-ability-labels \{\s*color:#2b2017 !important;\s*font-size:13px;\s*font-weight:750;/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected :is\(> strong,dt,dd,\.combat-attack-reference__stat-label,\.combat-attack-reference__stat-value\) \{\s*color:#2c2018 !important;/);
+  assert.doesNotMatch(scoped,/\[data-app-theme="classic"\]|\.battlefield-map__unit|\.shoot-advisory__grid/);
+  const original=read('src/ui/styles/combat-attack-reference.css');
+  assert.match(original,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);
 });

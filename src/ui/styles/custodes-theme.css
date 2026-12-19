@@ -575,10 +575,19 @@
   display:block; color:#453729 !important; opacity:1 !important; line-height:1.4;
 }
 
-/* Selected GOLD Shooting weapon cards need dark ability labels. The generic passive
-   label is pale green for dark cards; never use it on the gold selection.
-   Keep unselected profiles, green Fight cards and Classic theme unchanged. */
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop button.combat-attack-reference__weapon[aria-pressed="true"] .weapon-ability-labels {
+/* Fight and Shooting share Custodes selected weapon colors: gold cards with
+   dark stats and ability labels. The selector covers regular choice buttons
+   and the noninteractive selected preview of an alternate weapon mode.
+   Other weapon cards stay dark with pale ability text; Classic is untouched. */
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected {
+  background:#e6c486 !important;
+  border-color:#ffe1a0 !important;
+  color:#2c2018 !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected :is(> strong,dt,dd,.combat-attack-reference__stat-label,.combat-attack-reference__stat-value) {
+  color:#2c2018 !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected .weapon-ability-labels {
   color:#2b2017 !important;
   font-size:13px;
   font-weight:750;
