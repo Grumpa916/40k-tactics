@@ -139,3 +139,12 @@ test('Fight record action matches Shooting crimson without altering disabled or 
   assert.match(suffix,/border-color:#ddb06d !important;/);
   assert.doesNotMatch(suffix,/\[data-fight-attack\]:disabled|\[data-fight-skip\]|\[data-workspace-panel-close\]/);
 });
+
+
+test('Fight top strip and sticky footer use warm Custodes palette without changing map surfaces',()=>{
+  const css=read('src/ui/styles/custodes-theme.css');
+  const part=css.slice(css.indexOf("/* Fight's header strip and sticky footer"));
+  assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__top-controls \{\s*background:#2b2421 !important;\s*border-bottom-color:#94764c !important;/);
+  assert.match(part,/\.combat-workspace\[data-combat-phase="fight"\] \.combat-workspace__panel > footer \{\s*background:#201a1b !important;\s*border-top-color:#a38353 !important;/);
+  assert.doesNotMatch(part,/\.combat-workspace__map|\.battlefield-map__unit/);
+});
