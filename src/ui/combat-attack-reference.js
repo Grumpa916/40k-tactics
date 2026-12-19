@@ -2,6 +2,7 @@ import { unitDisplayName } from './map-unit-labels.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
+import { getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
 import { groupWeaponCards, weaponAllocationQuantity } from './weapon-mode-card-groups.js';
 import { getRecordedCombatRules } from '../rules/recorded-combat-rules.js';
 import { renderRosterUnitQuickAdjust } from './selected-unit-quick-adjust.js';
@@ -89,7 +90,15 @@ function targetMember(state, unit, liveVitals = false) {
   const value = names => characteristic(unit.characteristics,names) ??
     characteristic(unit.profile?.characteristics,names) ?? characteristic(saved,names);
   const vitals = getLiveUnitVitals(state, unit);
-  const fnp = getRecordedCombatRules(state, unit).feelNoPain;
+  // Display the same recorded protection used by damage forecasts: persistent
+  // datasheet FNP plus roster upgrades such as Augury Uplink. The old badge
+  // read only native ability text, leaving an upgraded Telemon at “FNP —”.
+  // Use the strongest verified protection; never infer an unrecorded modifier.
+  const forecastFnp = getProbabilisticUnitProfile(state, unit)?.characteristics?.damagePrevention;
+  const nativeFnp = getRecordedCombatRules(state, unit).feelNoPain;
+  const availableFnps = [forecastFnp, nativeFnp].filter(value =>
+    Number.isInteger(value) && value >= 2 && value <= 6);
+  const fnp = availableFnps.length ? Math.min(...availableFnps) : null;
   return `<div class="combat-attack-reference__member"><strong>${esc(unitDisplayName(state,unit))}</strong>
     <dl>${stat('T', value(['toughness', 'T']))}
     ${stat('Save', value(['save', 'sv', 'armourSave', 'armorSave']), { save:true })}
