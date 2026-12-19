@@ -78,3 +78,6 @@
   border-color:#8f805d; background:#292d2a;
 }
 .fight-reference__combined-recorded { display:block; margin:0 0 5px; color:#ead8a9; }
+
+/* Passive labels immediately below weapon characteristics, including mode previews. */
+.weapon-ability-labels { display:block; margin:5px 0 0; font-size:12px; line-height:1.3; font-weight:600; color:#d5eab6; white-space:normal; overflow-wrap:anywhere; }

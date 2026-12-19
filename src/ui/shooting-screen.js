@@ -313,7 +313,7 @@ export function createShootingScreen(container, {
               ${activeActivation && !selectedTargetId ? '<small role="status">Choose an eligible target.</small>' : activeActivation && !selectedWeaponId ? '<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>' : ""}
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets, collapseSelected: true })}
               <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true, allowTargetCorrection:state.phase==='shooting', shootingControls:shootingReferenceControls })}</div>
-              ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false})}
+              ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false,showEffects:false})}
 
             </div>` : ""}
 

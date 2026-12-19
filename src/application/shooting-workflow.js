@@ -280,6 +280,7 @@ export function getShootingWeaponOptions(state, { attackerId, gameData = null, p
       sourceUnitId: attacker.id,
       sourceUnitName: attacker.name ?? attacker.id,
       formationUnitId: attacker.id,
+      ...(weapon.abilities != null ? { displayAbilities: weapon.abilities } : {}),
       characteristics: { ...(weapon.characteristics ?? {}) }
     }));
   return withFiringDeck(linkedWeapons.length ? linkedWeapons : getCombatFormationWeaponOptions(state, attacker, { type: "ranged" }));

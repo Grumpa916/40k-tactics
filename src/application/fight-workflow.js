@@ -228,6 +228,7 @@ export function getFightWeaponOptions(state, { attackerId, gameData = null } = {
       sourceUnitId: attacker.id,
       sourceUnitName: attacker.name ?? attacker.id,
       formationUnitId: attacker.id,
+      ...(weapon.abilities != null ? { displayAbilities: weapon.abilities } : {}),
       characteristics: { ...(weapon.characteristics ?? {}) }
     }));
   return linkedWeapons.length ? linkedWeapons : expandWeaponModeOptions(state,getCombatFormationWeaponOptions(state, attacker, { type: "melee" }));
