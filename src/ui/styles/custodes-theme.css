@@ -549,3 +549,28 @@
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .incoming-damage-forecast .advisor-option-impact > header :is(strong,small) {
   color:#261d1a !important; opacity:1;
 }
+
+/* iPad Shooting Advisor: explicit ink and opaque text on parchment subcards.
+   Scoped to offensive selected-target detail; never recolor dark weapon cards. */
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target > summary,
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory {
+  color:#261d1a !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory :is(h3,strong,small,p,span,li,summary),
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-allocation-outlook] {
+  color:#261d1a !important; opacity:1 !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div {
+  background:#f2e4c5 !important; border-color:#b68d55 !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target .shoot-advisory__grid > div :is(strong,span) {
+  color:#261d1a !important; opacity:1 !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-shoot-full-attack-request] {
+  display:block; width:100%; min-height:44px; box-sizing:border-box;
+  white-space:normal; overflow-wrap:anywhere; text-align:left; line-height:1.35;
+  background:#f4e7c9 !important; color:#261d1a !important;
+}
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop .shoot-tabletop__selected-target [data-shoot-full-attack-host] > small {
+  display:block; color:#453729 !important; opacity:1 !important; line-height:1.4;
+}
