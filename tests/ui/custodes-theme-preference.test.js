@@ -123,7 +123,8 @@ test('Custodes selected Shooting and Fight weapons share gold, dark stats and le
   assert.match(scoped,/:is\(\.shoot-screen--tabletop,\.combat-workspace\[data-combat-phase="fight"\]\)/);
   assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \{\s*background:#e6c486 !important;\s*border-color:#ffe1a0 !important;\s*color:#2c2018 !important;/);
   assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected \.weapon-ability-labels \{\s*color:#2b2017 !important;\s*font-size:13px;\s*font-weight:750;/);
-  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected :is\(> strong,dt,dd,\.combat-attack-reference__stat-label,\.combat-attack-reference__stat-value\) \{\s*color:#2c2018 !important;/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected > strong,/);
+  assert.match(scoped,/\.combat-attack-reference__weapon\.is-selected :is\(dt,dd,\.combat-attack-reference__stat-label,\.combat-attack-reference__stat-value\) \{\s*color:#2c2018 !important;/);
   assert.doesNotMatch(scoped,/\[data-app-theme="classic"\]|\.battlefield-map__unit|\.shoot-advisory__grid/);
   const original=read('src/ui/styles/combat-attack-reference.css');
   assert.match(original,/\.weapon-ability-labels \{[^}]*color:#d5eab6;/);

@@ -584,7 +584,8 @@
   border-color:#ffe1a0 !important;
   color:#2c2018 !important;
 }
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected :is(> strong,dt,dd,.combat-attack-reference__stat-label,.combat-attack-reference__stat-value) {
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected > strong,
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected :is(dt,dd,.combat-attack-reference__stat-label,.combat-attack-reference__stat-value) {
   color:#2c2018 !important;
 }
 .battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) .combat-attack-reference__weapon.is-selected .weapon-ability-labels {
