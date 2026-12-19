@@ -61,6 +61,13 @@ export function inspectModelAllocation(state,unit,args){
         (getBattleUnitDatasheet(state,unit)?.modelProfiles?.length??0)>1)
       return unavailable('Mixed or unconfirmed model profiles require tabletop allocation.');
     const v=getLiveUnitVitals(state,unit);
+    // An old casualty edit may leave raw wounds above the surviving models'
+    // capacity. The target card caps this for display, but does not save a
+    // correction; never infer an exact model-aware damage estimate from it.
+    if(Number.isInteger(unit.wounds)&&Number.isInteger(v.woundCap)&&
+       Number.isInteger(v.models)&&unit.wounds>v.woundCap)
+      return unavailable('Saved '+unit.wounds+' wounds exceed the '+v.woundCap+
+        ' wounds available on '+v.models+' surviving models. Open Correct target status and confirm wounds and models to restore the forecast.');
     if(v.stormShields?.mixed && !Number.isInteger(v.stormShields.activeShields))
       return unavailable('Surviving Storm Shield identities are unknown; confirm casualties in the existing controls.');
     if(!Number.isInteger(v.models)||v.models<1||!Number.isInteger(v.startingModels)||v.startingModels<1||

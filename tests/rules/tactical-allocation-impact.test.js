@@ -110,7 +110,8 @@ test('P0-2C3: inconsistent raw wounds and known nine models report why forecast 
  assert.equal(item.damageDistribution.contextualAbilities.blastBonus,2);
  assert.equal(item.damageModel,'allocation-unknown');
  assert.equal(item.expectedDamage,null);
- assert.match(item.allocationReason,/Confirmed remaining bodyguard|Confirmed remaining wounds|Confirmed remaining models/i);
+ assert.match(item.allocationReason,/Saved 10 wounds exceed the 9 wounds available on 9 surviving models/);
+ assert.match(item.allocationReason,/Correct target status/);
 });
 
 test('P0-2C3: invalid weapon math emits a readable failure reason instead of a silent dash',()=>{
@@ -148,6 +149,7 @@ test('P0-2C3: real casualty/confirmation paths unlock Blast 2 model-aware foreca
   // Legacy battle: casualty count changed while the old ten-wound raw field survived.
   const legacy={...after,units:after.units.map(u=>u.id==='b'?{...u,wounds:10}:u)};
   assert.equal(pick(legacy).expectedDamage,null);
+  assert.match(pick(legacy).allocationReason,/Correct target status/);
   const fixed=confirmUnitVitals(legacy,{unitId:'b',wounds:9,models:9});
   assert.equal(fixed.units.find(u=>u.id==='b').wounds,9);
   const repaired=pick(fixed);
