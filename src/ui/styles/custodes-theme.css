@@ -575,10 +575,10 @@
   display:block; color:#453729 !important; opacity:1 !important; line-height:1.4;
 }
 
-/* Selected gold weapon cards need DARK ability labels.  The generic passive
+/* Selected GOLD Shooting weapon cards need dark ability labels. The generic passive
    label is pale green for dark cards; never use it on the gold selection.
-   Keep unselected profiles and the Classic theme unchanged. */
-.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] :is(.shoot-screen--tabletop,.combat-workspace[data-combat-phase="fight"]) button.combat-attack-reference__weapon[aria-pressed="true"] .weapon-ability-labels {
+   Keep unselected profiles, green Fight cards and Classic theme unchanged. */
+.battle-shell.is-tabletop-experiment[data-app-theme="custodes"] .shoot-screen--tabletop button.combat-attack-reference__weapon[aria-pressed="true"] .weapon-ability-labels {
   color:#2b2017 !important;
   font-size:13px;
   font-weight:750;

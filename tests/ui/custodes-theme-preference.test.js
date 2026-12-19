@@ -114,13 +114,14 @@ test('Custodes active scoreboard matches selected map tools and overrides late l
 });
 
 
-test('selected gold Shooting and Fight weapon abilities use dark readable ink without recoloring Classic or unselected cards',()=>{
+test('selected gold Shooting weapon ability labels use dark ink without recoloring green Fight cards or Classic',()=>{
   const css=read('src/ui/styles/custodes-theme.css');
-  const start=css.indexOf('/* Selected gold weapon cards need DARK ability labels.');
+  const start=css.indexOf('/* Selected GOLD Shooting weapon cards need dark ability labels.');
   assert.ok(start>0,'explicit weapon label contrast scope exists');
   const rule=css.slice(start);
   assert.match(rule,/\[data-app-theme="custodes"\]/);
-  assert.match(rule,/:is\(\.shoot-screen--tabletop,\.combat-workspace\[data-combat-phase="fight"\]\)/);
+  assert.match(rule,/\.shoot-screen--tabletop button\.combat-attack-reference__weapon/);
+  assert.doesNotMatch(rule,/\.combat-workspace\[data-combat-phase="fight"\]/);
   assert.match(rule,/button\.combat-attack-reference__weapon\[aria-pressed="true"\] \.weapon-ability-labels/);
   assert.match(rule,/color:#2b2017 !important;/);
   assert.match(rule,/font-size:13px;/);
