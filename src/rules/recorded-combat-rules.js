@@ -37,6 +37,8 @@ const rules = [
 const normalized = value => String(value ?? '').trim().toLowerCase();
 const reviewedAlphaLeader = getTyranidDatasheetDetails('tyranids:old-one-eye')?.abilities
   .find(ability => ability.name === 'Alpha Leader')?.description;
+const reviewedViciousInsight = getTyranidDatasheetDetails('tyranids:broodlord')?.abilities
+  .find(ability => ability.name === 'Vicious Insight')?.description;
 
 function hasActiveAlphaLeader(state,root,members) {
   const bodyguard = getBattleRosterUnit(state,root);
@@ -52,6 +54,25 @@ function hasActiveAlphaLeader(state,root,members) {
     return (getBattleUnitDatasheet(state,leader)?.abilities ?? []).some(ability =>
       normalized(ability.name) === 'alpha leader' &&
       normalized(ability.description) === normalized(reviewedAlphaLeader));
+  });
+}
+
+// Vicious Insight is active only while a living, reviewed Broodlord is
+// explicitly attached to surviving Genestealers. Reject stale saved rules.
+function hasActiveViciousInsight(state, root, members) {
+  const bodyguard = getBattleRosterUnit(state, root);
+  if (!reviewedViciousInsight || root?.status !== 'deployed' ||
+      bodyguard?.datasheetId !== 'tyranids:genestealers' ||
+      !(getLiveUnitVitals(state, root).models > 0)) return false;
+  return members.some(leader => {
+    if (leader.id === root.id || leader.status !== 'deployed') return false;
+    const roster = getBattleRosterUnit(state, leader);
+    if (roster?.datasheetId !== 'tyranids:broodlord' ||
+        roster?.attachedToBodyguardId !== bodyguard.id ||
+        !(getLiveUnitVitals(state, leader).wounds > 0)) return false;
+    return (getBattleUnitDatasheet(state, leader)?.abilities ?? []).some(ability =>
+      normalized(ability.name) === 'vicious insight' &&
+      normalized(ability.description) === normalized(reviewedViciousInsight));
   });
 }
 
@@ -120,6 +141,7 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   // attacks from his Carnifex formation (ranged and melee). Do not promote
   // standalone Carnifexes, dead Leaders or older same-named saved rules.
   if (hasActiveAlphaLeader(state,root,members)) effects.push('tyranid-alpha-leader');
+  if (hasActiveViciousInsight(state,root,members)) effects.push('tyranid-vicious-insight');
   // Unit-wide Tyranid Enhancements apply to the attached formation; effects
   // worded "bearer" stay on that single model. Do not infer unrecorded
   // once-per-battle activations or selected target conditions.

@@ -107,6 +107,10 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
     'Alpha Leader: re-roll Hit rolls while Old One Eye leads Carnifexes', () => {
       result.hitReroll = strongestReroll(result.hitReroll, 'failed');
     });
+  apply(own.has('tyranid-vicious-insight'),
+    'Vicious Insight: attached Broodlord grants Devastating Wounds to its unit', () => {
+      result.devastatingWounds = true;
+    });
   apply(own.has('tyranid-surprise-assault'),
     'Subterranean Assault: re-roll Hit rolls of 1', () => {
       result.hitReroll = strongestReroll(result.hitReroll,'ones');
