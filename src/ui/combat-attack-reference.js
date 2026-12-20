@@ -194,7 +194,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=weapon-reminders-dec18', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=fight-target-status-dec19', import.meta.url).href;
   const isRecorded=weapon=>phase==='fight'&&recordedWeaponIds.has(fightWeaponRecordingKey(weapon.id));
   const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive,isRecorded):weaponCard(group.weapon,selectedWeaponId,phase,interactive,isRecorded(group.weapon));
   const targetTitle=target?'Target · '+esc(unitDisplayName(state,target)):'Target · Choose a unit';
