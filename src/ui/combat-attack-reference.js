@@ -194,7 +194,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
   const referenceWeapons = phase === 'shooting' && selected && !interactive
     ? [selected, ...weapons.filter(weapon => weapon.id !== selectedWeaponId)] : weapons;
   const groups=groupWeaponCards(referenceWeapons,selectedWeaponId);
-  const stylesheet = new URL('./styles/combat-attack-reference.css?v=weapon-reminders-dec18', import.meta.url).href;
+  const stylesheet = new URL('./styles/combat-attack-reference.css?v=fight-target-status-dec19', import.meta.url).href;
   const isRecorded=weapon=>phase==='fight'&&recordedWeaponIds.has(fightWeaponRecordingKey(weapon.id));
   const groupCard=group=>group.kind==='mode'?modeCard(group,phase,interactive,isRecorded):weaponCard(group.weapon,selectedWeaponId,phase,interactive,isRecorded(group.weapon));
   const targetTitle=target?'Target · '+esc(unitDisplayName(state,target)):'Target · Choose a unit';
@@ -213,7 +213,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
         <div class="fight-reference__weapons">${first?groupCard(first):'<p>No confirmed weapon profile available.</p>'}
           ${reminders}${remaining.map(groupCard).join('')}</div>
         <div class="fight-reference__target">${targetCards}</div>
-      </div></section>`;
+      </div>${allowTargetCorrection&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
   }
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
