@@ -283,7 +283,7 @@ export function getAllocationInputs({attacker,target,weapon,attackerRemainingWou
   const woundStage=rollStage(rolls.wound,
     profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const fail=singleSaveFailureProbability(profile,profile.saveModifier);
-  if(special)return getSpecialAllocationInputs(profile,attacks,hitStage,woundStage);
+  if(special)return getSpecialAllocationInputs(profile,attacks,hitStage,woundStage,wounds);
   // Wound count DP: track whether one original, non-rerolled failure can
   // receive the limited wound reroll. Full/ones rerolls are already in base.
   const normalCache=new Map();
@@ -429,13 +429,53 @@ export function getMixedShieldAllocationBounds({attacker,target,weapon,shieldCou
 // Preserve normal and critical wound counts, not their combined damage.
 // Normal damage resolves first (06.02, 24.10); each critical wound then
 // inflicts its own capped packet of mortal wounds with mortal-specific FNP.
-function getSpecialAllocationInputs(profile,attacks,hitStage,woundStage){
+// The ordinary 32-attack critical/normal wound algorithm tracks each roll's
+// limited-reroll eligibility. For large independent attack pools without
+// limited rerolls, Lethal Hits or Sustained Hits, collapse each attack to one
+// of three outcomes (no wound, normal wound, critical wound). Keep the two
+// wound classes separate for ordered allocation and mortal-specific FNP.
+function independentSpecialWoundCounts(profile,attacks,hitStage,woundStage){
+  const hit=profile.torrent?1:hitStage.base.success;
+  const critical=profile.devastatingWounds?woundStage.base.critical:0;
+  const normalChance=hit*(woundStage.base.success-critical);
+  const criticalChance=hit*critical;
+  const missChance=Math.max(0,1-normalChance-criticalChance);
+  const max=Math.max(0,...attacks.map(([n])=>n));
+  const weights=new Map(attacks);
+  const jointCounts=new Map();
+  let layer=new Map([['0:0',1]]);
+  for(let n=0;n<=max;n++){
+    const weight=weights.get(n)??0;
+    if(weight>0)for(const [key,p] of layer)
+      if(p>0)addProbability(jointCounts,key+':0:0',p*weight);
+    if(n===max)break;
+    const next=new Map();
+    for(const [key,p] of layer){
+      if(p<=0)continue;
+      const [normal,criticalCount]=key.split(':').map(Number);
+      if(missChance>0)addProbability(next,key,p*missChance);
+      if(normalChance>0)addProbability(next,(normal+1)+':'+criticalCount,p*normalChance);
+      if(criticalChance>0)addProbability(next,normal+':'+(criticalCount+1),p*criticalChance);
+    }
+    layer=next;
+  }
+  return jointCounts;
+}
+
+function getSpecialAllocationInputs(profile,attacks,hitStage,woundStage,wounds=0){
   const unavailable=reason=>({available:false,reason});
   const limited=profile.saveRerollCount!=null;
   if(limited&&(!Number.isInteger(profile.saveRerollCount)||profile.saveRerollCount<0||profile.saveRerollCount>10||
       !['none','ones','failed'].includes(profile.saveReroll)))
     return unavailable('Unsupported limited saving throw reroll budget.');
-  if(attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>32))
+  const exceedsLegacyLimit=attacks.some(([n])=>n*(1+(profile.sustainedHits??0))>32);
+  // Keep the original conservative path for shared/limited reroll budgets
+  // and extra-hit mechanics. Cap the independent workload for iPad use.
+  const independent=!limited && !profile.lethalHits && !(profile.sustainedHits>0) &&
+    !(hitStage?.eligibleFailure>0) && !(woundStage.eligibleFailure>0);
+  const maxAttacks=Math.max(0,...attacks.map(([n])=>n));
+  const bounded=maxAttacks<=64 && maxAttacks*maxAttacks*Math.max(1,wounds||18)<=120000;
+  if(exceedsLegacyLimit&&(!independent||!bounded))
     return unavailable('Separate critical and normal wound forecast exceeds supported calculation size.');
   const critical=p=>profile.devastatingWounds?p.critical:0;
   const layers=[new Map([['0:0:0',1]])],cache=new Map();
@@ -467,8 +507,10 @@ function getSpecialAllocationInputs(profile,attacks,hitStage,woundStage){
     }
     return cache.get(n);
   }
-  const jointCounts=new Map();
-  for(const [n,weight] of attacks)for(const hit of hitCountOutcomes(n,profile,hitStage,true)){
+  const jointCounts=exceedsLegacyLimit
+    ?independentSpecialWoundCounts(profile,attacks,hitStage,woundStage)
+    :new Map();
+  if(!exceedsLegacyLimit)for(const [n,weight] of attacks)for(const hit of hitCountOutcomes(n,profile,hitStage,true)){
     if(!hit.probability)continue;
     for(const [k,p] of counts(hit.normalHits)){
       const [normal,crit,spent]=k.split(':').map(Number);

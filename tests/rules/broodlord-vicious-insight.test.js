@@ -104,3 +104,59 @@ test('C-07: no inherited ability without a live, correct and explicitly attached
   assert.equal(personal.characteristics.devastatingWounds,true,
     'Broodlord retains its native Devastating Wounds after detachment');
 });
+
+
+test('C-07B: 40 Genestealer Devastating Wound attacks return exact bounded Fight forecasts for two and three Allarus',async()=>{
+  const {getTacticalAllocationImpact}=await import('../../src/rules/tactical-allocation-impact.js');
+  const {getFightOpportunityRecommendations}=await import('../../src/rules/tactical-fight-opportunities.js');
+  const {fightAdvisory}=await import('../../src/ui/fight-advisor.js');
+  const started=performance.now();
+  for(const models of [2,3]){
+    const s=setup(),target=entity(s,'allarus');
+    s.armyRosters.p2.units[0].modelCount=models;
+    target.metadata.modelCount=models;
+    target.startingStrength=models;
+    target.currentStrength=models;
+    target.startingWounds=models*6;
+    target.wounds=models*6;
+    const w=genWeapon(s),before=JSON.stringify(s);
+    const attacker=profile(s,'gen'),defender=profile(s,'allarus');
+    const args={attacker,target:defender,weapon:w};
+    const impact=getTacticalAllocationImpact(s,target,args);
+    assert.equal(impact.model,'uniform-no-spillover',impact.reason);
+    assert.equal(impact.allocation.available,true,impact.allocation.reason);
+    assert.ok(Number.isFinite(impact.expectedDamage));
+    near(impact.allocation.totalProbability,1);
+
+    // An independent damage-1 oracle: a 2+ hit, normal 5+ wound / 4+ save,
+    // or a critical 6 wound ignoring saves but with Aegis mortal FNP 5+.
+    // All damage packets have size one, so their total is binomial before
+    // capping at the target's confirmed 12 or 18 wounds.
+    const p=(5/6)*((1/6)*(1/2)+(1/6)*(2/3));
+    let probability=(1-p)**40,expected=0,kill=0;
+    for(let wounds=0;wounds<=40;wounds++){
+      expected+=Math.min(wounds,models*6)*probability;
+      if(wounds>=models*6)kill+=probability;
+      if(wounds<40)probability*=((40-wounds)/(wounds+1))*(p/(1-p));
+    }
+    near(impact.expectedDamage,expected);
+    near(impact.destructionProbability,kill);
+    const forecast=getAttackDamageForecast(s,{attackerId:'gen',targetId:'allarus',weapon:w,includeAllocation:true});
+    assert.ok(forecast,models+' models should have a full Fight forecast');
+    assert.equal(forecast.allocation.available,true,forecast.allocation.reason);
+    near(forecast.allocation.expectedDamage,expected);
+    const advice=getFightOpportunityRecommendations(s,{playerId:'p1',options:[
+      {unitId:'gen',targetUnitId:'allarus',weapon:w}
+    ]})[0];
+    assert.ok(advice,models+' Allarus Fight advice exists');
+    near(advice.expectedDamage,expected);
+    assert.notEqual(advice.damageModel,'allocation-unknown');
+    const html=fightAdvisory('gen',w.id,'allarus',s,weapons(s),'p1',{compact:true});
+    assert.match(html,/expected wounds removed/);
+    assert.doesNotMatch(html,/Separate critical and normal wound forecast exceeds supported calculation size/);
+    assert.equal(JSON.stringify(s),before,'damage previews must not change the battle');
+  }
+  // A generous CI guard; the deterministic upper bound in the production
+  // algorithm prevents excessive work on tablet-sized attack pools.
+  assert.ok(performance.now()-started<8000,'two tablet-target previews exceeded 8 seconds');
+});
