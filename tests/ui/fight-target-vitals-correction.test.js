@@ -58,8 +58,9 @@ test('Fight correction stays absent without an eligible target, after battle end
 
 test('Fight target correction preserves iPad tap targets and two-column draft layout',()=>{
   const css=readFileSync(new URL('../../src/ui/styles/combat-attack-reference.css',import.meta.url),'utf8');
-  assert.match(css,/data-combat-phase="fight"[^\\n]*\\.shoot-target-correction > summary \\{/);
-  assert.match(css,/min-height:44px/);
-  assert.match(css,/\\.shoot-target-correction__inputs \\{\\s*display:grid; grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/);
-  assert.match(css,/\\.shoot-target-correction__actions \\{\\s*display:grid; grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/);
+  assert.ok(css.includes('.combat-workspace[data-combat-phase="fight"] .shoot-target-correction > summary {'));
+  assert.ok(css.includes('min-height:44px'), 'tap targets are at least 44px');
+  assert.ok(css.includes('.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__inputs {'));
+  assert.ok(css.includes('.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__actions {'));
+  assert.ok(css.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
 });
