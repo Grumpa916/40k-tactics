@@ -276,6 +276,8 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
 export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeckSingleModel = false } = {}) {
   const rosterUnit = getBattleRosterUnit(state, unit);
   if (isInvalidLoadout(rosterUnit)) return [];
+  const viciousInsight = rosterUnit?.datasheetId === 'tyranids:genestealers' &&
+    getRecordedCombatRules(state, unit).effects.includes('tyranid-vicious-insight');
   // A datasheet lists every alternative; none is equipped until recorded.
   if (rosterUnit?.datasheetId === 'space-marines:deathwatch-terminator-squad' &&
       !rosterUnit?.equippedWeapons?.length) return [];
@@ -331,6 +333,7 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
         damage: weapon?.damage ?? weapon?.characteristics?.damage,
         ...(skill == null ? {} : { skill }),
         ...weaponAbilityCharacteristics(weapon?.abilities ?? weapon?.characteristics?.abilities),
+        ...(viciousInsight ? {devastatingWounds:true} : {}),
         ...(!isMelee&&marineDevastator?{assault:true}:{})
       }
     },memento),trygonPrime)];
