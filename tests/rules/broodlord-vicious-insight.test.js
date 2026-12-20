@@ -88,11 +88,14 @@ test('C-07: no inherited ability without a live, correct and explicitly attached
     const s=setup();change(s);
     assert.equal(getRecordedCombatRules(s,entity(s,'gen')).effects.includes('tyranid-vicious-insight'),false,label);
     const w=getDatasheetWeaponOptions(s,entity(s,'gen'),{type:'melee'})[0];
+    if(label==='bodyguard destroyed'){
+      assert.equal(w,undefined,'destroyed bodyguard has no active weapon to show');
+      continue;
+    }
     assert.ok(w,label);
     assert.notEqual(w.characteristics.devastatingWounds,true,label);
     assert.ok(!getWeaponAbilityLabels(w).includes('Devastating Wounds'),label);
-    if(label!=='bodyguard destroyed')
-      assert.ok(!damage(s,w).contextualAbilities.appliedRules.some(rule=>rule.startsWith('Vicious Insight:')),label);
+    assert.ok(!damage(s,w).contextualAbilities.appliedRules.some(rule=>rule.startsWith('Vicious Insight:')),label);
   }
   const standalone=setup();
   standalone.armyRosters.p1.units.find(u=>u.name==='Broodlord').attachedToBodyguardId=null;
