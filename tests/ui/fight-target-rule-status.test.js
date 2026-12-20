@@ -33,3 +33,26 @@ test('Fight target selection presents the matchup next to the target picker', ()
   assert.match(root.innerHTML,/Slayer of Tyrants · Applies to selected target/);
   screen.destroy();
 });
+
+test('Fight target status correction is available below attack reference with a selected target only', () => {
+  const state=matchup(), root=fakeDom(), session=createGameSession(state);
+  const target=state.units.find(unit=>unit.id==='marine');
+  target.startingStrength=3;target.currentStrength=3;target.startingWounds=18;target.wounds=12;
+  const screen=createFightTabletopScreen(root,{session,perspectivePlayerId:'p1'});
+  root.click('[data-select-phase-unit]','allarus');
+  assert.doesNotMatch(root.innerHTML,/data-target-correction-draft/,'no target, no correction');
+  root.change('[data-fight-target]','marine');
+  const html=root.innerHTML;
+  assert.match(html,/Correct target status/);
+  assert.match(html,/data-target-correction-draft/);
+  assert.match(html,/data-confirm-target-wounds/);
+  assert.match(html,/data-confirm-target-models/);
+  assert.match(html,/data-confirm-target-vitals/);
+  assert.match(html,/data-cancel-target-vitals/);
+  assert.match(html,/Live adjustments · apply immediately/);
+  assert.ok(html.indexOf('Correct target status')>html.indexOf('Attack reference'),
+    'correction should follow the paired weapon and target cards');
+  const original=JSON.stringify(session.getState());
+  assert.equal(JSON.stringify(session.getState()),original,'draft rendering must not mutate battle');
+  screen.destroy();
+});

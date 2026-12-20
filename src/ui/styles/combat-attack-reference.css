@@ -81,3 +81,38 @@
 
 /* Passive labels immediately below weapon characteristics, including mode previews. */
 .weapon-ability-labels { display:block; margin:5px 0 0; font-size:12px; line-height:1.3; font-weight:600; color:#d5eab6; white-space:normal; overflow-wrap:anywhere; }
+
+/* The shared target-status draft now appears in Fight as well as Shooting.
+   Keep its actions collapsed until requested so the narrow Fight panel stays
+   focused on weapons, target defenses and the advisor. */
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction {
+  margin-top:8px; border-top:1px solid #657b6b; min-width:0;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction > summary {
+  min-height:44px; padding:10px 3px; cursor:pointer; touch-action:manipulation;
+  color:#d5eab6; font-weight:700;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction .unit-quick-adjust {
+  max-height:none; overflow:visible; padding:7px; min-width:0;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction [data-target-vitals-editor] {
+  display:grid; gap:7px; padding:7px 0;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__inputs {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__inputs label {
+  display:grid; gap:4px; min-width:0; font-size:12px;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__inputs input {
+  box-sizing:border-box; min-width:0; width:100%; min-height:44px; font:inherit;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction button {
+  box-sizing:border-box; min-height:44px; min-width:0; white-space:normal;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__actions {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; align-items:stretch;
+}
+.combat-workspace[data-combat-phase="fight"] .shoot-target-correction__actions button {
+  width:100%; margin:0;
+}

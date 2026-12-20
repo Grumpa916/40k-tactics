@@ -213,7 +213,7 @@ export function renderCombatAttackReference(state, { phase, attackerId, targetId
         <div class="fight-reference__weapons">${first?groupCard(first):'<p>No confirmed weapon profile available.</p>'}
           ${reminders}${remaining.map(groupCard).join('')}</div>
         <div class="fight-reference__target">${targetCards}</div>
-      </div></section>`;
+      </div>${allowTargetCorrection&&interactive&&target?targetCorrection(state,members,targetId):''}</section>`;
   }
   return `<link rel="stylesheet" href="${esc(stylesheet)}"><section class="combat-attack-reference" aria-label="Attack and target profiles">
     <h2>Attack reference</h2><div class="combat-attack-reference__columns">
