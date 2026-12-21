@@ -35,6 +35,11 @@ jobs:
         with:
           path: dist
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      # GitHub Pages artifact indexing can lag behind upload finalization.
+      # See actions/deploy-pages#451; REST artifact listing does not test the
+      # deployment service's internal listing. A short delay avoids the race.
+      - name: Wait for Pages artifact visibility
+        run: sleep 60
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
