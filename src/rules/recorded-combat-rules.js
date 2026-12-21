@@ -76,6 +76,24 @@ function hasActiveViciousInsight(state, root, members) {
   });
 }
 
+// Self-Synapse can be confirmed from a living member of this formation.
+// External 6-inch coverage is deliberately not inferred from unit-center pins.
+function hasOwnSynapseModel(state, root, members) {
+  const bodyguardRoster = getBattleRosterUnit(state, root);
+  return members.some(member => {
+    if (member.status !== 'deployed' || !(getLiveUnitVitals(state, member).wounds > 0))
+      return false;
+    const saved = getBattleRosterUnit(state, member);
+    if (!String(saved?.datasheetId ?? '').startsWith('tyranids:')) return false;
+    if (member.id !== root?.id &&
+        (!bodyguardRoster?.id || saved?.attachedToBodyguardId !== bodyguardRoster.id))
+      return false;
+    const keywords = getBattleUnitDatasheet(state,member)?.keywords ?? [];
+    return keywords.some(keyword => normalized(keyword) === 'synapse') ||
+      getUnitUpgradeNames(saved).includes('Trygon Prime');
+  });
+}
+
 function matches(datasheet, rule) {
   return rule.description && (datasheet?.abilities ?? []).some(ability =>
     normalized(ability.name) === normalized(rule.name) && normalized(ability.description) === normalized(rule.description));
@@ -172,6 +190,7 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
     }
   }
   if(ownId.startsWith('tyranids:')){
+    if(hasOwnSynapseModel(state,root,members)) effects.push('tyranid-synapse-melee-strength');
     const adaptation=getRecordedHyperAdaptation(state,unit.ownerId);
     if(adaptation) effects.push('tyranid-hyper-adaptation-'+adaptation);
     if(selectedDetachments.has('Subterranean Assault'))
