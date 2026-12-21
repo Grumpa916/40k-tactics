@@ -34,6 +34,7 @@ function attackReminders(state, phase, attackerId, target, weapon) {
     add('strike-from-skies','Strike from the Skies','Re-roll Hit rolls.');
   }
   if(phase==='fight') {
+    add('tyranid-synapse-melee-strength','Synapse active','+1 Strength to melee attacks.');
     const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).trim().toLowerCase()).filter(Boolean);
     const mv=keys.includes('monster')||keys.includes('vehicle');
     if(mv) add('katah-rendax','Rendax active','Lethal Hits applies to melee attacks against this target. Critical Hits automatically wound.');
