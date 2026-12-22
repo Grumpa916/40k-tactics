@@ -4,8 +4,31 @@ import { escapeHtml } from './combat-workspace.js';
 import { renderAdvisorAppliedRules } from './advisor-applied-rules.js';
 import { renderAdvisorDamageReduction } from './advisor-damage-reduction.js';
 import { renderAdvisorOptionImpact } from './advisor-option-impact.js';
+import { renderAllocationOutlook } from './advisor-allocation-outlook.js';
 
 const damage = value => Number.isFinite(value) ? value.toFixed(1) : '—';
+
+const percent = value => Math.round(value * 100) + '%';
+const metric = (value,label) => `<div><strong>${value}</strong> <span>${label}</span></div>`;
+
+function incomingOutlook(forecast) {
+  const allocation = forecast.allocation;
+  const raw = metric(damage(forecast.expectedDamage),'Raw damage');
+  const any = metric(percent(forecast.probabilityAnyDamage),'Chance of any damage');
+  if (allocation?.available && allocation.model === 'uniform-no-spillover') {
+    return `<div class="incoming-metrics">
+      ${metric(damage(allocation.expectedDamage),'Expected wounds removed')}
+      ${metric(percent(allocation.destructionProbability),'Unit destruction')}
+      ${any}
+      ${raw}
+    </div><small>Single weapon, uniform defenses. Raw damage includes excess damage.</small>`;
+  }
+  // Preserve separate Precision scenarios, shield ranges and explicit reasons
+  // when the allocation order or surviving models are uncertain.
+  return `${renderAllocationOutlook(forecast)}
+    <div class="incoming-metrics">${raw}${any}</div>
+    <small>Raw estimate before model allocation.</small>`;
+}
 
 export function renderIncomingDamageForecast(state, { attackerId = null, targetId = null, weapon = null } = {}) {
   if (!attackerId || !targetId || !weapon) {
@@ -17,15 +40,12 @@ export function renderIncomingDamageForecast(state, { attackerId = null, targetI
     return '<p>Incoming damage estimate unavailable: '+escapeHtml(diagnostic.reason??'Defensive comparison unavailable.')+'</p><small>Record actual tabletop damage normally.</small>';
   }
 
-  const currentChance = Math.round(comparison.forecast.probabilityAnyDamage * 100);
   const active = comparison.mode === 'active';
-  const expected = active ? comparison.after : comparison.forecast.expectedDamage;
-  const result = `<div class="shoot-advisory__grid"><div><strong>${damage(expected)}</strong><span>${active?'with recorded protection':'current estimated damage'}</span></div><div><strong>${currentChance}%</strong><span>chance of any damage with current defenses</span></div></div>`;
   const activeImpact = active ? renderAdvisorOptionImpact({
     title:'Recorded defensive effects',
     baseline:comparison.before,
     options:[{id:'active-defences',label:'Recorded protection',expectedDamage:comparison.after,cost:comparison.effects.join(' · ')}],
-    metric:'incoming damage',lowerIsBetter:true,
+    metric:'raw incoming damage',lowerIsBetter:true,
     note:'Already active. This comparison removes known temporary effects for the baseline; it does not change the recorded game.'
   }) : '';
   const previewImpact = !active && comparison.previews?.length ? renderAdvisorOptionImpact({
@@ -34,13 +54,12 @@ export function renderIncomingDamageForecast(state, { attackerId = null, targetI
     options:comparison.previews.map(item=>({
       id:item.id,label:item.label,expectedDamage:item.after,cost:item.cost
     })),
-    metric:'incoming damage',lowerIsBetter:true,
+    metric:'raw incoming damage',lowerIsBetter:true,
     note:'Each option is an independent preview from current defenses. No CP or Ka’tah readiness has been spent. Confirm the tabletop trigger.'
   }) : '';
 
   return `<div class="shoot-advisory incoming-damage-forecast" data-incoming-damage-forecast>
-    <div class="shoot-advisory__heading"><h3>Incoming damage estimate</h3><span>optional reference</span></div>
-    ${result}
+    ${incomingOutlook(comparison.forecast)}
     ${activeImpact}
     ${previewImpact}
     ${renderAdvisorDamageReduction({
@@ -49,6 +68,6 @@ export function renderIncomingDamageForecast(state, { attackerId = null, targetI
       appliedRules: comparison.forecast.appliedRules
     })}
     ${renderAdvisorAppliedRules(comparison.forecast.appliedRules)}
-    <small>Uses saved profiles and current recorded defenses. Tabletop rolls determine the result; record actual damage once after resolving the attack.</small>
+    <small>Record actual damage once after resolving the attack.</small>
   </div>`;
 }
