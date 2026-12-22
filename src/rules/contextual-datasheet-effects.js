@@ -1,3 +1,4 @@
+import { saboteurModifiers } from './psychological-saboteur.js';
 import { strongestReroll } from './attack-roll-probabilities.js';
 
 // Pure calculation: every effect comes from the reviewed profile adapter and
@@ -31,6 +32,13 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
   const sustained = value => { result.sustainedHits = Math.max(result.sustainedHits ?? 0, value); };
 
+  const aura = saboteurModifiers(attacker?.combatRules, target?.combatRules, {
+    torrent: profile.torrent, salvus: profile.weaponType === 'ranged' && own.has('katah-salvus')
+  });
+  apply(aura.improveWound, 'Psychological Saboteur: +1 to Wound against Battle-shocked target', woundBonus);
+  apply(aura.penalizeHit, 'Psychological Saboteur: -1 to Hit for Battle-shocked attacker', () => {
+    result.hitModifier = (result.hitModifier ?? 0) + 1;
+  });
   apply(melee && own.has('tyranid-synapse-melee-strength'),
     'Synapse: +1 Strength to melee attacks (living Synapse model in formation)', () => {
       result.strength += 1;
