@@ -27,7 +27,9 @@ await copyTree(join(repoRoot, 'src'), join(outDir, 'src'));
 await copyTree(join(repoRoot, 'icons'), join(outDir, 'icons'));
 // A cached Fight or Shooting controller can still import the previous forecast.
 // Resolve those nested imports at the page level, before the first module loads.
-const modules = ['./src/ui/incoming-damage-forecast-view.js', './src/rules/incoming-damage-comparison.js'];
+const modules = ['./src/engine/combat-transitions.js', './src/rules/attack-casualties.js',
+  './src/rules/overwatch-interrupt.js', './src/rules/live-casualty-loadout.js',
+  './src/ui/incoming-damage-forecast-view.js', './src/rules/incoming-damage-comparison.js'];
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css'];
 const hash = createHash('sha256');
 for (const path of [...modules, ...styles]) hash.update(await readFile(join(outDir, path)));

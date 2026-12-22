@@ -75,6 +75,13 @@ export function getCasualtyLoadoutState(state, unit) {
         : startingModels;
   const { values, names } = liveSelectionQuantities(unit, rosterUnit);
 
+  // Attack losses on uniform units can establish currentStrength without a
+  // per-model equipment record. Keep subsequent attacks and manual removals
+  // on the same count, without inferring ownership for partial selections.
+  if (!unit.liveWargear?.activeSelections && Number.isInteger(currentModels) &&
+      currentModels < startingModels && Object.values(values).every(n => n === startingModels)) {
+    for (const key of Object.keys(values)) values[key] = currentModels;
+  }
   const raveners=getRavenerModelState(state,unit);
   if(raveners?.active){
     Object.assign(values,raveners.active);

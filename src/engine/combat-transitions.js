@@ -1,3 +1,4 @@
+import { attackCasualties } from '../rules/attack-casualties.js';
 import { getReviewedWeaponMode, getAlternateWeaponModeBlock, allocateWeaponMode } from '../rules/alternate-weapon-mode.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
 import { getAttackReviewSnapshot } from '../rules/review-context-snapshot.js';
@@ -182,6 +183,7 @@ export function resolveUnitAttack(state, {
   const nextWounds = tracksWounds
     ? Math.max(0, previousWounds - recordedDamage)
     : previousWounds;
+  const casualties = actualDamage != null ? attackCasualties(state, damageTarget, nextWounds) : null;
   const previousStatus = damageTarget.status;
   const nextStatus = tracksWounds && nextWounds === 0
     ? UNIT_STATUS.DESTROYED
@@ -222,6 +224,7 @@ export function resolveUnitAttack(state, {
     stateDelta: {
       target: {
         unitId: damageTarget.id,
+        ...(casualties ? { modelsBefore: casualties.modelsBefore, modelsAfter: casualties.modelsAfter } : {}),
         woundsBefore: previousWounds,
         woundsAfter: nextWounds,
         statusBefore: previousStatus,
@@ -233,7 +236,7 @@ export function resolveUnitAttack(state, {
   return appendHistoryEntry({
     ...state,
     units: state.units.map((unit) =>
-      unit.id === damageTarget.id ? { ...unit, wounds: nextWounds, status: nextStatus } : unit
+      unit.id === damageTarget.id ? { ...unit, ...casualties?.patch, wounds: nextWounds, status: nextStatus } : unit
     )
   }, event);
 }
