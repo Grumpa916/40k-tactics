@@ -114,7 +114,7 @@ export function renderBattlefieldCheckpointGallery(state) {
   const checkpoints=getBattlefieldCheckpoints(state);
   const saved=checkpoints.filter(c=>c.snapshot);
   return '<section aria-label="Battlefield checkpoints"><h3>Automatic battlefield maps</h3>'+
-    '<p>Saved at deployment, each completed round and game completion. Unit markers represent approximate recorded centers; missing positions are listed, not invented. Recorded VP may be incomplete when using Warmind.</p>'+
+    '<p>Saved at deployment, phase and round ends, and game completion. Older records may lack phase maps. Unit markers represent approximate recorded centers; missing positions are listed, not invented. Recorded VP may be incomplete when using Warmind.</p>'+
     (saved.length?'<button type="button" data-export-battlefield-maps>Export battlefield maps (SVG)</button>'+
       '<button type="button" data-share-battlefield-maps>Save/Share maps (SVG)</button>'+
       '<p>On iPad, if the download is missing, use Save/Share maps and choose Save to Files.</p>':'<p>No automatic maps captured yet.</p>')+

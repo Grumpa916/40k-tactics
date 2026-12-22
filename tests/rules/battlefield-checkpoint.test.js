@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
-import { startFirstTurn, endTurn, advanceBattleRound, completeBattle } from '../../src/engine/state-transitions.js';
+import { changePhase, startFirstTurn, endTurn, advanceBattleRound, completeBattle } from '../../src/engine/state-transitions.js';
 import { getBattlefieldCheckpoints, captureBattlefieldCheckpoint } from '../../src/rules/battlefield-checkpoint.js';
 import { createBattleRecordExport } from '../../src/ui/battle-record-export.js';
 import { buildBattlefieldMapPanel, createBattlefieldMapsExport, renderBattlefieldCheckpointGallery } from '../../src/ui/battlefield-checkpoint-view.js';
@@ -97,4 +97,43 @@ test('live position precedence, SVG orientation, unknown/old records, and nonblo
   const failed=getBattlefieldCheckpoints(complete).at(-1);
   assert.equal(failed.failed,true);assert.equal(failed.snapshot,null);
   assert.match(createBattlefieldMapsExport(complete).svg,/Capture failed; play continued/);
+});
+
+test('50 distinct phase ends for both players survive export with historic positions and resources',()=>{
+  let s=startFirstTurn(seed(),{activePlayerId:'p1',nowMs:at});
+  // Empty the eligibility queues so each confirmed transition can run.
+  s.units.forEach(u=>u.status='reserves');
+  const steps=['command','movement','shooting','charge','fight','end_turn'];
+  for(let round=1;round<=5;round++) {
+    for(const player of ['p1','p2']){
+      for(let i=0;i<5;i++){
+        s={...s,activePlayer:player,phase:steps[i],turn:2*round-(player==='p1'?1:0),battle:{...s.battle,round}};
+        s=changePhase(s,{phase:steps[i+1]});
+      }
+    }
+  }
+  const reloaded=JSON.parse(createBattleRecordExport(s).json).state;
+  const phases=captures(reloaded).filter(c=>c.snapshot.kind==='phase');
+  assert.equal(phases.length,50);
+  assert.equal(phases[0].snapshot.phase,'command');
+  assert.equal(phases[0].snapshot.players[0].cp,2);
+  assert.equal(phases.at(-1).snapshot.activePlayerId,'p2');
+  assert.equal(phases.at(-1).snapshot.phase,'fight');
+  assert.equal(phases[0].snapshot.units[0].position,null);
+  reloaded.history.push(reloaded.history.at(-1));
+  assert.equal(captures(reloaded).length,51);
+  assert.match(createBattlefieldMapsExport(reloaded).svg,/Round 5 · Tyranids · End of fight/);
+});
+
+test('Movement captures before phase changes and never fills old maps from the live state',()=>{
+  const s=startFirstTurn(seed(),{activePlayerId:'p1',nowMs:at});
+  const next=changePhase({...s,phase:'movement'},{phase:'shooting'});
+  next.units[0].position.x=28;
+  next.units[0].wounds=1;
+  const last=captures(next).at(-1).snapshot;
+  assert.equal(last.phase,'movement');
+  assert.equal(last.units[0].position.x,10);
+  assert.equal(last.units[0].wounds,9);
+  delete next.history.at(-1).payload.battlefieldSnapshot;
+  assert.equal(captures(next).length,1);
 });

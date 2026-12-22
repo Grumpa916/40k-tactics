@@ -27,9 +27,9 @@ import { getCommandPhaseExitBlocker } from "../rules/command-phase-readiness.js"
 function transition(state, eventType, payload, apply, nowMs) {
   const nextState = apply(state);
   let evidence = eventType === 'turn.phase_changed' ? {...payload,previousPhase:state.phase,reviewSnapshot:getReviewContextSnapshot(state)} : payload;
-  const kind = battlefieldCheckpointKind(eventType,payload);
+  const kind = battlefieldCheckpointKind(eventType,evidence);
   if (kind) {
-    try { evidence = {...evidence,battlefieldSnapshot:captureBattlefieldCheckpoint(state,kind,nowMs)}; }
+    try { evidence = {...evidence,battlefieldSnapshot:captureBattlefieldCheckpoint(state,kind,nowMs,evidence.reviewSnapshot)}; }
     catch { evidence = {...evidence,battlefieldCaptureFailed:true}; }
   }
   return appendHistoryEntry(nextState, createEvent(eventType,evidence));
