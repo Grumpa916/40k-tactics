@@ -1,3 +1,4 @@
+import { renderThreatList } from './movement-threats.js';
 import { getDisembarkMode, getRecordedDisembarkMode, isDisembarkMovementRestricted } from '../rules/disembark-modes.js';
 import { renderCombatDisembarkPanel, emergencyDisembarkControlCommand } from './emergency-disembark-panel.js';
 import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
@@ -233,7 +234,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         refinementForUnit: unitId => movementRefinement(state, unitId)
       })}`;
       const selectedCard = renderMovementSelectedUnitCard(state, selectedAny, {action:selectedAction, refinement:selectedRefinement, perspectivePlayerId:perspectivePlayerId ?? state?.players?.[0]?.id ?? playerId});
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}</div>`;
+      const threatPanel = playerId === (perspectivePlayerId ?? state.players?.[0]?.id)
+        ? '<details class="movement-threats"><summary data-threat-toggle>Enemy threat ranges</summary><div data-threat-list></div></details>' : '';
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${threatPanel}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -383,7 +386,24 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     }
   }
 
+  function inspectThreats(id) {
+    const panel = container.querySelector('.movement-threats');
+    if (!panel) return;
+    const state = session.getState();
+    const list = panel.querySelector('[data-threat-list]');
+    list.innerHTML = renderThreatList(state,state.activePlayer ?? state.battle.activePlayerId,id);
+    if (id) {
+      panel.open = true;
+      list.scrollTop = 0;
+      panel.scrollIntoView?.({block:'nearest'});
+    }
+  }
+
   function handleClick(event) {
+    if (event.target?.closest?.('[data-threat-toggle]')) {
+      if (!event.target.closest('details').open) inspectThreats();
+      return;
+    }
     const step = event.target?.closest?.('[data-overwatch-step]');
     if (step) return stepOverwatchDamage(step);
     try { const reroll=commandRerollControlCommand(event); if(reroll){session.dispatch(reroll);return;} }
@@ -443,6 +463,10 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const unitId = mapMarker.getAttribute("data-map-unit-id");
       const state = session.getState();
       const unit = state.units.find((item) => item.id === unitId);
+      if (unit && unit.ownerId !== (state.activePlayer ?? state.battle?.activePlayerId)) {
+        inspectThreats(getCombatFormationRootId(state,unit));
+        return;
+      }
       if (unit?.ownerId === (state.activePlayer ?? state.battle?.activePlayerId) && unit.status === "deployed") {
         selectUnit(unitId);
         render();
