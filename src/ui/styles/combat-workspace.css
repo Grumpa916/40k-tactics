@@ -197,3 +197,23 @@
   margin-top:5px;
   line-height:1.35;
 }
+
+.combat-workspace .live-tactical-panel {
+  min-width: 0;
+  max-height: 28dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.live-tactical-panel__secondaries details { border-bottom: 1px solid #647680; }
+.live-tactical-panel__secondaries summary {
+  cursor: pointer;
+  box-sizing: border-box;
+  padding: 12px 4px;
+  min-height: 46px;
+  color: #f7f2e5;
+}
+.live-tactical-panel__secondaries summary b { white-space: nowrap; color: #c4e99b; }
+.live-tactical-panel__secondaries p { margin: 4px 0 9px; }
