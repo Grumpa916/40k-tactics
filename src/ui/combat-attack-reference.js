@@ -1,3 +1,4 @@
+import { saboteurModifiers } from '../rules/psychological-saboteur.js';
 import { swallowWholeApplies } from '../rules/resolved-attack-context.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
@@ -27,6 +28,13 @@ function attackReminders(state, phase, attackerId, target, weapon) {
   if (!attacker || !source || attacker.ownerId!==source.ownerId) return '';
   const rules=getRecordedCombatRules(state,source), effects=new Set(rules.effects), rows=[];
   const add=(id,title,effect)=>{if(effects.has(id)) rows.push([title,effect]);};
+  if (weapon && target) {
+    const aura = saboteurModifiers(rules, getRecordedCombatRules(state,target), {
+      torrent: weapon.characteristics?.torrent, salvus: phase === 'shooting' && effects.has('katah-salvus')
+    });
+    if (aura.improveWound) rows.push(['Psychological Saboteur','+1 to Wound vs Battle-shocked target. Confirm 12″ aura.']);
+    if (aura.penalizeHit) rows.push(['Psychological Saboteur','−1 to Hit while Battle-shocked. Confirm 12″ aura.']);
+  }
   add('magna-imperator','Magna Imperator','Re-roll one Hit and one Wound roll per activation (shared across weapons).');
   add('captain-general-aura','Captain-General','Re-roll Hit and Wound rolls of 1. Confirm 6″ aura at the table.');
   if(effects.has('moritoi-hit-ones')) rows.push(['Moritoi Ancients',effects.has('moritoi-wound-ones')?'Re-roll Hit and Wound rolls of 1.':'Re-roll Hit rolls of 1.']);

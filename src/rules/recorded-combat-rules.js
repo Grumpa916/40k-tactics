@@ -1,3 +1,4 @@
+import { saboteurOwners } from './psychological-saboteur.js';
 import { matchesLionsModelHistory } from './unleash-the-lions-lineage.js';
 import { getRecordedHyperAdaptation } from './tyranid-decision-reminders.js';
 import { ADEPTUS_CUSTODES_DATASHEET_DETAILS } from '../data/adeptus-custodes-datasheet-details.js';
@@ -285,7 +286,11 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   const pendingAttachedEffects=getPendingAttachedEffects(state,{incomingAttackerId,targetId:unit.id});
   for(const entry of pendingAttachedEffects)for(const effect of entry.effects)
     if(!effects.includes(effect))effects.push(effect);
-  return { effects, ...(pendingAttachedEffects.length?{pendingAttachedEffects}:{}), chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
+  const coverage = saboteurOwners(state, members);
+  return { effects,
+    ...(coverage.length ? {saboteurOwners:coverage} : {}),
+    ...(ownId.startsWith('tyranids:') ? {tyranidOwner:unit.ownerId} : {}),
+    ...(pendingAttachedEffects.length?{pendingAttachedEffects}:{}), chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
     unitToughness: Number.isFinite(Number(rootToughness)) && Number(rootToughness) > 0 ? Number(rootToughness) : null,
     feelNoPain: fnp.length ? Math.min(...fnp) : 0 };
 }
