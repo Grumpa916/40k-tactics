@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,4 +25,17 @@ async function copyTree(src, dest) {
 
 await copyTree(join(repoRoot, 'src'), join(outDir, 'src'));
 await copyTree(join(repoRoot, 'icons'), join(outDir, 'icons'));
+// A cached Fight or Shooting controller can still import the previous forecast.
+// Resolve those nested imports at the page level, before the first module loads.
+const modules = ['./src/ui/incoming-damage-forecast-view.js', './src/rules/incoming-damage-comparison.js'];
+const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css'];
+const hash = createHash('sha256');
+for (const path of [...modules, ...styles]) hash.update(await readFile(join(outDir, path)));
+const version = hash.digest('hex').slice(0, 16);
+const imports = Object.fromEntries(modules.map(path => [path, path + '?v=' + version]));
+const page = join(outDir, 'battle.html');
+const html = (await readFile(page, 'utf8')).replace(/href="([^"?]+)\?v=[^"]+"/g,
+  (link, path) => styles.includes(path) ? 'href="' + path + '?v=' + version + '"' : link);
+await writeFile(page, html.replace('<script type="module">',
+  '<script type="importmap">' + JSON.stringify({ imports }) + '</script>\n  <script type="module">'));
 console.log('Built static Cloudflare Pages bundle in dist/');
