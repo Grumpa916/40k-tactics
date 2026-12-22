@@ -698,8 +698,8 @@ test('target cover changes outgoing and incoming Shooting forecasts without chan
       assert.match(root.innerHTML,/Default: assumes in cover/);
       assert.equal(root.node('[data-shoot-cover]','true').getAttribute('aria-pressed'),'true');
       assert.match(root.innerHTML,/Benefit of Cover: worsen Ballistic Skill by 1/i);
-      const damageLabel=perspectivePlayerId==='p1'?'expected wounds removed':'current estimated damage';
-      const damagePattern=new RegExp('<strong>([0-9.]+)</strong><span>'+damageLabel+'</span>');
+      const damageLabel=perspectivePlayerId==='p1'?'expected wounds removed':'Expected wounds removed';
+      const damagePattern=new RegExp('<strong>([0-9.]+)</strong> *<span>'+damageLabel+'</span>');
       const coveredDamage=Number(root.innerHTML.match(damagePattern)?.[1]);
       assert.ok(Number.isFinite(coveredDamage)&&coveredDamage>0);
       root.click('[data-shoot-damage-plus]');

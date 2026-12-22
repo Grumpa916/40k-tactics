@@ -649,3 +649,8 @@
   background:#201a1b !important;
   border-top-color:#a38353 !important;
 }
+
+.battle-shell[data-app-theme="custodes"] .incoming-damage-forecast .advisor-applied-rules :is(summary,li) {
+  color:#261d1a !important;
+  opacity:1 !important;
+}

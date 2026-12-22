@@ -81,7 +81,7 @@ export function getIncomingDamageComparison(state, { attackerId, targetId, weapo
   const target = state?.units?.find(unit => unit?.id === targetId);
   if (!attacker || !target || !weapon) return null;
 
-  const current = getAttackDamageForecast(state, { attackerId, targetId, weapon });
+  const current = getAttackDamageForecast(state, { attackerId, targetId, weapon, includeAllocation: true });
   if (!current) return null;
 
   const withoutTemporaryDefences = {
