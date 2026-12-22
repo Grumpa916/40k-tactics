@@ -1,3 +1,4 @@
+import { attackCasualties } from './attack-casualties.js';
 import { recordCommandReroll } from '../engine/command-reroll-transitions.js';
 import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
@@ -78,12 +79,16 @@ export function recordOverwatchUse(state,{
   const damaged=actualDamage ? adjustUnitWounds(resolved,{unitId:targetUnitId,amount:-actualDamage}) : resolved;
   const afterTarget=damaged.units.find(unit=>unit.id===targetUnitId);
   const woundsAfter=getLiveUnitVitals(damaged,afterTarget).wounds;
-  const exchanged=appendHistoryEntry(damaged,createEvent('combat.attack_resolved',{
+  const casualties=attackCasualties(state,beforeTarget,woundsAfter);
+  const synchronized=casualties ? {...damaged,units:damaged.units.map(unit=>
+    unit.id===targetUnitId ? {...unit,...casualties.patch} : unit)} : damaged;
+  const exchanged=appendHistoryEntry(synchronized,createEvent('combat.attack_resolved',{
     attackerId:firingUnitId,sourceAttackerId:firingUnitId,targetId:targetUnitId,
     weaponName:'Fire Overwatch (weapon not recorded)',weaponId:null,overwatch:true,
     actualDamage:Number.isFinite(woundsBefore)&&Number.isFinite(woundsAfter)?woundsBefore-woundsAfter:actualDamage,
     phase:'movement',round:state.battle.round,turn:state.turn,
     stateDelta:{target:{unitId:targetUnitId,woundsBefore,woundsAfter,
+      ...(casualties ? {modelsBefore:casualties.modelsBefore,modelsAfter:casualties.modelsAfter} : {}),
       statusBefore:beforeTarget.status,statusAfter:afterTarget.status}}
   }));
   return appendHistoryEntry(exchanged,createEvent('overwatch.interrupt_answered',{
