@@ -17,7 +17,7 @@ import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/cust
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
 import { renderBattlefieldMap } from "./battlefield-map.js";
-import { renderOverwatchInterrupt, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking, refreshOverwatchWeaponReference } from './overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, stepOverwatchDamage, overwatchInterruptCommand, applyOverwatchMapPick, isOverwatchMapPicking, refreshOverwatchWeaponReference } from './overwatch-interrupt-controls.js';
 import { getOverwatchOffer } from '../rules/overwatch-interrupt.js';
 
 function escapeHtml(value) {
@@ -384,6 +384,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   }
 
   function handleClick(event) {
+    const step = event.target?.closest?.('[data-overwatch-step]');
+    if (step) return stepOverwatchDamage(step);
     try { const reroll=commandRerollControlCommand(event); if(reroll){session.dispatch(reroll);return;} }
     catch(error){errorMessage=error?.message??String(error);render();return;}
     const overwatch = overwatchInterruptCommand(event);
