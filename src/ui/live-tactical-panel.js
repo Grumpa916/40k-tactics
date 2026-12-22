@@ -22,7 +22,11 @@ function recordedProgress(state,playerId,card) {
 
 function renderCard(card, state, playerId) {
   const title = esc(card.name);
-  if (!card.verified || !['fixed','tactical'].includes(card.mode)) {
+  const completeWindows = card.scoringWindows.length > 0 && card.scoringWindows.every(window =>
+    typeof window?.timingLabel === 'string' && Array.isArray(window.tiers) && window.tiers.length > 0 &&
+    window.tiers.every(tier => Number.isFinite(tier?.vp) && tier.vp >= 0 &&
+      typeof tier.summary === 'string' && (tier.maxVP == null || Number.isFinite(tier.maxVP))));
+  if (!card.verified || !completeWindows || !['fixed','tactical'].includes(card.mode)) {
     return '<p>' + title + ' · Check mode and physical card</p>';
   }
   // The lifecycle also exposes an opponent checkpoint for either-turn cards.
@@ -32,18 +36,29 @@ function renderCard(card, state, playerId) {
   const tiers = windows.flatMap(w => w.tiers);
   const vp = [...new Set(tiers.map(t => t.vp))].join(' / ');
   const cap = tiers.find(t=>t.maxVP)?.maxVP;
+  const timingLabel = window => window.timingLabel + (window.minRound ? ' · Round ' + window.minRound + '+' : '');
+  const timing = [...new Set(windows.map(timingLabel))].join(' · ');
   const choice = card.choicePending ? (card.definitionId === 'secondary-beacon' ?
     'Choose a Beacon unit' : 'Opponent must designate an objective') : '';
   const objective = state.objectives?.find(o => o.id === card.selectedObjectiveId);
-  const notes = [recordedProgress(state,playerId,card),card.action, choice, card.recordedUnit, objective?.name,
+  const guardNotes = card.guarding.map(assignment => {
+    const guard = state.units?.find(unit => unit.id === assignment.unitId && unit.ownerId === playerId);
+    const guarded = state.objectives?.find(o => o.id === assignment.objectiveId);
+    return 'Recorded guard · ' + (guard?.name ?? assignment.unitId) + ' · ' + (guarded?.name ?? assignment.objectiveId);
+  });
+  const notes = [recordedProgress(state,playerId,card),card.action, choice,
+    card.recordedUnit && 'Beacon unit · ' + card.recordedUnit,
+    card.selectedObjectiveId && 'Designated objective · ' + (objective?.name ?? card.selectedObjectiveId),
+    ...guardNotes,
     !card.eligibleNow && 'Check the minimum round', card.advice].filter(Boolean);
   const scoring = windows.map(w => {
-    const timing = w.timingLabel + (w.minRound ? ' · Round ' + w.minRound + '+' : '');
-    return '<strong>' + esc(timing) + '</strong>' + w.tiers.map(t =>
+    return '<strong>' + esc(timingLabel(w)) + '</strong>' + w.tiers.map(t =>
       '<p>' + esc(t.vp) + ' VP' + (t.maxVP ? ' (max ' + esc(t.maxVP) + ')' : '') +
       ' · ' + esc(t.summary) + '</p>').join('');
   }).join('');
-  return '<details><summary>' + title + ' <b>' + esc(vp) + ' VP' + (cap ? ' · max '+esc(cap) : '') + '</b></summary>' +
+  const viewKey = ['secondary-reference',playerId,card.instanceId ?? card.definitionId].join(':');
+  return '<details data-view-key="' + esc(viewKey) + '"><summary>' + title + ' <b>' + esc(vp) + ' VP' +
+    (cap ? ' · max '+esc(cap) : '') + '</b><small class="live-tactical-panel__timing">' + esc(timing) + '</small></summary>' +
     scoring + notes.map(note => '<p>' + esc(note) + '</p>').join('') + '</details>';
 }
 
