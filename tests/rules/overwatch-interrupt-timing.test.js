@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getOverwatchOffer, declineOverwatch, recordOverwatchUse } from '../../src/rules/overwatch-interrupt.js';
-import { renderOverwatchInterrupt, renderOverwatchWeaponReference, refreshOverwatchWeaponReference, overwatchInterruptCommand } from '../../src/ui/overwatch-interrupt-controls.js';
+import { renderOverwatchInterrupt, stepOverwatchDamage, renderOverwatchWeaponReference, refreshOverwatchWeaponReference, overwatchInterruptCommand } from '../../src/ui/overwatch-interrupt-controls.js';
 
 const battle = () => ({
   battle: { status: 'active', round: 2 }, activePlayer: 'p2', turn: 2, phase: 'movement',
@@ -114,4 +114,27 @@ test('Overwatch has a compact top decision row and record acknowledges tabletop 
   assert.equal(next.commandPoints.p1,2);
   assert.equal(next.commandPoints.p2,2);
   assert.equal(getOverwatchOffer(next),null);
+});
+
+test('Overwatch steps edit the numeric draft until Record is tapped', () => {
+  const state = battle();
+  const html = renderOverwatchInterrupt(state);
+  assert.match(html, /data-overwatch-step="-1".*inputmode="numeric" data-overwatch-damage.*data-overwatch-step="1"/);
+  const input = {value:'0'};
+  const root = {
+    getAttribute: () => getOverwatchOffer(state).triggerKey,
+    querySelector: key => key === '[data-overwatch-damage]' ? input : null
+  };
+  const step = delta => stepOverwatchDamage({closest:()=>root, dataset:{overwatchStep:String(delta)}});
+  step(-1);
+  assert.equal(input.value, '0');
+  step(1);
+  step(1);
+  assert.equal(input.value, '2');
+  input.value = '13';
+  step(-1);
+  assert.equal(input.value, '12');
+  const record = {closest:()=>root};
+  const command = overwatchInterruptCommand({target:{closest:key=>key==='[data-overwatch-use]' ? record : null}});
+  assert.equal(command.payload.actualDamage, 12);
 });

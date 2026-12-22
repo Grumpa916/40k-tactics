@@ -123,3 +123,21 @@
 .overwatch-weapon dt { color:#cbd9dc; font-size:10px; }
 .overwatch-weapon dd { color:#fff; font-weight:700; margin:0; font-size:12px; overflow-wrap:anywhere; }
 .overwatch-weapon small { display:block; color:#e0e9eb; }
+
+.overwatch-interrupt-panel .overwatch-damage {
+  display: grid;
+  grid-template-columns: 1fr minmax(80px, 1.5fr) 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.overwatch-interrupt-panel .overwatch-damage button,
+.overwatch-interrupt-panel .overwatch-damage input[type=number] {
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.overwatch-interrupt-panel .overwatch-damage button { touch-action: manipulation; }

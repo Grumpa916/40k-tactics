@@ -41,7 +41,7 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
   const labels=unitDisplayLabels(state.units??[],state);
   const label=unit=>esc(labels.get(unit.id)??unit.name??unit.id);
   return '<section class="overwatch-interrupt" data-overwatch-interrupt data-overwatch-key="'+esc(offer.triggerKey)+'">'+
-    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=weapon-reference-1',import.meta.url).href)+'">'+
+    '<link rel="stylesheet" href="'+esc(new URL('./styles/overwatch-interrupt.css?v=damage-stepper-1',import.meta.url).href)+'">'+
     '<details class="overwatch-interrupt-menu" data-overwatch-menu'+(reviewOpen?' open':'')+'><summary>Fire Overwatch · 1 CP</summary><div class="overwatch-interrupt-panel">'+
     '<div class="overwatch-actions"><button type="button" data-overwatch-decline>Decline Overwatch</button><button type="button" data-overwatch-close>Close — Decide Later</button></div>'+
     '<p>At the end of this Movement phase, the reacting player may spend 1 CP to snap shoot one visible eligible enemy unit within 24″. Rolled hits require unmodified 6s and are not critical hits; hit re-rolls are not allowed. Resolve applicable automatic-hit rules on the table.</p>'+
@@ -52,11 +52,21 @@ export function renderOverwatchInterrupt(state, { mapPick = false, reviewOpen = 
     (mapPick ? '<button type="button" data-overwatch-pick-role="target">Pick target on map</button>' : '')+
     '<div class="overwatch-weapons" data-overwatch-weapons aria-live="polite">'+renderOverwatchWeaponReference(state,offer.firingUnits[0]?.id)+'</div>'+
     (offer.targets.some(unit=>!getCommandRerollBlock(state,{unitId:unit.id,rollType:'save',snapShooting:true})) ? '<label><input type="checkbox" data-overwatch-defender-reroll> Defender used Command Re-roll · 1 CP. Confirm the selected target just made a legal save roll and it had not already been re-rolled. Record final damage after the new roll.</label>' : '<small>Command Re-roll unavailable for the eligible defending units.</small>')+
-    '<label>Actual wounds lost by target<input type="number" min="0" step="1" value="0" inputmode="numeric" data-overwatch-damage></label>'+
+    '<label for="overwatch-damage">Actual wounds lost by target</label>'+
+    '<div class="overwatch-damage">'+
+    '<button type="button" aria-label="Decrease Overwatch damage" data-overwatch-step="-1">−</button>'+
+    '<input id="overwatch-damage" type="number" min="0" step="1" value="0" inputmode="numeric" data-overwatch-damage>'+
+    '<button type="button" aria-label="Increase Overwatch damage" data-overwatch-step="1">+</button></div>'+
     '<small role="note">Tabletop check: firing unit unengaged; target visible, eligible and within 24″.</small>'+
     '<button type="button" data-overwatch-use '+(offer.cpAvailable?'':'disabled')+'>Spend 1 CP · record Overwatch</button>'+
     '<small>Record the tabletop result. Any entered damage updates the target’s wounds; no damage estimate is applied.</small></div></details></section>';
 }
+export function stepOverwatchDamage(button) {
+  const input = button.closest('[data-overwatch-interrupt]').querySelector('[data-overwatch-damage]');
+  const current = Math.max(0, Math.trunc(Number(input.value) || 0));
+  input.value = String(Math.max(0, current + Number(button.dataset.overwatchStep)));
+}
+
 export function overwatchInterruptCommand(event) {
   const use=event.target?.closest?.('[data-overwatch-use]');
   const decline=event.target?.closest?.('[data-overwatch-decline]');
