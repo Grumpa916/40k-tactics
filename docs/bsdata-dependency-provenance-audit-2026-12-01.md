@@ -49,3 +49,20 @@ Sources checked:
 - https://github.com/BSData/wh40k-11e-mfm/blob/main/LICENSE
 - https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/
 - https://www.warhammer-community.com/en-gb/articles/cumo9vbg/the-warhammer-40000-updates-update/
+
+## December 21 follow-up to issue 645
+
+Reviewed main 320be9e. The December 9 official faction price overlay supersedes the November price status above. See [December review](december-rules-review.md) for comparison scope. It does not replace weapon or ability provenance.
+
+| Family | Local source and precedence | Refresh or outage risk |
+|---|---|---|
+| Marines | 70 named records in space-marines-datasheet-data.js credit the OpenHammer BSData projection. Reviewed supplemental profiles, codex characteristics, enhancements, attachment and wargear modules override individual fields. | No upstream SHA in the projection. Check renamed weapons, alternative modes, quantities and lost upgrades against saved rosters. |
+| Deathwatch | Terminator catalog and loadout rules are separate. The price overlay also supplies nine additional Deathwatch names without combat data. | Confirm individual equipment and eligibility. Never copy generic Terminator profiles onto other units. |
+| Custodes and Tyranids | Existing curated sources above, December price overlay and selected rule corrections. No direct BSData import found for either. | Revalidate conditional abilities and enhancements separately from costs. |
+| Missions and terrain | User-checked secondary card catalog plus local Event Companion geometry. | Update independently of the faction snapshot. Preserve historical positions. |
+
+Repeated a case-insensitive BSData/OpenHammer source scan across src and scripts. Only the projection and reviewed Marine combat module mention either. The only runtime fetch match was the Supabase client. Build uses local files. No new live dependency, automatic refresh or production data change. Upstream availability and redistribution permissions remain unverified. Retain attribution and require a provenance and license review before importing a fresh snapshot.
+
+Reproduce with npm run audit:combat and node --test tests/data/catalog-provenance.test.js. 280 records and 671 weapons. 89 reference exceptions, 3 intentionally weaponless units and 2 manual allocation units. Ten missing datasheets are price-only entries (Damned Legionnaires, Corvus Blackstar, Deathwatch Veterans, Decimus, Fortis, Indomitor, Spectrus and Talonstrike Kill Teams, Watch Captain Artemis and Watch Master). Keep these findings visible. Deathwatch Terminator Squad has separate combat data.
+
+Before refresh, pin the upstream revision, record field-level attribution, compare official rules and run the tests with the network unavailable. Reject missing named gear or unexpected structural gaps. Test a prior saved army and an in-progress battle through reload, compare the original selection and forecast, then separately verify a newly built army. Restore the prior bundled snapshot if validation fails. Do not recost existing battles.
