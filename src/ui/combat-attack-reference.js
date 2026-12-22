@@ -1,3 +1,4 @@
+import { swallowWholeApplies } from '../rules/resolved-attack-context.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getArmyUnitDisplayGroup } from './army-unit-display-groups.js';
@@ -36,6 +37,9 @@ function attackReminders(state, phase, attackerId, target, weapon) {
   if(phase==='fight') {
     add('tyranid-synapse-melee-strength','Synapse active','+1 Strength to melee attacks.');
     const keys=[...(target?.keywords??[]),...(target?.profile?.keywords??[]),...(target?getBattleUnitDatasheet(state,target)?.keywords??[]:[])].map(k=>String(k).trim().toLowerCase()).filter(Boolean);
+    if (weapon && swallowWholeApplies(getBattleUnitDatasheet(state,source) ?? source, weapon.profileName ?? weapon.name, keys)) {
+      rows.push(['Swallow Whole active','Every successful unmodified Wound roll triggers Devastating Wounds.']);
+    }
     const mv=keys.includes('monster')||keys.includes('vehicle');
     if(mv) add('katah-rendax','Rendax active','Lethal Hits applies to melee attacks against this target. Critical Hits automatically wound.');
     else if(!target) add('katah-rendax','Rendax active','Choose a target to check Monster/Vehicle eligibility.');

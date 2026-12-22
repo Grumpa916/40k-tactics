@@ -17,6 +17,14 @@ export function woundTarget(strength, toughness) {
   return 5;
 }
 
+export function swallowWholeApplies(attacker, weaponName, targetKeywords) {
+  const hasKeyword = (keys, values) => Array.isArray(keys) &&
+    keys.some(key => values.includes(String(key).trim().toLowerCase()));
+  return String(weaponName ?? '').trim().toLowerCase() === 'gaping maw' &&
+    hasKeyword(attacker?.keywords, ['the red terror']) &&
+    hasKeyword(targetKeywords, ['infantry', 'mounted', 'beasts']);
+}
+
 export function resolveSaveTargets(profile, saveModifier = profile.saveModifier ?? 0) {
   const armour = Math.min(7, Math.max(2, profile.save + (-profile.ap) +
     Math.min(1, Math.max(-1, saveModifier))));
@@ -40,7 +48,16 @@ export function saveFailureProbability(profile, saveModifier = profile.saveModif
 // Base here means normalized input, not necessarily the original printed datasheet.
 export function resolveAttackContext({ attacker, target, weapon, attackerRemainingWounds = attacker?.wounds } = {}) {
   const baseProfile = buildAttackProfile({ attacker, target, weapon });
-  const profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
+  let profile = getContextualWeaponProfile({ attacker, target, profile: baseProfile });
+  if (profile.weaponType === 'melee' && swallowWholeApplies(attacker, profile.weaponName, profile.targetKeywords)) {
+    // Compare the unmodified die with the S/T threshold. A +1 to wound
+    // alone must not turn a lower die into a critical wound.
+    profile = Object.freeze({
+      ...profile,
+      criticalWoundTarget: Math.min(profile.criticalWoundTarget, woundTarget(profile.strength, profile.toughness)),
+      appliedRules: Object.freeze([...profile.appliedRules, 'Swallow Whole: successful unmodified Wound rolls are Critical Wounds.'])
+    });
+  }
   const woundBracket = getWoundBracketModifiers(attacker, { remainingWounds: attackerRemainingWounds });
   const bracketHitModifier = profile.ignoreHitModifiers ? 0 : woundBracket.hitModifier;
   const hitModifier = profile.hitModifier + bracketHitModifier;
