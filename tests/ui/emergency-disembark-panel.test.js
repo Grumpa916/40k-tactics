@@ -23,6 +23,8 @@ test('pending emergency panel appears on both player turns and across all live p
  for(const phase of ['command','movement','shooting','charge','fight'])for(const activePlayer of ['p1','p2']){
   const html=renderEmergencyDisembarkPanel({...s,phase,activePlayer});
   assert.match(html,/Emergency Disembark required/);assert.match(html,/Eradicators/);assert.match(html,/Impulsor/);assert.match(html,/engaged placement is permitted/);
+  assert.match(html,/wholly within 6 inches .*within 3 inches if possible/);
+  assert.doesNotMatch(html,/as close as possible/);
  }
  const cmd=emergencyDisembarkControlCommand(root(fields));
  assert.equal(cmd.type,'unit.resolve_emergency_disembark');
