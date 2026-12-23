@@ -198,6 +198,22 @@
   line-height:1.35;
 }
 
+.movement-threats summary {
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 12px 6px;
+  cursor: pointer;
+  color: #c4e99b;
+}
+.movement-threats [data-threat-list] {
+  overflow-y: auto;
+  max-height: 38dvh;
+  line-height: 1.4;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.movement-threats details { border-bottom: 1px solid #657779; }
+.movement-threats p { margin: 4px 0 10px; }
 .combat-workspace .live-tactical-panel {
   min-width: 0;
   flex-shrink: 0;
