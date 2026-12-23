@@ -114,20 +114,33 @@ export function renderBattlefieldCheckpointGallery(state) {
   const checkpoints=getBattlefieldCheckpoints(state);
   const saved=checkpoints.filter(c=>c.snapshot);
   return '<section aria-label="Battlefield checkpoints"><h3>Automatic battlefield maps</h3>'+
-    '<p>Saved at deployment, each completed round and game completion. Unit markers represent approximate recorded centers; missing positions are listed, not invented. Recorded VP may be incomplete when using Warmind.</p>'+
+    '<p>Saved at deployment, phase and round ends, and game completion. Older records may lack phase maps. Unit markers represent approximate recorded centers; missing positions are listed, not invented. Recorded VP may be incomplete when using Warmind.</p>'+
     (saved.length?'<button type="button" data-export-battlefield-maps>Export battlefield maps (SVG)</button>'+
       '<button type="button" data-share-battlefield-maps>Save/Share maps (SVG)</button>'+
       '<p>On iPad, if the download is missing, use Save/Share maps and choose Save to Files.</p>':'<p>No automatic maps captured yet.</p>')+
     checkpoints.map(c=>{
       if(!c.snapshot) return '<p>'+esc(c.label)+': '+(c.failed?'Capture failed; play continued.':'No checkpoint saved in this battle record.')+'</p>';
-      const panel=buildBattlefieldMapPanel(c);
-      return '<details><summary>'+esc(c.label)+'</summary><div style="max-width:100%;overflow:auto">'+
-        svg(panel.body,panel.height).replace('<svg ','<svg style="display:block;width:100%;height:auto" ')+'</div></details>';
+      return '<details data-map-checkpoint="'+esc(c.key)+'"><summary style="padding:12px 0;min-height:44px;box-sizing:border-box">'+
+        esc(c.label)+'</summary><div data-checkpoint-body style="max-width:100%;overflow:auto"></div></details>';
     }).join('')+'</section>';
 }
 
-export function createBattlefieldMapsExport(state) {
-  const checkpoints=getBattlefieldCheckpoints(state);
+// Native details toggle events are captured by Game Review. Discard closed SVGs.
+export function updateCheckpointPanel(details,state) {
+  const key=details?.getAttribute?.('data-map-checkpoint');
+  if (!key) return;
+  const body=details.querySelector('[data-checkpoint-body]');
+  if (!body) return;
+  if (!details.open) { body.replaceChildren(); return; }
+  const checkpoint=getBattlefieldCheckpoints(state).find(c=>c.key===key);
+  if (!checkpoint?.snapshot) { body.textContent='Map unavailable.'; return; }
+  const panel=buildBattlefieldMapPanel(checkpoint);
+  body.innerHTML='<button type="button" data-share-battlefield-maps data-single-map="'+esc(key)+'">Save/Share this map</button>'+
+    svg(panel.body,panel.height).replace('<svg ','<svg style="display:block;width:100%;height:auto" ');
+}
+
+export function createBattlefieldMapsExport(state,key=null) {
+  const checkpoints=getBattlefieldCheckpoints(state).filter(c=>key===null||c.key===key);
   if(!checkpoints.some(c=>c.snapshot)) throw new Error('No battlefield checkpoints saved.');
   let y=0;
   const panels=checkpoints.map(c=>{
@@ -137,7 +150,8 @@ export function createBattlefieldMapsExport(state) {
     return g;
   }).join('');
   const id=String(state.battle?.id ?? 'battle').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,64)||'battle';
-  return {filename:'40k-tactics-'+id+'-battlefield-maps.svg',svg:svg(panels,y)};
+  const suffix=key===null?'battlefield-maps':String(key).replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,96);
+  return {filename:'40k-tactics-'+id+'-'+suffix+'.svg',svg:svg(panels,y)};
 }
 
 export function downloadBattlefieldMaps(file,documentRef=globalThis.document) {

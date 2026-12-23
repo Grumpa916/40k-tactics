@@ -1,4 +1,4 @@
-import { renderBattlefieldCheckpointGallery, createBattlefieldMapsExport, downloadBattlefieldMaps, shareBattlefieldMaps } from './battlefield-checkpoint-view.js';
+import { updateCheckpointPanel, renderBattlefieldCheckpointGallery, createBattlefieldMapsExport, downloadBattlefieldMaps, shareBattlefieldMaps } from './battlefield-checkpoint-view.js';
 import { renderEndgameContext } from './endgame-context-view.js';
 import { renderEndgameEvidence } from './endgame-evidence-view.js';
 import { unitDisplayLabels } from './map-unit-labels.js';
@@ -84,7 +84,7 @@ export function createEndgameReviewScreen(container, {session, perspectivePlayer
     if (!button || !container.contains(button)) return;
     if(button.hasAttribute('data-share-battlefield-maps')) {
       try {
-        const file=createBattlefieldMapsExport(session.getState());
+        const file=createBattlefieldMapsExport(session.getState(),button.getAttribute?.('data-single-map')??null);
         // Call share synchronously while Safari still recognises this tap.
         // Only handle the promise after native sharing has been initiated.
         const pending=shareMapExport(file);
@@ -131,7 +131,9 @@ export function createEndgameReviewScreen(container, {session, perspectivePlayer
       if(button) button.disabled=!event.target.checked;
     }
   }
+  const toggle=event=>updateCheckpointPanel(event.target,session.getState());
+  container.addEventListener('toggle',toggle,true);
   container.addEventListener('click',click);container.addEventListener('change',change);
   const unsubscribe=session.subscribe(render);render();
-  return {render,destroy(){unsubscribe();container.removeEventListener('click',click);container.removeEventListener('change',change);}};
+  return {render,destroy(){unsubscribe();container.removeEventListener('toggle',toggle,true);container.removeEventListener('click',click);container.removeEventListener('change',change);}};
 }

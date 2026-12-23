@@ -26,11 +26,17 @@ import { getCommandPhaseExitBlocker } from "../rules/command-phase-readiness.js"
 
 function transition(state, eventType, payload, apply, nowMs) {
   const nextState = apply(state);
-  let evidence = eventType === 'turn.phase_changed' ? {...payload,previousPhase:state.phase,reviewSnapshot:getReviewContextSnapshot(state)} : payload;
-  const kind = battlefieldCheckpointKind(eventType,payload);
-  if (kind) {
-    try { evidence = {...evidence,battlefieldSnapshot:captureBattlefieldCheckpoint(state,kind,nowMs)}; }
-    catch { evidence = {...evidence,battlefieldCaptureFailed:true}; }
+  const changingPhase = eventType === 'turn.phase_changed';
+  const evidence = changingPhase ? {...payload,previousPhase:state.phase,
+    activePlayerId:state.activePlayer ?? state.battle?.activePlayerId ?? null} : {...payload};
+  const kind = battlefieldCheckpointKind(eventType,evidence);
+  try {
+    if (changingPhase) evidence.reviewSnapshot = getReviewContextSnapshot(state);
+    if (kind) evidence.battlefieldSnapshot = captureBattlefieldCheckpoint(state,kind,nowMs,evidence.reviewSnapshot);
+  } catch {
+    // Optional review evidence cannot block a legal transition.
+    if (kind) evidence.battlefieldCaptureFailed = true;
+    if (changingPhase && !evidence.reviewSnapshot) evidence.reviewCaptureFailed = true;
   }
   return appendHistoryEntry(nextState, createEvent(eventType,evidence));
 }
