@@ -150,3 +150,85 @@ test('missing longest profile damage never borrows the short-range estimate',()=
   assert.equal(row.longest,62);
   assert.equal(row.damage,null);
 });
+
+function ipadBattle() {
+  const state={battle:{status:'active',round:1},turn:1,phase:'movement',activePlayer:'a',
+    players:[{id:'a'},{id:'b'}],history:[],units:[],armyRosters:{
+      a:{faction:'Tyranids',units:[]},b:{faction:'Adeptus Custodes',units:[]}}};
+  function add(ownerId,slug,n,weapons=[]) {
+    const record=ARMY_UNIT_CATALOG.find(u=>u.id.endsWith(':'+slug));
+    const wounds=Number(record.datasheet.characteristics.Wounds)*n;
+    state.units.push({id:slug,name:record.name,ownerId,status:'deployed',currentStrength:n,wounds,
+      startingWounds:wounds,metadata:{rosterUnitId:slug,modelCount:n,datasheetId:record.id}});
+    state.armyRosters[ownerId].units.push({id:slug,name:record.name,datasheetId:record.id,modelCount:n,
+      equippedWeapons:weapons.map(name=>({name,quantity:1})),datasheet:record.datasheet});
+  }
+  add('a','hormagaunts',20);
+  add('b','telemon-heavy-dreadnought',1,['Spiculus Bolt Launcher','Twin Neutronium Cascade Projectors']);
+  state.armyRosters.b.units.at(-1).equippedWeapons[1].quantity=2;
+  add('b','caladius-annihilator-grav-tank',1,['Arachnus Blaze Carronade','Twin Lastrum Bolt Cannon']);
+  add('b','contemptor-galatus-dreadnought',1,['Warblade (ranged)']);
+  return state;
+}
+
+test('Caladius against 20 Hormagaunts separates damage waste at 58 and 46 inches',()=>{
+  const state=ipadBattle(),before=structuredClone(state);
+  const {damage:d}=movementThreats(state,'a','hormagaunts')[0];
+  assert.equal(d.far.toFixed(1),'15.3');
+  assert.equal(d.all.toFixed(1),'21.1');
+  // Four 2+/2+ shots, then three sustained 2+ shots wounding on 2+ with Twin-linked.
+  const carronade=4*5/6*5/6;
+  assert.ok(Math.abs(d.outcomes.far.kills-carronade)<1e-8);
+  assert.ok(Math.abs(d.outcomes.all.wounds-carronade-3*35/36)<1e-8);
+  const html=renderThreatList(state,'a','caladius-annihilator-grav-tank','hormagaunts');
+  assert.match(html,/2\.8 wounds · 2\.8 kills.*15\.3 raw/);
+  assert.match(html,/5\.7 wounds · 5\.7 kills.*21\.1 raw/);
+  for (const name of ['Warblade (ranged)','Arachnus Blaze Carronade','Twin Lastrum Bolt Cannon'])
+    assert.equal(html.split(name).length,2);
+  assert.deepEqual(state,before);
+});
+
+test('Telemon separates longest reach from the combined volley against Hormagaunts',()=>{
+  const row=movementThreats(ipadBattle(),'a','hormagaunts').find(r=>r.id==='telemon-heavy-dreadnought');
+  assert.equal(row.longest,46);
+  assert.equal(row.damage.far.toFixed(1),'6.5');
+  assert.equal(row.damage.all.toFixed(1),'20.1');
+  assert.equal(row.damage.outcomes.all.wounds.toFixed(1),'19.3');
+  assert.equal(row.damage.outcomes.all.wounds,row.damage.outcomes.all.kills);
+});
+
+test('combined kills cannot exceed survivors and inconsistent counts retain raw only',()=>{
+  const state=ipadBattle();
+  const unit=state.units[0];
+  unit.wounds=unit.currentStrength=1;
+  const d=movementThreats(state,'a',unit.id)[0].damage;
+  assert.ok(d.outcomes.all.kills<=1 && d.outcomes.all.kills>d.outcomes.far.kills);
+  assert.equal(d.outcomes.all.kills,d.outcomes.all.wounds);
+  unit.currentStrength=20;
+  const unknown=movementThreats(state,'a',unit.id)[0].damage;
+  assert.equal(unknown.outcomes.all,null);
+  assert.equal(unknown.all.toFixed(1),'21.1');
+  assert.match(renderThreatList(state,'a',null,unit.id),/Allocation unavailable/);
+});
+
+test('selected enemy stays in the ordered five or below them without duplication',()=>{
+  const state=scenario();
+  for(const selected of ['A','B']){
+    const html=renderThreatList(state,'a',selected,'Telemon');
+    const [top,other]=html.split('<strong>Other units</strong>');
+    assert.deepEqual([...top.matchAll(/data-view-key="threat-([^"]+)"/g)].map(m=>m[1]),
+      ['Speeder','A','Scouts','Guilliman','Deathwatch']);
+    assert.match(other,/data-view-key="threat-B"/);
+    assert.equal(html.split('data-view-key="threat-'+selected+'" open').length,2);
+  }
+});
+
+test('multi-wound targets can lose wounds without a kill and deck shots preserve mitigation',()=>{
+  const state=scenario();
+  const row=movementThreats(state,'a','Telemon').find(r=>r.id==='A');
+  assert.equal(row.damage.outcomes.far.kills,0);
+  assert.ok(row.damage.outcomes.far.wounds>0);
+  const passenger=row.passengers[0];
+  assert.ok(passenger.damage.outcomes.all.wounds>passenger.deckDamage.outcomes.all.wounds);
+  assert.ok(passenger.damage.outcomes.close.wounds>passenger.damage.outcomes.all.wounds);
+});

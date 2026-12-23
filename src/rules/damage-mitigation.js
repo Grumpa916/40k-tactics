@@ -10,7 +10,10 @@ export function getReducedDamageValues(profile) {
     const match = text.match(/^D([36])(?:\+(\d+))?$/);
     if (!match) throw new RangeError('Damage must be a positive integer or supported D3/D6 expression.');
     const sides = Number(match[1]), modifier = Number(match[2] || 0);
-    values = Array.from({ length: sides }, (_, index) => [index + 1 + modifier, 1 / sides]);
+    // Re-rolling the lowest face once gives 1/9, 4/9, 4/9 before mitigation.
+    const reroll = sides === 3 && profile.rerollLowestD3 === true;
+    values = Array.from({ length: sides }, (_, index) => [index + 1 + modifier,
+      reroll ? (index === 0 ? 1 : 4) / 9 : 1 / sides]);
   }
   const reduction = Number.isInteger(profile.damageReduction) && profile.damageReduction > 0 ? profile.damageReduction : 0;
   return values.map(([value, probability]) => [Math.max(1, value - reduction), probability]);

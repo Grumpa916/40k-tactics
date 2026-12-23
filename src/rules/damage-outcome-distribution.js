@@ -216,14 +216,14 @@ export function getDamageOutcomeDistribution({ attacker, target, weapon, attacke
 // Keep the raw aggregate distribution unchanged for existing callers.
 // With identical wound profiles and at most one partially wounded model,
 // remaining total wounds uniquely determines the next allocated model's wounds.
-export function getUniformAllocationDistribution({attacker,target,weapon,woundsPerModel,modelCount,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false}={}) {
+export function getUniformAllocationDistribution({attacker,target,weapon,woundsPerModel,modelCount,rerollLowestD3=false,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false}={}) {
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
   if(!Number.isInteger(woundsPerModel)||woundsPerModel<1||!Number.isInteger(modelCount)||modelCount<1||
       !Number.isInteger(wounds)||wounds<1||wounds>modelCount*woundsPerModel||
       wounds<=(modelCount-1)*woundsPerModel)
     return unavailable('Confirmed uniform models and at most one wounded model are required.');
-  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,trackLimitedRerolls,allowSpecial:true});
+  const inputs=getAllocationInputs({attacker,target,weapon,attackerRemainingWounds,trackLimitedRerolls,allowSpecial:true,rerollLowestD3});
   if(!inputs.available)return inputs;
   if(inputs.special)return uniformSpecialDistribution(inputs,{wounds,woundsPerModel,modelCount,trackLimitedRerolls});
   const {one,woundCounts,woundBudgetCounts}=inputs;
@@ -269,10 +269,12 @@ export function getUniformAllocationDistribution({attacker,target,weapon,woundsP
 
 
 // Shared wound-count and one-wound loss kernel for allocation-aware estimates.
-export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false,forceSpecial=false}){
+export function getAllocationInputs({attacker,target,weapon,attackerRemainingWounds=attacker?.wounds,trackLimitedRerolls=false,allowSpecial=false,forceSpecial=false,rerollLowestD3=false}){
   const wounds=target?.wounds;
   const unavailable=reason=>({available:false,reason});
   const {profile,rolls}=resolveAttackContext({attacker,target,weapon,attackerRemainingWounds});
+  // Only projected batches explicitly opting into a lowest-face D3 re-roll.
+  const lossProfile=rerollLowestD3 ? {...profile,rerollLowestD3:true} : profile;
   const special=forceSpecial||profile.devastatingWounds||profile.saveRerollCount!=null;
   if(special&&!allowSpecial)return unavailable('Devastating Wounds or limited save rerolls require separate allocation-group review.');
   const attacks=attackCountValues(profile.attacks);
@@ -283,7 +285,7 @@ export function getAllocationInputs({attacker,target,weapon,attackerRemainingWou
   const woundStage=rollStage(rolls.wound,
     profile.criticalWoundTarget,strongestReroll(profile.woundReroll,profile.twinLinked?'failed':'none'),profile.singleWoundReroll);
   const fail=singleSaveFailureProbability(profile,profile.saveModifier);
-  if(special)return getSpecialAllocationInputs(profile,attacks,hitStage,woundStage,wounds);
+  if(special)return getSpecialAllocationInputs(lossProfile,attacks,hitStage,woundStage,wounds);
   // Wound count DP: track whether one original, non-rerolled failure can
   // receive the limited wound reroll. Full/ones rerolls are already in base.
   const normalCache=new Map();
@@ -324,7 +326,7 @@ export function getAllocationInputs({attacker,target,weapon,attackerRemainingWou
   }
   // Each wound uses the same save and damage distribution in this supported
   // uniform, non-Devastating case. A saved wound is a zero-loss transition.
-  const one=oneSavedWoundDamageDistribution(profile,fail);
+  const one=oneSavedWoundDamageDistribution(lossProfile,fail);
   return {available:true,one,woundCounts,woundBudgetCounts,profile};
 }
 

@@ -404,6 +404,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       panel.open = true;
       list.scrollTop = 0;
       panel.scrollIntoView?.({block:'nearest'});
+      const selected=list.querySelector?.('details[open]');
+      if (selected) list.scrollTop=selected.getBoundingClientRect().top-list.getBoundingClientRect().top;
     }
   }
 
