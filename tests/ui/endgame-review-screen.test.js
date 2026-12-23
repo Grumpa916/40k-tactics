@@ -154,3 +154,26 @@ test('native SVG share sends an actual File synchronously; unsupported share rem
  assert.throws(()=>shareBattlefieldMaps({filename:'maps.svg',svg:'<svg></svg>'},{share(){},canShare(){return false;}},Attachment),/cannot share this SVG/);
  assert.throws(()=>shareBattlefieldMaps({filename:'maps.svg',svg:'<svg></svg>'},{},Attachment),/File sharing is unavailable/);
 });
+
+test('review creates the chosen map on demand and shares only that checkpoint',async()=>{
+  const s=seed();
+  const snapshot={version:1,kind:'deployment',players:s.players,objectives:[],units:[]};
+  s.history=[{type:'battle.round_started',payload:{round:1,battlefieldSnapshot:snapshot}},
+    {type:'battle.round_ended',payload:{round:1,battlefieldSnapshot:{...snapshot,kind:'round'}}}];
+  const session=createGameSession(s,{commandExecutor(){throw Error('Unexpected game command');}});
+  const root=fixture();
+  let shared;
+  const screen=createEndgameReviewScreen(root,{session,shareMapExport(file){shared=file;}});
+  assert.doesNotMatch(root.innerHTML,/data-single-map/);
+  const body={};
+  root.handlers.toggle({target:{getAttribute:()=> 'round-1',open:true,querySelector:()=>body}});
+  assert.match(body.innerHTML,/data-single-map="round-1"/);
+  const button={hasAttribute:n=>n==='data-share-battlefield-maps',getAttribute:n=>n==='data-single-map'?'round-1':null};
+  root.handlers.click({target:{closest:s=>s==='button'?button:null}});
+  assert.match(shared.svg,/End of round 1/);
+  assert.doesNotMatch(shared.svg,/After deployment/);
+  assert.match(shared.filename,/round-1.svg$/);
+  await Promise.resolve();
+  screen.destroy();
+  assert.equal(root.handlers.toggle,undefined);
+});

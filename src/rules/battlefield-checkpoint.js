@@ -49,8 +49,8 @@ export function captureBattlefieldCheckpoint(state, kind, nowMs = Date.now(), re
   });
   if (kind === 'phase' && review) {
     // The same event already holds the historical vitals and model identities.
-    // Store just the display names and map centroids in matching unit order.
-    snapshot.markers = snapshot.units.map(u => [u.name,u.position]);
+    // Keep IDs with centroids so inconsistent evidence cannot swap units.
+    snapshot.markers = snapshot.units.map(u => [u.id,u.name,u.position]);
     delete snapshot.units;
     const initial = state.history?.find(e=>e.payload?.battlefieldSnapshot?.kind==='deployment');
     const layout = initial?.payload.battlefieldSnapshot.layout;
@@ -63,10 +63,24 @@ export function captureBattlefieldCheckpoint(state, kind, nowMs = Date.now(), re
 }
 
 function expandPhase(snapshot, review, layout) {
-  if (!Array.isArray(snapshot?.markers) || snapshot.markers.some(m=>!Array.isArray(m)) || !Array.isArray(review?.units) || snapshot.markers.length !== review.units.length)
-    return null;
-  return {...snapshot, layout:snapshot.layoutFromDeployment ? layout : snapshot.layout,
-    units:review.units.map((u,i)=>({...u,name:snapshot.markers[i][0],position:snapshot.markers[i][1]}))};
+  const markers = snapshot.markers;
+  if (!Array.isArray(markers) || !Array.isArray(review?.units) ||
+      markers.length !== review.units.length || review.phase !== snapshot.phase ||
+      review.activePlayerId !== snapshot.activePlayerId || review.turn !== snapshot.turn ||
+      review.round !== snapshot.round) return null;
+  const byId = new Map();
+  for (const marker of markers) {
+    if (!Array.isArray(marker) || marker.length !== 3 || marker[0] == null || byId.has(marker[0])) return null;
+    byId.set(marker[0],marker);
+  }
+  if (review.units.some(u=>!byId.has(u?.id)) || new Set(review.units.map(u=>u.id)).size !== markers.length) return null;
+  const {markers:unused,layoutFromDeployment,...base}=snapshot;
+  return {...base,layout:layoutFromDeployment ? layout : snapshot.layout,
+    units:review.units.map(u=>{
+      const [,name,position]=byId.get(u.id);
+      return {id:u.id,name,ownerId:u.ownerId,status:u.status ?? 'unknown',models:count(u.models),
+        wounds:count(u.wounds),battleShocked:u.battleShocked,position:u.status==='deployed'?pos(position):null};
+    })};
 }
 
 // Report old saves and capture failures honestly; never fill missing history with today's map.
@@ -80,11 +94,10 @@ export function getBattlefieldCheckpoints(state) {
     if (!kind) continue;
     // Earlier records have phase events without automatic map capture.
     if (kind === 'phase' && !payload.battlefieldSnapshot && !payload.battlefieldCaptureFailed) continue;
-    const player = payload.reviewSnapshot?.activePlayerId;
+    const player = payload.reviewSnapshot?.activePlayerId ?? payload.activePlayerId;
     const key = kind === 'phase' ? ['phase',payload.round,payload.turn,player,payload.previousPhase].join('-') :
       kind === 'round' ? 'round-'+payload.round : kind;
     if (seen.has(key)) continue;
-    seen.add(key);
     const saved = payload.battlefieldSnapshot;
     if (kind === 'deployment') layout = saved?.layout ?? null;
     const snapshot = kind === 'phase' && saved?.markers ? expandPhase(saved,payload.reviewSnapshot,layout) : saved;
@@ -92,9 +105,13 @@ export function getBattlefieldCheckpoints(state) {
     const label = kind === 'phase' ? 'Round '+payload.round+' · '+name+' · End of '+payload.previousPhase :
       kind === 'deployment' ? 'After deployment' :
       kind === 'round' ? 'End of round '+payload.round : 'Final battlefield';
-    results.push({key,label,snapshot:snapshot?.version === 1 && snapshot.kind === kind &&
-      Array.isArray(snapshot.units) && Array.isArray(snapshot.players) && Array.isArray(snapshot.objectives) ? snapshot : null,
-      failed:payload.battlefieldCaptureFailed === true});
+    const valid=snapshot?.version===1 && snapshot.kind===kind && Array.isArray(snapshot.units) &&
+      Array.isArray(snapshot.players) && Array.isArray(snapshot.objectives);
+    if (valid) seen.add(key);
+    const entry={key,label,snapshot:valid?snapshot:null,failed:payload.battlefieldCaptureFailed===true};
+    const previous=results.findIndex(c=>c.key===key);
+    if (previous<0) results.push(entry);
+    else if (valid) results[previous]=entry;
   }
   return results;
 }
