@@ -50,9 +50,9 @@ Sources checked:
 - https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/
 - https://www.warhammer-community.com/en-gb/articles/cumo9vbg/the-warhammer-40000-updates-update/
 
-## December 21 follow-up to issue 645
+## December 22 follow-up to issue 645
 
-Reviewed main 320be9e. The December 9 official faction price overlay supersedes the November price status above. See [December review](december-rules-review.md) for comparison scope. It does not replace weapon or ability provenance.
+Reviewed main 2352cb6. The December 9 official faction price overlay supersedes the November price status above. See [December review](december-rules-review.md) for comparison scope. It does not replace weapon or ability provenance.
 
 | Family | Local source and precedence | Refresh or outage risk |
 |---|---|---|
@@ -61,8 +61,24 @@ Reviewed main 320be9e. The December 9 official faction price overlay supersedes 
 | Custodes and Tyranids | Existing curated sources above, December price overlay and selected rule corrections. No direct BSData import found for either. | Revalidate conditional abilities and enhancements separately from costs. |
 | Missions and terrain | User-checked secondary card catalog plus local Event Companion geometry. | Update independently of the faction snapshot. Preserve historical positions. |
 
-Repeated a case-insensitive BSData/OpenHammer source scan across src and scripts. Only the projection and reviewed Marine combat module mention either. The only runtime fetch match was the Supabase client. Build uses local files. No new live dependency, automatic refresh or production data change. Upstream availability and redistribution permissions remain unverified. Retain attribution and require a provenance and license review before importing a fresh snapshot.
+Repeated a case-insensitive BSData/OpenHammer source scan across src and scripts. Only the projection and reviewed Marine combat module mention either. The Supabase sign-in panel handles network errors separately. Build uses local files. No new live dependency, automatic refresh or production data change. Upstream availability and redistribution permissions remain unverified. Retain attribution and require a provenance and license review before importing a fresh snapshot.
 
 Reproduce with npm run audit:combat and node --test tests/data/catalog-provenance.test.js. 280 records and 671 weapons. 89 reference exceptions, 3 intentionally weaponless units and 2 manual allocation units. Ten missing datasheets are price-only entries (Damned Legionnaires, Corvus Blackstar, Deathwatch Veterans, Decimus, Fortis, Indomitor, Spectrus and Talonstrike Kill Teams, Watch Captain Artemis and Watch Master). Keep these findings visible. Deathwatch Terminator Squad has separate combat data.
 
 Before refresh, pin the upstream revision, record field-level attribution, compare official rules and run the tests with the network unavailable. Reject missing named gear or unexpected structural gaps. Test a prior saved army and an in-progress battle through reload, compare the original selection and forecast, then separately verify a newly built army. Restore the prior bundled snapshot if validation fails. Do not recost existing battles.
+
+### Evidence and next steps
+
+| Catalog group | Records | Weapon profiles | Units flagged before classification |
+|---|---:|---:|---:|
+| Custodes | 36 | 116 | 0 |
+| Space Marines including allies | 187 | 414 | 101 |
+| Tyranids | 57 | 141 | 3 |
+
+The 70 OpenHammer records are the raw Marine projection. The 187 records include additional local entries and references. Counts do not establish rules accuracy. The December overlay covers base unit prices only. For paid upgrades, compare the separate Marine and Tyranid enhancement modules (Tactical40k references) and Custodes faction rules (GW previews and Custobuilder) against current official entries. Check each faction’s wargear rules for selected equipment, model quantities and mutually exclusive choices. Deathwatch Terminators have their own wargear module.
+
+On December 22 the OpenHammer [code license](https://github.com/EshanPrakash/openhammer-api/blob/HEAD/LICENSE) returned MIT. Requests for LICENSE at the roots of both BSData repositories returned 404. This leaves the applicable dataset terms unresolved and does not establish that either project is offline.
+
+1. Before adding combat support for any of the ten gaps, collect official statlines, weapon options, costs and eligibility. Validate each against a saved loadout and a hand-calculated attack. The new test allows resolved gaps to disappear and flags new missing profiles or invalid combat fields.
+2. Before refreshing the projection, attach the version manifest described above and confirm attribution and redistribution terms. The new source test checks the 70 bundled profiles for credits. It cannot recover the original upstream commit.
+3. Before releasing a refresh, compare one existing and one new roster per faction on iPad. Check equipment after reload, attack pools, forecasts, wounds and objective control. Repeat with upstream data access unavailable. Keep existing battle snapshots intact.
