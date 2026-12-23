@@ -42,14 +42,14 @@ export function getUniformWeaponSequenceDistribution({target,woundsPerModel,batc
   if(work*initial*(magna.length?4:1)*(saveBudget==null?1:saveBudget+1)>30000)return unknown('Weapon sequence exceeds supported tablet calculation workload.');
   const key=(remaining,hit,wound,save)=>[remaining,Number(hit),Number(wound),save].join(':');
   let states=new Map([[key(initial,hitAvailable,woundAvailable,saveBudget??0),1]]);
-  for(const {attacker,weapon} of batches){
+  for(const {attacker,weapon,rerollLowestD3} of batches){
     const next=new Map();
     for(const [k,p] of states){
       const [remaining,hit,wound,save]=k.split(':').map(Number);
       if(!remaining){add(next,k,p);continue;}
       const source={...attacker,combatRules:{...attacker.combatRules,magnaImperatorBudget:{hit:!!hit,wound:!!wound}}};
       const projected={...target,cleaveSelectionModelCount:models,wounds:remaining,...(saveBudget!=null?{characteristics:{...(target.characteristics??target.profile?.characteristics),saveRerollCount:save}}:{})};
-      const r=getUniformAllocationDistribution({attacker:source,weapon,target:projected,
+      const r=getUniformAllocationDistribution({attacker:source,weapon,target:projected,rerollLowestD3,
         woundsPerModel,modelCount:Math.ceil(remaining/woundsPerModel),trackLimitedRerolls:true});
       if(!r.available)return unknown(r.reason);
       for(const o of r.budgetOutcomes)add(next,key(o.remainingWounds,hit&&!o.hitSpent,wound&&!o.woundSpent,save-(o.saveSpent??0)),p*o.probability);

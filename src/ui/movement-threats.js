@@ -1,4 +1,7 @@
-import { getBattleUnitMovement, getCombatFormationRootId, getBattleUnitDatasheet, getBattleRosterUnit } from '../rules/battle-unit-reference.js';
+import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
+import { getUniformWeaponSequenceDistribution } from '../rules/uniform-weapon-sequence.js';
+import { getRavenerModelState } from '../rules/ravener-model-state.js';
+import { getCombatFormationMembers, hasInvalidWargear, getBattleUnitMovement, getCombatFormationRootId, getBattleUnitDatasheet, getBattleRosterUnit } from '../rules/battle-unit-reference.js';
 import { getCombatFormationWeaponOptions, getProbabilisticUnitProfile } from '../rules/saved-roster-combat-profile.js';
 import { getCustodesChargeAdvisorContext } from '../rules/custodes-tactical-advisor.js';
 import { getEmbarkedPassengers, getFiringDeckCapacity } from '../rules/firing-deck.js';
@@ -21,6 +24,41 @@ function estimate(attacker,target,weapon,close,reroll) {
   const low = getExpectedDamage({...args,weapon:{...weapon,
     characteristics:{...weapon.characteristics,damage:3}}}).expectedDamage;
   return mean+(mean-low)/3;
+}
+
+// Only allocate when the recorded survivors fit one uniform defensive profile.
+function uniformCapacity(state,target) {
+  const unit=state.units.find(u=>u.id===target.id);
+  if (!unit || getCombatFormationMembers(state,unit).length!==1 || hasInvalidWargear(state,unit) ||
+      getRavenerModelState(state,unit) || getBattleUnitDatasheet(state,unit)?.modelProfiles?.length>1) return null;
+  const v=getLiveUnitVitals(state,unit);
+  if (!Number.isInteger(unit.wounds) || unit.wounds!==v.wounds || !Number.isInteger(v.models) ||
+      v.models<1 || !Number.isInteger(v.startingModels) || !Number.isInteger(v.startingWounds)) return null;
+  const shields=v.stormShields?.activeShields;
+  if (v.stormShields && shields!==0 && shields!==v.models) return null;
+  const per=v.stormShields ? (shields===0?3:4) : v.startingWounds/v.startingModels;
+  return Number.isInteger(per) && per>0 && per*v.models===v.woundCap ? per : null;
+}
+
+function allocate(target,woundsPerModel,pools,close=false) {
+  if (!woundsPerModel) return null;
+  try {
+    const batches=pools.map(({attacker,weapon,rerollLowestD3})=>({
+      attacker:{...attacker,models:[],position:{x:close?0:weapon.characteristics.range,y:0}},
+      // Some saved Marine profiles store a fixed attack count as digits.
+      weapon:/^\d+$/.test(weapon.characteristics.attacks)
+        ? {...weapon,characteristics:{...weapon.characteristics,attacks:Number(weapon.characteristics.attacks)}}
+        : weapon,
+      rerollLowestD3
+    }));
+    const result=getUniformWeaponSequenceDistribution({
+      target:{...target,models:[],position:{x:0,y:0}},woundsPerModel,batches
+    });
+    return result.available ? {wounds:result.expectedDamage,kills:result.expectedModelsDestroyed} : null;
+  } catch {
+    // A partial legacy profile can still support a raw damage estimate.
+    return null;
+  }
 }
 
 function compare(state,guns,target,deckUnit=null) {
@@ -51,7 +89,7 @@ function compare(state,guns,target,deckUnit=null) {
       if (!Number.isFinite(base+close)) throw new Error('Invalid profile');
       rerolled ||= reroll && w.characteristics.damage==='D3+2';
       if (!groups.has(key)) groups.set(key,[]);
-      groups.get(key).push({base,close,reach:g.normal,name:w.profileName,quantity:w.activeQuantity});
+      groups.get(key).push({base,close,attacker,weapon:w,rerollLowestD3:reroll && w.characteristics.damage==='D3+2',reach:g.normal,name:w.profileName,quantity:w.activeQuantity});
     } catch { incomplete=true; }
   }
   if (!groups.size) return null;
@@ -59,10 +97,18 @@ function compare(state,guns,target,deckUnit=null) {
   if (!choices.some(modes=>modes.some(p=>p.reach===longest))) return null;
   const best=(field,far=false)=>choices.map(modes=>modes.filter(p=>!far||p.reach===longest)
     .sort((a,b)=>b[field]-a[field])[0]).filter(Boolean);
-  const sum=(field,far=false)=>best(field,far).reduce((n,p)=>n+p[field],0);
+  const sum=(pools,field)=>pools.reduce((n,p)=>n+p[field],0);
   const modes=best('base');
   if (deckUnit && modes.reduce((n,p)=>n+p.quantity,0)>getFiringDeckCapacity(state,deckUnit)) return null;
-  return {far:sum('base',true),all:sum('base'),close:sum('close'),incomplete,rerolled,shared,
+  const distant=best('base',true), nearby=best('close');
+  const per=incomplete?null:uniformCapacity(state,target);
+  const all=allocate(target,per,modes);
+  const outcomes={
+    far:distant.length===modes.length?all:allocate(target,per,distant),
+    all,
+    close:nearby.some(p=>p.close!==p.base)?allocate(target,per,nearby,true):all
+  };
+  return {far:sum(distant,'base'),all:sum(modes,'base'),close:sum(nearby,'close'),outcomes,incomplete,rerolled,shared,
     modes:modes.map(p=>p.name),longest};
 }
 
@@ -114,11 +160,22 @@ export function movementThreats(state,playerId,targetId) {
     }).sort((a,b)=>(b.longest??-1)-(a.longest??-1));
 }
 
+function metrics(d,band) {
+  const result=d.outcomes[band];
+  return '<span class="threat-metrics">'+
+    (result?'<strong>'+amount(result.wounds)+' wounds · '+amount(result.kills)+' kills</strong>':
+      '<span>Allocation unavailable</span>')+
+    '<span>'+amount(d[band])+' raw</span></span>';
+}
+
 function damageLine(d,label) {
   if(!d) return '';
-  return '<p><strong>'+label+(d.incomplete?' · partial':'')+'</strong><br>Longest '+amount(d.far)+
-    ' · All guns '+amount(d.all)+(d.close!==d.all?' · Half range '+amount(d.close):'')+
-    '<br>'+esc(d.modes.join(', '))+(d.shared?' · Shared re-rolls excluded':'')+(d.rerolled?' · Re-roll damage of 3 before bonuses':'')+'</p>';
+  const band=(title,key)=>'<div class="threat-band">'+title+metrics(d,key)+'</div>';
+  return '<strong>'+label+(d.incomplete?' · partial':'')+'</strong>'+
+    band('Longest reach','far')+(d.modes.length>1?band('All guns','all'):'')+
+    (d.close!==d.all?band('Half range','close'):'')+
+    (d.shared?'<p>Shared re-rolls excluded</p>':'')+
+    (d.rerolled?'<p>Re-roll damage of 3 before bonuses</p>':'');
 }
 
 function detail(row) {
@@ -134,6 +191,7 @@ function detail(row) {
     (row.conditionalCharge&&!row.assaultCharge?' with Assault Doctrine':''):'')+
     (charge.rerollCharge?' · '+esc(charge.ruleName)+' re-roll':'');
   const cargo = passengers.map(p=>'<strong>'+esc(p.name)+'</strong>'+
+    (p.guns.length?'<p>'+[...new Set(p.guns.map(g=>g.name))].map(name=>esc(name)).join(', ')+'</p>':'')+
     (p.guns.filter((g,i,guns)=>guns.findIndex(other=>other.range===g.range && other.melta===g.melta &&
       other.uncertain===g.uncertain && /one[ -]shot/i.test(other.weapon.abilities)===/one[ -]shot/i.test(g.weapon.abilities))===i)
       .map(g=>'<p>'+inches(g.range)+' weapons'+(g.uncertain?' · confirm loadout':'')+
@@ -143,7 +201,7 @@ function detail(row) {
       (row.shock&&g.normal!=null?' · Advance + shock disembark '+inches(g.normal+9)+
         (g.melta!=null?' / melta '+inches(g.melta+9):''):'')+'</p>').join('')||'<p>Confirm passenger weapons.</p>')+
     damageLine(p.deckDamage,'Deck only · confirm one gun per model')+damageLine(p.damage,'Disembarked instead')).join('');
-  return '<p>'+melee+'</p>'+damageLine(row.damage,'Expected damage')+
+  return '<p>'+melee+'</p>'+damageLine(row.damage,'Expected losses')+
     (guns.length&&!row.damage?'<p>Damage unavailable.</p>':'')+(lines.join('')||'<p>No confirmed ranged profile.</p>')+cargo;
 }
 
@@ -151,14 +209,13 @@ export function renderThreatList(state,playerId,selectedId,targetId) {
   const rows = movementThreats(state,playerId,targetId);
   const target=state.units.find(u=>u.id===targetId&&u.ownerId===playerId&&u.status==='deployed');
   const top = rows.filter(row=>row.longest!=null).slice(0,5);
-  const render = r=>'<details data-view-key="threat-'+esc(r.id)+'" '+(selectedId===r.id?'open':'')+'><summary>'+esc(r.name)+' · '+
-    (r.reserve?'Reserves':inches(r.longest))+(r.damage?' · '+amount(r.damage.far)+' dmg'+(r.damage.incomplete?' (partial)':''):'')+'</summary>'+detail(r)+'</details>';
-  const selected=rows.find(r=>r.id===selectedId);
-  const other=rows.filter(r=>r!==selected&&!top.includes(r));
-  return (target?'<strong>Against '+esc(target.name)+'</strong><p>Expected damage before allocation, exposed. Summary uses longest reach. Passenger attacks shown separately. All guns assumes no half-range bonuses.</p>':
+  const render = (r,index)=>'<details data-view-key="threat-'+esc(r.id)+'" '+(selectedId===r.id?'open':'')+'><summary>'+
+    (top.includes(r)?(index+1)+'. ':'')+esc(r.name)+' · '+(r.reserve?'Reserves':inches(r.longest))+
+    (r.damage?(r.damage.incomplete?' (partial)':'')+metrics(r.damage,'far'):'')+'</summary>'+detail(r)+'</details>';
+  const other=rows.filter(r=>!top.includes(r));
+  return (target?'<strong>Against '+esc(target.name)+'</strong><p>Expected wounds removed and models killed at longest reach. Raw damage includes excess. Assumes exposed.</p>':
     '<p>Select a deployed friendly unit to compare damage.</p>')+
-    (selected?render(selected):'')+(top.some(r=>r!==selected)?'<strong>Top five · normal move + fire</strong>':'')+
-    top.filter(r=>r!==selected).map(render).join('')+
+    (top.length?'<strong>Top five · normal move + fire</strong>':'')+top.map(render).join('')+
     (other.length?'<strong>Other units</strong>':'')+other.map(render).join('')+
-    '<p>Next-turn estimates only. Deck capacity is shared across passengers. Check sight, path, engagement, auras, loadouts and doctrine availability. Standard 2D6 charge and up to 6″ Advance. Best alternate profile per weapon. Missing estimates are unknown.</p>';
+    '<p>Next-turn estimates only. Deck capacity is shared across passengers. Check sight, path, engagement, auras, loadouts and doctrine availability. Standard 2D6 charge and up to 6″ Advance. Highest raw damage mode per weapon, resolved in profile order. All guns excludes half-range bonuses. Missing estimates are unknown.</p>';
 }
