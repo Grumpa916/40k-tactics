@@ -32,6 +32,8 @@ const modules = ['./src/engine/combat-transitions.js', './src/rules/attack-casua
   './src/ui/movement-screen.js', './src/ui/overwatch-interrupt-controls.js',
   './src/ui/incoming-damage-forecast-view.js', './src/rules/incoming-damage-comparison.js'];
 modules.push("./src/ui/movement-threats.js");
+modules.push("./src/ui/emergency-disembark-panel.js");
+modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js');
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css'];
 const hash = createHash('sha256');
 for (const path of [...modules, ...styles]) hash.update(await readFile(join(outDir, path)));

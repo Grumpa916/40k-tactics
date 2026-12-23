@@ -1,7 +1,6 @@
 import { renderUnitRulesReminders, renderStratagemOpportunityReminders, renderMomentShacklePhasePrompt } from './rules-reminder-panel.js';
 import { renderPhaseArmyRoster, bindPhaseArmySelection } from './phase-army-roster.js';
-import { renderLiveTacticalPanel, bindLiveTacticalPanel } from './live-tactical-panel.js';
-import { selectUnitForSecondary } from '../rules/secondary-selection.js';
+import { renderLiveTacticalPanel } from './live-tactical-panel.js';
 import { createLiveMapView } from './live-map-view.js';
 import { renderEarlyTurnPlanPanel, renderEarlyTurnPlanLimitations } from './early-turn-plan-panel.js';
 import { renderMovementEstimateLimitations } from './movement-advisor.js';
@@ -104,13 +103,6 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
 
 export function bindCombatMap(container, { state, selectedUnitId, targetIds = [], selectableIds = [], onSelect, onRosterSelect = onSelect, markerController = null }) {
   bindPhaseArmySelection(container, onRosterSelect);
-  bindLiveTacticalPanel(container, {
-    onSelectUnit: onSelect,
-    onSelectSecondary: (defId) => {
-      const unitId = selectUnitForSecondary?.(state, { playerId: state.activePlayer, definitionId: defId });
-      if (unitId) onSelect?.(unitId);
-    }
-  });
   if(markerController){
     markerController.update(container,{state,selectedUnitId,targetIds,selectableIds,onSelect});
     return;

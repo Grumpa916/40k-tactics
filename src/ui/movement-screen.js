@@ -131,7 +131,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     errorMessage = "";
   }
 
+  let inspectedEnemy = null;
   function render() {
+    const previousList = container.querySelector?.(".movement-threats[open] [data-threat-list]");
     const restoreView = captureViewContinuity(container);
     const state = session.getState();
     const playerId = state.activePlayer ?? state.battle?.activePlayerId;
@@ -241,7 +243,12 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
       mapView.bind(container, undefined, undefined, session);
+      if (previousList && threatPanel) {
+        const list = container.querySelector('[data-threat-list]');
+        list.innerHTML = renderThreatList(state,playerId,inspectedEnemy,selectedUnitId);
+      }
       restoreView();
+      if (previousList && threatPanel) container.querySelector('[data-threat-list]').scrollTop = previousList.scrollTop;
       return;
     }
     container.innerHTML = `<main class="movement-screen">
@@ -387,11 +394,12 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   }
 
   function inspectThreats(id) {
-    const panel = container.querySelector('.movement-threats');
+    const panel = container.querySelector?.('.movement-threats');
     if (!panel) return;
+    inspectedEnemy = id ?? null;
     const state = session.getState();
     const list = panel.querySelector('[data-threat-list]');
-    list.innerHTML = renderThreatList(state,state.activePlayer ?? state.battle.activePlayerId,id);
+    list.innerHTML = renderThreatList(state,state.activePlayer ?? state.battle.activePlayerId,id,selectedUnitId);
     if (id) {
       panel.open = true;
       list.scrollTop = 0;
