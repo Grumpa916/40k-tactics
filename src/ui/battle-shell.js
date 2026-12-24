@@ -1,3 +1,4 @@
+import { handleTouchNumberInput } from './touch-number-input.js';
 import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand, handleEmergencyPlacementEvent } from './emergency-disembark-panel.js';
 import { isManualScoringEnabled } from '../config/feature-flags.js';
 import { scoreboardAdjustmentCommand } from './scoreboard-transactions.js';
@@ -797,7 +798,9 @@ export function createBattleShell(container, {
     // map selections, scroll the right panel, or dispatch a game command.
   }
 
-  const handleEmergencyPlacement = event => handleEmergencyPlacementEvent(event,container);
+  const handleEmergencyPlacement = event => {
+    if (!handleTouchNumberInput(event,container)) handleEmergencyPlacementEvent(event,container);
+  };
   const holdEmergencyPlacement = event => {
     if(container.querySelector('[data-emergency-pick][data-picking]') && event.target?.closest?.('[data-battlefield-map-board]'))
       event.stopImmediatePropagation?.();
