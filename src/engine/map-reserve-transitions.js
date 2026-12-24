@@ -55,8 +55,8 @@ export function applyReserveTransfer(state, {unit, destination, position, reason
     ...(wasEmbarked?{preparation:{...state.preparation,formations}}:{}),battlefieldMap:{...state.battlefieldMap,actualDeployment,declaredReserves},units:state.units.map(item=>{
     if(!members.includes(item.id))return item;
     return {...item,status:destination==='reserves'?'reserves':'deployed',
-      ...(wasEmbarked && destination==='battlefield'?{transportId:null}:{}),position:destination==='reserves'?null:{...position},
-      ...(destination==='battlefield' && Array.isArray(item.models)?{models:item.models.map(model=>({...model,position:{...position}}))}:{})};
+      ...(wasEmbarked && destination==='battlefield'?{transportId:null}:{}),position:destination==='reserves'||!position?null:{...position},
+      ...(destination==='battlefield' && Array.isArray(item.models)?{models:item.models.map(model=>({...model,position:position?{...position}:null}))}:{})};
   })};
   for (const id of members) next=appendHistoryEntry(next,createEvent(destination==='reserves'?'unit.entered_reserves':wasEmbarked?'unit.disembarked':'unit.arrived_from_reserves',{
     unitId:id,playerId:unit.ownerId,turn:state.turn,round:state.battle.round,phase:state.phase,position:destination==='battlefield'?position:null,...(reason?{reason}:{}),...(disembark?{transportId:unit.transportId,disembarkMode:disembark.mode,chargeRestricted:disembark.chargeRestricted,movementRestricted:disembark.movementRestricted,setupDistance:disembark.distance}:{})

@@ -1,6 +1,16 @@
 import { getDisembarkMode } from './disembark-modes.js';
 import { attachmentParent } from './event-preparation.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
+import { getLiveUnitPosition } from './spatial-context.js';
+
+// A disembark may use the transport's last recorded position as an approximate
+// map anchor. A missing anchor stays unknown until the player places the unit.
+export function getDisembarkPlacementAnchor(state, transportId) {
+  const transport=state.units?.find(unit=>unit.id===transportId);
+  const position=transport?getLiveUnitPosition(state,transport):null;
+  return Number.isFinite(position?.x)&&Number.isFinite(position?.y)&&
+    position.x>=0&&position.x<=60&&position.y>=0&&position.y<=44 ? {...position} : null;
+}
 
 // Derived from saved unit state so an interrupted battle can recover pending passengers.
 export function getPendingEmergencyDisembarks(state) {

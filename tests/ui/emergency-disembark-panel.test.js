@@ -24,6 +24,8 @@ test('pending emergency panel appears on both player turns and across all live p
   const html=renderEmergencyDisembarkPanel({...s,phase,activePlayer});
   assert.match(html,/Emergency Disembark required/);assert.match(html,/Eradicators/);assert.match(html,/Impulsor/);assert.match(html,/engaged placement is permitted/);
   assert.match(html,/wholly within 6 inches .*within 3 inches if possible/);
+  assert.doesNotMatch(html,/data-emergency-field="[xy]"|data-emergency-engaged-confirmed/);
+  assert.equal((html.match(/data-emergency-check="timingConfirmed"/g)??[]).length,1);
   assert.doesNotMatch(html,/as close as possible/);
  }
  const cmd=emergencyDisembarkControlCommand(root(fields));
@@ -32,9 +34,13 @@ test('pending emergency panel appears on both player turns and across all live p
  assert.equal(next.units[1].status,'deployed');assert.equal(next.commandPoints.p2,1);
  assert.equal(renderEmergencyDisembarkPanel(next),'');
 });
-test('empty dice input cannot be silently treated as zero; complete losses require no coordinates',()=>{
+test('empty dice input cannot be silently treated as zero; placement coordinates are optional',()=>{
  assert.throws(()=>emergencyDisembarkControlCommand(root({...fields,failedRolls:''})),/failedRolls/);
- assert.throws(()=>emergencyDisembarkControlCommand(root({...fields,x:''})),/Enter x/);
+ const automatic=emergencyDisembarkControlCommand(root({...fields,x:'',y:''}));
+ assert.equal(automatic.payload.position,null);
+ assert.deepEqual(resolveEmergencyDisembark(battle(),automatic.payload).units[1].position,{x:10,y:10});
+ const noAnchor=battle();noAnchor.units[0].position=null;
+ assert.equal(resolveEmergencyDisembark(noAnchor,automatic.payload).units[1].position,null);
  const cmd=emergencyDisembarkControlCommand(root({...fields,remainingModels:'0',remainingWounds:'0',x:'',y:'',rerollResult:''}));
  assert.equal(cmd.payload.position,null);assert.equal(cmd.payload.rerollResult,null);
  const s=battle();assert.throws(()=>resolveEmergencyDisembark(s,emergencyDisembarkControlCommand(root(fields,{})).payload),/Confirm/);

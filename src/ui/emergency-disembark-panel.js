@@ -1,7 +1,7 @@
 import { renderTouchNumberInput } from './touch-number-input.js';
 import { getEmergencyCasualtyDetails } from '../rules/emergency-disembark-casualties.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
-import { getPendingEmergencyDisembarks, getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock } from '../rules/emergency-disembark.js';
+import { getPendingEmergencyDisembarks, getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock, getDisembarkPlacementAnchor } from '../rules/emergency-disembark.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { getCommandRerollBlock } from '../engine/command-reroll-transitions.js';
@@ -10,6 +10,24 @@ import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs, name === 'failedRolls');
+
+function transportEngagements(state,transportId) {
+  // Destruction clears live engagements. Recover the relationship immediately
+  // before the transport was destroyed for the optional engaged placement.
+  const history=state.history??[];
+  let destruction=-1;
+  for(let i=history.length-1;i>=0;i--) {
+    const p=history[i].payload??{};
+    if((p.unitId===transportId&&p.statusAfter==='destroyed')||
+       [p.stateDelta?.target,p.stateDelta?.bearer].some(delta=>delta?.unitId===transportId&&delta.statusAfter==='destroyed')) {
+      destruction=i;break;
+    }
+  }
+  const prior=destruction<0?state:{...state,history:history.slice(0,destruction)};
+  const transport=state.units.find(unit=>unit.id===transportId);
+  return (state.units??[]).filter(enemy=>enemy.status==='deployed'&&enemy.ownerId!==transport?.ownerId&&
+    areUnitsEngaged(prior,transportId,enemy.id));
+}
 
 function renderMemberFields(state,unit,combat=false,simple=false) {
   const {models,wounds} = getLiveUnitVitals(state,unit);
@@ -60,21 +78,22 @@ function renderHazardPassenger(state,unit,combat) {
         Math.ceil(wounds/perModel)===models && Array.isArray(keywords) && keywords.length>0;
       const multiplier = Array.isArray(keywords) && keywords.some(k=>['VEHICLE','MONSTER'].includes(String(k).toUpperCase())) ? 3 : 1;
       const rerollBlock = getCommandRerollBlock(state,{unitId:unit.id,rollType:'hazard',hazardContext:combat?'combat-disembark':'emergency-disembark'});
+      const anchor=getDisembarkPlacementAnchor(state,unit.transportId);
+      const engaged=transportEngagements(state,unit.transportId);
       return '<details ' + (combat?'':'open ') + 'data-emergency-mode="'+(combat?'combat':'emergency')+'" data-emergency-passenger="' + esc(unit.id) + '"' +
+        ' data-emergency-engaged-ids="'+esc(JSON.stringify(engaged.map(enemy=>enemy.id)))+'"' +
         (simple ? ' data-emergency-auto data-before-wounds="'+wounds+'" data-per-model="'+perModel+'" data-multiplier="'+multiplier+'"' : '') + '><summary style="min-height:40px"><strong>' + (combat?'Combat Disembark · ':'') + heading + '</strong> · ' + models + ' models / ' + wounds + ' wounds</summary>' +
-        (combat?'<label style="display:block;min-height:40px"><input type="checkbox" data-emergency-check="tacticalPlacementImpossible"> Tactical setup is impossible; transport has not moved or remained stationary.</label>':'') +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">' +
         field('failedRolls','Failed hazard dice (1–2)','min="0" max="' + models + '" step="1" value="0"') +
         (rerollBlock ? '' : '<label style="min-height:44px"><input type="checkbox" data-emergency-check="rerollPerformed"> Command Re-roll used (1 CP)</label>') +
         '</div><p>Enter the final failed dice count after any re-roll.</p>' +
-        '<div><button type="button" data-emergency-pick style="min-height:44px">Place formation on map</button> <span data-emergency-position-status role="status">No position selected</span>' +
-        '<input type="hidden" data-emergency-field="x"><input type="hidden" data-emergency-field="y"></div>' +
-        '<div data-emergency-engaged-ids="'+esc(JSON.stringify((state.units??[]).filter(enemy=>enemy.ownerId!==unit.ownerId && enemy.status==='deployed' && areUnitsEngaged(state,unit.transportId,enemy.id)).map(enemy=>enemy.id)))+'">' +
-        '<label style="display:block;min-height:44px"><input type="checkbox" data-emergency-engaged-confirmed> Engaged placement confirmed legal</label></div>' + (members.length>1
-          ? '<p>Enter one shared hazard roll. Attached formation · '+models+' models. One map position applies to the formation. Confirm casualty allocation below.</p>' +
+        '<div><button type="button" data-emergency-pick style="min-height:44px">Adjust position on map</button> <span data-emergency-position-status role="status">'+(anchor?'Using transport’s last position':'Position unrecorded; map placement is optional')+'</span>' +
+        (engaged.length?'<div>For engaged placement only, select each enemy actually engaged: '+engaged.map(enemy=>
+          '<button type="button" data-emergency-engaged-toggle="'+esc(enemy.id)+'" aria-pressed="false" style="min-height:44px">'+esc(enemy.name??enemy.id)+'</button>').join(' ')+'</div>':'') + '</div>' + (members.length>1
+          ? '<p>Enter one shared hazard roll. Attached formation · '+models+' models. The formation shares its map position. Confirm casualty allocation below.</p>' +
             members.map(member=>'<section data-emergency-member="'+esc(member.id)+'"><h3>'+esc(member.name??member.id)+'</h3>'+renderMemberFields(state,member,combat)+'</section>').join('')
-          : renderMemberFields(state,unit,combat,simple)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches of the destroyed transport, within 3 inches if possible. If unengaged placement is impossible, engaged placement is permitted under the same distance rules. Models that still cannot be placed are destroyed. Select a map position if any survive.</p>') +
-        '<label style="display:block;min-height:44px"><input type="checkbox" data-emergency-check="timingConfirmed"> I confirm the timing, dice results and legal placement or destruction</label>' +
+          : renderMemberFields(state,unit,combat,simple)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Tactical setup must be impossible and the transport must have moved.</p>':'<p>Place each surviving model wholly within 6 inches of the destroyed transport, within 3 inches if possible. If unengaged placement is impossible, engaged placement is permitted under the same distance rules. Models that still cannot be placed are destroyed.</p>') +
+        '<label style="display:block;min-height:44px"><input type="checkbox" data-emergency-check="timingConfirmed"> I confirm the timing, dice results and legal placement or destruction, including any engaged placement'+(combat?' and that Tactical placement is impossible and the transport moved':'')+'</label>' +
         '<button style="min-height:48px;background:#c4e99b;color:#17212b;border:2px solid #e3ffc0;font-weight:800;padding:10px 18px" type="button" data-emergency-resolve>Record '+(combat?'Combat':'Emergency')+' Disembark</button><p role="alert" data-emergency-error></p></details>';
 }
 
@@ -93,12 +112,25 @@ function readNumber(root,name,optional=false) {
 // A single anchor places the bodyguard and its attached leaders together.
 // Capture the map tap before normal movement or selection handlers receive it.
 export function handleEmergencyPlacementEvent(event,container) {
+  const engagedButton=event.target?.closest?.('[data-emergency-engaged-toggle]');
+  if(engagedButton&&container.contains(engagedButton)) {
+    event.preventDefault?.();event.stopImmediatePropagation?.();
+    const root=engagedButton.closest('[data-emergency-passenger]');
+    const selected=new Set(JSON.parse(root.getAttribute('data-emergency-selected-engagements')??'[]'));
+    const id=engagedButton.getAttribute('data-emergency-engaged-toggle');
+    if(selected.has(id)) selected.delete(id); else selected.add(id);
+    root.setAttribute('data-emergency-selected-engagements',JSON.stringify([...selected]));
+    engagedButton.setAttribute('aria-pressed',String(selected.has(id)));
+    engagedButton.style.background=selected.has(id)?'#c4e99b':'';
+    engagedButton.style.color=selected.has(id)?'#17212b':'';
+    return true;
+  }
   const button=event.target?.closest?.('[data-emergency-pick]');
   const active=container.querySelector('[data-emergency-pick][data-picking]');
   if(button && container.contains(button)){
     event.preventDefault?.();event.stopImmediatePropagation?.();
     const wasActive=button===active;
-    if(active){active.removeAttribute('data-picking');active.textContent='Place formation on map';}
+    if(active){active.removeAttribute('data-picking');active.textContent='Adjust position on map';}
     if(!wasActive){button.setAttribute('data-picking','true');button.textContent='Cancel map placement';
       button.parentElement.querySelector('[data-emergency-position-status]').textContent='Tap the battlefield';}
     return true;
@@ -109,7 +141,7 @@ export function handleEmergencyPlacementEvent(event,container) {
   if(!position)return false;
   event.preventDefault?.();event.stopImmediatePropagation?.();
   const root=active.closest('[data-emergency-passenger]');
-  for(const axis of ['x','y'])root.querySelector('[data-emergency-field="'+axis+'"]').value=String(position[axis]);
+  root.setAttribute('data-emergency-map-position',JSON.stringify(position));
   root.querySelector('[data-emergency-position-status]').textContent='Map position selected';
   active.removeAttribute('data-picking');active.textContent='Change map position';
   return true;
@@ -139,10 +171,15 @@ function readMember(root) {
   const survivingSelections=lost>0&&remainingModels>0&&items.length
     ? Object.fromEntries(items.map(({key,quantity})=>[key,quantity-(quantity%beforeModels===0?quantity/beforeModels*lost:(losses.get(key)??0))])) : null;
   const formation=root.closest?.('[data-emergency-passenger]')??root;
-  const engagedPlacementConfirmed=formation.querySelector('[data-emergency-engaged-confirmed]')?.checked===true;
+  const confirmed=formation.querySelector('[data-emergency-check="timingConfirmed"]')?.checked===true;
+  const selectedEngagements=formation.hasAttribute?.('data-emergency-selected-engagements')?
+    JSON.parse(formation.getAttribute('data-emergency-selected-engagements')):[];
+  const engagedPlacementConfirmed=confirmed&&selectedEngagements.length>0;
+  const position=formation.hasAttribute?.('data-emergency-map-position')?
+    JSON.parse(formation.getAttribute('data-emergency-map-position')):null;
   return {actualHazardDamage:defaults.actualHazardDamage??readNumber(root,'actualHazardDamage'),remainingModels,remainingWounds:defaults.remainingWounds??readNumber(root,'remainingWounds'),
-    position:remainingModels?{x:readNumber(formation,'x'),y:readNumber(formation,'y')}:null,removedModelIds,survivingSelections,
-    engagedEnemyIds:engagedPlacementConfirmed?JSON.parse(formation.querySelector('[data-emergency-engaged-ids]')?.getAttribute('data-emergency-engaged-ids')??'[]'):[],
+    position:remainingModels?position:null,removedModelIds,survivingSelections,
+    engagedEnemyIds:engagedPlacementConfirmed?selectedEngagements:[],
     engagedPlacementConfirmed};
 }
 export function emergencyDisembarkControlCommand(root) {
@@ -150,7 +187,7 @@ export function emergencyDisembarkControlCommand(root) {
   const members=Array.from(root.querySelectorAll?.('[data-emergency-member]')??[]);
   const combat=root.getAttribute('data-emergency-mode')==='combat';
   return {type:combat?COMMAND_TYPES.RESOLVE_COMBAT_DISEMBARK:COMMAND_TYPES.RESOLVE_EMERGENCY_DISEMBARK,payload:{
-    ...(combat?{tacticalPlacementImpossible:check('tacticalPlacementImpossible')}:{}),
+    ...(combat?{tacticalPlacementImpossible:check('timingConfirmed')}:{}),
     unitId:root.getAttribute('data-emergency-passenger'),failedRolls:readNumber(root,'failedRolls'),
     ...(root.hasAttribute ? {rerollPerformed:check('rerollPerformed'),rerollConfirmed:check('rerollPerformed')} :
       {rerollResult:readNumber(root,'rerollResult',true),rerollConfirmed:check('rerollConfirmed')}),
