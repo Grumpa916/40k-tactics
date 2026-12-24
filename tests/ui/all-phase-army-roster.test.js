@@ -21,6 +21,7 @@ test('both full army lists remain referenceable on the opponent turn without mut
 test('Command Charge and Fight render the shared rail alongside their controls',()=>{
  for(const phase of ['command','charge','fight']) {
  const html=renderCombatWorkspace({state:{...state,phase},phase,perspectivePlayerId:'me',controls:'phase controls',mapView:{render:()=>'<div>map</div>'}});
+ assert.match(html,/<aside class="combat-workspace__rail" id="live-units"/);
  assert.match(html,/data-phase-army-view="opponent"/);assert.match(html,/phase controls/);
  }
  const source=fs.readFileSync(new URL('../../src/ui/shooting-screen.js',import.meta.url),'utf8');

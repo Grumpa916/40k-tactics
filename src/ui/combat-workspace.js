@@ -92,7 +92,7 @@ export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selec
     ? '<p class="combat-workspace__phase-notice"><a href="#fight-moment-shackle">Moment Shackle · start of phase decision ↓</a></p>' : '';
   const hasLeftRail = Boolean(String(leftRail ?? '').trim());
   return `<main class="combat-workspace${hasLeftRail ? ' has-left-rail' : ''}" data-combat-phase="${phase}">
-    ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
+    ${hasLeftRail ? `<aside class="combat-workspace__rail"${phase === 'movement' ? ' id="movement-units"' : ['command','shooting','charge','fight'].includes(phase) ? ' id="live-units"' : ''} aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} unit list">${leftRail}</aside>` : ''}
     ${mapMarkup ?? renderCombatMapPanel({ state, phase, perspectivePlayerId, selectedUnitId:mapSelectedUnitId, interactivePlayerId, mapView, mapExtra })}
     <section class="combat-workspace__panel" aria-label="${phase.charAt(0).toUpperCase() + phase.slice(1)} controls and Tactical Advisor">
       ${showIdentity ? renderSelectedUnitIdentity(state, selectedUnitId) : ''}

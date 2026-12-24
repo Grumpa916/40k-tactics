@@ -129,6 +129,7 @@ test('landscape phase roster uses explicit tracks for open and closed panels',()
   const css=readFileSync(new URL('../../src/ui/styles/phase-army-roster.css',import.meta.url),'utf8');
   const layout=css.slice(css.lastIndexOf('/* Landscape live combat'));
   assert.match(layout,/\.shoot-screen--tabletop\.has-army-roster/);
+  assert.match(layout,/data-combat-phase="command"/);
   assert.match(layout,/data-combat-phase="charge"/);
   assert.match(layout,/data-combat-phase="fight"/);
   assert.match(layout,/grid-template-columns:var\(--live-roster-track\) minmax\(0,1fr\) var\(--live-controls-track\)/);

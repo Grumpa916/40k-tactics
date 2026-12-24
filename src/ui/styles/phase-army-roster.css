@@ -39,12 +39,14 @@
    The board and phase controls occupy the normal grid columns; the roster is
    an overlay only while explicitly opened. Movement keeps its existing drawer. */
 .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.has-army-roster,
+.battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="command"],
 .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="charge"],
 .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="fight"] {
   position:relative;
   grid-template-columns:minmax(0,2.55fr) minmax(290px,1fr) !important;
 }
 .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .shoot-screen--tabletop.has-army-roster,
+.battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .combat-workspace.has-left-rail[data-combat-phase="command"],
 .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .combat-workspace.has-left-rail[data-combat-phase="charge"],
 .battle-shell.is-tabletop-experiment[data-controls-collapsed=true] .combat-workspace.has-left-rail[data-combat-phase="fight"] {
   grid-template-columns:minmax(0,1fr) !important;
@@ -82,6 +84,7 @@
 }
 @media (max-width:760px), (orientation:portrait) {
   .battle-shell.is-tabletop-experiment .shoot-screen--tabletop.has-army-roster,
+  .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="command"],
   .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="charge"],
   .battle-shell.is-tabletop-experiment .combat-workspace.has-left-rail[data-combat-phase="fight"] {
     grid-template-columns:minmax(0,1fr) !important;
@@ -133,17 +136,17 @@
 /* Landscape live combat: explicit tracks for visible panels, no phantom rail
    track when the drawer is closed. Named placement prevents implicit rows. */
 @media (orientation:landscape) and (min-width:761px) {
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="command"],.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
     --live-roster-track: 0px;
     --live-controls-track: clamp(260px,29vw,330px);
     grid-template-columns:var(--live-roster-track) minmax(0,1fr) var(--live-controls-track) !important;
     grid-template-areas:"roster map controls";
     column-gap:0 !important;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-live-roster-open=true] :is(.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-live-roster-open=true] :is(.combat-workspace.has-left-rail[data-combat-phase="command"],.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
     --live-roster-track:clamp(160px,21vw,235px);
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-controls-collapsed=true] :is(.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true][data-controls-collapsed=true] :is(.combat-workspace.has-left-rail[data-combat-phase="command"],.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) {
     --live-controls-track:0px;
   }
   .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail,.shoot-screen--tabletop.has-army-roster) > #live-units {
@@ -155,11 +158,11 @@
     min-width:0;
     box-shadow:none;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) > :is(.combat-workspace__map,.shoot-tabletop__map-panel) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="command"],.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) > :is(.combat-workspace__map,.shoot-tabletop__map-panel) {
     grid-area:map;
     min-width:0;
   }
-  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) > :is(.combat-workspace__panel,.shoot-tabletop__control-panel) {
+  .battle-shell.is-tabletop-experiment[data-battle-focus=true] :is(.combat-workspace.has-left-rail[data-combat-phase="command"],.combat-workspace.has-left-rail[data-combat-phase="charge"],.combat-workspace.has-left-rail[data-combat-phase="fight"],.shoot-screen--tabletop.has-army-roster) > :is(.combat-workspace__panel,.shoot-tabletop__control-panel) {
     grid-area:controls;
     min-width:0;
   }
