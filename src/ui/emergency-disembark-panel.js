@@ -9,7 +9,7 @@ import { tappedMapPosition } from './map-reserve-tray.js';
 import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs);
+const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs, name === 'failedRolls');
 
 function renderMemberFields(state,unit,combat=false,simple=false) {
   const {models,wounds} = getLiveUnitVitals(state,unit);
