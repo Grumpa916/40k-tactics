@@ -26,6 +26,10 @@ test('pending emergency panel appears on both player turns and across all live p
   assert.match(html,/wholly within 6 inches .*within 3 inches if possible/);
   assert.doesNotMatch(html,/data-emergency-field="[xy]"|data-emergency-engaged-confirmed/);
   assert.equal((html.match(/data-emergency-check="timingConfirmed"/g)??[]).length,1);
+  const hazard=html.split('data-emergency-field="failedRolls"')[1].split('</div>')[0];
+  assert.match(hazard,/data-touch-number-action="minus"/);
+  assert.match(hazard,/data-touch-number-action="plus"/);
+  assert.doesNotMatch(hazard,/Keypad|data-touch-number-action="edit"/);
   assert.doesNotMatch(html,/as close as possible/);
  }
  const cmd=emergencyDisembarkControlCommand(root(fields));

@@ -16,17 +16,20 @@ function numberPad(expanded) {
     '<span data-touch-number-status role="status" style="font-size:14px"></span></div>';
 }
 
-export function renderTouchNumberInput(label, attributes, expanded = false) {
+export function renderTouchNumberInput(label, attributes, {stepperOnly = false} = {}) {
   const initial = attributes.match(/(?:^|\s)value="([^"]*)"/)?.[1] ?? '';
   const title = escapeHtml(label);
-  return '<div data-touch-number data-number-label="'+title+'" data-touch-number-default="'+escapeHtml(initial)+'" data-touch-number-fresh style="display:grid;gap:4px;min-width:0'+(expanded?';grid-column:1 / -1':'')+'">' +
+  const value=escapeHtml(initial || 'Choose');
+  const center=stepperOnly
+    ? '<output data-touch-number-display aria-live="polite" style="display:grid;place-items:center;min-width:48px;min-height:44px;border-radius:8px;background:#e9d29b;color:#19242a;font-size:20px;font-weight:700">'+value+'</output>'
+    : '<button type="button" data-touch-number-action="edit" aria-label="Number pad for '+title+'" aria-expanded="false" style="'+buttonStyle+';flex:1;min-width:64px;background:#e9d29b;color:#19242a"><span data-touch-number-display>'+value+'</span> <small>Keypad</small></button>';
+  return '<div data-touch-number data-number-label="'+title+'" data-touch-number-default="'+escapeHtml(initial)+'" data-touch-number-fresh style="display:grid;gap:4px;min-width:0">' +
     '<span>'+title+'</span><input type="hidden" data-touch-number-value '+attributes+'>' +
     '<div style="display:flex;gap:6px;align-items:stretch;max-width:320px">' +
     '<button type="button" data-touch-number-action="minus" aria-label="Decrease '+title+'" style="'+buttonStyle+'">−</button>' +
-    '<button type="button" data-touch-number-action="edit" aria-label="Number pad for '+title+'" aria-expanded="'+expanded+'" style="'+buttonStyle+';flex:1;min-width:64px;background:#e9d29b;color:#19242a">' +
-    '<span data-touch-number-display>'+escapeHtml(initial || 'Choose')+'</span> <small>Keypad</small></button>' +
+    center +
     '<button type="button" data-touch-number-action="plus" aria-label="Increase '+title+'" style="'+buttonStyle+'">+</button></div>' +
-    numberPad(expanded)+'</div>';
+    (stepperOnly?'':numberPad(false))+'</div>';
 }
 
 function bounds(input) {
@@ -40,15 +43,19 @@ function writeValue(control, value) {
   if (value !== '' && (!Number.isInteger(value) || value < min || value > max)) return false;
   input.value = String(value);
   control.querySelector('[data-touch-number-display]').textContent = value === '' ? 'Choose' : String(value);
-  control.querySelector('[data-touch-number-status]').textContent = '';
+  const status=control.querySelector('[data-touch-number-status]');
+  if(status) status.textContent = '';
   input.dispatchEvent(new Event('input', {bubbles:true}));
   input.dispatchEvent(new Event('change', {bubbles:true}));
   return true;
 }
 
 function setExpanded(control, expanded) {
-  control.querySelector('[data-touch-number-pad]').hidden = !expanded;
-  control.querySelector('[data-touch-number-action="edit"]').setAttribute('aria-expanded', String(expanded));
+  const pad=control.querySelector('[data-touch-number-pad]');
+  const edit=control.querySelector('[data-touch-number-action="edit"]');
+  if(!pad||!edit) return;
+  pad.hidden = !expanded;
+  edit.setAttribute('aria-expanded', String(expanded));
   control.style.gridColumn = expanded ? '1 / -1' : '';
   if (expanded) control.setAttribute('data-touch-number-fresh', '');
 }

@@ -9,7 +9,7 @@ import { tappedMapPosition } from './map-reserve-tray.js';
 import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs, name === 'failedRolls');
+const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs, {stepperOnly:name === 'failedRolls'});
 
 function transportEngagements(state,transportId) {
   // Destruction clears live engagements. Recover the relationship immediately
