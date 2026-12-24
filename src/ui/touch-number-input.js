@@ -1,97 +1,97 @@
-// A compact number control for touch entry. The hidden input keeps the existing
-// form contract and distinguishes an untouched field from an entered zero.
+// Touch entry keeps the form's existing values and avoids the device keyboard.
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 }[c]));
 const buttonStyle = 'min-width:44px;min-height:44px;border:1px solid #829498;border-radius:8px;background:#283c43;color:#f4f5ef;font-size:20px;font-weight:700;touch-action:manipulation';
+const padKeys = ['1','2','3','4','5','6','7','8','9','0'];
 
-export function renderTouchNumberInput(label, attributes) {
+function numberPad(expanded) {
+  return '<div data-touch-number-pad'+(expanded ? '' : ' hidden')+'>' +
+    '<div style="display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:6px;max-width:360px">' +
+    padKeys.map(key=>'<button type="button" data-touch-number-action="digit" data-touch-digit="'+key+'" style="'+buttonStyle+'">'+key+'</button>').join('') +
+    '</div><div style="display:flex;gap:6px;margin-top:6px;max-width:360px">' +
+    '<button type="button" data-touch-number-action="backspace" aria-label="Backspace" style="'+buttonStyle+'">⌫</button>' +
+    '<button type="button" data-touch-number-action="clear" style="'+buttonStyle+';font-size:16px">Clear</button>' +
+    '<button type="button" data-touch-number-action="done" style="'+buttonStyle+';font-size:16px;flex:1;background:#c4e99b;color:#17212b">Done</button></div>' +
+    '<span data-touch-number-status role="status" style="font-size:14px"></span></div>';
+}
+
+export function renderTouchNumberInput(label, attributes, expanded = false) {
   const initial = attributes.match(/(?:^|\s)value="([^"]*)"/)?.[1] ?? '';
   const title = escapeHtml(label);
-  return '<div data-touch-number data-number-label="'+title+'" style="display:grid;gap:4px;min-width:0">' +
+  return '<div data-touch-number data-number-label="'+title+'" data-touch-number-default="'+escapeHtml(initial)+'" data-touch-number-fresh style="display:grid;gap:4px;min-width:0'+(expanded?';grid-column:1 / -1':'')+'">' +
     '<span>'+title+'</span><input type="hidden" data-touch-number-value '+attributes+'>' +
     '<div style="display:flex;gap:6px;align-items:stretch;max-width:320px">' +
     '<button type="button" data-touch-number-action="minus" aria-label="Decrease '+title+'" style="'+buttonStyle+'">−</button>' +
-    '<button type="button" data-touch-number-action="edit" aria-label="Enter '+title+'" style="'+buttonStyle+';flex:1;min-width:64px;background:#e9d29b;color:#19242a">' +
-    '<span data-touch-number-display>'+escapeHtml(initial || 'Choose')+'</span></button>' +
-    '<button type="button" data-touch-number-action="plus" aria-label="Increase '+title+'" style="'+buttonStyle+'">+</button></div></div>';
+    '<button type="button" data-touch-number-action="edit" aria-label="Number pad for '+title+'" aria-expanded="'+expanded+'" style="'+buttonStyle+';flex:1;min-width:64px;background:#e9d29b;color:#19242a">' +
+    '<span data-touch-number-display>'+escapeHtml(initial || 'Choose')+'</span> <small>Keypad</small></button>' +
+    '<button type="button" data-touch-number-action="plus" aria-label="Increase '+title+'" style="'+buttonStyle+'">+</button></div>' +
+    numberPad(expanded)+'</div>';
 }
 
 function bounds(input) {
   const min = input.getAttribute('min'), max = input.getAttribute('max');
-  return { min: min === null || min === '' ? 0 : Number(min), max: max === null || max === '' ? Infinity : Number(max) };
+  return {min:min === null || min === '' ? 0 : Number(min), max:max === null || max === '' ? Infinity : Number(max)};
 }
+
 function writeValue(control, value) {
   const input = control.querySelector('[data-touch-number-value]');
   const {min,max} = bounds(input);
   if (value !== '' && (!Number.isInteger(value) || value < min || value > max)) return false;
   input.value = String(value);
   control.querySelector('[data-touch-number-display]').textContent = value === '' ? 'Choose' : String(value);
+  control.querySelector('[data-touch-number-status]').textContent = '';
   input.dispatchEvent(new Event('input', {bubbles:true}));
   input.dispatchEvent(new Event('change', {bubbles:true}));
   return true;
 }
 
-function openNumberPad(control, opener) {
-  const doc = control.ownerDocument;
-  const input = control.querySelector('[data-touch-number-value]');
-  const {min,max} = bounds(input);
-  const dialog = doc.createElement('dialog');
-  dialog.setAttribute('aria-label', control.getAttribute('data-number-label')+' number entry');
-  dialog.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(340px,90vw);max-height:90vh;overflow:auto;background:#1c2c32;color:#f4f5ef;border:2px solid #c4a268;border-radius:14px;padding:16px;z-index:10000';
-  const digits = ['1','2','3','4','5','6','7','8','9','Clear','0','⌫'];
-  dialog.innerHTML = '<h2 style="margin:0 0 8px;font-size:20px">'+escapeHtml(control.getAttribute('data-number-label'))+'</h2>' +
-    '<output data-pad-display style="display:block;background:#111c21;color:#fff;padding:10px;border-radius:8px;text-align:center;font-size:28px;min-height:40px"></output>' +
-    '<p data-pad-range style="margin:6px 0;font-size:14px"></p>' +
-    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' +
-    digits.map(d=>'<button type="button" data-pad-key="'+d+'" style="'+buttonStyle+'">'+d+'</button>').join('')+'</div>' +
-    '<div style="display:flex;gap:8px;margin-top:10px"><button type="button" data-pad-clear style="'+buttonStyle+';flex:1;font-size:16px">Clear value</button>' +
-    '<button type="button" data-pad-cancel style="'+buttonStyle+';flex:1;font-size:16px">Cancel</button>' +
-    '<button type="button" data-pad-done style="'+buttonStyle+';flex:1;background:#c4e99b;color:#17212b">Done</button></div>';
-  let draft = input.value;
-  const display = dialog.querySelector('[data-pad-display]');
-  const range = dialog.querySelector('[data-pad-range]');
-  const done = dialog.querySelector('[data-pad-done]');
-  const refresh = () => {
-    display.textContent = draft || '—';
-    const value = Number(draft);
-    const valid = draft !== '' && Number.isInteger(value) && value >= min && value <= max;
-    done.disabled = !valid;
-    range.textContent = 'Range '+min+(Number.isFinite(max) ? '–'+max : '+');
-  };
-  const close = () => { if(dialog.open && dialog.close) dialog.close(); else dialog.remove(); };
-  dialog.addEventListener('close',()=>{dialog.remove();opener.focus();},{once:true});
-  dialog.addEventListener('cancel',()=>{dialog.remove();opener.focus();},{once:true});
-  dialog.addEventListener('click',event=>{
-    event.stopPropagation();
-    const key = event.target.closest('[data-pad-key]');
-    if(key){
-      const value = key.getAttribute('data-pad-key');
-      if(value==='Clear')draft='';
-      else if(value==='⌫')draft=draft.slice(0,-1);
-      else if(draft.length<8)draft=String(Number(draft+value));
-      refresh();
-    } else if(event.target.closest('[data-pad-clear]') && writeValue(control,''))close();
-    else if(event.target.closest('[data-pad-cancel]'))close();
-    else if(event.target.closest('[data-pad-done]') && writeValue(control,Number(draft)))close();
-  });
-  doc.body.appendChild(dialog);
-  refresh();
-  if(dialog.showModal)dialog.showModal(); else dialog.setAttribute('open','');
+function setExpanded(control, expanded) {
+  control.querySelector('[data-touch-number-pad]').hidden = !expanded;
+  control.querySelector('[data-touch-number-action="edit"]').setAttribute('aria-expanded', String(expanded));
+  control.style.gridColumn = expanded ? '1 / -1' : '';
+  if (expanded) control.setAttribute('data-touch-number-fresh', '');
 }
 
 export function handleTouchNumberInput(event, container) {
   const button = event.target?.closest?.('[data-touch-number-action]');
-  if(!button || !container.contains(button))return false;
+  if (!button || !container.contains(button)) return false;
   const control = button.closest('[data-touch-number]');
-  if(!control)return false;
+  if (!control) return false;
   event.preventDefault?.();
   event.stopImmediatePropagation?.();
   const action = button.getAttribute('data-touch-number-action');
-  if(action==='edit'){openNumberPad(control,button);return true;}
   const input = control.querySelector('[data-touch-number-value]');
   const {min,max} = bounds(input);
-  const current = input.value === '' ? min : Number(input.value);
-  writeValue(control,Math.max(min,Math.min(max,current+(action==='plus'?1:-1))));
+  if (action === 'edit') {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    if (open) container.querySelectorAll('[data-touch-number]').forEach(other=>setExpanded(other, false));
+    setExpanded(control, open);
+  } else if (action === 'done') {
+    const initial = control.getAttribute('data-touch-number-default');
+    if (input.value === '' && initial !== '') writeValue(control, Number(initial));
+    setExpanded(control, false);
+  } else if (action === 'minus' || action === 'plus') {
+    const current = input.value === '' ? min : Number(input.value);
+    writeValue(control, Math.max(min, Math.min(max, current + (action === 'plus' ? 1 : -1))));
+    control.setAttribute('data-touch-number-fresh', '');
+  } else if (action === 'clear') {
+    const initial = control.getAttribute('data-touch-number-default');
+    writeValue(control, initial === '' ? '' : Number(initial));
+    control.setAttribute('data-touch-number-fresh', '');
+  } else if (action === 'backspace') {
+    const shortened = input.value.slice(0, -1);
+    const initial = control.getAttribute('data-touch-number-default');
+    writeValue(control, shortened === '' ? (initial === '' ? '' : Number(initial)) : Number(shortened));
+    if (shortened === '') control.setAttribute('data-touch-number-fresh', '');
+    else control.removeAttribute('data-touch-number-fresh');
+  } else if (action === 'digit') {
+    const digit = button.getAttribute('data-touch-digit');
+    const fresh = control.hasAttribute('data-touch-number-fresh');
+    const value = Number((fresh ? '' : input.value) + digit);
+    if (writeValue(control, value)) control.removeAttribute('data-touch-number-fresh');
+    else control.querySelector('[data-touch-number-status]').textContent =
+      'Enter a number from '+min+(Number.isFinite(max) ? ' to '+max : ' or more')+'.';
+  }
   return true;
 }
