@@ -70,9 +70,9 @@ function renderHazardPassenger(state,unit,combat) {
         '<input type="hidden" data-emergency-field="x"><input type="hidden" data-emergency-field="y"></div>' +
         '<div data-emergency-engaged-ids="'+esc(JSON.stringify((state.units??[]).filter(enemy=>enemy.ownerId!==unit.ownerId && enemy.status==='deployed' && areUnitsEngaged(state,unit.transportId,enemy.id)).map(enemy=>enemy.id)))+'">' +
         '<label style="display:block;min-height:44px"><input type="checkbox" data-emergency-engaged-confirmed> Engaged placement confirmed legal</label></div>' + (members.length>1
-          ? '<p>Attached formation · '+models+' models. One map position applies to the formation. Confirm casualty allocation below.</p>' +
+          ? '<p>Enter one shared hazard roll. Attached formation · '+models+' models. One map position applies to the formation. Confirm casualty allocation below.</p>' +
             members.map(member=>'<section data-emergency-member="'+esc(member.id)+'"><h3>'+esc(member.name??member.id)+'</h3>'+renderMemberFields(state,member,combat)+'</section>').join('')
-          : renderMemberFields(state,unit,combat,simple)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches of the destroyed transport and within 3 inches if possible. If unengaged placement is impossible, engaged placement is permitted under the same distance rules. Models that still cannot be placed are destroyed. Enter the approximate map position; leave coordinates blank if no models survive.</p>') +
+          : renderMemberFields(state,unit,combat,simple)) + (combat?'<p>Resolve hazards before placement. Place survivors wholly within 6 inches; engagement is allowed only with enemies the transport is engaged with. Confirm the legal setup physically.</p>':'<p>Place each surviving model wholly within 6 inches of the destroyed transport, within 3 inches if possible. If unengaged placement is impossible, engaged placement is permitted under the same distance rules. Models that still cannot be placed are destroyed. Select a map position if any survive.</p>') +
         '<label style="display:block;min-height:44px"><input type="checkbox" data-emergency-check="timingConfirmed"> I confirm the timing, dice results and legal placement or destruction</label>' +
         '<button style="min-height:48px;background:#c4e99b;color:#17212b;border:2px solid #e3ffc0;font-weight:800;padding:10px 18px" type="button" data-emergency-resolve>Record '+(combat?'Combat':'Emergency')+' Disembark</button><p role="alert" data-emergency-error></p></details>';
 }
@@ -133,7 +133,7 @@ function readMember(root) {
   const items=JSON.parse(gear?.getAttribute('data-emergency-gear')??'[]');
   const beforeModels=Number(gear?.getAttribute('data-before-models'));
   const lost=beforeModels-remainingModels;
-  const losses=new Map(Array.from(root.querySelectorAll('[data-emergency-lost-selection]'),input=>
+  const losses=new Map(Array.from(root.querySelectorAll?.('[data-emergency-lost-selection]')??[],input=>
     [input.getAttribute('data-emergency-lost-selection'),Number(input.value)]));
   const survivingSelections=lost>0&&remainingModels>0&&items.length
     ? Object.fromEntries(items.map(({key,quantity})=>[key,quantity-(quantity%beforeModels===0?quantity/beforeModels*lost:(losses.get(key)??0))])) : null;
@@ -151,7 +151,8 @@ export function emergencyDisembarkControlCommand(root) {
   return {type:combat?COMMAND_TYPES.RESOLVE_COMBAT_DISEMBARK:COMMAND_TYPES.RESOLVE_EMERGENCY_DISEMBARK,payload:{
     ...(combat?{tacticalPlacementImpossible:check('tacticalPlacementImpossible')}:{}),
     unitId:root.getAttribute('data-emergency-passenger'),failedRolls:readNumber(root,'failedRolls'),
-    rerollPerformed:check('rerollPerformed'),rerollConfirmed:check('rerollPerformed'),
+    ...(root.hasAttribute ? {rerollPerformed:check('rerollPerformed'),rerollConfirmed:check('rerollPerformed')} :
+      {rerollResult:readNumber(root,'rerollResult',true),rerollConfirmed:check('rerollConfirmed')}),
     timingConfirmed:check('timingConfirmed'),placementConfirmed:check('placementConfirmed')||check('timingConfirmed'),
     ...(members.length?{memberResults:members.map(member=>({unitId:member.getAttribute('data-emergency-member'),...readMember(member)}))}:readMember(root))
   }};
