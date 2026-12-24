@@ -3,7 +3,7 @@ import { createEvent } from '../events/event.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { getBattleUnitDatasheet } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
-import { getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock } from '../rules/emergency-disembark.js';
+import { getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock, getDisembarkPlacementAnchor } from '../rules/emergency-disembark.js';
 import { applyReserveTransfer } from './map-reserve-transitions.js';
 import { recordCommandReroll } from './command-reroll-transitions.js';
 import { setManualBattleShock } from './manual-battle-shock-transitions.js';
@@ -21,9 +21,15 @@ function validatePlacementEngagement(state,unit,remainingModels,ids=[],confirmed
   if(ids.length&&(!remainingModels||confirmed!==true))throw new Error('Confirm legal engaged placement with those enemies before recording.');
   return ids;
 }
+function resolvePlacementAnchor(state,transportId,requested) {
+  if(requested==null) return getDisembarkPlacementAnchor(state,transportId);
+  if(!Number.isFinite(requested.x)||!Number.isFinite(requested.y)||requested.x<0||requested.x>60||requested.y<0||requested.y>44)
+    throw new Error('The selected map position must be within the battlefield.');
+  return {x:requested.x,y:requested.y};
+}
 function resolveHazardDisembark(state,{
   unitId,failedRolls,rerollResult=null,rerollPerformed=false,rerollConfirmed=false,timingConfirmed=false,
-  actualHazardDamage,remainingModels,remainingWounds,position=null,placementConfirmed=false,
+  actualHazardDamage,remainingModels,remainingWounds,position:requestedPosition=null,placementConfirmed=false,
   removedModelIds=[],survivingSelections=null,memberResults=null,engagedEnemyIds=[],engagedPlacementConfirmed=false
 }={},combat=false) {
   const blocked=combat?getCombatDisembarkBlock(state,unitId):getEmergencyDisembarkBlock(state,unitId);
@@ -58,8 +64,7 @@ function resolveHazardDisembark(state,{
     throw new Error('Wounds lost without model casualties must match the actual hazard damage.');
   const engagements=validatePlacementEngagement(state,unit,remainingModels,engagedEnemyIds,engagedPlacementConfirmed);
   const casualties=confirmEmergencyCasualties(state,unit,before,remainingModels,{removedModelIds,survivingSelections});
-  if(remainingModels&&(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.x>60||position.y<0||position.y>44))
-    throw new Error('Choose a legal tabletop-confirmed map position within 6 inches of the transport.');
+  const position=remainingModels?resolvePlacementAnchor(state,transportId,requestedPosition):null;
   let next=rerolled?recordCommandReroll(state,{unitId,rollType:'hazard',hazardContext,timingConfirmed:true,notRerolledConfirmed:true,legalRollConfirmed:true}):state;
   next={...next,units:next.units.map(item=>item.id===unitId?applyEmergencyCasualtyDetails(item,casualties,remainingModels):item)};
   if(remainingModels) {
@@ -76,6 +81,7 @@ function resolveHazardDisembark(state,{
     unitId,transportId,...(combat?{disembarkMode:'combat',chargeRestricted:true,movementRestricted:true,setupDistance:6}:{}),playerId:unit.ownerId,round:state.battle.round,turn:state.turn,phase:state.phase,
     failedRolls,rerollResult,...(rerollPerformed?{rerollPerformed:true,failedRollsAreFinal:true}:{}),finalFailures,mortalWoundsGenerated:generated,actualHazardDamage,
     modelsBefore:before.models,woundsBefore:before.wounds,remainingModels,remainingWounds,position:remainingModels?position:null,
+    ...(remainingModels?{positionSource:requestedPosition?'map-selection':position?'transport-anchor':'unrecorded'}:{}),
     removedModelIds:remainingModels?removedModelIds:(unit.models??[]).map(model=>model.id),
     survivingSelections:casualties.selections,engagedEnemyIds:engagements
   }));
@@ -108,7 +114,8 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
   const generated=finalFailures*(multipliers.every(value=>value===3)?3:1);
   const allocations=members.map((member,index)=>{
     const v=before[index],result=memberResults.find(item=>item.unitId===member.id);
-    const {actualHazardDamage,remainingModels,remainingWounds,position}=result;
+    const {actualHazardDamage,remainingModels,remainingWounds}=result;
+    const position=remainingModels?resolvePlacementAnchor(state,root.transportId,result.position):null;
     if(!Number.isInteger(actualHazardDamage)||actualHazardDamage<0||actualHazardDamage>v.wounds)
       throw new Error('Invalid actual hazard damage for '+member.id+'.');
     if(!Number.isInteger(remainingModels)||remainingModels<0||remainingModels>v.models||
@@ -119,11 +126,9 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
     if(Number.isInteger(perModel)&&remainingWounds>remainingModels*perModel) throw new Error('Remaining wounds exceed the surviving models’ capacity.');
     if((combat||remainingModels===v.models)&&remainingWounds!==v.wounds-actualHazardDamage)
       throw new Error('Wounds lost without model casualties must match the actual hazard damage.');
-    if(remainingModels&&(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y)||position.x<0||position.x>60||position.y<0||position.y>44))
-      throw new Error('Choose a legal tabletop-confirmed map position for '+member.id+'.');
     const casualties=confirmEmergencyCasualties(state,member,v,remainingModels,result);
     const engagements=validatePlacementEngagement(state,member,remainingModels,result.engagedEnemyIds,result.engagedPlacementConfirmed);
-    return {member,v,result,casualties,engagements};
+    return {member,v,result:{...result,position,positionSource:result.position?'map-selection':position?'transport-anchor':'unrecorded'},casualties,engagements};
   });
   const totalDamage=allocations.reduce((sum,a)=>sum+a.result.actualHazardDamage,0);
   if(totalDamage>generated) throw new Error('Actual formation hazard damage must not exceed generated mortal wounds.');
@@ -136,9 +141,9 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
     delete declaredReserves[member.id]; delete actualDeployment[member.id];
     if(placed) formations[member.id]={kind:'field'}; else delete formations[member.id];
     const unit=applyEmergencyCasualtyDetails(member,casualties,remainingModels);
-    updated.set(member.id,{...unit,status:placed?'deployed':'destroyed',transportId:null,position:placed?{...position}:null,
+    updated.set(member.id,{...unit,status:placed?'deployed':'destroyed',transportId:null,position:placed&&position?{...position}:null,
       wounds:remainingWounds,currentStrength:remainingModels,
-      ...(Array.isArray(unit.models)?{models:placed?unit.models.map(model=>({...model,position:{...position}})):[]}: {})});
+      ...(Array.isArray(unit.models)?{models:placed?unit.models.map(model=>({...model,position:position?{...position}:null})):[]}: {})});
   }
   next={...next,preparation:{...next.preparation,formations},battlefieldMap:{...next.battlefieldMap,declaredReserves,actualDeployment},units:next.units.map(unit=>updated.get(unit.id)??unit)};
   for(const {member,v,result,casualties,engagements} of allocations) {
@@ -148,6 +153,7 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
       unitId:member.id,transportId:root.transportId,formationId:root.id,...(combat?{disembarkMode:'combat',chargeRestricted:true,movementRestricted:true,setupDistance:6}:{}),playerId:member.ownerId,round:state.battle.round,turn:state.turn,phase:state.phase,
       ...(member.id===root.id?{failedRolls,rerollResult,...(rerollPerformed?{rerollPerformed:true,failedRollsAreFinal:true}:{}),finalFailures,mortalWoundsGenerated:generated,formationHazardDamage:totalDamage}:{}),
       actualHazardDamage,modelsBefore:v.models,woundsBefore:v.wounds,remainingModels,remainingWounds,position:remainingModels?position:null,
+      ...(remainingModels?{positionSource:result.positionSource}:{}),
       removedModelIds:remainingModels?removedModelIds:(member.models??[]).map(model=>model.id),survivingSelections:casualties.selections,engagedEnemyIds:engagements
     }));
   }
