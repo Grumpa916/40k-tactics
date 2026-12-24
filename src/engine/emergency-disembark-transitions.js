@@ -22,7 +22,7 @@ function validatePlacementEngagement(state,unit,remainingModels,ids=[],confirmed
   return ids;
 }
 function resolveHazardDisembark(state,{
-  unitId,failedRolls,rerollResult=null,rerollConfirmed=false,timingConfirmed=false,
+  unitId,failedRolls,rerollResult=null,rerollPerformed=false,rerollConfirmed=false,timingConfirmed=false,
   actualHazardDamage,remainingModels,remainingWounds,position=null,placementConfirmed=false,
   removedModelIds=[],survivingSelections=null,memberResults=null,engagedEnemyIds=[],engagedPlacementConfirmed=false
 }={},combat=false) {
@@ -34,14 +34,14 @@ function resolveHazardDisembark(state,{
   if(blocked) throw new Error(blocked);
   const unit=state.units.find(item=>item.id===unitId), transportId=unit.transportId;
   const members=getEmergencyPassengerMembers(state,unit);
-  if(members.length>1) return resolveAttachedEmergency(state,unit,members,{failedRolls,rerollResult,rerollConfirmed,timingConfirmed,placementConfirmed,memberResults},combat);
+  if(members.length>1) return resolveAttachedEmergency(state,unit,members,{failedRolls,rerollResult,rerollPerformed,rerollConfirmed,timingConfirmed,placementConfirmed,memberResults},combat);
   const before=getLiveUnitVitals(state,unit);
   if(timingConfirmed!==true||placementConfirmed!==true) throw new Error('Confirm timing, physical hazards and legal placement or destruction.');
   if(!Number.isInteger(failedRolls)||failedRolls<0||failedRolls>before.models) throw new Error('Enter failed hazard rolls from zero to surviving model count.');
-  const rerolled=rerollResult!==null;
-  if(rerolled&&(!failedRolls||rerollConfirmed!==true||!Number.isInteger(rerollResult)||rerollResult<1||rerollResult>6))
+  const rerolled=rerollPerformed===true||rerollResult!==null;
+  if(rerolled&&(rerollConfirmed!==true||(!rerollPerformed&&(!failedRolls||!Number.isInteger(rerollResult)||rerollResult<1||rerollResult>6))))
     throw new Error('Confirm one failed, not previously re-rolled hazard die and its new physical result.');
-  const finalFailures=failedRolls-(rerolled&&rerollResult>=3?1:0);
+  const finalFailures=failedRolls-(!rerollPerformed&&rerolled&&rerollResult>=3?1:0);
   // Single-datasheet standalone units: explicit keywords only. If unknown, stop rather than invent a multiplier.
   const keywords=getBattleUnitDatasheet(state,unit)?.keywords??unit.keywords;
   if(!Array.isArray(keywords)||!keywords.length) throw new Error('Passenger keywords must be known to calculate hazard mortal wounds.');
@@ -74,7 +74,7 @@ function resolveHazardDisembark(state,{
   }
   return appendHistoryEntry(next,createEvent(eventType,{
     unitId,transportId,...(combat?{disembarkMode:'combat',chargeRestricted:true,movementRestricted:true,setupDistance:6}:{}),playerId:unit.ownerId,round:state.battle.round,turn:state.turn,phase:state.phase,
-    failedRolls,rerollResult,finalFailures,mortalWoundsGenerated:generated,actualHazardDamage,
+    failedRolls,rerollResult,...(rerollPerformed?{rerollPerformed:true,failedRollsAreFinal:true}:{}),finalFailures,mortalWoundsGenerated:generated,actualHazardDamage,
     modelsBefore:before.models,woundsBefore:before.wounds,remainingModels,remainingWounds,position:remainingModels?position:null,
     removedModelIds:remainingModels?removedModelIds:(unit.models??[]).map(model=>model.id),
     survivingSelections:casualties.selections,engagedEnemyIds:engagements
@@ -83,7 +83,7 @@ function resolveHazardDisembark(state,{
 
  // A formation has one dice pool and at most one Command Re-roll. Per-member
  // damage, placement and casualties are confirmed at the physical tabletop.
-function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,rerollConfirmed,timingConfirmed,placementConfirmed,memberResults},combat=false) {
+function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,rerollPerformed=false,rerollConfirmed,timingConfirmed,placementConfirmed,memberResults},combat=false) {
   const hazardContext=combat?'combat-disembark':'emergency-disembark';
   const eventType=combat?'unit.combat_disembarked':'unit.emergency_disembarked';
   if(timingConfirmed!==true || placementConfirmed!==true)
@@ -96,15 +96,15 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
   const totalModels=before.reduce((sum,v)=>sum+v.models,0);
   if(!Number.isInteger(failedRolls)||failedRolls<0||failedRolls>totalModels)
     throw new Error('Enter failed hazard rolls from zero to surviving formation model count.');
-  const rerolled=rerollResult!==null;
-  if(rerolled&&(!failedRolls||rerollConfirmed!==true||!Number.isInteger(rerollResult)||rerollResult<1||rerollResult>6))
+  const rerolled=rerollPerformed===true||rerollResult!==null;
+  if(rerolled&&(rerollConfirmed!==true||(!rerollPerformed&&(!failedRolls||!Number.isInteger(rerollResult)||rerollResult<1||rerollResult>6))))
     throw new Error('Confirm one failed, not previously re-rolled hazard die and its new physical result.');
   const multipliers=members.map(member=>{
     const keywords=getBattleUnitDatasheet(state,member)?.keywords??member.keywords;
     if(!Array.isArray(keywords)||!keywords.length) throw new Error('Passenger keywords must be known to calculate hazard mortal wounds.');
     return keywords.some(k=>['VEHICLE','MONSTER'].includes(String(k).toUpperCase()))?3:1;
   });
-  const finalFailures=failedRolls-(rerolled&&rerollResult>=3?1:0);
+  const finalFailures=failedRolls-(!rerollPerformed&&rerolled&&rerollResult>=3?1:0);
   const generated=finalFailures*(multipliers.every(value=>value===3)?3:1);
   const allocations=members.map((member,index)=>{
     const v=before[index],result=memberResults.find(item=>item.unitId===member.id);
@@ -146,7 +146,7 @@ function resolveAttachedEmergency(state,root,members,{failedRolls,rerollResult,r
     if(remainingModels) next=setManualBattleShock(next,{unitId:member.id,battleShocked:true});
     next=appendHistoryEntry(next,createEvent(eventType,{
       unitId:member.id,transportId:root.transportId,formationId:root.id,...(combat?{disembarkMode:'combat',chargeRestricted:true,movementRestricted:true,setupDistance:6}:{}),playerId:member.ownerId,round:state.battle.round,turn:state.turn,phase:state.phase,
-      ...(member.id===root.id?{failedRolls,rerollResult,finalFailures,mortalWoundsGenerated:generated,formationHazardDamage:totalDamage}:{}),
+      ...(member.id===root.id?{failedRolls,rerollResult,...(rerollPerformed?{rerollPerformed:true,failedRollsAreFinal:true}:{}),finalFailures,mortalWoundsGenerated:generated,formationHazardDamage:totalDamage}:{}),
       actualHazardDamage,modelsBefore:v.models,woundsBefore:v.wounds,remainingModels,remainingWounds,position:remainingModels?position:null,
       removedModelIds:remainingModels?removedModelIds:(member.models??[]).map(model=>model.id),survivingSelections:casualties.selections,engagedEnemyIds:engagements
     }));
