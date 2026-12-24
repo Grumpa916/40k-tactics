@@ -34,7 +34,7 @@ const modules = ['./src/engine/combat-transitions.js', './src/rules/attack-casua
 modules.push("./src/engine/state-transitions.js","./src/rules/battlefield-checkpoint.js","./src/ui/battlefield-checkpoint-view.js","./src/ui/endgame-review-screen.js");
 modules.push("./src/ui/movement-threats.js", "./src/rules/uniform-weapon-sequence.js",
   "./src/rules/damage-outcome-distribution.js", "./src/rules/damage-mitigation.js");
-modules.push("./src/ui/emergency-disembark-panel.js");
+modules.push("./src/ui/emergency-disembark-panel.js", "./src/engine/emergency-disembark-transitions.js", "./src/ui/battle-shell.js");
 modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js', './src/ui/phase-army-roster.js');
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css'];
 const hash = createHash('sha256');

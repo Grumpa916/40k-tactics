@@ -1,4 +1,4 @@
-import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand } from './emergency-disembark-panel.js';
+import { renderEmergencyDisembarkPanel, emergencyDisembarkControlCommand, handleEmergencyPlacementEvent } from './emergency-disembark-panel.js';
 import { isManualScoringEnabled } from '../config/feature-flags.js';
 import { scoreboardAdjustmentCommand } from './scoreboard-transactions.js';
 import { secondaryCorrectionCommand } from './secondary-score-correction-control.js';
@@ -797,6 +797,13 @@ export function createBattleShell(container, {
     // map selections, scroll the right panel, or dispatch a game command.
   }
 
+  const handleEmergencyPlacement = event => handleEmergencyPlacementEvent(event,container);
+  const holdEmergencyPlacement = event => {
+    if(container.querySelector('[data-emergency-pick][data-picking]') && event.target?.closest?.('[data-battlefield-map-board]'))
+      event.stopImmediatePropagation?.();
+  };
+  container.addEventListener?.("click", handleEmergencyPlacement, true);
+  container.addEventListener?.("pointerdown", holdEmergencyPlacement, true);
   container.addEventListener?.("click", handleEmergencyDisembark);
   container.addEventListener?.("click", handleAppThemeToggle);
   container.addEventListener?.("click", handleMissionSummaryToggle);
@@ -838,6 +845,8 @@ export function createBattleShell(container, {
       rulesReminders.destroy();
       if (clockTickInterval != null) clearInterval(clockTickInterval);
       clockTickInterval = null;
+      container.removeEventListener?.("click", handleEmergencyPlacement, true);
+      container.removeEventListener?.("pointerdown", holdEmergencyPlacement, true);
       container.removeEventListener?.("click", handleEmergencyDisembark);
       container.removeEventListener?.("click", handleMissionSummaryToggle);
       disposeMissionReviewPanel();
