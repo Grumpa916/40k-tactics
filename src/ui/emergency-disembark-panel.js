@@ -1,3 +1,4 @@
+import { renderTouchNumberInput } from './touch-number-input.js';
 import { getEmergencyCasualtyDetails } from '../rules/emergency-disembark-casualties.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getPendingEmergencyDisembarks, getEmergencyDisembarkBlock, getEmergencyPassengerMembers, getCombatDisembarkBlock } from '../rules/emergency-disembark.js';
@@ -8,7 +9,7 @@ import { tappedMapPosition } from './map-reserve-tray.js';
 import { areUnitsEngaged } from '../rules/fight-engagement-state.js';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const field = (name, label, attrs = '') => '<label style="display:grid;gap:4px">' + label + '<input style="min-height:40px" type="number" data-emergency-field="' + name + '" ' + attrs + '></label>';
+const field = (name, label, attrs = '') => renderTouchNumberInput(label, 'data-emergency-field="'+name+'" '+attrs);
 
 function renderMemberFields(state,unit,combat=false,simple=false) {
   const {models,wounds} = getLiveUnitVitals(state,unit);
@@ -18,7 +19,7 @@ function renderMemberFields(state,unit,combat=false,simple=false) {
       (casualty.models.length ? '<p>Select the tracked models that were lost (not required if all died).</p>' +
     casualty.models.map((model,i)=>'<label style="display:block;min-height:40px"><input type="checkbox" data-emergency-removed-model="' + esc(model.id) + '"> Model ' + (i+1) + ' (' + esc(model.id) + ')</label>').join('') : '') +
       (casualty.selections.length ? '<p>Uniform equipment is deducted with lost models. Enter losses for mixed equipment only.</p>' +
-    casualty.selections.map(item=>item.quantity % models === 0 ? '' : '<label style="display:grid;gap:4px">' + esc(item.name) + ' lost (of ' + item.quantity + ')<input type="number" min="0" max="' + item.quantity + '" value="0" step="1" data-emergency-lost-selection="' + esc(item.key) + '" data-before="' + item.quantity + '" style="min-height:40px"></label>').join('') : '') + '</details>' : '';
+    casualty.selections.map(item=>item.quantity % models === 0 ? '' : renderTouchNumberInput(item.name+' lost (of '+item.quantity+')','min="0" max="'+item.quantity+'" value="0" step="1" data-emergency-lost-selection="'+esc(item.key)+'" data-before="'+item.quantity+'"')).join('') : '') + '</details>' : '';
 
   const accounting = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">' +
         field('actualHazardDamage','Actual hazard wounds lost','min="0" max="' + wounds + '" step="1"') +
