@@ -561,3 +561,65 @@
     max-height:100%;
   }
 }
+
+/* Keep the roster within its column on touch screens. Long unit names,
+   equipment and attachment controls must wrap instead of widening the pane. */
+.battle-shell:has([data-setup-workspace-panel="army-builder"]:not([hidden])) .army-builder.is-editor .ab-roster,
+.army-builder.is-editor .ab-roster {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-x:none;
+  touch-action:pan-y;
+}
+.army-builder.is-editor .ab-roster,
+.army-builder.is-editor .ab-roster :is(.ab-roster-row, .ab-roster-actions, .ab-leader-attach, .ab-attached-unit) {
+  overflow-wrap:anywhere;
+}
+.army-builder.is-editor .ab-roster :is(button, strong, small, summary, label) {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.army-builder.is-editor .ab-roster-entry {
+  min-width:0;
+}
+.army-builder.is-editor .ab-roster-row {
+  box-sizing:border-box;
+  flex:1 1 100%;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.army-builder.is-editor .ab-roster-actions {
+  flex:1 1 100%;
+  flex-direction:row;
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+}
+.army-builder.is-editor .ab-roster .ab-leader-attach {
+  flex:0 1 auto;
+  min-width:0;
+  max-width:100%;
+}
+.army-builder.is-editor .ab-roster .ab-leader-attach label {
+  flex-wrap:wrap;
+  min-width:0;
+  max-width:100%;
+}
+.army-builder.is-editor .ab-roster .ab-leader-attach select {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.army-builder.is-editor .ab-roster .ab-stats {
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+}
+.army-builder.is-editor .ab-roster .ab-stats span {
+  min-width:0;
+  overflow-wrap:anywhere;
+}

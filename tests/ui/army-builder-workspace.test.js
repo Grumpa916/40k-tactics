@@ -25,6 +25,8 @@ test('the editor bounds the independent pane scroll regions and keeps a compact 
   assert.match(css, /height:100dvh/);
   assert.match(css, /max-height:none/);
   assert.match(css, /max-height:calc\(100dvh - var\(--ab-pane-offset\)\)/);
+  assert.match(css, /\.army-builder\.is-editor \.ab-roster \{[^}]*overflow-x:hidden;[^}]*overflow-y:auto;/);
+  assert.match(css, /\.army-builder\.is-editor \.ab-roster :is\(button, strong, small, summary, label\) \{[^}]*white-space:normal;/);
   const html = editor({ id: 'r', name: 'Host', faction: 'Adeptus Custodes', pointsLimit: 2000, units: [] });
   assert.match(html, /<fieldset[^>]*><div class="ab-editor-layout"><div class="ab-editor-chrome"/);
   assert.match(html, /class="ab-workspace"/);

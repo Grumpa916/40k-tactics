@@ -37,7 +37,9 @@ modules.push("./src/ui/movement-threats.js", "./src/rules/uniform-weapon-sequenc
 modules.push("./src/ui/touch-number-input.js", "./src/ui/emergency-disembark-panel.js", "./src/engine/emergency-disembark-transitions.js", "./src/ui/battle-shell.js");
 modules.push("./src/rules/emergency-disembark.js", "./src/engine/map-reserve-transitions.js");
 modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js', './src/ui/phase-army-roster.js');
-const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css'];
+modules.push('./src/ui/army-roster-panel.js');
+const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css',
+  './src/ui/styles/army-builder.css'];
 const hash = createHash('sha256');
 for (const path of [...modules, ...styles]) hash.update(await readFile(join(outDir, path)));
 const version = hash.digest('hex').slice(0, 16);
