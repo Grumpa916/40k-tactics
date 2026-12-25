@@ -119,7 +119,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     if (typeof container.querySelectorAll === "function") {
       for (const element of container.querySelectorAll(".ab-roster, .ab-browser, .ab-detail-pane")) {
         const kind = paneKind(element);
-        if (kind) view.panes.push({ kind, scrollTop: element.scrollTop || 0, scrollLeft: element.scrollLeft || 0 });
+        if (kind) view.panes.push({ kind, scrollTop: element.scrollTop || 0, scrollLeft: kind === "roster" ? 0 : element.scrollLeft || 0 });
       }
     }
     const active = doc?.activeElement;
@@ -148,7 +148,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
         const element = panes.find(item => paneKind(item) === saved.kind);
         if (!element) continue;
         element.scrollTop = saved.scrollTop;
-        element.scrollLeft = saved.scrollLeft;
+        element.scrollLeft = saved.kind === "roster" ? 0 : saved.scrollLeft;
       }
       if (view.focus) {
         const match = [...container.querySelectorAll("button, input, select, textarea, summary")].find(element => focusKey(element) === view.focus);

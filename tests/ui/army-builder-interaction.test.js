@@ -299,6 +299,7 @@ test('editing a unit keeps the detail pane, window scroll, and focus', async () 
   const pane = (className) => panes.find(item => item.className === className);
   pane('ab-detail-pane').scrollTop = 420;
   pane('ab-roster').scrollTop = 55;
+  pane('ab-roster').scrollLeft = 17;
   doc.scrollingElement.scrollTop = 90;
   doc.defaultView.scrollY = 160;
   const stepper = sizeButton('2');
@@ -307,6 +308,7 @@ test('editing a unit keeps the detail pane, window scroll, and focus', async () 
   assert.match(html, /aria-pressed="true"/);
   assert.equal(pane('ab-detail-pane').scrollTop, 420);
   assert.equal(pane('ab-roster').scrollTop, 55);
+  assert.equal(pane('ab-roster').scrollLeft, 0);
   assert.equal(pane('ab-browser').scrollLeft, 12);
   assert.equal(doc.scrollingElement.scrollTop, 90);
   assert.equal(doc.defaultView.scrollY, 160);
