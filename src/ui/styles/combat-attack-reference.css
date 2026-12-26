@@ -66,6 +66,23 @@
 .combat-attack-reference .combat-attack-reference__reminders { gap:0; padding:4px 6px; }
 .combat-attack-reference .combat-attack-reference__reminders li { margin:0; line-height:1.25; }
 
+/* Shooting shows recorded profiles in red, even while selected. Split fire
+   and multiple models may legitimately reuse a profile when confirmed. */
+.shoot-screen--tabletop button.combat-attack-reference__weapon.is-recorded,
+.shoot-screen--tabletop button.combat-attack-reference__weapon.is-recorded[aria-pressed="true"],
+.shoot-screen--tabletop .combat-mode-card__options button.is-recorded,
+.shoot-screen--tabletop .combat-mode-card__options button.is-recorded[aria-pressed="true"] {
+  background:#56282a; border-color:#e29696; color:#fff;
+}
+.shoot-screen--tabletop .combat-attack-reference__recorded {
+  background:#772c30; color:#fff; border-color:#e29696;
+}
+.shoot-repeat-warning { margin:6px 0; padding:8px; border:1px solid #ba7676; border-radius:7px;
+  background:#3c2425; color:#fff; font-size:13px; line-height:1.4; }
+.shoot-repeat-warning button { display:block; min-height:44px; margin-top:7px; border:1px solid #e8a2a2;
+  border-radius:6px; padding:8px 12px; color:#fff; background:#803539; font-weight:700; }
+.shoot-repeat-warning button[aria-pressed="true"] { border-color:#c7e5b9; background:#28523d; }
+
 /* Recorded is a history indicator, not a disabled control or exhausted pool:
    split attacks may still have legitimate damage to record. */
 .combat-attack-reference__recorded {

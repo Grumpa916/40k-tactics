@@ -41,8 +41,20 @@ import { renderCustodesKatahPhasePanel, bindCustodesKatahActions } from "./custo
 import { renderIncomingDamageForecast } from './incoming-damage-forecast-view.js';
 import { renderShootingWeaponChoices } from './shooting-weapon-picker.js';
 import { renderShootingTargetChoices } from './shooting-target-picker.js';
-import { renderCombatAttackReference } from './combat-attack-reference.js';
+import { renderCombatAttackReference, fightWeaponRecordingKey } from './combat-attack-reference.js';
 import { createShootingReferenceOverlay } from './shooting-reference-overlay.js';
+
+function sameTargetWeaponRecorded(attacks, attackerId, weaponId, targetId) {
+  const key = fightWeaponRecordingKey(weaponId);
+  return Boolean(key && targetId && attacks.some(attack =>
+    attack.attackerId === attackerId && attack.targetId === targetId &&
+    fightWeaponRecordingKey(attack.weaponId) === key));
+}
+function repeatWeaponContextKey(state, attacks, attackerId, weaponId, targetId) {
+  return JSON.stringify([state.battle?.id, state.battle?.round, state.turn, attackerId,
+    fightWeaponRecordingKey(weaponId), targetId,
+    attacks.filter(attack => attack.attackerId === attackerId).length]);
+}
 
 function renderSecondaryShootingIntelligence(state,playerId) {
   if(!playerId)return '';
@@ -79,6 +91,7 @@ export function createShootingScreen(container, {
   let pendingUnitId = null;
   let selectedAttackerId = null;
   let selectedWeaponId = null;
+  let repeatShotApprovalKey = null;
   let selectedTargetId = null;
   let precisionAllocationId = null;
   let actualDamage = "0";
@@ -121,6 +134,7 @@ export function createShootingScreen(container, {
     const previewWeaponId = selectedWeaponId;
     const previewTargetId = selectedTargetId;
     selectedAttackerId = unitId;
+    repeatShotApprovalKey = null;
     precisionAllocationId = null;
     pendingUnitId = null;
     actualDamage = "0";
@@ -216,6 +230,11 @@ export function createShootingScreen(container, {
       selectedWeaponId = preview && weapons.length === 1 ? weapons[0].id : null;
     }
     const selectedWeapon = weapons.find((weapon) => weapon.id === selectedWeaponId) ?? null;
+    const recordedShooterAttacks = model.attacks.filter(attack => attack.attackerId === attackerId);
+    const recordedWeaponIds = new Set(recordedShooterAttacks.map(attack => fightWeaponRecordingKey(attack.weaponId)).filter(Boolean));
+    const repeatSameTarget = sameTargetWeaponRecorded(model.attacks, attackerId, selectedWeaponId, selectedTargetId);
+    const repeatContextKey = repeatWeaponContextKey(state, model.attacks, attackerId, selectedWeaponId, selectedTargetId);
+    const repeatConfirmed = repeatSameTarget && repeatShotApprovalKey === repeatContextKey;
     const targetReview = getShootingTargetReview(state,{attackerId,perspectivePlayerId,preview,weapon:selectedWeapon});
     const targets = targetReview.filter(target=>target.eligible).map(({eligible,reason,...target})=>target);
     const unavailableTargets = targetReview.filter(target=>!target.eligible);
@@ -242,7 +261,11 @@ export function createShootingScreen(container, {
         ? model.activations.find((activation) => activation.unitId === selectedAttackerId && activation.actionType === "shoot")
         : null;
       const defenseContext={phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId};
-      const canRecordAttack = Boolean(activeActivation && selectedTargetId);
+      const canRecordAttack = Boolean(activeActivation && selectedTargetId && (!repeatSameTarget || repeatConfirmed));
+      const repeatNotice = activeActivation && selectedTargetId && repeatSameTarget
+        ? '<div class="shoot-repeat-warning" role="status">This weapon was already recorded against this target. Confirm a different model or split allocation before another entry. '+
+          '<button type="button" data-shoot-repeat-confirm aria-pressed="'+String(repeatConfirmed)+'">'+
+          (repeatConfirmed ? 'Additional attack confirmed' : 'Confirm additional attack')+'</button></div>' : '';
       const canRecordCombined = canRecordAttack && !precisionAllocationId && !selectedWeapon?.firingDeck;
       const canExpandReference = state.phase === 'shooting' && Boolean(attackerId);
       const reminderUnitId = incomingAttackMode ? (activeActivation ? selectedTargetId : null) : activeUnitId;
@@ -312,7 +335,8 @@ export function createShootingScreen(container, {
               ${preview ? '<small>Preview · choose Shoot to start recording.</small>' : ''}
               ${activeActivation && !selectedTargetId ? '<small role="status">Choose an eligible target.</small>' : activeActivation && !selectedWeaponId ? '<small>Record new damage only. Choose a weapon for forecasts or special weapon effects.</small>' : ""}
               ${renderShootingTargetChoices(targets, selectedTargetId, { hasWeapon: Boolean(selectedWeapon), unavailable: unavailableTargets, collapseSelected: true })}
-              <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true, allowTargetCorrection:state.phase==='shooting', shootingControls:shootingReferenceControls })}</div>
+              <div class="shoot-tabletop__attack-reference">${renderCombatAttackReference(state, { phase:'shooting', attackerId, targetId:selectedTargetId, weapons, selectedWeaponId, selectableWeapons:true, allowTargetCorrection:state.phase==='shooting', shootingControls:shootingReferenceControls, recordedWeaponIds })}</div>
+              ${repeatNotice}
               ${renderShootingWeaponChoices(weapons, selectedWeaponId, {showChoices:false,showEffects:false})}
 
             </div>` : ""}
@@ -549,6 +573,7 @@ export function createShootingScreen(container, {
       const choice = button.getAttribute("data-shoot-weapon-choice");
       if (!weapons.some(weapon => weapon.id === choice)) return;
       selectedWeaponId = choice;
+      repeatShotApprovalKey = null;
       precisionAllocationId = null;
       actualDamage = "0";
       attackError = "";
@@ -557,6 +582,7 @@ export function createShootingScreen(container, {
     container.querySelectorAll("[data-target]").forEach(select => select.addEventListener("change", event => {
       const select = event.currentTarget ?? event.target;
       selectedTargetId = select.value || null;
+      repeatShotApprovalKey = null;
       precisionAllocationId = null;
       actualDamage = "0";
       attackError = "";
@@ -583,6 +609,11 @@ export function createShootingScreen(container, {
       const root=event.target.closest('[data-firing-deck-hazard-root]');
       try { session.dispatch(firingDeckHazardCommand(root)); } catch(error) { const msg=root.querySelector('[data-firing-deck-error]');if(msg)msg.textContent=error?.message??String(error); }
     });
+    container.querySelector('[data-shoot-repeat-confirm]')?.addEventListener('click', () => {
+      repeatShotApprovalKey = repeatContextKey;
+      attackError = '';
+      render();
+    });
     const recordDamage = (forceCombined=false) => renderCoordinator.batch(() => {
       const weaponId = selectedWeaponId;
       const targetId = container.querySelector("[data-target]")?.value || selectedTargetId;
@@ -599,9 +630,18 @@ export function createShootingScreen(container, {
         render();
         return;
       }
+      const liveState = session.getState();
+      const liveAttacks = getShootingViewModel(liveState, { perspectivePlayerId }).attacks;
+      if (!combined && sameTargetWeaponRecorded(liveAttacks, selectedAttackerId, weaponId, targetId) &&
+          repeatShotApprovalKey !== repeatWeaponContextKey(liveState, liveAttacks, selectedAttackerId, weaponId, targetId)) {
+        attackError = 'This weapon was already recorded against this target. Confirm an additional model or split allocation first.';
+        render();
+        return;
+      }
       try {
         resolveShootingAttack(session, { attackerId: selectedAttackerId, targetId, allocationTargetId: precisionAllocationId, weapon:combined?undefined:weapon, combinedResult:combined, actualDamage: damage, targetCover:layoutMode==='tabletop'&&!combined?(coverSelections.get(coverKey(selectedAttackerId,targetId))??true):undefined, targetCoverAssumed:layoutMode==='tabletop'&&!combined&&!coverSelections.has(coverKey(selectedAttackerId,targetId)), firingDeckSelectionConfirmed:!combined&&container.querySelector('[data-firing-deck-selection-confirmed]')?.checked===true });
         selectedWeaponId = combined ? null : weaponId;
+        repeatShotApprovalKey = null;
         if (layoutMode !== "tabletop" || combined) selectedTargetId = null;
         precisionAllocationId = null;
         actualDamage = "0";

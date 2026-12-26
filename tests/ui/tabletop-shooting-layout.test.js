@@ -799,3 +799,28 @@ test('live Shooting exposes one immediate re-roll button per selected army and r
     } finally {screen.destroy();}
   }
 });
+
+test('ranged usage indicator and same-target confirmation',()=>{
+  clearCommandHandlers();registerCoreCommandHandlers();
+  const session=createGameSession(testState()),root=fakeDom();
+  const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
+  try {
+    root.click('[data-map-unit-id]','exo');
+    root.click('[data-choice-shoot]');
+    root.click('[data-shoot-weapon-choice]','bio');
+    root.click('[data-shoot-target-choice]','marine');
+    root.click('[data-shoot-damage-plus]');
+    root.click('[data-attack]');
+    const attacks=()=>session.getState().history.filter(e=>e.type==='combat.attack_resolved');
+    assert.equal(attacks().length,1);
+    assert.match(root.innerHTML,/is-selected is-recorded/);
+    assert.equal(root.node('[data-attack]').disabled,true);
+    root.click('[data-attack]');
+    assert.equal(attacks().length,1);
+    root.click('[data-shoot-repeat-confirm]');
+    assert.equal(root.node('[data-attack]').disabled,false);
+    root.click('[data-attack]');
+    assert.equal(attacks().length,2);
+    assert.equal(root.node('[data-attack]').disabled,true);
+  }finally{screen.destroy();}
+});

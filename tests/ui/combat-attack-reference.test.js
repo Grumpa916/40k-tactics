@@ -168,7 +168,7 @@ test('recorded Rendax shows a conditional melee benefit only in the current phas
  assert.doesNotMatch(render({...restored,turn:restored.turn+1},'tank'),/Rendax active/);
 });
 
-test('Fight recorded indicators retain quantity-profile identity without marking unrelated alternate profiles or Shooting',()=>{
+test('Fight and Shooting indicators retain quantity-profile identity without marking unrelated profiles',()=>{
  const active={...state,phase:'fight'};
  const weapons=[
   {id:'a:mode-qty:2',name:'Blade - strike',sourceUnitId:'attacker',type:'melee',modeGroupKey:'blade',modeGroupProfile:'strike',activeQuantity:2,weaponModeQuantity:2,characteristics:{attacks:4}},
@@ -182,7 +182,10 @@ test('Fight recorded indicators retain quantity-profile identity without marking
  assert.doesNotMatch(fight,/data-fight-weapon-choice="b:mode-qty:2" aria-pressed="true" class="is-recorded"/);
  assert.doesNotMatch(fight,/data-fight-weapon-choice="c" aria-pressed="false" class="is-recorded"/);
  const shoot=renderCombatAttackReference(state,{phase:'shooting',...opts});
- assert.doesNotMatch(shoot,/✓ Recorded/);
+ assert.match(shoot,/data-shoot-weapon-choice="a:mode-qty:2" aria-pressed="false" class="is-recorded"/);
+ assert.doesNotMatch(shoot,/data-shoot-weapon-choice="b:mode-qty:2" aria-pressed="true" class="is-recorded"/);
+ assert.doesNotMatch(shoot,/data-shoot-weapon-choice="c" aria-pressed="false" class="is-recorded"/);
+ assert.match(shoot,/✓ Recorded/);
 });
 
 test('global weapon labels are next to stats without explanatory paragraphs, in either phase and for either army',()=>{
