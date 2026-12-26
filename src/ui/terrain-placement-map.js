@@ -301,7 +301,13 @@ export function renderApprovedTerrainPlacementMap(state, layout) {
   if (!layout || getEventCompanionTerrainPlacementReviewStatus(layout.page).state !== TERRAIN_PLACEMENT_REVIEW_STATE.APPROVED) {
     return '<p class="terrain-reference-missing">Select both Force Dispositions and an approved Layout A, B, or C.</p>';
   }
-  return '<style>' + TERRAIN_PLACEMENT_MAP_STYLES + '</style><div data-terrain-placement-map data-terrain-placement-page="' + Number(layout.page) + '">' +
+  const needsMeasurements = Number(layout.page) === 12 || Number(layout.page) === 14;
+  const note = needsMeasurements
+    ? '<p role="status" class="terrain-reference-missing">Event Companion v1.4 map corrected. '+
+      'Printed terrain placement measurements still require official page-by-page confirmation. '+
+      '<a href="https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page='+Number(layout.page)+'" target="_blank" rel="noopener noreferrer">See official page '+Number(layout.page)+'</a>.</p>'
+    : '';
+  return note + '<style>' + TERRAIN_PLACEMENT_MAP_STYLES + '</style><div data-terrain-placement-map data-terrain-placement-page="' + Number(layout.page) + '">' +
     renderBattlefieldMap(state, { mode: "planning", showUnits: false, showMeasurements: false, showTerrainEdgeMeasurements: false,
       mapLabel: "Terrain placement reference · Event Companion page " + layout.page }) + '</div>';
 }

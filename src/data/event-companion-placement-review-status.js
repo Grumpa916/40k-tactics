@@ -41,9 +41,11 @@ function canonicalApproved({ mirrorRequired = true } = {}) {
 
 const PAGE_REVIEW_STATUS = Object.freeze({
   9: approved(), 10: approved(), 11: approved(),
-  12: approved(),
+  // v1.4 changes the A/C maps: their legacy printed placement measurements
+  // cannot be carried over without fresh source inspection. Map geometry remains visible.
+  12: Object.freeze({ ...approved(), terrainMeasurementsRecheckPending: true }),
   13: approved(),
-  14: approved(),
+  14: Object.freeze({ ...approved(), terrainMeasurementsRecheckPending: true }),
   15: approved(),
   16: approved(),
   17: approved(),
@@ -82,6 +84,7 @@ export function isEventCompanionTerrainPlacementApproved(page) {
 
 export function eventCompanionTerrainPlacementReviewLabel(page) {
   const status = getEventCompanionTerrainPlacementReviewStatus(page);
+  if (status.terrainMeasurementsRecheckPending) return "LAYOUT v1.4 · MEASUREMENTS PENDING";
   if (status.state === TERRAIN_PLACEMENT_REVIEW_STATE.APPROVED) return "APPROVED";
   if (status.state === TERRAIN_PLACEMENT_REVIEW_STATE.CANONICAL_APPROVED) return "CANDIDATE · confirmation 2/2 pending";
   if (status.state === TERRAIN_PLACEMENT_REVIEW_STATE.CANDIDATE) return "CANDIDATE · confirmation 1/2 pending";

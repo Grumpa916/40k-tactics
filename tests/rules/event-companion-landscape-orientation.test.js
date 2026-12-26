@@ -11,15 +11,15 @@ import {
 import { getEventCompanionMapLayout } from '../../src/rules/event-companion-map-catalog.js';
 import { buildCompleteTerrainPlacementGuides, buildCompleteTerrainPlacementOverlay } from '../../src/ui/terrain-placement-guide-model.js';
 
-// Independent reference landmarks sampled from the red/blue deployment areas
-// of GW Event Companion v1.2 pages 9–53. PDF was mapped to a 60×44 landscape
+// Independent reference landmarks sampled from red/blue deployment areas;
+// v1.2 for the retained layouts, updated v1.4 page diagrams for pages 12/14. PDF was mapped to a 60×44 landscape
 // battlefield by a 90° COUNTERCLOCKWISE rotation. Values are approximate
 // zone-color centroids in inches, not replacement source-map geometry.
 // [red x, red y, blue x, blue y]
 const PDF_REFERENCE_ZONE_CENTROIDS = Object.freeze({
   9:[8.8,19.7,52.2,24.2],10:[30,6.2,30.1,38.2],
-  11:[14.7,10.5,46,33.9],12:[27.7,6,32.4,38.5],
-  13:[14.1,10.8,46.8,33.6],14:[9.4,22.6,51.4,21.2],
+  11:[14.7,10.5,46,33.9],12:[9.4,22.6,51.4,21.2],
+  13:[14.1,10.8,46.8,33.6],14:[27.7,6,32.4,38.5],
   15:[27.4,6.2,32.8,38.3],16:[10.4,15.7,50.5,28.3],
   17:[9.2,22.3,51.7,21.5],18:[9,20.3,52,23.6],
   19:[31.2,6,28.9,38.4],20:[14.5,10.9,46.3,33.5],

@@ -81,6 +81,9 @@ function emptyOverlay() {
 }
 
 function canonicalSourceOverlayForPage(page) {
+  // Official v1.4 changed pages 12 and 14. Their saved v1.2 measurement
+  // overlays are not portable even when the map geometry has been reconciled.
+  if (Number(page) === 12 || Number(page) === 14) return null;
   if (!isEventCompanionTerrainPlacementApproved(page)) return null;
   return getEventCompanionPlacementOverlay(Number(page))
     ?? getSupplementalEventCompanionPlacementOverlay(Number(page));

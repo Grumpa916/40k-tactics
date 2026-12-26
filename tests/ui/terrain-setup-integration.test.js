@@ -49,6 +49,19 @@ for (const layout of catalog.layouts) test(`Step 3 page ${layout.page}: approved
   assert.match(html, new RegExp('data-terrain-placement-page="' + layout.page + '"'));
   assert.doesNotMatch(html, /data-map-unit-id=/);
   assert.doesNotMatch(html, /class="battlefield-map__ruler/);
+  if (layout.page === 12 || layout.page === 14) {
+    // Official v1.4 A/C source diagrams have corrected map geometry, but the
+    // old page-specific terrain measurement callouts cannot be reused safely.
+    assert.match(html, /Printed terrain placement measurements still require/);
+    const dom = mapDom(layout);
+    const controller = enhanceTerrainPlacementMap(layout.page, layout, dom.mount);
+    assert.equal(controller.guides.length,0);
+    assert.equal(controller.lines.length,0);
+    assert.equal(dom.shapes.length,16);
+    assert.deepEqual(controller.getFocus(),{});
+    assert.equal(JSON.stringify(state), before);
+    return;
+  }
   const previousDocument = globalThis.document;
   globalThis.document = { createElement: controls };
   try {

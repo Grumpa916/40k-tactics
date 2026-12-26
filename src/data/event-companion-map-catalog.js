@@ -1,4 +1,7 @@
-// Derived without geometry changes from the verified V1 Event Companion v1.2 extraction.
+// Original geometry derives from the verified V1 Event Companion v1.2 extraction.
+// Take and Hold vs Purge the Foe pages 12/14 are reconciled with official v1.4
+// by exchanging the full A/C geometry (including terrain, objectives and zones).
+// Printed v1.4 terrain placement callouts on these pages require separate audit.
 // Force Disposition matrix is copied from the V1 reference implementation's PRIMARY_MISSIONS.
 // Reference-only provenance: Grumpa916/onoforge40k, refactor/clean-reset-monolith.
 // Source geometry is a visual guide, not a rules/line-of-sight authority.
@@ -14,7 +17,19 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "heightInches": 44,
       "coordinateOrigin": "bottom-left"
     },
-    "layoutKeyPage": 8
+    "layoutKeyPage": 8,
+    "layoutUpdates": {
+      "12": {
+        "version": "1.4",
+        "sourceUrl": "https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=12",
+        "method": "v1.4 page 12 diagram visually compared with previous page 14 layout geometry, 90-degree clockwise landscape rotation"
+      },
+      "14": {
+        "version": "1.4",
+        "sourceUrl": "https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page=14",
+        "method": "v1.4 page 14 diagram visually compared with previous page 12 layout geometry, 90-degree clockwise landscape rotation"
+      }
+    }
   },
   "forceDispositions": [
     "Take and Hold",
@@ -1636,117 +1651,101 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "verified": true,
       "objectivePositions": {
         "Defender Home": {
-          "x": 10.7,
-          "y": 35.8
+          "x": 10.5,
+          "y": 32.9
         },
         "Attacker Home": {
-          "x": 49.1,
-          "y": 8.4
+          "x": 49.9,
+          "y": 10.7
         },
         "Central 1": {
-          "x": 27.5,
-          "y": 18.1
+          "x": 34.2,
+          "y": 21
         },
         "Central 2": {
-          "x": 32.6,
-          "y": 25.6
+          "x": 25.8,
+          "y": 23.1
         },
         "Expansion 1": {
-          "x": 10.4,
-          "y": 13.4
+          "x": 22.2,
+          "y": 7.3
         },
         "Expansion 2": {
-          "x": 49.2,
-          "y": 30.4
+          "x": 37.9,
+          "y": 36.6
         }
       },
       "deploymentZones": {
         "attackerDeployment": {
           "points": [
             {
-              "x": 30,
-              "y": 14
-            },
-            {
-              "x": 60,
-              "y": 14
-            },
-            {
               "x": 60,
               "y": 0
             },
             {
-              "x": 0,
+              "x": 60,
+              "y": 44
+            },
+            {
+              "x": 42,
+              "y": 44
+            },
+            {
+              "x": 42,
               "y": 0
-            },
-            {
-              "x": 0,
-              "y": 8
-            },
-            {
-              "x": 30,
-              "y": 8
             }
           ]
         },
         "defenderDeployment": {
           "points": [
             {
+              "x": 17.9,
+              "y": 0
+            },
+            {
+              "x": 17.9,
+              "y": 44
+            },
+            {
               "x": 0,
               "y": 44
             },
             {
-              "x": 60,
-              "y": 44
-            },
-            {
-              "x": 60,
-              "y": 36
-            },
-            {
-              "x": 30,
-              "y": 36
-            },
-            {
-              "x": 30,
-              "y": 30
-            },
-            {
               "x": 0,
-              "y": 30
+              "y": 0
             }
           ]
         },
         "attackerTerritory": {
-          "x": 0,
+          "x": 30,
           "y": 0,
-          "width": 60,
-          "height": 22
+          "width": 30,
+          "height": 44
         },
         "defenderTerritory": {
           "x": 0,
-          "y": 22,
-          "width": 60,
-          "height": 22
+          "y": 0,
+          "width": 30,
+          "height": 44
         }
       },
       "terrainGeometry": {
         "T1": {
           "points": [
             {
-              "x": 17.4,
-              "y": 32
-            },
-            {
-              "x": 5.8,
-              "y": 32
-            },
-            {
-              "x": 5.8,
+              "x": 14,
               "y": 39
             },
             {
-              "x": 17.4,
+              "x": 14,
+              "y": 27.4
+            },
+            {
+              "x": 6.9,
+              "y": 27.4
+            },
+            {
+              "x": 6.9,
               "y": 39
             }
           ]
@@ -1754,127 +1753,127 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
         "T2": {
           "points": [
             {
-              "x": 43.5,
-              "y": 34.1
+              "x": 41.1,
+              "y": 42
             },
             {
-              "x": 55.1,
-              "y": 34.1
+              "x": 41.1,
+              "y": 30.4
             },
             {
-              "x": 55.1,
-              "y": 27
+              "x": 34.1,
+              "y": 30.4
             },
             {
-              "x": 43.5,
-              "y": 27
+              "x": 34.1,
+              "y": 42
             }
           ]
         },
         "T3": {
           "points": [
             {
-              "x": 34.5,
-              "y": 40.5
+              "x": 12.1,
+              "y": 10.9
             },
             {
-              "x": 34.9,
-              "y": 40.8
+              "x": 13.6,
+              "y": 9.5
             },
             {
-              "x": 36.8,
-              "y": 39
+              "x": 9.6,
+              "y": 5
             },
             {
-              "x": 29.7,
-              "y": 31.9
-            },
-            {
-              "x": 27.8,
-              "y": 33.7
-            },
-            {
-              "x": 33.1,
-              "y": 39
+              "x": 8.1,
+              "y": 6.3
             }
           ]
         },
         "T4": {
           "points": [
             {
-              "x": 25.1,
-              "y": 30.8
+              "x": 18.5,
+              "y": 17.5
             },
             {
-              "x": 20.6,
-              "y": 34.8
+              "x": 18.5,
+              "y": 16.9
             },
             {
-              "x": 23.3,
-              "y": 37.8
+              "x": 15.9,
+              "y": 17
             },
             {
-              "x": 27.8,
-              "y": 33.8
+              "x": 16,
+              "y": 27
+            },
+            {
+              "x": 18.6,
+              "y": 27
+            },
+            {
+              "x": 18.5,
+              "y": 19.5
             }
           ]
         },
         "T5": {
           "points": [
             {
-              "x": 41.5,
-              "y": 40.1
+              "x": 10.4,
+              "y": 17.9
             },
             {
-              "x": 43.5,
-              "y": 40.1
+              "x": 14.8,
+              "y": 13.8
             },
             {
-              "x": 43.5,
-              "y": 34.1
+              "x": 12.1,
+              "y": 10.9
             },
             {
-              "x": 41.5,
-              "y": 34.1
+              "x": 7.7,
+              "y": 15
             }
           ]
         },
         "T6": {
           "points": [
             {
-              "x": 20.9,
-              "y": 23
+              "x": 24.9,
+              "y": 31.9
             },
             {
-              "x": 33.3,
-              "y": 18.6
+              "x": 18.8,
+              "y": 31.9
             },
             {
-              "x": 33.6,
-              "y": 16.6
+              "x": 18.8,
+              "y": 35.9
             },
             {
-              "x": 22.1,
-              "y": 14.9
+              "x": 24.9,
+              "y": 35.9
             }
           ]
         },
         "T7": {
           "points": [
             {
-              "x": 38.9,
-              "y": 20.9
+              "x": 32.1,
+              "y": 27.7
             },
             {
-              "x": 26.6,
-              "y": 25.4
+              "x": 24.2,
+              "y": 17.2
             },
             {
-              "x": 26.3,
-              "y": 27.5
+              "x": 22.2,
+              "y": 17.5
             },
             {
-              "x": 37.9,
+              "x": 24,
               "y": 29
             }
           ]
@@ -1882,192 +1881,195 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
         "T8": {
           "points": [
             {
-              "x": 42.4,
-              "y": 12.1
+              "x": 27,
+              "y": 33.9
             },
             {
-              "x": 54.1,
-              "y": 12.1
+              "x": 25,
+              "y": 33.9
             },
             {
-              "x": 54.1,
-              "y": 5
+              "x": 25,
+              "y": 40
             },
             {
-              "x": 42.4,
-              "y": 5
+              "x": 27,
+              "y": 40
             }
           ]
         },
         "T9": {
           "points": [
             {
-              "x": 16.5,
-              "y": 9.9
+              "x": 41.5,
+              "y": 26.5
             },
             {
-              "x": 4.9,
-              "y": 9.9
+              "x": 41.5,
+              "y": 27
             },
             {
-              "x": 4.9,
-              "y": 16.9
+              "x": 44.1,
+              "y": 27
             },
             {
-              "x": 16.5,
-              "y": 16.9
+              "x": 44,
+              "y": 17
+            },
+            {
+              "x": 41.4,
+              "y": 17
+            },
+            {
+              "x": 41.4,
+              "y": 24.4
             }
           ]
         },
         "T10": {
           "points": [
             {
-              "x": 25.1,
-              "y": 3.4
+              "x": 47.9,
+              "y": 33.1
             },
             {
-              "x": 24.7,
-              "y": 3
+              "x": 46.4,
+              "y": 34.5
             },
             {
-              "x": 22.9,
-              "y": 4.8
+              "x": 50.4,
+              "y": 39
             },
             {
-              "x": 30,
-              "y": 11.9
-            },
-            {
-              "x": 31.8,
-              "y": 10.1
-            },
-            {
-              "x": 26.6,
-              "y": 4.8
+              "x": 51.9,
+              "y": 37.7
             }
           ]
         },
         "T11": {
           "points": [
             {
-              "x": 34.5,
-              "y": 13
+              "x": 49.6,
+              "y": 26.1
             },
             {
-              "x": 39,
-              "y": 9
+              "x": 45.1,
+              "y": 30.2
             },
             {
-              "x": 36.4,
-              "y": 6
+              "x": 47.9,
+              "y": 33.1
             },
             {
-              "x": 31.8,
-              "y": 10.1
+              "x": 52.3,
+              "y": 29
             }
           ]
         },
         "T12": {
           "points": [
             {
-              "x": 18.5,
-              "y": 3.8
+              "x": 28,
+              "y": 16.2
             },
             {
-              "x": 16.5,
-              "y": 3.8
+              "x": 35.8,
+              "y": 26.7
             },
             {
-              "x": 16.5,
-              "y": 9.9
+              "x": 37.8,
+              "y": 26.4
             },
             {
-              "x": 18.5,
-              "y": 9.9
+              "x": 36,
+              "y": 15
             }
           ]
         },
         "T13": {
           "points": [
             {
-              "x": 13,
-              "y": 20.7
+              "x": 46.1,
+              "y": 5
             },
             {
-              "x": 14.3,
-              "y": 22.2
+              "x": 46.1,
+              "y": 16.6
             },
             {
-              "x": 9.9,
-              "y": 26.3
+              "x": 53.2,
+              "y": 16.6
             },
             {
-              "x": 8.6,
-              "y": 24.9
+              "x": 53.2,
+              "y": 5
             }
           ]
         },
         "T14": {
           "points": [
             {
-              "x": 15.7,
-              "y": 21
+              "x": 18.9,
+              "y": 2
             },
             {
-              "x": 19.9,
-              "y": 25.4
+              "x": 18.9,
+              "y": 13.6
             },
             {
-              "x": 17,
-              "y": 28.1
+              "x": 25.9,
+              "y": 13.6
             },
             {
-              "x": 12.8,
-              "y": 23.7
+              "x": 25.9,
+              "y": 2
             }
           ]
         },
         "T15": {
           "points": [
             {
-              "x": 47.1,
-              "y": 23.3
+              "x": 35.1,
+              "y": 11.8
             },
             {
-              "x": 45.7,
-              "y": 21.8
+              "x": 41.2,
+              "y": 11.8
             },
             {
-              "x": 50.1,
-              "y": 17.7
+              "x": 41.2,
+              "y": 7.9
             },
             {
-              "x": 51.5,
-              "y": 19.1
+              "x": 35.1,
+              "y": 7.9
             }
           ]
         },
         "T16": {
           "points": [
             {
-              "x": 44.3,
-              "y": 23
+              "x": 33,
+              "y": 10.1
             },
             {
-              "x": 40.1,
-              "y": 18.6
+              "x": 35,
+              "y": 10.1
             },
             {
-              "x": 43,
-              "y": 15.9
+              "x": 35,
+              "y": 4
             },
             {
-              "x": 47.2,
-              "y": 20.3
+              "x": 33,
+              "y": 4
             }
           ]
         }
-      }
+      },
+      "sourceVersion": "1.4",
+      "geometryReconciliation": "2026-12-25: v1.4 page diagram matches former opposite A/C geometry after 90-degree clockwise landscape rotation; original terrain footprint coordinates retained.",
+      "terrainMeasurementStatus": "pending-v1.4-source-retranscription"
     },
     {
       "missionKey": "Immovable Object ↔ Unstoppable Force",
@@ -2576,101 +2578,117 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "verified": true,
       "objectivePositions": {
         "Defender Home": {
-          "x": 10.5,
-          "y": 32.9
+          "x": 10.7,
+          "y": 35.8
         },
         "Attacker Home": {
-          "x": 49.9,
-          "y": 10.7
+          "x": 49.1,
+          "y": 8.4
         },
         "Central 1": {
-          "x": 34.2,
-          "y": 21
+          "x": 27.5,
+          "y": 18.1
         },
         "Central 2": {
-          "x": 25.8,
-          "y": 23.1
+          "x": 32.6,
+          "y": 25.6
         },
         "Expansion 1": {
-          "x": 22.2,
-          "y": 7.3
+          "x": 10.4,
+          "y": 13.4
         },
         "Expansion 2": {
-          "x": 37.9,
-          "y": 36.6
+          "x": 49.2,
+          "y": 30.4
         }
       },
       "deploymentZones": {
         "attackerDeployment": {
           "points": [
             {
+              "x": 30,
+              "y": 14
+            },
+            {
+              "x": 60,
+              "y": 14
+            },
+            {
               "x": 60,
               "y": 0
             },
             {
-              "x": 60,
-              "y": 44
-            },
-            {
-              "x": 42,
-              "y": 44
-            },
-            {
-              "x": 42,
+              "x": 0,
               "y": 0
+            },
+            {
+              "x": 0,
+              "y": 8
+            },
+            {
+              "x": 30,
+              "y": 8
             }
           ]
         },
         "defenderDeployment": {
           "points": [
             {
-              "x": 17.9,
-              "y": 0
-            },
-            {
-              "x": 17.9,
-              "y": 44
-            },
-            {
               "x": 0,
               "y": 44
             },
             {
+              "x": 60,
+              "y": 44
+            },
+            {
+              "x": 60,
+              "y": 36
+            },
+            {
+              "x": 30,
+              "y": 36
+            },
+            {
+              "x": 30,
+              "y": 30
+            },
+            {
               "x": 0,
-              "y": 0
+              "y": 30
             }
           ]
         },
         "attackerTerritory": {
-          "x": 30,
+          "x": 0,
           "y": 0,
-          "width": 30,
-          "height": 44
+          "width": 60,
+          "height": 22
         },
         "defenderTerritory": {
           "x": 0,
-          "y": 0,
-          "width": 30,
-          "height": 44
+          "y": 22,
+          "width": 60,
+          "height": 22
         }
       },
       "terrainGeometry": {
         "T1": {
           "points": [
             {
-              "x": 14,
+              "x": 17.4,
+              "y": 32
+            },
+            {
+              "x": 5.8,
+              "y": 32
+            },
+            {
+              "x": 5.8,
               "y": 39
             },
             {
-              "x": 14,
-              "y": 27.4
-            },
-            {
-              "x": 6.9,
-              "y": 27.4
-            },
-            {
-              "x": 6.9,
+              "x": 17.4,
               "y": 39
             }
           ]
@@ -2678,127 +2696,127 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
         "T2": {
           "points": [
             {
-              "x": 41.1,
-              "y": 42
+              "x": 43.5,
+              "y": 34.1
             },
             {
-              "x": 41.1,
-              "y": 30.4
+              "x": 55.1,
+              "y": 34.1
             },
             {
-              "x": 34.1,
-              "y": 30.4
+              "x": 55.1,
+              "y": 27
             },
             {
-              "x": 34.1,
-              "y": 42
+              "x": 43.5,
+              "y": 27
             }
           ]
         },
         "T3": {
           "points": [
             {
-              "x": 12.1,
-              "y": 10.9
+              "x": 34.5,
+              "y": 40.5
             },
             {
-              "x": 13.6,
-              "y": 9.5
+              "x": 34.9,
+              "y": 40.8
             },
             {
-              "x": 9.6,
-              "y": 5
+              "x": 36.8,
+              "y": 39
             },
             {
-              "x": 8.1,
-              "y": 6.3
+              "x": 29.7,
+              "y": 31.9
+            },
+            {
+              "x": 27.8,
+              "y": 33.7
+            },
+            {
+              "x": 33.1,
+              "y": 39
             }
           ]
         },
         "T4": {
           "points": [
             {
-              "x": 18.5,
-              "y": 17.5
+              "x": 25.1,
+              "y": 30.8
             },
             {
-              "x": 18.5,
-              "y": 16.9
+              "x": 20.6,
+              "y": 34.8
             },
             {
-              "x": 15.9,
-              "y": 17
+              "x": 23.3,
+              "y": 37.8
             },
             {
-              "x": 16,
-              "y": 27
-            },
-            {
-              "x": 18.6,
-              "y": 27
-            },
-            {
-              "x": 18.5,
-              "y": 19.5
+              "x": 27.8,
+              "y": 33.8
             }
           ]
         },
         "T5": {
           "points": [
             {
-              "x": 10.4,
-              "y": 17.9
+              "x": 41.5,
+              "y": 40.1
             },
             {
-              "x": 14.8,
-              "y": 13.8
+              "x": 43.5,
+              "y": 40.1
             },
             {
-              "x": 12.1,
-              "y": 10.9
+              "x": 43.5,
+              "y": 34.1
             },
             {
-              "x": 7.7,
-              "y": 15
+              "x": 41.5,
+              "y": 34.1
             }
           ]
         },
         "T6": {
           "points": [
             {
-              "x": 24.9,
-              "y": 31.9
+              "x": 20.9,
+              "y": 23
             },
             {
-              "x": 18.8,
-              "y": 31.9
+              "x": 33.3,
+              "y": 18.6
             },
             {
-              "x": 18.8,
-              "y": 35.9
+              "x": 33.6,
+              "y": 16.6
             },
             {
-              "x": 24.9,
-              "y": 35.9
+              "x": 22.1,
+              "y": 14.9
             }
           ]
         },
         "T7": {
           "points": [
             {
-              "x": 32.1,
-              "y": 27.7
+              "x": 38.9,
+              "y": 20.9
             },
             {
-              "x": 24.2,
-              "y": 17.2
+              "x": 26.6,
+              "y": 25.4
             },
             {
-              "x": 22.2,
-              "y": 17.5
+              "x": 26.3,
+              "y": 27.5
             },
             {
-              "x": 24,
+              "x": 37.9,
               "y": 29
             }
           ]
@@ -2806,192 +2824,195 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
         "T8": {
           "points": [
             {
-              "x": 27,
-              "y": 33.9
+              "x": 42.4,
+              "y": 12.1
             },
             {
-              "x": 25,
-              "y": 33.9
+              "x": 54.1,
+              "y": 12.1
             },
             {
-              "x": 25,
-              "y": 40
+              "x": 54.1,
+              "y": 5
             },
             {
-              "x": 27,
-              "y": 40
+              "x": 42.4,
+              "y": 5
             }
           ]
         },
         "T9": {
           "points": [
             {
-              "x": 41.5,
-              "y": 26.5
+              "x": 16.5,
+              "y": 9.9
             },
             {
-              "x": 41.5,
-              "y": 27
+              "x": 4.9,
+              "y": 9.9
             },
             {
-              "x": 44.1,
-              "y": 27
+              "x": 4.9,
+              "y": 16.9
             },
             {
-              "x": 44,
-              "y": 17
-            },
-            {
-              "x": 41.4,
-              "y": 17
-            },
-            {
-              "x": 41.4,
-              "y": 24.4
+              "x": 16.5,
+              "y": 16.9
             }
           ]
         },
         "T10": {
           "points": [
             {
-              "x": 47.9,
-              "y": 33.1
+              "x": 25.1,
+              "y": 3.4
             },
             {
-              "x": 46.4,
-              "y": 34.5
+              "x": 24.7,
+              "y": 3
             },
             {
-              "x": 50.4,
-              "y": 39
+              "x": 22.9,
+              "y": 4.8
             },
             {
-              "x": 51.9,
-              "y": 37.7
+              "x": 30,
+              "y": 11.9
+            },
+            {
+              "x": 31.8,
+              "y": 10.1
+            },
+            {
+              "x": 26.6,
+              "y": 4.8
             }
           ]
         },
         "T11": {
           "points": [
             {
-              "x": 49.6,
-              "y": 26.1
+              "x": 34.5,
+              "y": 13
             },
             {
-              "x": 45.1,
-              "y": 30.2
+              "x": 39,
+              "y": 9
             },
             {
-              "x": 47.9,
-              "y": 33.1
+              "x": 36.4,
+              "y": 6
             },
             {
-              "x": 52.3,
-              "y": 29
+              "x": 31.8,
+              "y": 10.1
             }
           ]
         },
         "T12": {
           "points": [
             {
-              "x": 28,
-              "y": 16.2
+              "x": 18.5,
+              "y": 3.8
             },
             {
-              "x": 35.8,
-              "y": 26.7
+              "x": 16.5,
+              "y": 3.8
             },
             {
-              "x": 37.8,
-              "y": 26.4
+              "x": 16.5,
+              "y": 9.9
             },
             {
-              "x": 36,
-              "y": 15
+              "x": 18.5,
+              "y": 9.9
             }
           ]
         },
         "T13": {
           "points": [
             {
-              "x": 46.1,
-              "y": 5
+              "x": 13,
+              "y": 20.7
             },
             {
-              "x": 46.1,
-              "y": 16.6
+              "x": 14.3,
+              "y": 22.2
             },
             {
-              "x": 53.2,
-              "y": 16.6
+              "x": 9.9,
+              "y": 26.3
             },
             {
-              "x": 53.2,
-              "y": 5
+              "x": 8.6,
+              "y": 24.9
             }
           ]
         },
         "T14": {
           "points": [
             {
-              "x": 18.9,
-              "y": 2
+              "x": 15.7,
+              "y": 21
             },
             {
-              "x": 18.9,
-              "y": 13.6
+              "x": 19.9,
+              "y": 25.4
             },
             {
-              "x": 25.9,
-              "y": 13.6
+              "x": 17,
+              "y": 28.1
             },
             {
-              "x": 25.9,
-              "y": 2
+              "x": 12.8,
+              "y": 23.7
             }
           ]
         },
         "T15": {
           "points": [
             {
-              "x": 35.1,
-              "y": 11.8
+              "x": 47.1,
+              "y": 23.3
             },
             {
-              "x": 41.2,
-              "y": 11.8
+              "x": 45.7,
+              "y": 21.8
             },
             {
-              "x": 41.2,
-              "y": 7.9
+              "x": 50.1,
+              "y": 17.7
             },
             {
-              "x": 35.1,
-              "y": 7.9
+              "x": 51.5,
+              "y": 19.1
             }
           ]
         },
         "T16": {
           "points": [
             {
-              "x": 33,
-              "y": 10.1
+              "x": 44.3,
+              "y": 23
             },
             {
-              "x": 35,
-              "y": 10.1
+              "x": 40.1,
+              "y": 18.6
             },
             {
-              "x": 35,
-              "y": 4
+              "x": 43,
+              "y": 15.9
             },
             {
-              "x": 33,
-              "y": 4
+              "x": 47.2,
+              "y": 20.3
             }
           ]
         }
-      }
+      },
+      "sourceVersion": "1.4",
+      "geometryReconciliation": "2026-12-25: v1.4 page diagram matches former opposite A/C geometry after 90-degree clockwise landscape rotation; original terrain footprint coordinates retained.",
+      "terrainMeasurementStatus": "pending-v1.4-source-retranscription"
     },
     {
       "missionKey": "Determined Acquisition ↔ Death Trap",
@@ -20237,4 +20258,3 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
     }
   ]
 });
-
