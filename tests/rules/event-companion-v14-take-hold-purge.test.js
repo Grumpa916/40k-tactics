@@ -53,7 +53,8 @@ test('v1.4 p12 A is straight opposing short-edge zones in landscape; p14 C is st
   assert.deepEqual(c.objectivePositions['Defender Home'],{x:10.7,y:8.2});
   assert.deepEqual(c.terrainGeometry.T1.points[0],{x:17.4,y:12});
 
-  assert.deepEqual(bounds(points(b.deploymentZones.attackerDeployment)),{minX:30,maxX:60,minY:0,maxY:44});
+  assert.deepEqual(b.objectivePositions['Attacker Home'],{x:50.4,y:35.7});
+  assert.equal(b.terrainGeometry.T1.points[0].x,14);
   for(const layout of [a,b,c]){
     assert.equal(Object.keys(layout.terrainGeometry).length,16);
     assert.equal(Object.keys(layout.objectivePositions).length,6);
