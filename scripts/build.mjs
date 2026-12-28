@@ -40,7 +40,7 @@ modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js', 
 modules.push('./src/ui/army-roster-panel.js', './src/ui/battlefield-map.js');
 // Changing the official event map geometry must invalidate cached iPad controllers
 // and source catalogs, not just the page HTML or unrelated combat modules.
-modules.push('./src/data/event-companion-map-catalog.js', './src/rules/event-companion-map-catalog.js',
+modules.push('./src/data/event-companion-v14-ac-terrain-guides.js', './src/data/event-companion-map-catalog.js', './src/rules/event-companion-map-catalog.js',
   './src/data/event-companion-placement-review-status.js', './src/ui/terrain-placement-guide-model.js',
   './src/ui/terrain-placement-map.js', './src/ui/battle-setup-screen.js');
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css',

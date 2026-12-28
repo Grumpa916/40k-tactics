@@ -303,8 +303,8 @@ export function renderApprovedTerrainPlacementMap(state, layout) {
   }
   const needsMeasurements = Number(layout.page) === 12 || Number(layout.page) === 14;
   const note = needsMeasurements
-    ? '<p role="status" class="terrain-reference-missing">Event Companion v1.4 map corrected. '+
-      'Printed terrain placement measurements still require official page-by-page confirmation. '+
+    ? '<p role="status" class="terrain-reference-missing">Event Companion v1.4 terrain measurements are shown. '+
+      'Verify placement against the official diagram. '+
       '<a href="https://assets.warhammer-community.com/eng_09-12_warhammer40k_event_companion-nhuujbdwr1-bkjc4crzf4.pdf#page='+Number(layout.page)+'" target="_blank" rel="noopener noreferrer">See official page '+Number(layout.page)+'</a>.</p>'
     : '';
   return note + '<style>' + TERRAIN_PLACEMENT_MAP_STYLES + '</style><div data-terrain-placement-map data-terrain-placement-page="' + Number(layout.page) + '">' +

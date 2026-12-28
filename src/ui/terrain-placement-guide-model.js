@@ -11,6 +11,7 @@ import {
   getEventCompanionTerrainMirrorPolicy,
   transformEventCompanionMirrorGuide
 } from "../rules/event-companion-terrain-mirror-policy.js";
+import { getV14AcTerrainGuides } from "../data/event-companion-v14-ac-terrain-guides.js";
 import { terrainGuideViolatesMeasuredTerrain } from "./terrain-placement-path-safety.js";
 
 export const TERRAIN_BOARD_WIDTH = 60;
@@ -345,7 +346,8 @@ function calloutPosition(anchor, shapeCenter, point) {
 }
 
 export function buildCompleteTerrainPlacementGuides(layout) {
-  const guides = guidesForPage(Number(layout?.page), sourceLayout(layout), { includeMirrors: true });
+  const v14Guides = getV14AcTerrainGuides(layout?.page, { mirroredY: true });
+  const guides = v14Guides ?? guidesForPage(Number(layout?.page), sourceLayout(layout), { includeMirrors: true });
   return groupedSourcePoints(guides).map((group) => landscapeGuideGroup(layout, {
     terrain: group.terrain,
     point: group.point,
@@ -446,6 +448,8 @@ export function buildCandidateTerrainPlacementOverlay(layout, { includeMirrors =
 
 export function buildCanonicalTerrainPlacementOverlay(layout) {
   const page = Number(layout?.page);
+  const v14Guides = getV14AcTerrainGuides(page, { mirroredY: true });
+  if (v14Guides) return landscapeOverlay(layout, generatedOverlay(sourceLayout(layout), v14Guides));
   const canonical = canonicalSourceOverlayForPage(page);
   if (!canonical) return emptyOverlay();
 
@@ -457,6 +461,8 @@ export function buildCanonicalTerrainPlacementOverlay(layout) {
 
 export function buildCompleteTerrainPlacementOverlay(layout) {
   const page = Number(layout?.page);
+  const v14Guides = getV14AcTerrainGuides(page, { mirroredY: true });
+  if (v14Guides) return landscapeOverlay(layout, generatedOverlay(sourceLayout(layout), v14Guides));
   const canonical = canonicalSourceOverlayForPage(page);
   if (!canonical) return emptyOverlay();
 

@@ -2070,7 +2070,7 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       },
       "sourceVersion": "1.4",
       "geometryReconciliation": "2026-12-25: v1.4 page diagram matches former opposite A/C geometry after 90-degree clockwise landscape rotation; original terrain footprint coordinates retained.",
-      "terrainMeasurementStatus": "pending-v1.4-source-retranscription"
+      "terrainMeasurementStatus": "v1.4-transcribed-pending-device-review"
     },
     {
       "missionKey": "Immovable Object ↔ Unstoppable Force",
@@ -3013,7 +3013,7 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       },
       "sourceVersion": "1.4",
       "geometryReconciliation": "2026-12-25: v1.4 page diagram matches former opposite A/C geometry after 90-degree clockwise landscape rotation; original terrain footprint coordinates retained.",
-      "terrainMeasurementStatus": "pending-v1.4-source-retranscription"
+      "terrainMeasurementStatus": "v1.4-transcribed-pending-device-review"
     },
     {
       "missionKey": "Determined Acquisition ↔ Death Trap",
