@@ -50,17 +50,7 @@ for (const layout of catalog.layouts) test(`Step 3 page ${layout.page}: approved
   assert.doesNotMatch(html, /data-map-unit-id=/);
   assert.doesNotMatch(html, /class="battlefield-map__ruler/);
   if (layout.page === 12 || layout.page === 14) {
-    // Official v1.4 A/C source diagrams have corrected map geometry, but the
-    // old page-specific terrain measurement callouts cannot be reused safely.
-    assert.match(html, /Printed terrain placement measurements still require/);
-    const dom = mapDom(layout);
-    const controller = enhanceTerrainPlacementMap(layout.page, layout, dom.mount);
-    assert.equal(controller.guides.length,0);
-    assert.equal(controller.lines.length,0);
-    assert.equal(dom.shapes.length,16);
-    assert.deepEqual(controller.getFocus(),{});
-    assert.equal(JSON.stringify(state), before);
-    return;
+    assert.match(html, /Event Companion v1.4 terrain measurements are shown/);
   }
   const previousDocument = globalThis.document;
   globalThis.document = { createElement: controls };
@@ -73,7 +63,9 @@ for (const layout of catalog.layouts) test(`Step 3 page ${layout.page}: approved
       shape.click();
       assert.equal(controller.getFocus().focusedTerrain, shape.dataset.terrain);
       assert.ok(dom.nodes().filter(n => n.style.display !== 'none' && n.kind.includes('dimension-line')).every(n => n.dataset.terrain === shape.dataset.terrain));
-      assert.ok(dom.nodes().some(n => n.kind === 'terrain-point-callout' && n.dataset.terrain === shape.dataset.terrain && n.style.display !== 'none'));
+      if (controller.guides.some(g => g.terrain === shape.dataset.terrain)) {
+        assert.ok(dom.nodes().some(n => n.kind === 'terrain-point-callout' && n.dataset.terrain === shape.dataset.terrain && n.style.display !== 'none'));
+      }
       shape.events.keydown({ key: 'Enter', preventDefault() {} });
       assert.equal(controller.getFocus().focusedTerrain, shape.dataset.terrain);
       shape.events.keydown({ key: ' ', preventDefault() {} });

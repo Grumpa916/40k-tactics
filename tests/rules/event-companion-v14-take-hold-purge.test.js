@@ -62,15 +62,24 @@ test('v1.4 p12 A is straight opposing short-edge zones in landscape; p14 C is st
   }
 });
 
-test('outdated v1.2 page-specific distance overlays are not misrepresented as official v1.4',()=>{
+test('A/C use v1.4 printed distances with device review pending',()=>{
+  const expected = {
+    12: [9,12,9,5,24,15,22,33,4,2,2,19,9,16,16,17,7,7,5],
+    14: [5,5,10,4,5,10,6,24,23,14,16,16,17,10,5,5,5]
+  };
   for(const page of [12,14]){
     const layout=getEventCompanionMapLayout(...pair,page===12?'A':'C');
     const overlay=buildCompleteTerrainPlacementOverlay(layout);
-    assert.deepEqual(Object.keys(overlay).sort(),['anchors','callouts','guides','lines','measurements']);
-    assert.equal(overlay.guides.length,0);
-    assert.equal(overlay.lines.length,0);
-    assert.match(eventCompanionTerrainPlacementReviewLabel(page),/MEASUREMENTS PENDING/);
-    assert.equal(byPage(page).terrainMeasurementStatus,'pending-v1.4-source-retranscription');
+    assert.deepEqual(overlay.guides.map(g=>parseInt(g.value)),expected[page]);
+    assert.equal(overlay.lines.length,expected[page].length);
+    for (const [i,guide] of overlay.guides.entries()) {
+      assert.ok(layout.terrainGeometry[guide.terrain]);
+      const [x,y,x2,y2]=overlay.lines[i];
+      assert.equal(Math.round(Math.hypot(x2-x,y2-y)),parseInt(guide.value));
+      assert.ok(x>=0 && x<=60 && y>=0 && y<=44);
+    }
+    assert.match(eventCompanionTerrainPlacementReviewLabel(page),/DEVICE REVIEW PENDING/);
+    assert.equal(byPage(page).terrainMeasurementStatus,'v1.4-transcribed-pending-device-review');
   }
   assert.ok(buildCompleteTerrainPlacementOverlay(getEventCompanionMapLayout(...pair,'B')).guides.length>0);
   assert.equal(byPage(13).sourceVersion,undefined);
