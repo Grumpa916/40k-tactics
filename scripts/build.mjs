@@ -37,7 +37,7 @@ modules.push("./src/ui/movement-threats.js", "./src/rules/uniform-weapon-sequenc
 modules.push("./src/ui/touch-number-input.js", "./src/ui/emergency-disembark-panel.js", "./src/engine/emergency-disembark-transitions.js", "./src/ui/battle-shell.js");
 modules.push("./src/rules/emergency-disembark.js", "./src/engine/map-reserve-transitions.js");
 modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js', './src/ui/phase-army-roster.js');
-modules.push('./src/ui/army-roster-panel.js');
+modules.push('./src/ui/army-roster-panel.js', './src/ui/battlefield-map.js');
 // Changing the official event map geometry must invalidate cached iPad controllers
 // and source catalogs, not just the page HTML or unrelated combat modules.
 modules.push('./src/data/event-companion-map-catalog.js', './src/rules/event-companion-map-catalog.js',
