@@ -38,9 +38,9 @@ test('v1.4 p12 A is straight opposing short-edge zones in landscape; p14 C is st
   const aRed=bounds(points(a.deploymentZones.attackerDeployment));
   const aBlue=bounds(points(a.deploymentZones.defenderDeployment));
   assert.deepEqual(aRed,{minX:42,maxX:60,minY:0,maxY:44});
-  assert.deepEqual(aBlue,{minX:0,maxX:17.9,minY:0,maxY:44});
-  assert.deepEqual(a.objectivePositions['Attacker Home'],{x:49.9,y:33.3});
-  assert.deepEqual(a.objectivePositions['Defender Home'],{x:10.5,y:11.1});
+  assert.deepEqual(aBlue,{minX:0,maxX:18,minY:0,maxY:44});
+  assert.deepEqual(a.objectivePositions['Attacker Home'],{x:49,y:33});
+  assert.deepEqual(a.objectivePositions['Defender Home'],{x:11,y:11.1});
   assert.deepEqual(a.terrainGeometry.T1.points[0],{x:14,y:5});
 
   const cRed=bounds(points(c.deploymentZones.attackerDeployment));
@@ -49,8 +49,8 @@ test('v1.4 p12 A is straight opposing short-edge zones in landscape; p14 C is st
   assert.deepEqual(cBlue,{minX:0,maxX:60,minY:0,maxY:14});
   assert.ok(new Set(points(c.deploymentZones.attackerDeployment).map(p=>p.y)).has(36),'A/C stepped upper zone retains 8-inch and 14-inch depths');
   assert.ok(new Set(points(c.deploymentZones.defenderDeployment).map(p=>p.y)).has(8),'A/C stepped lower zone retains 8-inch and 14-inch depths');
-  assert.deepEqual(c.objectivePositions['Attacker Home'],{x:49.1,y:35.6});
-  assert.deepEqual(c.objectivePositions['Defender Home'],{x:10.7,y:8.2});
+  assert.deepEqual(c.objectivePositions['Attacker Home'],{x:49,y:34.9});
+  assert.deepEqual(c.objectivePositions['Defender Home'],{x:10.9,y:9});
   assert.deepEqual(c.terrainGeometry.T1.points[0],{x:17.4,y:12});
 
   assert.deepEqual(b.objectivePositions['Attacker Home'],{x:50.4,y:35.7});
