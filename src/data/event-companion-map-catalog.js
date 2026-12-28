@@ -1,7 +1,8 @@
 // Original geometry derives from the verified V1 Event Companion v1.2 extraction.
 // Take and Hold vs Purge the Foe pages 12/14 are reconciled with official v1.4
 // by exchanging the full A/C geometry (including terrain, objectives and zones).
-// Printed v1.4 terrain placement callouts on these pages require separate audit.
+// Objective centers on pages 12–14 were remeasured from the v1.4 PDF symbols.
+// Terrain footprints remain approximate; printed v1.4 placement callouts require separate audit.
 // Force Disposition matrix is copied from the V1 reference implementation's PRIMARY_MISSIONS.
 // Reference-only provenance: Grumpa916/onoforge40k, refactor/clean-reset-monolith.
 // Source geometry is a visual guide, not a rules/line-of-sight authority.
@@ -1651,28 +1652,28 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "verified": true,
       "objectivePositions": {
         "Defender Home": {
-          "x": 10.5,
+          "x": 11.0,
           "y": 32.9
         },
         "Attacker Home": {
-          "x": 49.9,
-          "y": 10.7
+          "x": 49.0,
+          "y": 11.0
         },
         "Central 1": {
-          "x": 34.2,
-          "y": 21
+          "x": 32.9,
+          "y": 21.4
         },
         "Central 2": {
-          "x": 25.8,
-          "y": 23.1
+          "x": 27.1,
+          "y": 22.5
         },
         "Expansion 1": {
           "x": 22.2,
-          "y": 7.3
+          "y": 7.9
         },
         "Expansion 2": {
-          "x": 37.9,
-          "y": 36.6
+          "x": 37.5,
+          "y": 36.0
         }
       },
       "deploymentZones": {
@@ -1699,11 +1700,11 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
         "defenderDeployment": {
           "points": [
             {
-              "x": 17.9,
+              "x": 18,
               "y": 0
             },
             {
-              "x": 17.9,
+              "x": 18,
               "y": 44
             },
             {
@@ -2081,7 +2082,7 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "objectivePositions": {
         "Defender Home": {
           "x": 9.7,
-          "y": 35.9
+          "y": 35.8
         },
         "Attacker Home": {
           "x": 50.4,
@@ -2092,16 +2093,16 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
           "y": 19.5
         },
         "Central 2": {
-          "x": 33,
-          "y": 24.9
+          "x": 33.0,
+          "y": 24.8
         },
         "Expansion 1": {
-          "x": 10.1,
-          "y": 9.6
+          "x": 10.2,
+          "y": 9.5
         },
         "Expansion 2": {
-          "x": 50.1,
-          "y": 34.6
+          "x": 50.0,
+          "y": 34.4
         }
       },
       "deploymentZones": {
@@ -2578,28 +2579,28 @@ export const EVENT_COMPANION_MAP_CATALOG = Object.freeze({
       "verified": true,
       "objectivePositions": {
         "Defender Home": {
-          "x": 10.7,
-          "y": 35.8
+          "x": 10.9,
+          "y": 35.0
         },
         "Attacker Home": {
-          "x": 49.1,
-          "y": 8.4
+          "x": 49.0,
+          "y": 9.1
         },
         "Central 1": {
-          "x": 27.5,
-          "y": 18.1
+          "x": 27.9,
+          "y": 19.1
         },
         "Central 2": {
-          "x": 32.6,
-          "y": 25.6
+          "x": 32.1,
+          "y": 24.9
         },
         "Expansion 1": {
-          "x": 10.4,
-          "y": 13.4
+          "x": 10.9,
+          "y": 13.2
         },
         "Expansion 2": {
-          "x": 49.2,
-          "y": 30.4
+          "x": 49.0,
+          "y": 30.7
         }
       },
       "deploymentZones": {
