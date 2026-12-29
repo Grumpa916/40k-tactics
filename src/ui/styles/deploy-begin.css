@@ -11,10 +11,16 @@
 .deploy-begin small { font-size:11px; line-height:1.3; color:#b9c9ca; }
 .deploy-begin__heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex:none; }
 .deploy-begin__workspace { display:grid; grid-template-columns:minmax(0,1fr) 190px; gap:10px; min-height:0; flex:1; }
+.deploy-begin__workspace[data-deploy-units-open="true"] { grid-template-columns:clamp(160px,21vw,235px) minmax(0,1fr) 190px; }
+.deploy-begin__units { display:flex; min-width:0; min-height:0; overflow:hidden; }
+.deploy-begin__units[hidden] { display:none!important; }
+.deploy-begin__units .phase-army-roster { flex:1; min-height:0; }
 .deploy-begin__map,.deploy-begin__panel { min-width:0; min-height:0; border:1px solid #304149; border-radius:12px; background:#19262d; }
 .deploy-begin__map { display:flex; flex-direction:column; padding:10px; }
 .deploy-begin [data-deploy-map],.deploy-begin .combined-deployment-map { display:flex; flex-direction:column; flex:1; min-height:0; }
-.deploy-begin .combined-deployment-map > h2 { margin-bottom:2px; }
+.deploy-begin .combined-deployment-map__heading { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.deploy-begin .combined-deployment-map__heading > div { display:flex; gap:5px; }
+.deploy-begin .combined-deployment-map__heading [data-deploy-units-toggle][aria-expanded="true"] { background:#275781; border-color:#79bbff; }
 .deploy-begin .combined-deployment-map > p { margin:2px 0 6px; }
 .deploy-begin .battlefield-map { flex:1; display:flex; flex-direction:column; min-height:0; }
 .deploy-begin .battlefield-map__meta,.deploy-begin .battlefield-map__notice { display:none; }
@@ -117,9 +123,10 @@
   }
 }
 
-@media (max-width:1000px) { .deploy-begin__workspace { grid-template-columns:minmax(0,1fr) 175px; } }
+@media (max-width:1000px) { .deploy-begin__workspace { grid-template-columns:minmax(0,1fr) 175px; } .deploy-begin__workspace[data-deploy-units-open="true"] { grid-template-columns:160px minmax(0,1fr) 175px; } }
 @media (orientation:portrait), (max-width:760px) {
-  .deploy-begin__workspace { grid-template-columns:minmax(0,1fr); }
+  .deploy-begin__workspace,.deploy-begin__workspace[data-deploy-units-open="true"] { position:relative; grid-template-columns:minmax(0,1fr); }
+  .deploy-begin__units:not([hidden]) { position:absolute; z-index:30; top:0; left:0; width:min(252px,82vw); height:min(70dvh,100%); box-shadow:4px 6px 18px #0009; }
   .deploy-begin .battlefield-map__board { min-height:360px; }
   .deploy-begin__scroll { overflow:visible; }
 }

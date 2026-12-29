@@ -124,7 +124,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
       return;
     }
     // Units stays open until the user presses Units again (or changes phase).
-    if (collapsed && !unitsRoster() && target?.closest?.('[data-select-phase-unit], [data-phase-map-select]')) {
+    if (collapsed && !unitsRoster() && container.querySelector?.('.shoot-screen--tabletop, .combat-workspace') && target?.closest?.('[data-select-phase-unit], [data-phase-map-select]')) {
       collapsed = false;
       refresh();
     }
@@ -188,7 +188,7 @@ export function createPrototypeWorkspace(container, {session, gameData = {}}) {
   }
 
   function keydown(event) {
-    if (collapsed && !unitsRoster() && ['Enter', ' '].includes(event.key) && event.target?.closest?.('[data-phase-map-select]')) {
+    if (collapsed && !unitsRoster() && container.querySelector?.('.shoot-screen--tabletop, .combat-workspace') && ['Enter', ' '].includes(event.key) && event.target?.closest?.('[data-phase-map-select]')) {
       collapsed = false;
       refresh();
     }

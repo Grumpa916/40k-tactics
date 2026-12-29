@@ -5,6 +5,7 @@ import { getSecondaryMissionMode } from '../rules/secondary-mission-lifecycle.js
 import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy, assessDeploymentEmbarkation } from '../rules/deployment-transport-eligibility.js';
 import { assessReserveEmbarkedPlacement } from '../rules/reserve-embarked-placement.js';
 import { unitChoiceLabel } from './army-unit-choice-label.js';
+import { renderPhaseArmyRoster } from './phase-army-roster.js';
 export const escapeDeploymentText = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const esc=escapeDeploymentText;
 
@@ -52,12 +53,13 @@ function armySummaryMarkup(state,summary) {
   return `<section class="deploy-army deploy-army--summary"><h2>${esc(player.name)}</h2><p>${units.length-unplaced.length} assigned · ${unplaced.length} awaiting placement</p>
     ${needsReserveReview?`<aside class="deploy-warning">Check reserve limits and applicable exceptions on the tabletop.<button type="button" data-deploy-review="${esc(player.id)}">Reserve review confirmed</button></aside>`:state.preparation?.reserveReview?.[player.id]?'<small>Reserve review recorded ✓</small>':''}</section>`;
 }
-export function renderDeployBeginView(state,{selectedUnitId=null,message='',rolesOpen=false,transportsOpen=false,checklistOpen=false,reference=null}={}) {
+export function renderDeployBeginView(state,{selectedUnitId=null,message='',rolesOpen=false,transportsOpen=false,checklistOpen=false,reference=null,unitsOpen=false,perspectivePlayerId=null}={}) {
   const summaries=deploymentWorkspaceSummary(state), issues=deploymentWorkspaceIssues(state), players=state.players??[];
   const rolesMissing=!state.preGameSetup?.attackerPlayerId||!state.preparation?.firstPlayerId;
-  const style=new URL('./styles/deploy-begin.css',import.meta.url).href;
+  const style=new URL('./styles/deploy-begin.css?v=deployment-units-1',import.meta.url).href;
+  const selectableIds=deploymentUnits(state).filter(unit=>unit.status!=='embarked'&&formationFor(state,unit).kind!=='embarked').map(unit=>unit.id);
   return `<link rel="stylesheet" href="${style}"><main class="deploy-begin">
-    <div class="deploy-begin__workspace"><section class="deploy-begin__map"><div data-deploy-map></div>${renderMapReserveTray(state,{selectedUnitId})}</section>
+    <div class="deploy-begin__workspace" data-deploy-units-open="${unitsOpen}"><aside class="deploy-begin__units" id="deployment-units" aria-label="Deployment unit list"${unitsOpen?'':' hidden'}>${renderPhaseArmyRoster(state,perspectivePlayerId??players[0]?.id,{selectedUnitId,selectableIds,enableAdjust:false})}</aside><section class="deploy-begin__map"><div data-deploy-map></div>${renderMapReserveTray(state,{selectedUnitId})}</section>
     <aside class="deploy-begin__panel"><div class="deploy-begin__scroll">
     <details data-deploy-roles${rolesOpen||rolesMissing?' open':''}><summary>Attacker &amp; first player</summary>${[['attacker','Attacker',state.preGameSetup?.attackerPlayerId],['first-player','First player',state.preparation?.firstPlayerId]].map(([action,label,selected])=>`<fieldset><legend>${label}</legend>${players.map(player=>`<button type="button" data-deploy-role="${action}" data-deploy-player="${esc(player.id)}" aria-pressed="${selected===player.id}">${esc(player.name)}</button>`).join('')}</fieldset>`).join('')}</details>
     <button type="button" data-deploy-reference="secondaries">Secondary choices · ${players.map(player=>esc(getSecondaryMissionMode(state,player.id)??'Choose mode')).join(' / ')}</button>
