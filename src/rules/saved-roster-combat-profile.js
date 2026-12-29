@@ -290,6 +290,8 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
   const marineDevastator=!firingDeckSingleModel&&getActiveSpaceMarineUnitDoctrines(state,unit).includes('devastator');
   const reviewedRule = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
   const derivedFixedOnly = reviewedRule?.coverageSource === 'local-datasheet-default-weapons';
+  if (String(rosterUnit?.datasheetId??'').startsWith('necrons:') && !reviewedRule &&
+      !rosterUnit?.equippedWeapons?.length) return [];
   const loadout = isPendingManualLoadout(rosterUnit)
     ? reviewedFixedWeaponLoadout(rosterUnit, unit)
     : explicitWeaponLoadout(state, unit) ??

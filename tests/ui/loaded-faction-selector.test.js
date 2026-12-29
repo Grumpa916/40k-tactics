@@ -22,7 +22,8 @@ test('Army Builder faction dropdown only shows factions with loaded unit catalog
   assert.match(html, /Adeptus Custodes/);
   assert.match(html, /Space Marines/);
   assert.match(html, /Tyranids/);
-  for (const unsupported of ['Orks','Necrons','Aeldari','Astra Militarum','Other \/ custom']) {
+  assert.match(html, /Necrons/);
+  for (const unsupported of ['Orks','Aeldari','Astra Militarum','Other \/ custom']) {
     assert.doesNotMatch(html, new RegExp(`>${unsupported}<`));
   }
 });

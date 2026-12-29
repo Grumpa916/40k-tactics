@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "edition": "11th",
-  "baselineDate": "2026-12-10",
+  "baselineDate": "2026-12-29",
   "baselineTree": "70e59c4b3f31b054a23f98dbc96ff8540a18a27b",
   "integrityAlgorithm": "git-blob-sha1",
   "purpose": "Pin locally reviewed production data; not official rules certification or immutable upstream provenance.",
@@ -19,7 +19,7 @@
     "officialIndex": "https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/",
     "decemberCurrentPoints": "Official GW v1.7 points portal prints, reviewed 2026-12-09; 179 published unit entries, base tiers and listed paid equipment; other rules/Legends certification pending.",
     "decemberCustodesLions": "Official GW Update Log v1.7 page 14, supplied December 9 portal print; split rule only, other Custodes errata tracked separately.",
-    "decemberTyranidOpponent": "Official GW Update Log v1.7 pp44–45 and December Tyranids Faction Pack: targeted weapon and rule reference updates for #888 only; remaining field-level certification pending."
+    "decemberTyranidOpponent": "Official GW Update Log v1.7 pp44\u201345 and December Tyranids Faction Pack: targeted weapon and rule reference updates for #888 only; remaining field-level certification pending."
   },
   "factions": [
     {
@@ -33,6 +33,10 @@
     {
       "name": "Tyranids",
       "status": "local curated and secondary-source reviewed; current official numeric certification pending"
+    },
+    {
+      "name": "Necrons",
+      "status": "December official points and attachment lists; secondary numeric profile reference, limited loadouts reviewed; ability automation pending"
     }
   ],
   "files": [
@@ -62,7 +66,7 @@
     },
     {
       "path": "src/data/army-unit-catalog.js",
-      "gitBlobSha1": "e3b54df05adbe468ef8937846f1f2321eb415a26"
+      "gitBlobSha1": "cd836014b31494795d94298f556760353a17e663"
     },
     {
       "path": "src/data/deathwatch-terminator-catalog.js",
@@ -78,7 +82,7 @@
     },
     {
       "path": "src/data/faction-detachments.js",
-      "gitBlobSha1": "f298dc4480d89bea8008ad6879bb38f7dd0801ae"
+      "gitBlobSha1": "906df94b94043c4a85698feb5f9926b864bb3056"
     },
     {
       "path": "src/data/mfm-points-december-v17.js",
@@ -89,12 +93,24 @@
       "gitBlobSha1": "436b91b7ef4fb4aefcafa05897a311c5c2ce1450"
     },
     {
+      "path": "src/data/necrons-army-catalog.js",
+      "gitBlobSha1": "96adabf2c4687e8668dee722847cbdb8238192bc"
+    },
+    {
+      "path": "src/data/necrons-reference-data.js",
+      "gitBlobSha1": "fab45edd5e65c87a32867685f198c0bc013bf0ad"
+    },
+    {
+      "path": "src/data/necrons-wargear-rules.js",
+      "gitBlobSha1": "9407bd1505bb2ea3566c1e25786039135221fe26"
+    },
+    {
       "path": "src/data/official-rules-source-index.js",
       "gitBlobSha1": "75b6f6a71396677b19db7a39775363260e07546b"
     },
     {
       "path": "src/data/rules-data-revisions.js",
-      "gitBlobSha1": "4fd7b9a4e930464c42532105b27f0f77945af1ea"
+      "gitBlobSha1": "071c8d327de6dd46818f3bb3c34ed4bd5c709056"
     },
     {
       "path": "src/data/space-marines-army-catalog.js",
@@ -194,7 +210,7 @@
     },
     {
       "path": "src/data/tyranid-wargear-rules.js",
-      "gitBlobSha1": "f2b28e9fb54480d4ddd8ece8572fef8a8311d06a"
+      "gitBlobSha1": "23a084a66b23db376f2aac2fa942b1e8028e4842"
     }
   ]
 }

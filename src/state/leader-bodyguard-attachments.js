@@ -45,7 +45,7 @@ export function getEligibleBodyguards(roster, leaderId) {
     const maxAttachedLeaders = bodyguardMetadata?.maxAttachedLeaders ?? 1;
     // A second Marine attachment must be the opposite role. Cato's role
     // depends on whether Calgar is in the army, even when not attached here.
-    if (String(bodyguardId ?? '').startsWith('space-marines:') && attachedLeaderIds.length) {
+    if (/^(space-marines|necrons):/.test(String(bodyguardId ?? '')) && attachedLeaderIds.length) {
       const present = roster.units.find(candidate => candidate.id === attachedLeaderIds[0]);
       const presentRole = present ? getAttachmentRole(present, roster.units) : null;
       const nextRole = getAttachmentRole(leader, roster.units);

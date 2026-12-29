@@ -34,10 +34,78 @@ export const TYRANID_DETACHMENTS = Object.freeze([
   ruleSourceUrl:'https://tactical40k.com/codex/tyranids'
 })));
 
+export const NECRONS_DETACHMENTS = Object.freeze([
+  {
+    "name": "Annihilation Legion",
+    "forceDisposition": "Purge the Foe",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Awakened Dynasty",
+    "forceDisposition": "Take and Hold",
+    "detachmentPoints": 3,
+    "forceDispositionOptions": [
+      "Take and Hold",
+      "Priority Assets"
+    ]
+  },
+  {
+    "name": "Canoptek Court",
+    "forceDisposition": "Take and Hold",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Cryptek Conclave",
+    "forceDisposition": "Priority Assets",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Cursed Legion",
+    "forceDisposition": "Purge the Foe",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Hand of the Dynasty",
+    "forceDisposition": "Take and Hold",
+    "detachmentPoints": 1
+  },
+  {
+    "name": "Hypercrypt Legion",
+    "forceDisposition": "Reconnaissance",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Obeisance Phalanx",
+    "forceDisposition": "Disruption",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Pantheon of Woe",
+    "forceDisposition": "Disruption",
+    "detachmentPoints": 2
+  },
+  {
+    "name": "Skyshroud Spearhead",
+    "forceDisposition": "Reconnaissance",
+    "detachmentPoints": 1
+  },
+  {
+    "name": "Starshatter Arsenal",
+    "forceDisposition": "Priority Assets",
+    "detachmentPoints": 3
+  },
+  {
+    "name": "The Phaeron's Armoury",
+    "forceDisposition": "Priority Assets",
+    "detachmentPoints": 1
+  }
+].map(item=>Object.freeze({...item, forceDispositionOptions:Object.freeze(item.forceDispositionOptions??[item.forceDisposition]),ruleReferenceStatus:'points-and-disposition-verified',ruleSourceUrl:'https://40k-rules.warhammer-community.com/en/necrons'})));
+
 const norm = value => String(value ?? '').trim().toLowerCase();
 
 export function getFactionDetachments(faction) {
   switch (norm(faction)) {
+    case 'necrons': return NECRONS_DETACHMENTS;
     case 'tyranids': return TYRANID_DETACHMENTS;
     case 'space marines': return SPACE_MARINES_DETACHMENTS;
     case 'adeptus custodes': return ADEPTUS_CUSTODES_DETACHMENTS;

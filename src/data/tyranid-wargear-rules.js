@@ -1,3 +1,4 @@
+import { getNecronsWargearRuleSet } from './necrons-wargear-rules.js';
 import { TYRANID_FIXED_WARGEAR_COVERAGE } from "./tyranid-fixed-wargear-coverage.js";
 import { TYRANID_REVIEWED_ADDITIONAL_WARGEAR } from "./tyranid-reviewed-additional-wargear.js";
 import { TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES } from "./tyranid-official-field-certification.js";
@@ -148,10 +149,12 @@ export const TYRANID_WARGEAR_RULES = Object.freeze({
  * Army Builder / import / casualty pipeline can safely consume Custodes data.
  */
 export function getTyranidWargearRuleSet(datasheetId) {
-  return TYRANID_WARGEAR_RULES[datasheetId] ?? TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] ?? TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] ?? TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId] ?? getAdeptusCustodesWargearRuleSet(datasheetId) ?? getDeathwatchTerminatorWargearRuleSet(datasheetId) ?? getSpaceMarinesWargearRuleSet(datasheetId) ?? null;
+  return getNecronsWargearRuleSet(datasheetId) ?? TYRANID_WARGEAR_RULES[datasheetId] ?? TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] ?? TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] ?? TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId] ?? getAdeptusCustodesWargearRuleSet(datasheetId) ?? getDeathwatchTerminatorWargearRuleSet(datasheetId) ?? getSpaceMarinesWargearRuleSet(datasheetId) ?? null;
 }
 
 export function getTyranidWargearSelections(datasheetId) {
+  const necron=getNecronsWargearRuleSet(datasheetId);
+  if(necron) return [...(necron.fixed??[]),...(necron.slots??[]).flatMap(slot=>slot.choices)];
   if (!TYRANID_WARGEAR_RULES[datasheetId] && !TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] && !TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] && !TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId]) {
     return getAdeptusCustodesWargearRuleSet(datasheetId)
       ? getAdeptusCustodesWargearSelections(datasheetId)
