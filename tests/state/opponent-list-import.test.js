@@ -43,9 +43,9 @@ test('mixed, all-unmatched and uncatalogued lists keep manual units with or with
  assert.match(custom.notes, /Custom Gargoyle Brood/);
  assert.equal(summarizeRosterPoints(mixed.roster).unitsWithoutPoints >= 1, true);
 
- const necrons = importWarhammerAppRoster({
+ const orks = importWarhammerAppRoster({
   text: `Awakened Dynasty (2,000 Points)
-Necrons
+Orks
 Awakened Dynasty (2 Detachment Points)
 Strike Force (2,000 Points)
 Take and Hold
@@ -61,30 +61,30 @@ BATTLELINE
 OTHER DATASHEETS
 Lokhust Destroyers (90 Points)
 Canoptek Scarabs`,
-  faction: 'Necrons', name: 'Awakened', pointsLimit: 2000, id: 'necrons'
+  faction: 'Orks', name: 'Awakened', pointsLimit: 2000, id: 'orks'
  });
- assert.match(necrons.warnings.join('\n'), /no reviewed catalog/i);
- assert.equal(necrons.roster.units.length, 4);
- assert.deepEqual(necrons.roster.units.map(unit => unit.name), [
+ assert.match(orks.warnings.join('\n'), /no reviewed catalog/i);
+ assert.equal(orks.roster.units.length, 4);
+ assert.deepEqual(orks.roster.units.map(unit => unit.name), [
   'Imotekh the Stormlord', 'Necron Warriors', 'Lokhust Destroyers', 'Canoptek Scarabs'
  ]);
- assert.equal(necrons.roster.units.every(isUserEnteredUnit), true);
- assert.equal(necrons.roster.units[0].points, 100);
- assert.equal(necrons.roster.units[0].isWarlord, true);
- assert.match(necrons.roster.units[0].notes, /Staff of the Destroyer/);
- assert.equal(necrons.roster.units[1].modelCount, 10);
- assert.equal(necrons.roster.units[1].points, null);
- assert.equal(necrons.roster.units[2].points, 90);
- assert.equal(necrons.roster.units[2].modelCount, 1);
- assert.equal(necrons.roster.units[3].points, null);
- assert.equal(necrons.totalPoints, 190);
- assert.equal(necrons.roster.units.some(unit => /Strike Force|Take and Hold|WARLORD|Awakened Dynasty|ERRORS/i.test(unit.name)), false);
- assert.equal(necrons.roster.detachment, 'Awakened Dynasty');
+ assert.equal(orks.roster.units.every(isUserEnteredUnit), true);
+ assert.equal(orks.roster.units[0].points, 100);
+ assert.equal(orks.roster.units[0].isWarlord, true);
+ assert.match(orks.roster.units[0].notes, /Staff of the Destroyer/);
+ assert.equal(orks.roster.units[1].modelCount, 10);
+ assert.equal(orks.roster.units[1].points, null);
+ assert.equal(orks.roster.units[2].points, 90);
+ assert.equal(orks.roster.units[2].modelCount, 1);
+ assert.equal(orks.roster.units[3].points, null);
+ assert.equal(orks.totalPoints, 190);
+ assert.equal(orks.roster.units.some(unit => /Strike Force|Take and Hold|WARLORD|Awakened Dynasty|ERRORS/i.test(unit.name)), false);
+ assert.equal(orks.roster.detachment, 'Awakened Dynasty');
 
- const rows = renderRosterRows(necrons.roster.units, necrons.roster.units[3].id, 'Necrons');
+ const rows = renderRosterRows(orks.roster.units, orks.roster.units[3].id, 'Orks');
  assert.match(rows, /User-entered/);
  assert.match(rows, /costs unknown/);
- const details = renderUnitDetails(necrons.roster.units[3], { current: necrons.roster, editable: true });
+ const details = renderUnitDetails(orks.roster.units[3], { current: orks.roster, editable: true });
  assert.match(details, /User-entered · unverified/);
  assert.match(details, /not catalog data/);
 });
@@ -108,7 +108,7 @@ Uncataloged bodyguard (40 Points)
  assert.equal(leader.attachedToBodyguardId, bodyguard.id);
  assert.deepEqual(bodyguard.attachedLeaderIds, [leader.id]);
  assert.equal(auditArmyCatalogCompleteness('Tyranids').counts.units, before.counts.units);
- assert.equal(auditArmyCatalogCompleteness('Necrons').counts.units, 0);
+ assert.equal(auditArmyCatalogCompleteness('Orks').counts.units, 0);
  const wargear = summarizeWargearAudit(parsed.roster);
  assert.equal(wargear.excludedUserEntered, 1);
  assert.equal(wargear.units.some(unit => unit.name === 'Uncataloged bodyguard'), false);
@@ -120,8 +120,8 @@ Uncataloged bodyguard (40 Points)
  const reviewed = revalidateRosterRulesData(parsed.roster);
  assert.equal(reviewed.issues.some(issue => /Uncataloged bodyguard/.test(issue)), false);
  const copies = importWarhammerAppRoster({
-  text: 'Necrons\nOTHER DATASHEETS\n' + Array.from({ length: 4 }, () => 'Tomb Blades (75 Points)').join('\n'),
-  faction: 'Necrons', name: 'Copies', id: 'copies'
+  text: 'Orks\nOTHER DATASHEETS\n' + Array.from({ length: 4 }, () => 'Tomb Blades (75 Points)').join('\n'),
+  faction: 'Orks', name: 'Copies', id: 'copies'
  });
  assert.equal(validateArmyRoster(copies.roster).issues.some(issue => /at most/.test(issue)), false);
 });
@@ -179,7 +179,7 @@ ${terminators('Terminator Squad (190 Points)')}`,
  assert.ok(allied.roster.units[1].datasheet);
 
  const manual = importWarhammerAppRoster({
-  text: `Necrons
+  text: `Orks
 CHARACTERS
 Immortals (140 Points)
   • 10x Gauss blaster
@@ -187,7 +187,7 @@ Immortals (140 Points)
   • 10x Gauss blaster
 Immortals (115 Points)
   • 5x Tesla carbine`,
-  faction: 'Necrons', name: 'Manual twins', id: 'manual-twins'
+  faction: 'Orks', name: 'Manual twins', id: 'manual-twins'
  });
  assert.equal(manual.roster.units[0].contentSignature, manual.roster.units[1].contentSignature);
  assert.equal(manual.roster.units[1].contentOwnerId, manual.roster.units[0].id);

@@ -1,3 +1,4 @@
+import { NECRONS_ARMY_CATALOG } from "./necrons-army-catalog.js";
 import { decemberPriceFor, addDecemberPriceOnlyCandidates } from "./mfm-points-december-v17.js";
 import { getTyranidAttachmentMetadata } from "./tyranid-leader-bodyguard-compatibility.js";
 import { getTyranidDatasheetDetails } from "./tyranid-datasheet-details.js";
@@ -27,6 +28,7 @@ function applyReviewedTyranidCorrections(id, details) {
 // official GW cross-check remains explicit metadata and may still be pending.
 // Unoverlaid historical price references; current builders must use ARMY_UNIT_CATALOG.
 export const BASE_ARMY_UNIT_CATALOG = Object.freeze([
+  ...NECRONS_ARMY_CATALOG,
   ...ADEPTUS_CUSTODES_ARMY_CATALOG,
   ...SPACE_MARINES_ARMY_CATALOG,
   ...DEATHWATCH_TERMINATOR_CATALOG,

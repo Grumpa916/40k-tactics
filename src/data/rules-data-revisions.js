@@ -54,7 +54,17 @@ const TYRANIDS_RULES_DATA_REVISION = Object.freeze({
   })
 });
 
+const NECRONS_RULES_DATA_REVISION=Object.freeze({
+  schemaVersion:1,faction:'Necrons',edition:'11th',revisionId:'necrons-11e-fp1.4-mfm1.7-catalog-1',
+  reviewedAt:'2026-12-29',
+  factionRules:Object.freeze({name:'Games Workshop Necrons Faction Pack',version:'1.4',publicationType:'Faction Pack',
+    legalFrom:'2026-12-09',sourceUrl:'https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_necrons-pkiznjz5rf-w2rh5jkc5r.pdf'}),
+  points:Object.freeze({revision:'2026-12-09',revisionLabel:'v1.7 · 9 December 2026',sourceUrl:'https://40k-rules.warhammer-community.com/en/necrons'}),
+  catalog:Object.freeze({revision:'1',description:'52 current MFM entries; reference profiles and attachment lists. Full loadout and ability automation review pending.'})
+});
+
 const LEGACY_BY_FACTION = Object.freeze({
+  necrons:NECRONS_RULES_DATA_REVISION,
   tyranids: TYRANIDS_RULES_DATA_REVISION,
   "adeptus custodes": Object.freeze({
     schemaVersion: 1,

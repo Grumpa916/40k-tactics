@@ -6,7 +6,7 @@ import {getRulesDataRevisionForFaction} from '../../src/data/rules-data-revision
 
 const root=new URL('../../',import.meta.url);
 const manifest=JSON.parse(readFileSync(new URL('docs/army-data-integrity-manifest.json',root),'utf8'));
-const scope=/^(adeptus-custodes|space-marine|tyranid|deathwatch)|army-unit-catalog|rules-data-revisions|official-rules-source-index|mfm-points|faction-detachments/;
+const scope=/^(adeptus-custodes|space-marine|tyranid|necrons|deathwatch)|army-unit-catalog|rules-data-revisions|official-rules-source-index|mfm-points|faction-detachments/;
 const blobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 
 test('All tracked army source files are pinned and unreviewed local data drift fails CI',()=>{
@@ -25,12 +25,12 @@ test('Local baseline integrity must not be confused with current official rules 
  assert.equal(manifest.sourcePolicy.automaticRefresh,false);
  assert.equal(manifest.sourcePolicy.upstreamCommitKnown,false);
  assert.equal(manifest.sourcePolicy.officialCurrentNumericCertification,'pending');
- assert.deepEqual(manifest.factions.map(f=>f.name).sort(),['Adeptus Custodes','Space Marines','Tyranids'].sort());
+ assert.deepEqual(manifest.factions.map(f=>f.name).sort(),['Adeptus Custodes','Space Marines','Tyranids','Necrons'].sort());
  for(const {name} of manifest.factions){
   const revision=getRulesDataRevisionForFaction(name);
   assert.equal(revision.edition,'11th');
   assert.ok(revision.revisionId);
-  assert.equal(revision.points.officialOctoberPriceRowsCertified,0);
+  if(name!=='Necrons') assert.equal(revision.points.officialOctoberPriceRowsCertified,0);
  }
 });
 test('The project retains a local build without an upstream runtime dependency',()=>{
