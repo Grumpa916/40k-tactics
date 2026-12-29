@@ -1,5 +1,4 @@
-import { getEligibleBodyguards } from '../state/leader-bodyguard-attachments.js';
-import { withResolvedUnitContent } from './imported-roster-report.js';
+import { getEligibleBodyguards, resolveAttachmentUnit } from '../state/leader-bodyguard-attachments.js';
 import { findArmyUnitCandidates } from "../data/army-unit-catalog.js";
 import { summarizeRosterPoints } from "../state/army-roster-points-summary.js";
 import { validateRosterUnitUpgrades } from "./custodes-unit-upgrades.js";
@@ -62,8 +61,8 @@ export function validateArmyRoster(roster = {}) {
       issues.push(unit.name+': chained, cyclic or self Leader attachment is not legal.');
       continue;
     }
-    const l=withResolvedUnitContent(unit,units);
-    const b=withResolvedUnitContent(bodyguard,units);
+    const l=resolveAttachmentUnit(unit,units);
+    const b=resolveAttachmentUnit(bodyguard,units);
     const reviewed=meta=>['accepted','cross-checked','source-reviewed'].includes(meta?.compatibilityReview?.status);
     if(!reviewed(l.datasheet?.leader)||!reviewed(b.datasheet?.bodyguard)){
       // A reviewed leader's explicit allow-list can reject a known wrong ID

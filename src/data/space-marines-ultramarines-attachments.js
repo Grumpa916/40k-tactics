@@ -2,7 +2,7 @@
  * Limited 11e Space Marine attachment eligibility checked against GW 2026
  * Faction Pack and the current Ultramarines datasheet reference.
  *
- * Distinguishes Cato's conditional Support status, Wardens' Support role,
+ * Distinguishes Cato's conditional Support status, Kaius and Wardens' Support roles,
  * and the reviewed Gravis Captain/Apothecary Biologis attachment pair.
  * Other leaders remain unverified: no blanket Captain wildcard.
  */
@@ -30,7 +30,8 @@ const wardenBodyguards=[
  'Assault Intercessor Squad','Bladeguard Veteran Squad','Intercessor Squad',
  'Sternguard Veteran Squad','Vanguard Veteran Squad with Jump Packs'
 ];
-const leader=(allowed,support=false)=>Object.freeze({isLeader:true,support,
+const leader=(allowed,support=false,conditionalSupportIds=[])=>Object.freeze({isLeader:true,support,
+ ...(conditionalSupportIds.length ? {conditionalSupportIds:Object.freeze(conditionalSupportIds.map(id))} : {}),
  allowedBodyguardDatasheetIds:Object.freeze(allowed.map(id)),
  compatibilityReview:review});
 const bodyguard=maxAttachedLeaders=>Object.freeze({
@@ -40,21 +41,25 @@ const record={
  'Marneus Calgar':Object.freeze({leader:leader(calgarBodyguards)}),
  'Captain in Gravis Armour':Object.freeze({leader:leader(gravisBodyguards)}),
  'Apothecary Biologis':Object.freeze({leader:leader(gravisBodyguards,true)}),
- 'Cato Sicarius':Object.freeze({leader:leader(['Victrix Honour Guard'])}),
+ 'Cato Sicarius':Object.freeze({leader:leader(['Victrix Honour Guard'],false,['Marneus Calgar'])}),
+ 'Kaius Konorius':Object.freeze({leader:leader([
+   'Assault Intercessor Squad','Bladeguard Veteran Squad','Sternguard Veteran Squad',
+   'Victrix Honour Guard','Vanguard Veteran Squad'
+ ],true)}),
  'Wardens of Ultramar':Object.freeze({leader:leader(wardenBodyguards,true)}),
  'Victrix Honour Guard':Object.freeze({bodyguard:bodyguard(2)})
 };
 for(const name of new Set([...calgarBodyguards,...gravisBodyguards,...wardenBodyguards])){
  if(name==='Victrix Honour Guard')continue;
- record[name]=Object.freeze({bodyguard:bodyguard(wardenBodyguards.includes(name)||gravisBodyguards.includes(name)?2:1)});
+ record[name]=Object.freeze({bodyguard:bodyguard(wardenBodyguards.includes(name)||gravisBodyguards.includes(name)||name==='Vanguard Veteran Squad'?2:1)});
 }
 export const SPACE_MARINES_ULTRAMARINES_ATTACHMENTS=Object.freeze(record);
+const metadataById=new Map(Object.entries(record).map(([name,meta])=>[id(name),meta]));
+export function getReviewedUltramarinesAttachmentMetadata(datasheetId){
+ return metadataById.get(datasheetId)??null;
+}
 export function addReviewedUltramarinesAttachmentMetadata(name,datasheet){
  const meta=record[name];
  if(!datasheet||!meta)return datasheet;
  return Object.freeze({...datasheet,...meta});
-}
-export function isReviewedVictrixLeaderPair(firstId,secondId){
- const ids=new Set([firstId,secondId]);
- return ids.size===2&&ids.has(id('marneus-calgar'))&&ids.has(id('cato-sicarius'));
 }

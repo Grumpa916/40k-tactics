@@ -1,4 +1,4 @@
-import { isReviewedVictrixLeaderPair } from '../data/space-marines-ultramarines-attachments.js';
+import { getReviewedUltramarinesAttachmentMetadata } from '../data/space-marines-ultramarines-attachments.js';
 import { withResolvedUnitContent } from '../rules/imported-roster-report.js';
 
 /**
@@ -7,11 +7,27 @@ import { withResolvedUnitContent } from '../rules/imported-roster-report.js';
  * Compatibility must be sourced from a reviewed datasheet. Unknown compatibility
  * is deliberately treated as unavailable, never as permission to attach.
  */
+export function resolveAttachmentUnit(unit, units = []) {
+  const view = withResolvedUnitContent(unit, units);
+  if (!view?.datasheet) return view;
+  const metadata = getReviewedUltramarinesAttachmentMetadata(view.datasheetId ?? view.datasheet.id);
+  return metadata ? { ...view, datasheet: { ...view.datasheet, ...metadata } } : view;
+}
+
+export function getAttachmentRole(unit, units = []) {
+  const view = resolveAttachmentUnit(unit, units);
+  const leader = view?.datasheet?.leader;
+  if (!leader?.isLeader) return null;
+  const conditionalSupport = (leader.conditionalSupportIds ?? []).some(id =>
+    units.some(candidate => (candidate.datasheetId ?? candidate.datasheet?.id) === id));
+  return leader.support || conditionalSupport ? 'support' : 'leader';
+}
+
 export function getEligibleBodyguards(roster, leaderId) {
   assertRosterUnits(roster);
   const leader = roster.units.find((unit) => unit.id === leaderId);
   if (!leader) throw new RangeError("Leader unit not found: " + leaderId);
-  const leaderView = withResolvedUnitContent(leader, roster.units);
+  const leaderView = resolveAttachmentUnit(leader, roster.units);
   if (leaderView.datasheet?.leader?.isLeader !== true || leader.attachedToBodyguardId || (leader.attachedLeaderIds ?? []).length || roster.units.some(unit => unit.attachedToBodyguardId === leaderId)) return [];
 
   const leaderMetadata = leaderView.datasheet?.leader;
@@ -21,22 +37,19 @@ export function getEligibleBodyguards(roster, leaderId) {
 
   return roster.units.filter((unit) => {
     if (unit.id === leader.id) return false;
-    const view = withResolvedUnitContent(unit, roster.units);
+    const view = resolveAttachmentUnit(unit, roster.units);
     const bodyguardId = view.datasheetId ?? view.datasheet?.id;
     const bodyguardMetadata = view.datasheet?.bodyguard;
     const bodyguardReviewStatus = bodyguardMetadata?.compatibilityReview?.status;
     const attachedLeaderIds = [...new Set([...(unit.attachedLeaderIds ?? []), ...roster.units.filter(candidate => candidate.attachedToBodyguardId === unit.id).map(candidate => candidate.id)])];
     const maxAttachedLeaders = bodyguardMetadata?.maxAttachedLeaders ?? 1;
-    // A second attachment must be the opposite role: one Leader and one Support.
-    // Cato's conditional Support with Calgar on Victrix is a reviewed exception.
+    // A second Marine attachment must be the opposite role. Cato's role
+    // depends on whether Calgar is in the army, even when not attached here.
     if (String(bodyguardId ?? '').startsWith('space-marines:') && attachedLeaderIds.length) {
       const present = roster.units.find(candidate => candidate.id === attachedLeaderIds[0]);
-      const presentView = present ? withResolvedUnitContent(present, roster.units) : null;
-      const firstId=presentView?.datasheetId ?? presentView?.datasheet?.id;
-      const secondId=leaderView.datasheetId ?? leaderView.datasheet?.id;
-      if(bodyguardId==='space-marines:victrix-honour-guard'){
-        if(!isReviewedVictrixLeaderPair(firstId,secondId)) return false;
-      } else if(!presentView || Boolean(leaderMetadata?.support) === Boolean(presentView.datasheet?.leader?.support)) return false;
+      const presentRole = present ? getAttachmentRole(present, roster.units) : null;
+      const nextRole = getAttachmentRole(leader, roster.units);
+      if (!presentRole || !nextRole || presentRole === nextRole) return false;
     }
     return Boolean(bodyguardId && allowedIds.includes(bodyguardId) &&
       bodyguardMetadata?.canReceiveLeader === true &&
