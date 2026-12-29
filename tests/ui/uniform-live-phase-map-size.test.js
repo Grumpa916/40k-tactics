@@ -51,10 +51,10 @@ test('Movement reserves stay in the controls panel and retain their transfer act
   assert.doesNotMatch(html,/data-map-reserve-select="opponent-reserve"/);
   assert.match(movementSource,/const reserveTray=renderMovementReserveDock\(state,\{selectedUnitId,playerId\}\)/);
   assert.match(movementSource,/leftRail,leadControls,controls,footer:''/);
-  assert.match(movementSource,/const leadControls = `<div class="movement-screen movement-screen--dashboard">\$\{selectedCard\}\$\{editor\}/);
+  assert.match(movementSource,/const leadControls = `<div class="movement-screen movement-screen--dashboard">\$\{selectedCard\}\$\{scoringWatch\}\$\{editor\}/);
   assert.match(movementSource,/const controls = `<div class="movement-screen movement-screen--dashboard">\$\{reserveTray\}/);
   assert.doesNotMatch(movementSource,/mapExtra:reserveTray/);
   assert.match(movementCSS,/\.combat-workspace__panel \.movement-map-reserves__popover\s*\{\s*position:static;/);
-  assert.match(movementSource,/movement-reserves-buttons-2/);
+  assert.match(movementSource,/opponent-scoring-watch-1/);
   assert.match(movementCSS,/min-height:44px/);
 });

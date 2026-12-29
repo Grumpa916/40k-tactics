@@ -35,6 +35,16 @@
 .movement-screen .movement-advisor-drawer{margin-top:8px;border-top:1px solid #40545c}
 .movement-screen .movement-advisor-drawer>summary{font-weight:850;color:#c4e99b}
 .movement-screen .movement-advisor-drawer .movement-advisor{margin-top:4px}
+.movement-screen .opponent-scoring-watch{margin:0 0 9px;border-bottom:1px solid #40545c;padding:0 0 7px;color:#eef3f0}
+.movement-screen .opponent-scoring-watch>summary{box-sizing:border-box;min-height:44px;padding:8px 0;list-style-position:inside;color:#ffdd9a;font-size:12px;font-weight:850;line-height:1.35}
+.movement-screen .opponent-scoring-watch__group{margin-top:7px}
+.movement-screen .opponent-scoring-watch__group>strong{font-size:11px;color:#ffdd9a}
+.movement-screen .opponent-scoring-watch ul{list-style:none;margin:4px 0 0;padding:0}
+.movement-screen .opponent-scoring-watch li{padding:5px 0;border-top:1px solid #304149;font-size:12px;line-height:1.3}
+.movement-screen .opponent-scoring-watch li>span{float:right;margin-left:5px;color:#ffdd9a;white-space:nowrap}
+.movement-screen .opponent-scoring-watch li>small,.movement-screen .opponent-scoring-watch>small{display:block;clear:both;font-size:11px;line-height:1.4;color:#b8c5c4}
+.movement-screen .opponent-scoring-watch>small{margin-top:7px}
+.movement-screen .opponent-scoring-watch>p{font-size:12px}
 .combat-workspace[data-combat-phase=movement] .map-reserve-tray{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px;margin-top:3px;padding:3px 5px}
 .combat-workspace[data-combat-phase=movement] .map-reserve-tray>button{min-height:36px!important;padding:4px 7px!important;font-size:10px!important}
 .combat-workspace[data-combat-phase=movement] .map-reserve-tray__units{padding:0;gap:4px;overflow-x:auto}

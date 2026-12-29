@@ -10,6 +10,7 @@ import { createLiveMapView } from './live-map-view.js';
 import { MAP_PLANNING_BUTTON, openMapPlanning } from './map-planning.js';
 import { renderCombatWorkspace } from './combat-workspace.js';
 import { renderLiveTacticalPanel } from './live-tactical-panel.js';
+import { renderOpponentScoringWatch } from './opponent-scoring-watch.js';
 import { captureViewContinuity } from './view-continuity.js';
 import { renderMovementAdvisor } from './movement-advisor.js';
 import { renderMovementRosterRail, renderMovementSelectedUnitCard } from './movement-dashboard-view.js';
@@ -225,7 +226,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const selectedAction = selectedAny ? movementAction(state, selectedAny.id) : null;
       const selectedRefinement = selectedAny ? movementRefinement(state, selectedAny.id) : null;
       const dashboardStyles = new URL('./styles/movement-dashboard.css', import.meta.url);
-      dashboardStyles.searchParams.set('v', 'movement-reserves-buttons-2');
+      dashboardStyles.searchParams.set('v', 'opponent-scoring-watch-1');
       const tacticalPanel = renderLiveTacticalPanel(state, { playerId: perspectivePlayerId ?? playerId, selectedUnitId });
       const leftRail = `<link rel="stylesheet" href="${dashboardStyles}">${tacticalPanel}${renderMovementRosterRail(state, {
         playerId,
@@ -238,7 +239,8 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const selectedCard = renderMovementSelectedUnitCard(state, selectedAny, {action:selectedAction, refinement:selectedRefinement, perspectivePlayerId:perspectivePlayerId ?? state?.players?.[0]?.id ?? playerId});
       const threatPanel = playerId === (perspectivePlayerId ?? state.players?.[0]?.id)
         ? '<details class="movement-threats"><summary data-threat-toggle>Enemy threat ranges</summary><div data-threat-list></div></details>' : '';
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${threatPanel}</div>`;
+      const scoringWatch = renderOpponentScoringWatch(state, { playerId: perspectivePlayerId ?? playerId });
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${threatPanel}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});

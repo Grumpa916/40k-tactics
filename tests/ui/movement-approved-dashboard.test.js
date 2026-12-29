@@ -72,7 +72,7 @@ test('Movement screen makes selected-unit controls primary and advisor expandabl
   assert.match(source,/renderMovementRosterRail/);
   assert.match(source,/renderMovementSelectedUnitCard/);
   assert.match(source,/leftRail,leadControls,controls,footer:''/);
-  assert.match(source,/const leadControls = `<div class="movement-screen movement-screen--dashboard">\$\{selectedCard\}\$\{editor\}/);
+  assert.match(source,/const leadControls = `<div class="movement-screen movement-screen--dashboard">\$\{selectedCard\}\$\{scoringWatch\}\$\{editor\}/);
   assert.match(source,/class="movement-advisor-drawer"><summary>Tactical Advisor<\/summary>/);
   assert.doesNotMatch(source,/controls:`[^`]*\$\{advisor\}\$\{editor\}<details><summary>Units/);
 });
@@ -91,7 +91,7 @@ test('End Movement opens Fire Overwatch below Calistus with an out-of-flow map-p
   const css = fs.readFileSync(new URL('../../src/ui/styles/overwatch-interrupt.css', import.meta.url),'utf8');
   // The right-panel map picker remains below the selected-unit controls, but only
   // opens after the player requests the end of Movement for this trigger.
-  assert.ok(source.includes("${selectedCard}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}"));
+  assert.ok(source.includes("${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}"));
   assert.match(source,/let overwatchReviewKey = null;/);
   const phaseEnd = source.slice(source.indexOf('requestPhaseEnd() {'), source.indexOf('    destroy() {'));
   assert.match(phaseEnd,/const offer=getOverwatchOffer\(state\);\s*if \(offer\?\.cpAvailable\) \{/);
