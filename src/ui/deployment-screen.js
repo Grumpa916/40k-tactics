@@ -13,6 +13,8 @@ export function createDeploymentScreen(container, {
   session,
   guidedPreparation = false,
   mapOnly = false,
+  showUnitToggle = false,
+  unitsOpen = false,
   initialSelectedUnitId = null,
   onSelectionChange = () => {},
   perspectivePlayerId = null
@@ -112,7 +114,7 @@ export function createDeploymentScreen(container, {
         .replace('Tap to select, then tap the map to deploy', 'Off battlefield — use a rule-authorised reserve change below')
         .replace('No units declared in reserves. Select a unit above and use “Declare selected unit in reserves”.', 'No units declared in reserves.');
     }
-    if (mapOnly) markup = '<section class="combined-deployment-map"><h2>Deployment map</h2>' + MAP_PLANNING_BUTTON + '<p>Drag either army’s units from the staging edges. Planned positions are retained. Dashed markers still need placement.</p>' + renderBattlefieldMap(state,{mode:'deployment',perspectivePlayerId:perspectivePlayerId ?? players[0]?.id,selectedUnitId,compactMarkers:true,showMeasurements:false}) + '</section>';
+    if (mapOnly) markup = '<section class="combined-deployment-map"><header class="combined-deployment-map__heading"><h2>Deployment map</h2><div>' + (showUnitToggle ? '<button type="button" data-deploy-units-toggle aria-controls="deployment-units" aria-expanded="' + String(unitsOpen) + '">Units</button>' : '') + MAP_PLANNING_BUTTON + '</div></header><p>Drag either army’s units from the staging edges. Planned positions are retained. Dashed markers still need placement.</p>' + renderBattlefieldMap(state,{mode:'deployment',perspectivePlayerId:perspectivePlayerId ?? players[0]?.id,selectedUnitId,compactMarkers:true,showMeasurements:false}) + '</section>';
     container.innerHTML = markup;
   }
 

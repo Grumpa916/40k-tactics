@@ -1,12 +1,13 @@
 import { createDeploymentScreen } from './deployment-screen.js';
 import { createBattleSetupScreen } from './battle-setup-screen.js';
 import { renderDeployBeginView } from './deploy-begin-view.js';
+import { refreshPhaseArmyRoster } from './phase-army-roster.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 
 export function createDeployBeginScreen(container,options={}) {
   const {session}=options;
   let map=null,referenceScreen=null,selectedUnitId=null,message='',reference=null,destroyed=false;
-  let rolesOpen=false,transportsOpen=false,checklistOpen=false;
+  let rolesOpen=false,transportsOpen=false,checklistOpen=false,unitsOpen=false,armyView='mine';
   function render() {
     if(destroyed)return;
     selectedUnitId=map?.getSelectedUnitId?.()??selectedUnitId;
@@ -14,9 +15,10 @@ export function createDeployBeginScreen(container,options={}) {
     transportsOpen=container.querySelector('[data-deploy-transports]')?.open??transportsOpen;
     checklistOpen=container.querySelector('[data-deploy-checklist]')?.open??checklistOpen;
     map?.destroy();referenceScreen?.destroy();map=null;referenceScreen=null;
-    container.innerHTML=renderDeployBeginView(session.getState(),{selectedUnitId,message,rolesOpen,transportsOpen,checklistOpen,reference});
+    container.innerHTML=renderDeployBeginView(session.getState(),{selectedUnitId,message,rolesOpen,transportsOpen,checklistOpen,reference,unitsOpen,perspectivePlayerId:options.perspectivePlayerId});
+    refreshPhaseArmyRoster(container,armyView);
     const mapHost=container.querySelector('[data-deploy-map]');
-    if(mapHost)map=createDeploymentScreen(mapHost,{...options,mapOnly:true,guidedPreparation:true,initialSelectedUnitId:selectedUnitId,onSelectionChange:id=>{selectedUnitId=id;render();}});
+    if(mapHost)map=createDeploymentScreen(mapHost,{...options,mapOnly:true,guidedPreparation:true,showUnitToggle:true,unitsOpen,initialSelectedUnitId:selectedUnitId,onSelectionChange:id=>{selectedUnitId=id;render();}});
     const refHost=container.querySelector('[data-deploy-reference-content]');
     if(reference&&refHost)referenceScreen=createBattleSetupScreen(refHost,{...options,eventStage:reference});
   }
@@ -25,6 +27,11 @@ export function createDeployBeginScreen(container,options={}) {
     catch(error){message=error.message;render();}
   }
   function click(event) {
+    if(event.target?.closest?.('[data-deploy-units-toggle]')){unitsOpen=!unitsOpen;render();return;}
+    const armyTab=event.target?.closest?.('[data-phase-army-view]');
+    if(armyTab){armyView=armyTab.getAttribute('data-phase-army-view')==='opponent'?'opponent':'mine';refreshPhaseArmyRoster(container,armyView);return;}
+    const rosterUnit=event.target?.closest?.('[data-select-phase-unit]');
+    if(rosterUnit){selectedUnitId=rosterUnit.value??rosterUnit.getAttribute('value');map?.selectUnit(selectedUnitId);render();return;}
     const reserve=event.target?.closest?.('[data-map-reserve-select]');
     if(reserve) {
       selectedUnitId=reserve.getAttribute('data-map-reserve-select');map?.selectUnit(selectedUnitId);render();return;
