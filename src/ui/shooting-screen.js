@@ -12,7 +12,6 @@ import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { renderTargetDefenseReminders, renderUnitRulesReminders, renderStratagemOpportunityReminders, renderContextualUnitPrompts, renderMomentShacklePhasePrompt } from './rules-reminder-panel.js';
 import { renderPhaseArmyRoster, bindPhaseArmySelection } from './phase-army-roster.js';
-import { renderLiveTacticalPanel } from './live-tactical-panel.js';
 import { captureViewContinuity } from './view-continuity.js';
 import { getPrecisionAllocationOptions } from '../rules/precision-allocation.js';
 import { renderCombatMapPanel, renderSelectedUnitIdentity } from './combat-workspace.js';
@@ -299,7 +298,6 @@ export function createShootingScreen(container, {
         (activeActivation ? renderCombatHazardRerollControl(state,attackerId) : '');
       const renderTabletop = mapMarkup => `<link rel="stylesheet" href="${new URL('./styles/shooting-panel.css?v=phase-panel-width-dec18', import.meta.url).href}"><main class="shoot-screen shoot-screen--tabletop has-army-roster${state.phase === 'shooting' && activeActivation ? ' is-recording-attack' : ''}${selectedTargetId ? ' is-target-selected' : ''}${activeActivation && selectedTargetId ? ' has-attack-reference' : ''}">
         <aside class="combat-workspace__rail" id="live-units" aria-label="Shooting units and targets">
-          ${renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId: activeUnitId })}
           ${renderPhaseArmyRoster(state, perspectivePlayerId, { selectedUnitId:activeUnitId, selectableIds, targetIds:[selectedTargetId], sections, enableAdjust:state.phase === 'shooting' })}
         </aside>
         ${mapMarkup}

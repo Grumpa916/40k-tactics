@@ -1,6 +1,5 @@
 import { renderUnitRulesReminders, renderStratagemOpportunityReminders, renderMomentShacklePhasePrompt } from './rules-reminder-panel.js';
 import { renderPhaseArmyRoster, bindPhaseArmySelection } from './phase-army-roster.js';
-import { renderLiveTacticalPanel } from './live-tactical-panel.js';
 import { createLiveMapView } from './live-map-view.js';
 import { renderEarlyTurnPlanPanel, renderEarlyTurnPlanLimitations } from './early-turn-plan-panel.js';
 import { renderMovementEstimateLimitations } from './movement-advisor.js';
@@ -78,14 +77,10 @@ export function renderCombatMapPanel({ state, phase, perspectivePlayerId, select
 // Each phase owns its selection and command handling. Use the shared reference
 // roster unless the phase supplies its own selection rail.
 export function renderCombatWorkspace({ state, phase, perspectivePlayerId, selectedUnitId, mapSelectedUnitId = selectedUnitId, selectableIds = [], targetIds = [], interactivePlayerId = null, controls, topControls = '', leadControls = '', footer = '', mapExtra = '', leftRail = '', afterRuleReminders = '', reminderUnitId = selectedUnitId, adaptiveContext = {}, rosterSections = [], mapView = createLiveMapView(), showIdentity = true, mapMarkup = null, showAdaptiveExecution = true }) {
-  const useTacticalPanel = ['movement', 'shooting', 'charge', 'fight'].includes(phase);
-  const rosterRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
+  leftRail = leftRail || renderPhaseArmyRoster(state, perspectivePlayerId, {
     selectedUnitId:mapSelectedUnitId, selectableIds: state.phase === phase ? selectableIds : [], targetIds,
     sections: rosterSections, enableAdjust: state.phase === phase
   });
-  leftRail = rosterRail + (useTacticalPanel && !leftRail
-    ? renderLiveTacticalPanel(state, { playerId: perspectivePlayerId, selectedUnitId })
-    : '');
   const adaptiveExecution = showAdaptiveExecution && state.phase === phase ? renderAdaptiveExecutionPanel(state, {selectedUnitId, playerId:perspectivePlayerId, ...adaptiveContext}) : '';
   const momentShackle = state.phase === phase ? renderMomentShacklePhasePrompt(state,{perspectivePlayerId}) : '';
   const momentNotice = phase==='fight' && momentShackle.includes('data-record-rule-use')
