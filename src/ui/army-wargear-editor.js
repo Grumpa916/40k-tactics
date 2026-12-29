@@ -1,5 +1,5 @@
 import { getTyranidWargearRuleSet } from '../data/tyranid-wargear-rules.js';
-import { createWargearChoiceState, getWargearSlots, readWargearChoiceState, checkWargearChoice, changeWargearQuantity } from '../rules/army-wargear-choices.js';
+import { createWargearChoiceState, getWargearSlots, readWargearChoiceState, checkWargearChoice, changeWargearQuantity, canSetOptionalWargear } from '../rules/army-wargear-choices.js';
 import { escapeHtml as e } from './army-builder-html.js';
 import { getOptionalWargearLimit } from '../rules/wargear-quantity-limits.js';
 
@@ -8,7 +8,7 @@ function profileCells(unit,name) {
  const choice=[...(getTyranidWargearRuleSet(unit.datasheetId)?.slots ?? []).flatMap(slot=>slot.choices),...(getTyranidWargearRuleSet(unit.datasheetId)?.optional ?? [])].find(choice=>choice.name===name);
  const names=choice?.profiles ?? [name];
  const profiles=(unit.datasheet?.weapons ?? []).filter(weapon=>names.includes(weapon.name));
- if(!profiles.length) return '<td class="ab-choice-note" colspan="6">See weapon profile below</td>';
+ if(!profiles.length) return `<td class="ab-choice-note" colspan="6">${choice?.profiles?.length===0?'Equipment ability; no attack profile':'See weapon profile below'}</td>`;
  const weapon=profiles[0];
  return PROFILE_STATS.map(([key,label])=>`<td data-stat="${label}">${e(weapon[key]??'—')}</td>`).join('');
 }
@@ -21,8 +21,8 @@ const table=body=>`<div class="ab-table ab-choice-table"><table><thead><tr><th>W
 function choiceControl(slot,name,selected,reason,extra='') {
  return `<input type="radio" name="wargear-${e(slot)}" data-wargear-choice="${e(slot)}" value="${e(name)}" aria-label="${e(name)}" ${selected?'checked':''} ${reason?'disabled':''} ${extra}>`;
 }
-function quantityControl(name,quantity,decrease,increase,attributes) {
- return `<span class="ab-weapon-stepper"><button type="button" data-wargear-step="-1" ${attributes} aria-label="Remove one ${e(name)}" ${decrease?'':'disabled'}>−</button><output aria-label="${e(name)} quantity">${quantity}</output><button type="button" data-wargear-step="1" ${attributes} aria-label="Add one ${e(name)}" ${increase?'':'disabled'}>+</button></span>`;
+function quantityControl(name,quantity,decrease,increase,attributes,step=1) {
+ return `<span class="ab-weapon-stepper"><button type="button" data-wargear-step="-1" ${attributes} aria-label="Remove ${step} ${e(name)}" ${decrease?'':'disabled'}>−</button><output aria-label="${e(name)} quantity">${quantity}</output><button type="button" data-wargear-step="1" ${attributes} aria-label="Add ${step} ${e(name)}" ${increase?'':'disabled'}>+</button></span>`;
 }
 const TELEMON_DATASHEET_ID='adeptus-custodes:telemon-heavy-dreadnought';
 function telemonArmCombinationEditor(unit,state,rules) {
@@ -63,6 +63,8 @@ export function renderWargearEditor(unit) {
    html+=`<p role="note" class="ab-muted"><strong>${e(detail.selection)}:</strong> ${e(detail.effect)} ${detail.automaticVitalsApplied?'Aggregate wound capacity is calculated from confirmed equipment; individual wound allocation remains manual.':'The app does not automatically adjust mixed-model wounds.'}</p>`;
   for(const note of rules.manualWargearNotes??[]) html+=`<p class="ab-muted" role="note">${e(note)}</p>`;
  }
+ if(String(unit?.datasheetId??'').startsWith('necrons:'))
+  for(const note of rules.manualWargearNotes??[]) html+=`<p class="ab-muted" role="note">${e(note)}</p>`;
  if(['space-marines:heavy-intercessor-squad','space-marines:eradicator-squad-with-melta-rifles','space-marines:inceptor-squad','space-marines:terminator-squad'].includes(unit.datasheetId)) html+='<button type="button" data-wargear-defaults>Use default weapons</button><p class="ab-muted">Replaces draft weapon choices with the standard loadout. Then select Save unit changes. Check the actual models match before playing.</p>';
  if(rules.fixed?.length) html+=`<p class="ab-fixed-wargear"><strong>Always equipped:</strong> ${rules.fixed.map(item=>`${(item.count??0)+(item.perModel??0)*unit.modelCount} × ${e(item.name)}`).join(' · ')}</p>`;
  const perModelCards=(rules.slots?.length??0)>1 && rules.slots.some(slot=>slot.perModel);
@@ -116,8 +118,10 @@ export function renderWargearEditor(unit) {
   html+='<fieldset class="ab-weapon-group"><legend>Additional equipment</legend><p>These choices add equipment; they do not replace a weapon.</p>';
   html+=table(rules.optional.map(item=>{
    const max=getOptionalWargearLimit(unit.modelCount,item),quantity=state.optional[item.name]??0;
-   const control=item.allOrNone||max===1?`<input type="checkbox" data-wargear-toggle="${e(item.name)}" aria-label="${e(item.name)}" ${quantity?'checked':''}>`:quantityControl(item.name,quantity,quantity>0,quantity<max,`data-wargear-optional="${e(item.name)}"`);
-   return row(unit,item.name,control,item.allOrNone?`All ${unit.modelCount} models or none.`:item.maxTotal!=null?`Up to ${max} per unit.`:item.perModels?`Up to ${max}; one per ${item.perModels} models.`:`Up to ${max}; one per model.`);
+   const step=item.quantityStep??1;
+   const canAdd=canSetOptionalWargear(unit,state,item.name,item.allOrNone?max:quantity+step);
+   const control=item.allOrNone||max===1?`<input type="checkbox" data-wargear-toggle="${e(item.name)}" aria-label="${e(item.name)}" ${quantity?'checked':''} ${!quantity&&!canAdd?'disabled':''}>`:quantityControl(item.name,quantity,quantity>0,canAdd,`data-wargear-optional="${e(item.name)}"`,step);
+   return row(unit,item.name,control,item.quantityStep?`Add ${item.quantityStep} per model; up to ${max} weapons.`:item.allOrNone?`All ${unit.modelCount} models or none.`:item.maxTotal!=null?`Up to ${max} per unit.`:item.perModels?`Up to ${max}; one per ${item.perModels} models.`:`Up to ${max}; one per model.`);
   }).join(''))+'</fieldset>';
  }
  return html+'</section>';

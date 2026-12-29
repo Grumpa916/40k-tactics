@@ -154,7 +154,7 @@ export function getTyranidWargearRuleSet(datasheetId) {
 
 export function getTyranidWargearSelections(datasheetId) {
   const necron=getNecronsWargearRuleSet(datasheetId);
-  if(necron) return [...(necron.fixed??[]),...(necron.slots??[]).flatMap(slot=>slot.choices)];
+  if(necron) return [...(necron.fixed??[]),...(necron.optional??[]),...(necron.slots??[]).flatMap(slot=>slot.choices)];
   if (!TYRANID_WARGEAR_RULES[datasheetId] && !TYRANID_OFFICIAL_EQUIPMENT_OVERRIDES[datasheetId] && !TYRANID_REVIEWED_ADDITIONAL_WARGEAR[datasheetId] && !TYRANID_FIXED_WARGEAR_COVERAGE[datasheetId]) {
     return getAdeptusCustodesWargearRuleSet(datasheetId)
       ? getAdeptusCustodesWargearSelections(datasheetId)

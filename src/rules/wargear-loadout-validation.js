@@ -243,6 +243,10 @@ export function validateWargearLoadout(unit) {
       if (!matchesAllowedCombination(counts, constraint)) {
         addError(errors, constraint.message ?? "Selected wargear does not match a legal reviewed equipment combination.");
       }
+    } else if (constraint.type === "multiple-of") {
+      const actual = quantity(counts, constraint.selection);
+      if (actual % constraint.step !== 0) addError(errors,
+        `${constraint.selection}: selected ${actual}; equip in groups of ${constraint.step}.`);
     }
   }
 
