@@ -51,9 +51,9 @@ function renderMemberFields(state,unit,combat=false,simple=false) {
 export function renderEmergencyDisembarkPanel(state) {
   const pending = getPendingEmergencyDisembarks(state);
   if (!pending.length) return '';
-  return '<section data-emergency-disembark-panel aria-label="Emergency Disembark" style="position:relative;padding:12px;border:2px solid #b98939;border-radius:8px;max-height:42vh;overflow:auto;background:var(--panel-bg,#25282e);color:#f5f5f5">' +
+  return '<section data-emergency-disembark-panel aria-label="Emergency Disembark">' +
     '<h2 style="margin:0">Emergency Disembark required (' + pending.length + ')</h2>' +
-    '<p>Resolve passengers immediately after their transport is destroyed, before continuing the battle. Use physical dice and confirm legal tabletop placement.</p>' +
+    '<p>Resolve passengers immediately after their transport is destroyed, on either player’s turn. Use Adjust position on map to place survivors, then record the result.</p>' +
     pending.map(unit=>renderHazardPassenger(state,unit,false)).join('') + '</section>';
 }
 
@@ -87,7 +87,7 @@ function renderHazardPassenger(state,unit,combat) {
         field('failedRolls','Failed hazard dice (1–2)','min="0" max="' + models + '" step="1" value="0"') +
         (rerollBlock ? '' : '<label style="min-height:44px"><input type="checkbox" data-emergency-check="rerollPerformed"> Command Re-roll used (1 CP)</label>') +
         '</div><p>Enter the final failed dice count after any re-roll.</p>' +
-        '<div><button type="button" data-emergency-pick style="min-height:44px">Adjust position on map</button> <span data-emergency-position-status role="status">'+(anchor?'Using transport’s last position':'Position unrecorded; map placement is optional')+'</span>' +
+        '<div data-emergency-placement-controls><button type="button" data-emergency-pick style="min-height:44px">Adjust position on map</button> <span data-emergency-position-status role="status">'+(anchor?'Using transport’s last position':'Position unrecorded; map placement is optional')+'</span>' +
         (engaged.length?'<div>For engaged placement only, select each enemy actually engaged: '+engaged.map(enemy=>
           '<button type="button" data-emergency-engaged-toggle="'+esc(enemy.id)+'" aria-pressed="false" style="min-height:44px">'+esc(enemy.name??enemy.id)+'</button>').join(' ')+'</div>':'') + '</div>' + (members.length>1
           ? '<p>Enter one shared hazard roll. Attached formation · '+models+' models. The formation shares its map position. Confirm casualty allocation below.</p>' +
@@ -130,7 +130,11 @@ export function handleEmergencyPlacementEvent(event,container) {
   if(button && container.contains(button)){
     event.preventDefault?.();event.stopImmediatePropagation?.();
     const wasActive=button===active;
-    if(active){active.removeAttribute('data-picking');active.textContent='Adjust position on map';}
+    if(active){
+      active.removeAttribute('data-picking');active.textContent='Adjust position on map';
+      const status=active.parentElement.querySelector('[data-emergency-position-status]');
+      if(status)status.textContent='Map placement canceled';
+    }
     if(!wasActive){button.setAttribute('data-picking','true');button.textContent='Cancel map placement';
       button.parentElement.querySelector('[data-emergency-position-status]').textContent='Tap the battlefield';}
     return true;
