@@ -2,6 +2,7 @@ import { createLocalBattleRecovery } from '../application/local-battle-recovery.
 import { getCombatDataReadiness } from '../rules/combat-data-readiness.js';
 import { getGameToolsUndoOptions, applyGameToolsUndo } from './game-tools-undo.js';
 import { createDialogLifecycle } from './dialog-lifecycle.js';
+import { mountReserveCorrection } from './live-reserve-correction.js';
 
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 export function mountLiveSessionTools({
@@ -22,6 +23,7 @@ export function mountLiveSessionTools({
 }) {
   const overlay = document.createElement('div');
   overlay.className = 'live-session-overlay'; overlay.hidden = true; document.body.append(overlay);
+  const reserveCorrection = mountReserveCorrection(root, session, { document });
   let details = false, cloudMessage = 'Cloud connecting…', recovery, exportMessage = '';
   const dismiss = () => { if (['resume', 'incompatible'].includes(recovery?.getStatus().mode)) return; details = false; dialog.close(); };
   const dialog = createDialogLifecycle({ overlay, document, onDismiss: dismiss,
@@ -104,6 +106,6 @@ export function mountLiveSessionTools({
     recovery,
     refresh,
     setCloudStatus(message) { cloudMessage = message; refresh(); },
-    destroy() { recovery.destroy(); unsubscribe(); dialog.destroy(); overlay.removeEventListener('click', click); overlay.remove(); root.removeEventListener('click', click); document.removeEventListener('visibilitychange', flush); window?.removeEventListener('pagehide', saveOnPageHide); }
+    destroy() { reserveCorrection.destroy(); recovery.destroy(); unsubscribe(); dialog.destroy(); overlay.removeEventListener('click', click); overlay.remove(); root.removeEventListener('click', click); document.removeEventListener('visibilitychange', flush); window?.removeEventListener('pagehide', saveOnPageHide); }
   };
 }

@@ -10,3 +10,11 @@
 .live-action-receipt { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12px; }
 .live-action-receipt button { min-height:44px; flex:none; }
 .combat-workspace__panel footer .combat-workspace__damage button { width:44px; }
+[data-open-reserve-correction][hidden] { display:none!important; }
+.reserve-correction__units { display:flex; flex-wrap:wrap; gap:8px; }
+.reserve-correction button { min-height:44px; touch-action:manipulation; }
+.reserve-correction button[aria-pressed=true] { outline:2px solid #c4e99b; }
+.reserve-correction [data-reserve-correction-confirm] { background:#c4e99b; color:#17212b; }
+.battle-reserve-shortcut { display:flex; justify-content:flex-end; padding:3px 6px; }
+.battle-reserve-shortcut button { min-height:44px; padding:6px 12px; border:1px solid #718896; border-radius:8px; background:#19262d; color:#f1f3e9; font:inherit; touch-action:manipulation; }
+.battle-shell.is-tabletop-experiment[data-battle-focus=true] > .battle-reserve-shortcut { display:none; }
