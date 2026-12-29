@@ -9,7 +9,6 @@ import { getCombatFormationRootId } from '../rules/battle-unit-reference.js';
 import { createLiveMapView } from './live-map-view.js';
 import { MAP_PLANNING_BUTTON, openMapPlanning } from './map-planning.js';
 import { renderCombatWorkspace } from './combat-workspace.js';
-import { renderLiveTacticalPanel } from './live-tactical-panel.js';
 import { renderOpponentScoringWatch } from './opponent-scoring-watch.js';
 import { captureViewContinuity } from './view-continuity.js';
 import { renderMovementAdvisor } from './movement-advisor.js';
@@ -227,8 +226,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const selectedRefinement = selectedAny ? movementRefinement(state, selectedAny.id) : null;
       const dashboardStyles = new URL('./styles/movement-dashboard.css', import.meta.url);
       dashboardStyles.searchParams.set('v', 'opponent-scoring-watch-1');
-      const tacticalPanel = renderLiveTacticalPanel(state, { playerId: perspectivePlayerId ?? playerId, selectedUnitId });
-      const leftRail = `<link rel="stylesheet" href="${dashboardStyles}">${tacticalPanel}${renderMovementRosterRail(state, {
+      const leftRail = `<link rel="stylesheet" href="${dashboardStyles}">${renderMovementRosterRail(state, {
         playerId,
         perspectivePlayerId: perspectivePlayerId ?? playerId,
         selectedUnitId,

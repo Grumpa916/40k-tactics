@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderCombatWorkspace } from '../../src/ui/combat-workspace.js';
-import { renderLiveTacticalPanel } from '../../src/ui/live-tactical-panel.js';
+import { createMovementScreen } from '../../src/ui/movement-screen.js';
 import { renderMovementRosterRail, renderMovementSelectedUnitCard } from '../../src/ui/movement-dashboard-view.js';
 
 const state = {
@@ -26,14 +26,25 @@ test('combat workspace supports the approved left roster rail without changing o
   assert.doesNotMatch(html,/data-selected-formation-oc/);
 });
 
-test('Movement custom rail shows Secondary Missions once above the army list', () => {
-  const leftRail = renderLiveTacticalPanel(state, {playerId:'p1'}) + renderMovementRosterRail(state, {playerId:'p1',perspectivePlayerId:'p1'});
+test('left unit rails show the army list without Secondary Missions', () => {
+  const leftRail = renderMovementRosterRail(state, {playerId:'p1',perspectivePlayerId:'p1'});
   const html = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:'p1',selectedUnitId:'u1',leftRail,controls:'controls'});
-  assert.equal(html.split('<h3>Secondary Missions</h3>').length - 1, 1);
-  assert.ok(html.indexOf('Secondary Missions') < html.indexOf('data-movement-roster-view="mine"'));
+  assert.doesNotMatch(html, /<h3>Secondary Missions<\/h3>/);
   assert.match(html, /data-move-roster-unit="u1"/);
   const defaultRail = renderCombatWorkspace({state,phase:'charge',perspectivePlayerId:'p1',selectedUnitId:'u1',controls:'controls'});
-  assert.equal(defaultRail.split('<h3>Secondary Missions</h3>').length - 1, 1);
+  assert.doesNotMatch(defaultRail, /<h3>Secondary Missions<\/h3>/);
+  assert.match(defaultRail, /data-phase-army-view="mine"/);
+});
+
+test('tabletop Movement shows the unit list without the secondary reference block', () => {
+  const root={innerHTML:'',replaceChildren(){this.innerHTML='';},querySelector(){return null;},querySelectorAll(){return [];},addEventListener(){},removeEventListener(){}};
+  const session={getState:()=>state,subscribe:()=>()=>{},dispatch(){}};
+  const screen=createMovementScreen(root,{session,perspectivePlayerId:'p1'});
+  try {
+    assert.match(root.innerHTML,/id="movement-units"/);
+    assert.match(root.innerHTML,/data-movement-roster-view="mine"/);
+    assert.doesNotMatch(root.innerHTML,/<h3>Secondary Missions<\/h3>/);
+  }finally{screen.destroy();}
 });
 
 test('Movement roster rail provides My Army and Opponent views with compact unit tokens', () => {

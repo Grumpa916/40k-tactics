@@ -97,6 +97,7 @@ test('all three combat phases have a map-first drawer with no duplicate unit pic
       assert.match(html,/phase-army-roster__tabs/,phase);
       assert.match(html,/data-select-phase-unit="custodian"/,phase);
       assert.match(html,/data-map-unit-id="custodian"/,phase);
+      assert.doesNotMatch(html,/<h3>Secondary Missions<\/h3>/,phase);
       assert.doesNotMatch(html,/data-shooting-unit-picker|data-charge-unit=|data-fight-select=/,phase);
       if(phase==='shooting'){
         assert.match(html,/phase-army-roster__section-heading">Ready/);
