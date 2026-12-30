@@ -19,6 +19,8 @@ import { canUseTransdimensionalDisplacement } from '../rules/necron-transdimensi
 import { getEternityGateWindow, isEternityGateMovementRestricted } from '../rules/necron-eternity-gate.js';
 import { renderEternityGateControls, readEternityGateSelection } from './necron-eternity-gate-controls.js';
 import { getObeliskNodeControlSources } from '../rules/necron-obelisk-node.js';
+import { getRequiredTunnellingHorrorsIngress } from '../rules/necron-tunnelling-horrors.js';
+import { renderTunnellingIngressReminder } from './necron-tunnelling-horrors-controls.js';
 import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/custodes-tactical-advisor.js';
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
@@ -262,7 +264,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const threatPanel = playerId === (perspectivePlayerId ?? state.players?.[0]?.id)
         ? '<details class="movement-threats"><summary data-threat-toggle>Enemy threat ranges</summary><div data-threat-list></div></details>' : '';
       const scoringWatch = renderOpponentScoringWatch(state, { playerId: perspectivePlayerId ?? playerId });
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${renderTectonicReverberationsControls(state, playerId)}${renderEternityGateControls(state, playerId)}${pendingEternityGate ? `<p class="move-note" role="status">Eternity Gate: tap an empty map position for ${escapeHtml(state.units.find(unit => unit.id === pendingEternityGate.unitId)?.name ?? 'the selected unit')}. <button type="button" data-eternity-gate-cancel>Cancel</button></p>` : ''}${threatPanel}</div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${renderTectonicReverberationsControls(state, playerId)}${renderEternityGateControls(state, playerId)}${renderTunnellingIngressReminder(state,playerId)}${pendingEternityGate ? `<p class="move-note" role="status">Eternity Gate: tap an empty map position for ${escapeHtml(state.units.find(unit => unit.id === pendingEternityGate.unitId)?.name ?? 'the selected unit')}. <button type="button" data-eternity-gate-cancel>Cancel</button></p>` : ''}${threatPanel}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -288,6 +290,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       </section>
       ${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ""}
       ${renderEternityGateControls(state, playerId)}
+      ${renderTunnellingIngressReminder(state,playerId)}
       ${pendingEternityGate ? '<p class="move-note" role="status">Eternity Gate: tap an empty map position. <button type="button" data-eternity-gate-cancel>Cancel</button></p>' : ''}
       ${renderTectonicReverberationsControls(state, playerId)}
       <section>${advisor}</section>
@@ -508,7 +511,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       try {
         const position=board?tappedMapPosition(event,board):null;
         errorMessage='';
-        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{}),obeliskPlacementConfirmed:container.querySelector?.('[data-obelisk-placement-confirmed]')?.checked===true,...(selected?.status==='embarked'?{disembarkOptions:{ingressRestrictionsConfirmed:container.querySelector?.('[data-disembark-ingress-confirmed]')?.checked===true,assaultPermissionConfirmed:container.querySelector?.('[data-disembark-assault-permission]')?.checked===true,shockPermissionConfirmed:container.querySelector?.('[data-disembark-shock-permission]')?.checked===true,tacticalPlacementImpossible:container.querySelector?.('[data-emergency-mode="combat"] [data-emergency-check="tacticalPlacementImpossible"]')?.checked===true}}:{})}});
+        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{}),obeliskPlacementConfirmed:container.querySelector?.('[data-obelisk-placement-confirmed]')?.checked===true,tunnellingIngressConfirmed:container.querySelector?.('[data-tunnelling-ingress-confirmed]')?.checked===true,...(selected?.status==='embarked'?{disembarkOptions:{ingressRestrictionsConfirmed:container.querySelector?.('[data-disembark-ingress-confirmed]')?.checked===true,assaultPermissionConfirmed:container.querySelector?.('[data-disembark-assault-permission]')?.checked===true,shockPermissionConfirmed:container.querySelector?.('[data-disembark-shock-permission]')?.checked===true,tacticalPlacementImpossible:container.querySelector?.('[data-emergency-mode="combat"] [data-emergency-check="tacticalPlacementImpossible"]')?.checked===true}}:{})}});
       }catch(error){errorMessage=error.message;}
       render();return;
     }
@@ -669,6 +672,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       if (pendingEternityGate) { errorMessage='Place the selected Eternity Gate unit or cancel the placement before ending Movement.'; render(); return; }
       if (getPendingVenatariIngress(state).length) {
         errorMessage='Place confirmed reserve arrivals before ending Movement.'; render(); return;
+      }
+      if (getRequiredTunnellingHorrorsIngress(state,state.activePlayer??state.battle?.activePlayerId).length) {
+        errorMessage='Place the Tunnelling Horrors unit from Strategic Reserves before ending Movement.'; render(); return;
       }
       const offer=getOverwatchOffer(state);
       if (offer?.cpAvailable) {
