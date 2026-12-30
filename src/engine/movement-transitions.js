@@ -5,6 +5,7 @@ import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
 import { BASE_MOVEMENT_EVENT_TYPES, hasBaseMovementAction, isMovementRefinementEvent } from "./movement-refinement-transitions.js";
 import { canUseTransdimensionalDisplacement } from '../rules/necron-transdimensional-displacement.js';
+import { isEternityGateMovementRestricted } from '../rules/necron-eternity-gate.js';
 
 function positionIsValid(position) {
   return position && Number.isFinite(position.x) && Number.isFinite(position.y);
@@ -46,6 +47,7 @@ export function resolveNormalMove(state, { unitId, moves } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may move.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can move.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can make only one Normal Move per turn.");
   }
@@ -117,6 +119,7 @@ export function recordFallBack(state, { unitId } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Fall Back.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Fall Back.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can Fall Back only once per turn.");
   }
@@ -147,6 +150,7 @@ export function resolveAdvance(state, { unitId, moves, advanceRoll, transdimensi
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Advance.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Advance.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   const models = getModels(unit);
   if (!Array.isArray(moves) || moves.length !== models.length) throw new Error("An Advance must include a destination for every model.");
@@ -182,6 +186,7 @@ export function recordStationary(state, { unitId } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may be recorded stationary.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   return appendHistoryEntry(state, createEvent("unit.stationary_recorded", {
     unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn
