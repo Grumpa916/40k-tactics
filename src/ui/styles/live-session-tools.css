@@ -15,6 +15,11 @@
 .reserve-correction button { min-height:44px; touch-action:manipulation; }
 .reserve-correction button[aria-pressed=true] { outline:2px solid #c4e99b; }
 .reserve-correction [data-reserve-correction-confirm] { background:#c4e99b; color:#17212b; }
+.reserve-correction__actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; padding-top:12px; border-top:1px solid #53676a; }
+.reserve-correction__actions button { margin:0; min-height:44px; font-weight:700; touch-action:manipulation; }
+.reserve-correction__actions [data-reserve-correction-undo] { background:#493521; color:#ffe1ac; border:1px solid #d39a4d; }
+.reserve-correction__actions [data-reserve-correction-close] { background:#283943; color:#f1f3e9; border:1px solid #8299a5; }
+.reserve-correction__actions button:focus-visible { outline:2px solid #f1f3e9; outline-offset:2px; }
 .battle-reserve-shortcut { display:flex; justify-content:flex-end; padding:3px 6px; }
 .battle-reserve-shortcut button { min-height:44px; padding:6px 12px; border:1px solid #718896; border-radius:8px; background:#19262d; color:#f1f3e9; font:inherit; touch-action:manipulation; }
 .battle-shell.is-tabletop-experiment[data-battle-focus=true] > .battle-reserve-shortcut { display:none; }

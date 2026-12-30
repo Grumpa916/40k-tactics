@@ -27,8 +27,9 @@ export function renderReserveCorrection(state, { selectedId = null, message = ''
     (groups || '<p>No deployed units available.</p>') +
     (selected ? '<p>Move ' + esc(unitDisplayName(state, selected)) + ' and its attached models to reserves?</p>' +
       '<button type="button" data-dialog-key="confirm" data-reserve-correction-confirm>Confirm move to reserves</button>' : '') +
+    '<footer class="reserve-correction__actions">' +
     (canUndo ? '<button type="button" data-dialog-key="undo" data-reserve-correction-undo>Undo last reserve move</button>' : '') +
-    '<button type="button" data-dialog-key="close" data-reserve-correction-close>Close</button></section>';
+    '<button type="button" data-dialog-key="close" data-reserve-correction-close>Close</button></footer></section>';
 }
 
 export function mountReserveCorrection(root, session, { document = root.ownerDocument } = {}) {

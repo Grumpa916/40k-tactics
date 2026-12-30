@@ -47,3 +47,13 @@ test('manual transfer records the selected opponent without advancing the phase'
   assert.equal(session.getState().units.find(u=>u.id==='a').status, 'deployed');
   assert.equal(session.getState().history.at(-1).type, 'unit.entered_reserves');
 });
+
+test('reserve undo and close are grouped separately from unit choices', () => {
+  const markup = renderReserveCorrection(fixture('shooting'), { canUndo:true });
+  const footer = markup.match(/<footer class="reserve-correction__actions">([\s\S]*?)<\/footer>/)?.[1];
+  assert.ok(footer);
+  assert.match(footer, /data-reserve-correction-undo/);
+  assert.match(footer, /data-reserve-correction-close/);
+  assert.doesNotMatch(footer, /data-reserve-correction-select/);
+  assert.doesNotMatch(renderReserveCorrection(fixture('shooting')), /data-reserve-correction-undo/);
+});
