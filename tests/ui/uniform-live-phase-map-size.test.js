@@ -55,6 +55,15 @@ test('Movement reserves stay in the controls panel and retain their transfer act
   assert.match(movementSource,/const controls = `<div class="movement-screen movement-screen--dashboard">\$\{reserveTray\}/);
   assert.doesNotMatch(movementSource,/mapExtra:reserveTray/);
   assert.match(movementCSS,/\.combat-workspace__panel \.movement-map-reserves__popover\s*\{\s*position:static;/);
-  assert.match(movementSource,/opponent-scoring-watch-1/);
+  assert.match(movementSource,/reserve-panel-flow-1/);
   assert.match(movementCSS,/min-height:44px/);
+});
+
+test('Movement reserve controls stay in flow without covering the map or panel buttons',()=>{
+  const disclosure = movementCSS.match(/\.combat-workspace\[data-combat-phase=movement\] \.movement-map-reserves\s*\{([^}]*)\}/)?.[1];
+  const contents = movementCSS.match(/\.combat-workspace__panel \.movement-map-reserves__popover\s*\{([^}]*)\}/)?.[1];
+  assert.match(disclosure ?? '', /position:static/);
+  assert.match(contents ?? '', /position:static/);
+  assert.doesNotMatch(disclosure + contents, /position:(absolute|fixed|sticky)/);
+  assert.match(movementCSS, /\.movement-map-reserves \.map-reserve-tray__units\s*\{[^}]*flex-wrap:wrap/);
 });
