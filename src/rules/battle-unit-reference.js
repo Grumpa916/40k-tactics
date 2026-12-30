@@ -1,5 +1,6 @@
 import { ARMY_UNIT_CATALOG } from "../data/army-unit-catalog.js";
 import { isUserEnteredUnit, withResolvedUnitContent } from "./imported-roster-report.js";
+import { getNecronPinnedStatus } from './necron-pinned-status.js';
 
 function normalizeWeaponName(value) {
   return String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -160,7 +161,8 @@ export function getBattleUnitMovement(state, unit, model = {}) {
     getBattleUnitDatasheet(state, unit)?.characteristics?.movement ?? getBattleUnitDatasheet(state, unit)?.characteristics?.Move;
   const match = typeof raw === 'string' ? raw.match(/^\s*(\d+(?:\.\d+)?)\s*(?:["″]|in)?\s*$/i) : null;
   const value = typeof raw === 'number' ? raw : match ? Number(match[1]) : NaN;
-  return Number.isFinite(value) && value >= 0 ? value : null;
+  if (!Number.isFinite(value) || value < 0) return null;
+  return getNecronPinnedStatus(state, unit?.id) ? Math.max(1, value - 2) : value;
 }
 
 // Missing/unresolved weapon data remains unknown; it never means no ranged weapons.

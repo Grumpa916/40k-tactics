@@ -5,6 +5,7 @@ import {
 } from "./saved-roster-combat-profile.js";
 import { getCustodesChargeAdvisorContext } from "./custodes-tactical-advisor.js";
 import { getTargetStrategicContext } from "./tactical-target-context.js";
+import { getNecronPinnedStatus } from './necron-pinned-status.js';
 
 function unitById(state, unitId) {
   return (Array.isArray(state?.units) ? state.units : [])
@@ -142,17 +143,21 @@ export function getChargeOpportunity(state, {
   const strategicContext = getTargetStrategicContext(state, { playerId, targetUnitId });
   const projectedFight = meleeProjection(state, attacker, target, true);
   const projectedCounterFight = meleeProjection(state, target, attacker);
+  const pin = getNecronPinnedStatus(state, attackerId);
+  const chargePenalty = pin ? 2 : 0;
   const unmodifiedSuccessProbability = getChargeSuccessProbability(measured);
   const unmodifiedMapSuccessProbability = getChargeSuccessProbability(mapped);
+  const baseSuccessProbability = getChargeSuccessProbability(measured == null ? null : measured + chargePenalty);
+  const baseMapSuccessProbability = getChargeSuccessProbability(mapped == null ? null : mapped + chargePenalty);
   const measuredCustodesCharge = getCustodesChargeAdvisorContext(state, {
     playerId,
     unitId: attackerId,
-    baseProbability: unmodifiedSuccessProbability ?? Number.NaN
+    baseProbability: baseSuccessProbability ?? Number.NaN
   });
   const mapCustodesCharge = getCustodesChargeAdvisorContext(state, {
     playerId,
     unitId: attackerId,
-    baseProbability: unmodifiedMapSuccessProbability ?? Number.NaN
+    baseProbability: baseMapSuccessProbability ?? Number.NaN
   });
   const exactSuccessProbability = measuredCustodesCharge.adjustedProbability;
   const mapSuccessProbability = mapCustodesCharge.adjustedProbability;
@@ -193,6 +198,7 @@ export function getChargeOpportunity(state, {
     unmodifiedSuccessProbability,
     mapSuccessProbability,
     unmodifiedMapSuccessProbability,
+    chargeRollModifier: -chargePenalty,
     probabilityBasis: exactSuccessProbability != null ? "measured" : mapSuccessProbability != null ? "map-approximation" : "unknown",
     custodesCharge,
     projectedFight,
@@ -201,8 +207,8 @@ export function getChargeOpportunity(state, {
     decisionScore,
     recommendation,
     assumption: custodesCharge?.rerollCharge
-      ? `Charge probability uses 2D6 and the ${custodesCharge.ruleName} full Charge re-roll.${custodesCharge.advanceChargePermission?' Preternatural Rapidity also permits this unit to charge after its Advance.':''} Projected melee assumes a successful charge. Other modifiers, terrain and model placement remain tabletop-authoritative.`
-      : "Projected melee assumes a successful charge. Charge probability uses an unmodified 2D6 roll against the measured distance. Re-rolls, charge modifiers, terrain, model placement and special rules are not applied unless separately modeled; tabletop legality remains authoritative."
+      ? `Charge probability uses 2D6${pin ? ' with the pinned −2 Charge roll penalty' : ''} and the ${custodesCharge.ruleName} full Charge re-roll.${custodesCharge.advanceChargePermission?' Preternatural Rapidity also permits this unit to charge after its Advance.':''} Projected melee assumes a successful charge. Other modifiers, terrain and model placement remain tabletop-authoritative.`
+      : `Projected melee assumes a successful charge. Charge probability uses 2D6${pin ? ' with the pinned −2 Charge roll penalty' : ' without modifiers'} against the measured distance. Re-rolls, other charge modifiers, terrain, model placement and special rules are not applied unless separately modeled; tabletop legality remains authoritative.`
   });
 }
 
