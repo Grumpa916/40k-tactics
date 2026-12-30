@@ -15,6 +15,7 @@ import { renderMovementAdvisor } from './movement-advisor.js';
 import { renderMovementRosterRail, renderMovementSelectedUnitCard } from './movement-dashboard-view.js';
 import { renderSmokeAndMirrorsRemovalControls } from './smoke-and-mirrors-removal-controls.js';
 import { renderTectonicReverberationsControls, renderNecronPinnedReminder, readTectonicReverberations } from './necron-geomancer-controls.js';
+import { canUseTransdimensionalDisplacement } from '../rules/necron-transdimensional-displacement.js';
 import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/custodes-tactical-advisor.js';
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
@@ -54,6 +55,7 @@ const MOVEMENT_LABELS = {
 
 function movementActionLabel(action, refinement = null) {
   if (!action) return "Select movement";
+  if (action.payload?.transdimensionalDisplacement) return 'Transdimensional Advance recorded';
   if (refinement?.movementType === 'advance') {
     const roll = Number(refinement.advanceRoll);
     return Number.isInteger(roll) ? `Advance recorded · +${roll}\"` : "Advance recorded";
@@ -171,13 +173,14 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const advanceReady = Number.isInteger(advanceRoll) && advanceRoll >= 1 && advanceRoll <= 6;
       const advanceRollButtons = [1,2,3,4,5,6].map((value) => `<button type="button" data-advance-roll="${value}" aria-pressed="${value === advanceRoll}" class="${value === advanceRoll ? "is-selected" : ""}"${value === advanceRoll ? ' style="background:#c4e99b;color:#17212b;border-color:#c4e99b;font-weight:800"' : ""}>${value}</button>`).join("");
       const canRefine = action && action.type !== 'unit.stationary_recorded';
+      const canRefineMovement = canRefine && !action.payload?.transdimensionalDisplacement;
       const markerRemovalControls = renderSmokeAndMirrorsRemovalControls(state, {
         playerId,
         unitId: selected.id,
         perspectivePlayerId: perspectivePlayerId ?? state.players?.[0]?.id ?? playerId,
         movementCompleted: Boolean(canRefine)
       });
-      const refinementControls = canRefine ? `<details class="move-refine"><summary>Refine move type</summary>
+      const refinementControls = canRefineMovement ? `<details class="move-refine"><summary>Refine move type</summary>
         <div class="move-actions">
           <div class="advance-choice">
             <span>Advance roll: <strong data-advance-roll-value>${advanceReady ? advanceRoll : "—"}</strong></span>
@@ -206,7 +209,11 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
                 <button type="button" data-move-advance${advanceReady ? "" : " disabled"}>${advanceReady ? `Advance +${advanceRoll}"` : "Select Advance roll"}</button>
               </div>
               ${state.phase==='movement' ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['hazard'],label:'Desperate Escape · before moving',hazardContext:'desperate-escape'}) : ''}
-            </div>`}
+            </div>${canUseTransdimensionalDisplacement(state, selected) ? `<div class="move-actions"><strong>Transdimensional Displacement</strong>
+              <p>Advance with no maximum distance and move through any models. Drag this marker to its destination after confirming the physical position.</p>
+              <label><input type="checkbox" data-transdimensional-advance> Use Transdimensional Advance on the next map drag</label>
+              <label><input type="checkbox" data-transdimensional-placement-confirmed> Final position will be more than 8″ horizontally from every enemy unit</label>
+            </div>` : ''}`}
         ${renderCalistus(state, selected, action)}
       </div>`;
     }
@@ -338,9 +345,14 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         }
       }));
       const actionRecorded = Boolean(movementAction(state, unit.id)) || isDisembarkMovementRestricted(state,unit.id);
+      const special = !actionRecorded && selectedUnitId === unit.id && canUseTransdimensionalDisplacement(state, unit) &&
+        container.querySelector?.('[data-transdimensional-advance]')?.checked === true;
       session.dispatch({
-        type: actionRecorded ? COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION : COMMAND_TYPES.RESOLVE_NORMAL_MOVE,
-        payload: actionRecorded ? { unitId: unit.id, playerId: unit.ownerId, moves } : { unitId: unit.id, moves }
+        type: actionRecorded ? COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION : special ? COMMAND_TYPES.RESOLVE_ADVANCE : COMMAND_TYPES.RESOLVE_NORMAL_MOVE,
+        payload: actionRecorded ? { unitId: unit.id, playerId: unit.ownerId, moves } : special
+          ? { unitId: unit.id, moves, transdimensionalDisplacement: true,
+            placementConfirmed: container.querySelector?.('[data-transdimensional-placement-confirmed]')?.checked === true }
+          : { unitId: unit.id, moves }
       });
       errorMessage = "";
     } catch (error) {
