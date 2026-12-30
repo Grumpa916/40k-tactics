@@ -14,6 +14,7 @@ import { captureViewContinuity } from './view-continuity.js';
 import { renderMovementAdvisor } from './movement-advisor.js';
 import { renderMovementRosterRail, renderMovementSelectedUnitCard } from './movement-dashboard-view.js';
 import { renderSmokeAndMirrorsRemovalControls } from './smoke-and-mirrors-removal-controls.js';
+import { renderTectonicReverberationsControls, renderNecronPinnedReminder, readTectonicReverberations } from './necron-geomancer-controls.js';
 import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/custodes-tactical-advisor.js';
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
@@ -190,6 +191,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       </details>` : '';
       editor = `<div class="move-editor">
         <h2>${escapeHtml(selected.name)}</h2>
+        ${renderNecronPinnedReminder(state, selected)}
         ${action
           ? `<p class="move-editor__status"><strong>✓ ${escapeHtml(movementActionLabel(action, refinement))}</strong></p>
              ${markerRemovalControls}
@@ -244,7 +246,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const threatPanel = playerId === (perspectivePlayerId ?? state.players?.[0]?.id)
         ? '<details class="movement-threats"><summary data-threat-toggle>Enemy threat ranges</summary><div data-threat-list></div></details>' : '';
       const scoringWatch = renderOpponentScoringWatch(state, { playerId: perspectivePlayerId ?? playerId });
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${threatPanel}</div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${renderTectonicReverberationsControls(state, playerId)}${threatPanel}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -269,6 +271,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         <p>Drag an active player’s marker to place or refine its approximate position. If no movement choice has been recorded yet, the first drag records a Normal Move. Later drags only refine map position.</p>
       </section>
       ${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ""}
+      ${renderTectonicReverberationsControls(state, playerId)}
       <section>${advisor}</section>
       <section><div class="move-heading"><h2>Eligible units</h2><span>Active player only</span></div><div class="move-units">${unitCards}</div></section>
       <section>${editor}</section>
@@ -580,6 +583,19 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if(reroll)reroll.checked=false;
     if(event.target.matches('[data-overwatch-unit]'))refreshOverwatchWeaponReference(root,session.getState());
   }
+  function handleSubmit(event) {
+    const form = event.target?.closest?.('[data-necron-geomancer]');
+    if (!form) return;
+    event.preventDefault();
+    try {
+      const state = session.getState();
+      session.dispatch({ type: COMMAND_TYPES.RECORD_NECRON_TECTONIC_REVERBERATIONS,
+        payload: readTectonicReverberations(form, state.activePlayer ?? state.battle?.activePlayerId) });
+      errorMessage = '';
+    } catch (error) { errorMessage = error?.message ?? String(error); }
+    render();
+  }
+  container.addEventListener('submit', handleSubmit);
   container.addEventListener("change", resetOverwatchConfirmation);
   container.addEventListener("click", handleOverwatchMapClick, true);
   container.addEventListener("pointerdown", stopOverwatchMapDrag, true);
@@ -610,6 +626,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     },
     destroy() {
       unsubscribe();
+      container.removeEventListener('submit', handleSubmit);
       container.removeEventListener("change", resetOverwatchConfirmation);
       container.removeEventListener("click", handleOverwatchMapClick, true);
       container.removeEventListener("pointerdown", stopOverwatchMapDrag, true);
