@@ -11,6 +11,7 @@ import { getCustodesDetachmentRuleReminders, getCustodesDetachmentStratagemRemin
 import { renderSpaceMarineStratagemOpportunities } from './space-marine-stratagem-controls.js';
 import { getSpaceMarineStratagemOpportunities } from '../engine/space-marine-stratagem-transitions.js';
 import { renderCustodesDetachmentStratagemControls, readCustodesDetachmentStratagemForm } from './custodes-detachment-stratagem-controls.js';
+import { renderResurrectionOrbControls, readResurrectionOrbForm } from './necron-resurrection-orb-controls.js';
 
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#039;');
 const stylesheet=new URL('./styles/rules-reminders.css?v=moment-shackle-phase-opening',import.meta.url).href;
@@ -198,6 +199,7 @@ export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null
     (used.length?'<details><summary>Used abilities · '+used.length+'</summary>'+used.map(entry=>renderEntry(entry,state,playerId)).join('')+'</details>':'')+
     renderGuardiansStratagemOpportunities(state,{playerId})+renderDetachmentStratagemReminders(state,playerId)+
     renderSpaceMarineStratagemOpportunities(state,{playerId,unitId,livePanel:false})+
+    renderResurrectionOrbControls(state,{playerId,message})+
     '<form class="rules-unit-note-editor'+(isOpponentUnit(state,unitId,playerId)?' is-opponent':'')+'" data-save-unit-rules-note><h3>Unit notes</h3><span class="rules-owner-label" data-note-owner-label>'+(isOpponentUnit(state,unitId,playerId)?'Opponent':'Your army')+'</span><label>Unit<select data-rules-note-unit>'+units.map(unit=>'<option value="'+esc(unit.id)+'"'+(unit.id===unitId?' selected':'')+'>'+esc((state.players?.find(p=>p.id===unit.ownerId)?.name??unit.ownerId)+' · '+unitDisplayName(state,unit))+'</option>').join('')+'</select></label>'+
     '<label>Notes<textarea data-unit-rules-note maxlength="2000" rows="4" placeholder="A reminder for this unit…">'+esc(draft??getUnitBattleNote(state,unitId))+'</textarea></label><button type="submit"'+(!unitId?' disabled':'')+'>Save unit notes</button></form></section></div>';
 }
@@ -271,6 +273,12 @@ export function createRulesReminderController(container,{session,perspectivePlay
     event.target.blur?.();
   }
   function submit(event){
+    if(event.target?.hasAttribute?.('data-necron-orb')) {
+      event.preventDefault?.();
+      try {session.dispatch({type:COMMAND_TYPES.RECORD_NECRON_RESURRECTION_ORB,payload:readResurrectionOrbForm(event.target,perspective(session.getState(),perspectivePlayerId))});message='Resurrection Orb recorded; wounds and models updated.';}
+      catch(error){message=error.message;open=true;}
+      refresh();return;
+    }
     if(event.target?.hasAttribute?.('data-guardians-stratagem-form')) {
       event.preventDefault?.();
       try {session.dispatch({type:COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE,payload:readGuardiansStratagemForm(event.target)});message=event.target.getAttribute('data-guardians-id')==='superhuman-focus'?'Superhuman Focus recorded; CP updated.':'Stratagem recorded; CP updated.';}

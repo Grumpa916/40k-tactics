@@ -9,7 +9,11 @@ const automatedAbilitySummaries = {
   'necrons:necron-warriors': { 'Their Number is Legion':'You may re-roll the D3 when this unit activates Reanimation Protocols. Record the final result in Command.' },
   'necrons:canoptek-reanimator': { 'Nanoscarab Reanimation Beam (Aura)':'Friendly Necrons within 3″ heal an additional D3 when their Reanimation Protocols activate. Confirm range and record the separate roll.' },
   'necrons:canoptek-spyders': { 'Canoptek Swarm':'In your Command phase, return one destroyed Scarab Swarm model per surviving Spyder model to one friendly Scarab Swarm within 6″. Confirm range and placement in Command.' },
-  'necrons:canoptek-macrocytes': { 'Nanoscarab Projector':'An equipped projector can add one reanimated wound to a friendly Necron unit within 3″ once per battle round. Confirm range in Command.' }
+  'necrons:canoptek-macrocytes': { 'Nanoscarab Projector':'An equipped projector can add one reanimated wound to a friendly Necron unit within 3″ once per battle round. Confirm range in Command or the Orb controls.' },
+  'necrons:catacomb-command-barge': { 'Resurrection Orb (Once per battle, per unit)':'At the end of any phase, one friendly Necron Infantry or Mounted unit within 6″ can heal D6 through Reanimation Protocols. Use the Orb controls in Rules.' },
+  'necrons:overlord': { 'Resurrection Orb (Once per battle, per unit)':'If equipped, this unit can heal D6 through Reanimation Protocols at the end of any phase. Use the Orb controls in Rules.' },
+  'necrons:overlord-with-translocation-shroud': { 'Resurrection Orb (Once per battle, per unit)':'This unit can heal D6 through Reanimation Protocols at the end of any phase. Use the Orb controls in Rules.' },
+  'necrons:lokhust-lord': { 'Resurrection Orb (Once per battle, per unit)':'If equipped, this unit can heal D6 through Reanimation Protocols at the end of any phase. Use the Orb controls in Rules.' }
 };
 
 function attachmentMetadata(record) {
