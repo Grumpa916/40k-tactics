@@ -83,73 +83,61 @@
 .movement-selected-unit__token.is-friendly{background:#213f60;border-color:#79bbff}
 .movement-selected-unit__token.is-opponent{background:#602e34;border-color:#ff8585}
 
-/* Keep the Reserves dock on the map's right edge, clear of the left Units
-   drawer. It must remain visible while the drawer is open during live play. */
-@media (min-width:761px) and (orientation:landscape) {
-  .battle-shell.is-tabletop-experiment .combat-workspace[data-combat-phase=movement] .combat-workspace__map {
-    position:relative;
-  }
-  .battle-shell.is-tabletop-experiment .combat-workspace[data-combat-phase=movement] .movement-map-reserves {
-    position:absolute;
-    z-index:40;
-    right:6px;
-    bottom:6px;
-    max-width:calc(100% - 12px);
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves > summary {
-    box-sizing:border-box;
-    display:flex;
-    align-items:center;
-    min-height:44px;
-    padding:6px 10px;
-    border:1px solid #718896;
-    border-radius:8px;
-    background:#172b34;
-    color:#f1f5f2;
-    font-size:12px;
-    font-weight:750;
-    cursor:pointer;
-    touch-action:manipulation;
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves__popover {
-    position:absolute;
-    right:0;
-    bottom:calc(100% + 6px);
-    box-sizing:border-box;
-    width:min(385px,calc(100vw - 48px));
-    max-height:min(360px,65dvh);
-    overflow:auto;
-    padding:6px;
-    border:1px solid #718896;
-    border-radius:9px;
-    background:#15242c;
-    box-shadow:0 10px 28px #000b;
-    -webkit-overflow-scrolling:touch;
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves__popover .map-reserve-tray {
-    display:flex;
-    flex-direction:column;
-    align-items:stretch;
-    margin:0 0 6px;
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves__popover .map-reserve-tray__units {
-    min-width:0;
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves__popover .map-reserve-tray button {
-    min-height:44px !important;
-  }
-  .battle-shell.is-tabletop-experiment .movement-map-reserves__popover .map-reserve-tray small {
-    display:block;
-    margin-top:4px;
-  }
+/* Reserve controls live in the panel scroll flow at every viewport size.
+   Keeping the disclosure and its contents in flow leaves the map tappable. */
+.battle-shell.is-tabletop-experiment .combat-workspace[data-combat-phase=movement] .movement-map-reserves {
+  position:static;
+  display:block;
+  min-width:0;
+  max-width:100%;
+  margin:8px 0;
 }
-
-
-/* In live play, keep the reserves disclosure inside the scrollable controls panel, never over map units. */
 .battle-shell.is-tabletop-experiment .combat-workspace__panel .movement-map-reserves__popover {
   position:static;
   width:auto;
-  max-height:min(320px,45dvh);
+  max-width:100%;
+  max-height:none;
   margin-top:6px;
+  padding:6px;
+  border:1px solid #718896;
+  border-radius:9px;
+  background:#15242c;
   box-shadow:none;
+}
+.battle-shell.is-tabletop-experiment .movement-map-reserves > summary {
+  box-sizing:border-box;
+  min-height:44px;
+  padding:10px;
+  border:1px solid #718896;
+  border-radius:8px;
+  background:#172b34;
+  color:#f1f5f2;
+  font-size:13px;
+  font-weight:750;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.battle-shell.is-tabletop-experiment .movement-map-reserves .map-reserve-tray {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-width:0;
+  gap:6px;
+  padding:8px;
+}
+.battle-shell.is-tabletop-experiment .movement-map-reserves .map-reserve-tray__units {
+  display:flex;
+  flex-wrap:wrap;
+  overflow:visible;
+  min-width:0;
+  gap:6px;
+}
+.battle-shell.is-tabletop-experiment .movement-map-reserves .map-reserve-tray button {
+  min-height:44px!important;
+  font-size:13px!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.battle-shell.is-tabletop-experiment .movement-map-reserves .map-reserve-tray small {
+  display:block;
 }
