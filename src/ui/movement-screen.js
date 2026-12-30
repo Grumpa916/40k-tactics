@@ -109,7 +109,12 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   let errorMessage = "";
   let advanceRoll = null;
   let livePointerDrag = null;
-  let rosterView = 'mine';
+  const rosterSideForUnit = (state, unitId) => {
+    const localId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
+    const unit = state.units?.find(item => item.id === unitId);
+    return unit && localId && unit.ownerId !== localId ? 'opponent' : 'mine';
+  };
+  let rosterView = rosterSideForUnit(session.getState(), selectedUnitId);
   let overwatchReviewKey = null;
 
   function movementAction(state, unitId) {
@@ -127,7 +132,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if (unitId !== selectedUnitId) advanceRoll = null;
     selectedUnitId = unitId;
     unitSelection?.select(session.getState(), unitId);
-    rosterView = 'mine';
+    rosterView = rosterSideForUnit(session.getState(), unitId);
     errorMessage = "";
   }
 
@@ -143,6 +148,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if (!selectable.some((unit) => unit.id === selectedUnitId)) {
       selectedUnitId = eligible[0]?.id ?? selectable[0]?.id ?? null;
       advanceRoll = null;
+      rosterView = rosterSideForUnit(state, selectedUnitId);
     }
     const selected = eligible.find((unit) => unit.id === selectedUnitId) ?? null;
     const selectedAny = selectable.find((unit) => unit.id === selectedUnitId) ?? null;
@@ -167,7 +173,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const markerRemovalControls = renderSmokeAndMirrorsRemovalControls(state, {
         playerId,
         unitId: selected.id,
-        perspectivePlayerId: perspectivePlayerId ?? playerId,
+        perspectivePlayerId: perspectivePlayerId ?? state.players?.[0]?.id ?? playerId,
         movementCompleted: Boolean(canRefine)
       });
       const refinementControls = canRefine ? `<details class="move-refine"><summary>Refine move type</summary>
@@ -474,6 +480,10 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const state = session.getState();
       const unit = state.units.find((item) => item.id === unitId);
       if (unit && unit.ownerId !== (state.activePlayer ?? state.battle?.activePlayerId)) {
+        if (rosterView !== rosterSideForUnit(state, unitId)) {
+          rosterView = rosterSideForUnit(state, unitId);
+          render();
+        }
         inspectThreats(getCombatFormationRootId(state,unit));
         return;
       }
