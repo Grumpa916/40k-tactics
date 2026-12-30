@@ -2,13 +2,15 @@ import { isManualScoringEnabled } from '../config/feature-flags.js';
 import { getConsecrateReviewState } from '../rules/consecrate-state.js';
 import { getScoringCheckpointReminder } from '../application/scoring-checkpoint-reminders.js';
 import { bindConsecrateReview, renderConsecrateReviewSection } from './consecrate-review.js';
+import { renderTunnellingHorrorsEndTurn } from './necron-tunnelling-horrors-controls.js';
+import { COMMAND_TYPES } from '../commands/game-commands.js';
 
 /**
  * The live end-of-turn checkpoint must have a usable screen. In particular,
  * Consecrate review is optional: tabletop actions and VP remain player-confirmed.
  * An unfinished mission review must never trap a saved game in end_turn.
  */
-export function renderEndTurnContent(state, { perspectivePlayerId = null } = {}) {
+export function renderEndTurnContent(state, { perspectivePlayerId = null, message = '' } = {}) {
   const consecrate = getConsecrateReviewState(state);
   const scoringDue = isManualScoringEnabled() && Boolean(getScoringCheckpointReminder(state, {
     previousPhase: 'fight',
@@ -31,6 +33,9 @@ export function renderEndTurnContent(state, { perspectivePlayerId = null } = {})
     '.battle-end-turn .battle-consecrate-review__confirm{display:flex;gap:10px;align-items:center;}' +
     '.battle-end-turn .battle-consecrate-review__confirm input{width:22px;height:22px;flex-shrink:0;}' +
     '.battle-end-turn [data-consecrate-review-form]{display:grid;gap:12px;}' +
+    '.battle-end-turn .battle-tunnelling-horrors,.battle-tunnelling-horrors form{display:grid;gap:12px;border:1px solid #60778e;border-radius:12px;padding:14px;background:#142231;}' +
+    '.battle-end-turn .battle-tunnelling-horrors button{min-height:48px;padding:12px;font:inherit;font-weight:700;}' +
+    '.battle-end-turn .battle-tunnelling-horrors input{width:22px;height:22px;vertical-align:middle;}' +
     '</style>' +
     '<section class="battle-end-turn" data-end-turn-screen aria-label="End of turn review">' +
     '<h2>End of turn</h2>' +
@@ -39,20 +44,37 @@ export function renderEndTurnContent(state, { perspectivePlayerId = null } = {})
       : 'Scores come from Warmind. Finish the turn when the table is ready.') + '</p>' +
     (scoringDue ? '<div><button type="button" data-open-scoring-checkpoint>Review mission scoring</button></div>' : '') +
     consecrateContent +
+    renderTunnellingHorrorsEndTurn(state) +
+    (message ? '<p role="status">' + String(message).replaceAll('&','&amp;').replaceAll('<','&lt;') + '</p>' : '') +
     '<p>When you are ready, use <strong>Finish turn</strong> above to continue to the opponent. You may finish without recording a Consecrate selection; unrecorded objectives are not marked as consecrated.</p>' +
     '</section>';
 }
 
 export function createEndTurnScreen(container, { session, perspectivePlayerId = null } = {}) {
-  if (!container || typeof session?.getState !== 'function' || typeof session?.subscribe !== 'function') {
+  if (!container || typeof session?.getState !== 'function' || typeof session?.subscribe !== 'function' || typeof session?.dispatch !== 'function') {
     throw new TypeError('End-of-turn screen needs a container and game session.');
   }
+  let message = '';
   function render() {
     if (session.getState()?.phase !== 'end_turn') return;
-    container.innerHTML = renderEndTurnContent(session.getState(), { perspectivePlayerId });
+    container.innerHTML = renderEndTurnContent(session.getState(), { perspectivePlayerId, message });
     bindConsecrateReview(container, session);
   }
+  function onSubmit(event) {
+    const form = event.target?.closest?.('[data-tunnelling-horrors]');
+    if (!form) return;
+    event.preventDefault();
+    try {
+      session.dispatch({ type: COMMAND_TYPES.RECORD_NECRON_TUNNELLING_HORRORS,
+        payload: { playerId: form.getAttribute('data-tunnelling-player'), unitId: form.getAttribute('data-tunnelling-horrors'),
+          unengagedConfirmed: form.querySelector('[name="unengagedConfirmed"]')?.checked === true,
+          phaseEndConfirmed: true } });
+      message = 'Tunnelling Horrors recorded. This unit must ingress in its next Movement phase.';
+    } catch (error) { message = error?.message ?? String(error); }
+    render();
+  }
+  container.addEventListener?.('submit', onSubmit);
   render();
   const unsubscribe = session.subscribe(render);
-  return { render, destroy() { unsubscribe(); } };
+  return { render, destroy() { unsubscribe(); container.removeEventListener?.('submit', onSubmit); } };
 }

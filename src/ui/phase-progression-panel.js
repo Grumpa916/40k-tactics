@@ -3,6 +3,7 @@ import { isPunishmentCondemnationRequired } from '../rules/punishment-condemnati
 import { TURN_STEPS } from '../state/turn.js';
 import { getCommandPhaseExitBlocker } from '../rules/command-phase-readiness.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
+import { getRequiredTunnellingHorrorsIngress } from '../rules/necron-tunnelling-horrors.js';
 import { renderContextualUnitPrompts } from './rules-reminder-panel.js';
 
 const LABELS = { start_turn: 'Start of turn', command: 'Command', movement: 'Movement', shooting: 'Shooting', charge: 'Charge', fight: 'Fight', end_turn: 'End of turn', end_battle_round: 'End of battle round' };
@@ -21,7 +22,9 @@ export function getPhaseProgressionAction(state) {
   if (phase === 'end_battle_round') return { type: COMMAND_TYPES.ADVANCE_BATTLE_ROUND, payload: {}, label: 'Begin Round ' + (state.battle.round + 1) };
   const next = TURN_STEPS[TURN_STEPS.indexOf(phase) + 1];
   if (!TURN_STEPS.includes(phase) || !next) return null;
-  const blocker = phase === 'command'
+  const blocker = phase === 'movement' && getRequiredTunnellingHorrorsIngress(state,state.activePlayer??state.battle?.activePlayerId).length
+    ? 'Place the Tunnelling Horrors unit from Strategic Reserves before ending Movement.'
+    : phase === 'command'
     ? (getPendingVenatariIngress(state).length
       ? 'Place the confirmed Swift Ruin arrival from its tray before leaving Movement.'
       : getCommandPhaseExitBlocker(state))
