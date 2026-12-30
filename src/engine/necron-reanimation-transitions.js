@@ -43,11 +43,15 @@ export function recordNecronReanimation(state,{playerId,unitId,roll,rerolled=fal
   }
   liveWargear={...unit.liveWargear,source:'necron-reanimation-confirmed',modelsRemaining:afterModels,activeSelections,undoSnapshot:null};
  }
- const updated={...unit,wounds:afterWounds,...(afterModels!==vitals.models?{currentStrength:afterModels,liveWargear}:{})};
+ // Expanded map markers cannot silently acquire a legal position for a returned
+ // model. Collapse to the unit marker; the player can expand and place it again.
+ const mapReset=afterModels>vitals.models&&unit.models?.length
+  ?{models:[],position:unit.position??unit.models.find(model=>model.position)?.position??null}:{};
+ const updated={...unit,wounds:afterWounds,...(afterModels!==vitals.models?{currentStrength:afterModels,liveWargear,...mapReset}:{})};
  const next={...state,units:state.units.map(item=>item.id===unitId?updated:item)};
  return appendHistoryEntry(next,createEvent('necrons.reanimation_recorded',{
   kind:'command',unitId,playerId,roll,rerolled,reanimatorUnitId,reanimatorRoll,projectorUnitId,
   woundsBefore:vitals.wounds,woundsAfter:afterWounds,modelsBefore:vitals.models,modelsAfter:afterModels,
-  healing,placementConfirmed:afterModels>vitals.models,turnKey:reanimationKey(state),round:state.battle.round,turn:state.turn,phase:state.phase
+  healing,placementConfirmed:afterModels>vitals.models,mapModelsCollapsed:!!mapReset.models,turnKey:reanimationKey(state),round:state.battle.round,turn:state.turn,phase:state.phase
  }));
 }

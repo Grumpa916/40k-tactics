@@ -70,3 +70,11 @@ test('single-model healing does not invent casualties or allow a Warrior-only re
  assert.equal(healed.currentStrength,undefined);
  assert.throws(()=>recordNecronReanimation(state,{playerId:'p1',unitId:'warriors',roll:1}),/placement/);
 });
+test('returning a model collapses stale expanded map markers for tabletop repositioning',()=>{
+ const state=battle();
+ state.units[0].models=Array.from({length:8},(_,index)=>({id:'w'+index,position:{x:12+index,y:8}}));
+ const next=recordNecronReanimation(state,{playerId:'p1',unitId:'warriors',roll:2,placementConfirmed:true});
+ assert.deepEqual(next.units[0].models,[]);
+ assert.deepEqual(next.units[0].position,{x:12,y:8});
+ assert.equal(next.history.at(-1).payload.mapModelsCollapsed,true);
+});

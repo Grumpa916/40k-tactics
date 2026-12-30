@@ -9,7 +9,7 @@ export function renderNecronReanimationControls(state,{playerId,message=''}={}) 
  const options=(items,none)=>'<option value="">'+esc(none)+'</option>'+items.map(item=>'<option value="'+esc(item.id)+'">'+esc(unitDisplayName(state,item))+'</option>').join('');
  const style=new URL('./styles/necron-reanimation.css',import.meta.url).href;
  return '<link rel="stylesheet" href="'+esc(style)+'"><details class="command-tabletop-section necron-reanimation" data-view-key="necron-reanimation" open><summary>Reanimation Protocols · '+opportunities.filter(item=>!item.used).length+' to review</summary>'+
-  '<p>Roll for each injured unit in your Command phase. Confirm bonuses and returned model placement at the table. This records actual wounds and model count.</p>'+
+  '<p>Roll for each injured unit in your Command phase. Confirm bonuses and returned model placement at the table. This records actual wounds and model count. Expanded map squads collapse to one marker when a model returns; expand them again to position each model.</p>'+
   (message?'<p role="status">'+esc(message)+'</p>':'')+
   opportunities.map(entry=>'<form data-necron-reanimation="'+esc(entry.unitId)+'"><h3>'+esc(unitDisplayName(state,entry.unitId))+'</h3><p>'+esc(entry.vitals.wounds)+' / '+esc(entry.vitals.startingWounds)+' wounds · '+esc(entry.vitals.models??'—')+' / '+esc(entry.vitals.startingModels??'—')+' models'+(entry.used?' · Recorded':'')+'</p>'+
    (entry.used?'':entry.manualOnly?'<p>An attached model has lost wounds. Resolve this combined unit at the table and update its model and wound totals manually.</p>':
