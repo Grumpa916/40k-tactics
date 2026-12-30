@@ -8,6 +8,7 @@ const automatedAbilitySummaries = {
   'necrons:ctan-shard-of-the-deceiver': { 'Grand Illusion':'After both armies deploy, redeploy up to three Necron units, including into Strategic Reserves above the normal limit. Record the selected units in deployment.' },
   'necrons:necron-warriors': { 'Their Number is Legion':'You may re-roll the D3 when this unit activates Reanimation Protocols. Record the final result in Command.' },
   'necrons:canoptek-reanimator': { 'Nanoscarab Reanimation Beam (Aura)':'Friendly Necrons within 3″ heal an additional D3 when their Reanimation Protocols activate. Confirm range and record the separate roll.' },
+  'necrons:canoptek-spyders': { 'Canoptek Swarm':'In your Command phase, return one destroyed Scarab Swarm model per surviving Spyder model to one friendly Scarab Swarm within 6″. Confirm range and placement in Command.' },
   'necrons:canoptek-macrocytes': { 'Nanoscarab Projector':'An equipped projector can add one reanimated wound to a friendly Necron unit within 3″ once per battle round. Confirm range in Command.' }
 };
 
