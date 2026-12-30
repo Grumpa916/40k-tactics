@@ -4,6 +4,12 @@ export const NECRONS_POINTS_SOURCE = 'https://40k-rules.warhammer-community.com/
 export const NECRONS_PACK_SOURCE = 'https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_necrons-pkiznjz5rf-w2rh5jkc5r.pdf';
 const profileSource = 'https://wahapedia.ru/wh40k11ed/factions/necrons/datasheets.html';
 const statNames = { M:'Move', T:'Toughness', SV:'Save', W:'Wounds', LD:'Leadership', OC:'Objective Control' };
+const automatedAbilitySummaries = {
+  'necrons:ctan-shard-of-the-deceiver': { 'Grand Illusion':'After both armies deploy, redeploy up to three Necron units, including into Strategic Reserves above the normal limit. Record the selected units in deployment.' },
+  'necrons:necron-warriors': { 'Their Number is Legion':'You may re-roll the D3 when this unit activates Reanimation Protocols. Record the final result in Command.' },
+  'necrons:canoptek-reanimator': { 'Nanoscarab Reanimation Beam (Aura)':'Friendly Necrons within 3″ heal an additional D3 when their Reanimation Protocols activate. Confirm range and record the separate roll.' },
+  'necrons:canoptek-macrocytes': { 'Nanoscarab Projector':'An equipped projector can add one reanimated wound to a friendly Necron unit within 3″ once per battle round. Confirm range in Command.' }
+};
 
 function attachmentMetadata(record) {
   const review = { status:'source-reviewed', officialRulesCrossCheck:'current-mfm-attachment-list',
@@ -33,7 +39,7 @@ export const NECRONS_ARMY_CATALOG = Object.freeze(NECRONS_REFERENCE_DATA.map(rec
     verificationStatus:'reference-profiles-loadout-review-pending',
     datasheet:{ characteristics, keywords:profile.keywords,
       weapons:profile.weapons.map(w=>({...w,...Object.fromEntries(['attacks','strength','ap','damage'].map(k=>[k,/^-?\d+$/.test(w[k])?Number(w[k]):w[k]]))})),
-      abilities:profile.abilities,
+      abilities:profile.abilities.map(ability=>({...ability,description:automatedAbilitySummaries[record.id]?.[ability.name]??ability.description})),
       mixedCharacteristics:record.mixedCharacteristics,
       referenceOnly:true, ...attachmentMetadata(record) }
   });

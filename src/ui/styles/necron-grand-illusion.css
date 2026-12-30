@@ -1,0 +1,6 @@
+.necron-grand-illusion { border: 1px solid #6b735c; border-radius: 10px; padding: 10px; margin: 12px 0; }
+.necron-grand-illusion summary { cursor: pointer; font-weight: 700; padding: 8px; }
+.necron-grand-illusion__units { max-height: 230px; overflow-y: auto; }
+.necron-grand-illusion label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.necron-grand-illusion input[type="checkbox"] { min-width: 44px; min-height: 44px; margin: 0; }
+.necron-grand-illusion button { min-height: 44px; padding: 8px 12px; font: inherit; }

@@ -19,6 +19,7 @@ import { renderCustodesDetachmentStratagemControls } from "./custodes-detachment
 import { captureViewContinuity } from './view-continuity.js';
 import { renderCommandSecondaries } from './command-secondary-view.js';
 import { getBattleRulesReminders } from "../rules/battle-rules-reminders.js";
+import { renderNecronReanimationControls, readNecronReanimationForm } from './necron-reanimation-controls.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -78,6 +79,7 @@ export function createCommandScreen(container, {
   let objectiveMessage = "";
   let katahMessage = "";
   let doctrineMessage = "";
+  let necronMessage = "";
   function recordCp(amount, reason, note) {
     const state = session.getState();
     const playerId = container.querySelector?.("[data-cp-player]")?.value ||
@@ -380,6 +382,16 @@ export function createCommandScreen(container, {
   }
 
   function handleSubmit(event) {
+    const reanimationForm=event.target?.closest?.('[data-necron-reanimation]');
+    if(reanimationForm&&container.contains(reanimationForm)) {
+      event.preventDefault();
+      try {
+        session.dispatch({type:COMMAND_TYPES.RECORD_NECRON_REANIMATION,
+          payload:readNecronReanimationForm(reanimationForm,session.getState().activePlayer)});
+        necronMessage='Reanimation recorded.';
+      } catch(error) {necronMessage=error?.message??String(error);}
+      render();return;
+    }
     const cardChoiceForm = event.target?.closest?.("[data-secondary-card-choice-form]");
     if (cardChoiceForm && container.contains(cardChoiceForm)) {
       event.preventDefault();
@@ -627,6 +639,7 @@ export function createCommandScreen(container, {
       escapeHtml(commandPointsFor(state, playerId)) + '</strong></div></header>' +
       (getUnleashTheLionsOpportunities(state,{playerId}).length
         ? renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'unleash-the-lions'}) : '') +
+      renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
       '<details class="command-tabletop-section"' + (secondaryMissionMode === 'tactical' && tacticalDrawCount < 2 ? ' open' : '') + '><summary>Secondaries</summary>' +
       secondaryMissionManager + secondaryRedrawMarkup + '</details>' +
       (isManualScoringEnabled() ? '<details class="command-tabletop-section"><summary>Scoring review</summary><section>' + scoring + '</section>' + checkpointReview + '</details>' : '') + '</div>';
@@ -672,6 +685,7 @@ export function createCommandScreen(container, {
       escapeHtml(commandPointsFor(state, playerId)) + '</strong></div></header>' +
       '<p class="command-note">Review command points, objective control and command-phase scoring evidence. Mission scoring remains a table-side decision; the app does not award points automatically.</p>' +
       renderSpaceMarineDoctrinePanel(state,{playerId}) +
+      renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
       (doctrineMessage?'<p role="status">'+escapeHtml(doctrineMessage)+'</p>':'') +
       secondaryMissionManager + secondaryRedrawMarkup +
       '<section><h2>Live battlefield map</h2>' +
