@@ -21,6 +21,7 @@ import { renderCommandSecondaries } from './command-secondary-view.js';
 import { getBattleRulesReminders } from "../rules/battle-rules-reminders.js";
 import { renderNecronReanimationControls, readNecronReanimationForm } from './necron-reanimation-controls.js';
 import { renderNecronCommandAbilities, readCanoptekSwarmForm } from './necron-command-ability-controls.js';
+import { renderLordOfStormControls, readLordOfStormStart, readLordOfStormTarget } from './necron-lord-of-storm-controls.js';
 
 function escapeHtml(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
@@ -82,6 +83,7 @@ export function createCommandScreen(container, {
   let doctrineMessage = "";
   let necronMessage = "";
   let necronCommandMessage = "";
+  let necronStormMessage = "";
   function recordCp(amount, reason, note) {
     const state = session.getState();
     const playerId = container.querySelector?.("[data-cp-player]")?.value ||
@@ -384,6 +386,22 @@ export function createCommandScreen(container, {
   }
 
   function handleSubmit(event) {
+    const stormStart=event.target?.closest?.('[data-necron-lord-start]');
+    if(stormStart&&container.contains(stormStart)) {
+      event.preventDefault();
+      try {session.dispatch({type:COMMAND_TYPES.START_NECRON_LORD_OF_STORM,payload:readLordOfStormStart(stormStart,session.getState().activePlayer)});
+        necronStormMessage='Storm targets recorded. Resolve each D6.';
+      } catch(error) {necronStormMessage=error?.message??String(error);}
+      render();return;
+    }
+    const stormTarget=event.target?.closest?.('[data-necron-lord-target]');
+    if(stormTarget&&container.contains(stormTarget)) {
+      event.preventDefault();
+      try {session.dispatch({type:COMMAND_TYPES.RESOLVE_NECRON_LORD_OF_STORM_TARGET,payload:readLordOfStormTarget(stormTarget,session.getState().activePlayer)});
+        necronStormMessage='Storm result recorded.';
+      } catch(error) {necronStormMessage=error?.message??String(error);}
+      render();return;
+    }
     const swarmForm=event.target?.closest?.('[data-necron-canoptek-swarm]');
     if(swarmForm&&container.contains(swarmForm)) {
       event.preventDefault();
@@ -652,6 +670,7 @@ export function createCommandScreen(container, {
         ? renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'unleash-the-lions'}) : '') +
       renderNecronCommandAbilities(state,{playerId,message:necronCommandMessage}) +
       renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
+      renderLordOfStormControls(state,{playerId,message:necronStormMessage}) +
       '<details class="command-tabletop-section"' + (secondaryMissionMode === 'tactical' && tacticalDrawCount < 2 ? ' open' : '') + '><summary>Secondaries</summary>' +
       secondaryMissionManager + secondaryRedrawMarkup + '</details>' +
       (isManualScoringEnabled() ? '<details class="command-tabletop-section"><summary>Scoring review</summary><section>' + scoring + '</section>' + checkpointReview + '</details>' : '') + '</div>';
@@ -699,6 +718,7 @@ export function createCommandScreen(container, {
       renderSpaceMarineDoctrinePanel(state,{playerId}) +
       renderNecronCommandAbilities(state,{playerId,message:necronCommandMessage}) +
       renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
+      renderLordOfStormControls(state,{playerId,message:necronStormMessage}) +
       (doctrineMessage?'<p role="status">'+escapeHtml(doctrineMessage)+'</p>':'') +
       secondaryMissionManager + secondaryRedrawMarkup +
       '<section><h2>Live battlefield map</h2>' +

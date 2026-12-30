@@ -16,6 +16,11 @@ import {
 export function getCommandPhaseExitBlocker(state) {
   if (state?.phase !== 'command') return null;
   const playerId=state.activePlayer ?? state.battle?.activePlayerId;
+  const storm=(state.history??[]).find(event=>event.type==='necrons.lord_of_storm_started'&&
+    event.payload?.playerId===playerId&&event.payload?.round===state.battle?.round&&event.payload?.turn===state.turn);
+  if(storm?.payload?.targetIds?.some(id=>!(state.history??[]).some(event=>
+    event.type==='necrons.lord_of_storm_target_resolved'&&event.payload?.sourceId===storm.payload.sourceId&&event.payload?.targetId===id)))
+    return 'Resolve every Lord of the Storm target before leaving the Command phase.';
   const pendingRedraw=state.scoring?.secondaryMissionRedrawPendingByPlayer?.[playerId];
   if (pendingRedraw && pendingRedraw.round === (state.battle?.round ?? 0) &&
       pendingRedraw.turn === (state.turn ?? 0)) {
