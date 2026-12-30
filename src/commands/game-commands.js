@@ -69,6 +69,7 @@ export const COMMAND_TYPES = Object.freeze({
   START_NECRON_LORD_OF_STORM: "necrons.start_lord_of_storm",
   RESOLVE_NECRON_LORD_OF_STORM_TARGET: "necrons.resolve_lord_of_storm_target",
   RECORD_NECRON_TECTONIC_REVERBERATIONS: "necrons.record_tectonic_reverberations",
+  RECORD_NECRON_ETERNITY_GATE: "necrons.record_eternity_gate",
   START_TURN_CLOCK: "turn_clock.start",
   PAUSE_TURN_CLOCK: "turn_clock.pause",
   RECORD_VICTORY_POINTS: "victory_points.record_award",

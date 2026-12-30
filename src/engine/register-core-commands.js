@@ -60,6 +60,7 @@ import { recordCanoptekSwarm } from './necron-command-ability-transitions.js';
 import { recordResurrectionOrb } from './necron-resurrection-orb-transitions.js';
 import { startLordOfStorm, resolveLordOfStormTarget } from './necron-lord-of-storm-transitions.js';
 import { recordTectonicReverberations } from './necron-geomancer-transitions.js';
+import { recordEternityGate } from './necron-eternity-gate-transitions.js';
 import { startTurnClock, pauseTurnClock } from "./turn-clock-transitions.js";
 import {
   setDeploymentPlanPosition,
@@ -83,6 +84,7 @@ export function registerCoreCommandHandlers() {
     [COMMAND_TYPES.START_NECRON_LORD_OF_STORM, (state, command) => startLordOfStorm(state, command.payload)],
     [COMMAND_TYPES.RESOLVE_NECRON_LORD_OF_STORM_TARGET, (state, command) => resolveLordOfStormTarget(state, command.payload)],
     [COMMAND_TYPES.RECORD_NECRON_TECTONIC_REVERBERATIONS, (state, command) => recordTectonicReverberations(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_ETERNITY_GATE, (state, command) => recordEternityGate(state, command.payload)],
     [COMMAND_TYPES.RECORD_VENATARI_ABILITY_USE, (state, command) => recordVenatariAbilityUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE, (state, command) => recordGuardiansStratagemUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_CUSTODES_DETACHMENT_STRATAGEM_USE, (state, command) => recordCustodesDetachmentStratagemUse(state, command.payload)],
