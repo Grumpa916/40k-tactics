@@ -62,6 +62,8 @@ export const COMMAND_TYPES = Object.freeze({
   SET_MANUAL_BATTLE_SHOCK: "battle_shock.set_status",
   RECORD_BATTLE_SHOCK_TEST: "battle_shock.record_test",
   RECORD_FACTION_ABILITY_DECISION: "faction_ability.record_decision",
+  RECORD_NECRON_REANIMATION: "necrons.record_reanimation",
+  RECORD_NECRON_GRAND_ILLUSION: "necrons.record_grand_illusion",
   START_TURN_CLOCK: "turn_clock.start",
   PAUSE_TURN_CLOCK: "turn_clock.pause",
   RECORD_VICTORY_POINTS: "victory_points.record_award",
