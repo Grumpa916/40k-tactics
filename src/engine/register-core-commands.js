@@ -57,6 +57,7 @@ import { recordFactionAbilityDecision } from "./faction-ability-transitions.js";
 import { recordNecronReanimation } from './necron-reanimation-transitions.js';
 import { recordGrandIllusion } from './necron-grand-illusion-transitions.js';
 import { recordCanoptekSwarm } from './necron-command-ability-transitions.js';
+import { recordResurrectionOrb } from './necron-resurrection-orb-transitions.js';
 import { startTurnClock, pauseTurnClock } from "./turn-clock-transitions.js";
 import {
   setDeploymentPlanPosition,
@@ -76,6 +77,7 @@ export function registerCoreCommandHandlers() {
     [COMMAND_TYPES.RECORD_NECRON_REANIMATION, (state, command) => recordNecronReanimation(state, command.payload)],
     [COMMAND_TYPES.RECORD_NECRON_GRAND_ILLUSION, (state, command) => recordGrandIllusion(state, command.payload)],
     [COMMAND_TYPES.RECORD_NECRON_CANOPTEK_SWARM, (state, command) => recordCanoptekSwarm(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_RESURRECTION_ORB, (state, command) => recordResurrectionOrb(state, command.payload)],
     [COMMAND_TYPES.RECORD_VENATARI_ABILITY_USE, (state, command) => recordVenatariAbilityUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE, (state, command) => recordGuardiansStratagemUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_CUSTODES_DETACHMENT_STRATAGEM_USE, (state, command) => recordCustodesDetachmentStratagemUse(state, command.payload)],
