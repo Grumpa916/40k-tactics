@@ -26,6 +26,7 @@ function movementStatus(state, unit, action, refinement) {
   if (refinement?.movementType === 'fall_back') return 'FELL BACK';
   if (refinement?.movementType === 'special') return 'SPECIAL';
   if (action?.type === 'unit.stationary_recorded') return 'STATIONARY';
+  if (action?.type === 'unit.advanced') return 'ADVANCED';
   if (action) return 'MOVED';
   if (getUnitActivationPresentation(state, unit?.id) === 'resolved') return 'RESOLVED';
   return 'READY';

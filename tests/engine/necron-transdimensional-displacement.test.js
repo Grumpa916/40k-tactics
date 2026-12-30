@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveAdvance, undoMovementAction } from '../../src/engine/movement-transitions.js';
 import { canUseTransdimensionalDisplacement } from '../../src/rules/necron-transdimensional-displacement.js';
+import { renderMovementSelectedUnitCard } from '../../src/ui/movement-dashboard-view.js';
 
 function state() {
   return { battle: { status: 'active', round: 2, activePlayerId: 'p1' }, phase: 'movement', turn: 3,
@@ -24,6 +25,7 @@ test('Transdimensional Displacement records a real Advance without inventing a D
   assert.equal(next.history.at(-1).payload.maximumDistance, null);
   assert.equal(next.history.at(-1).payload.moves[0].distance, 19);
   assert.deepEqual(next.units[0].position, { x: 29, y: 10 });
+  assert.match(renderMovementSelectedUnitCard(next, next.units[0], { action: next.history.at(-1) }), /ADVANCED/);
   assert.throws(() => resolveAdvance(next, { unitId: 'ctan1', moves, advanceRoll: 1 }), /one movement action/);
   const undone = undoMovementAction(next, { unitId: 'ctan1' });
   assert.deepEqual(undone.units[0].position, { x: 10, y: 10 });
