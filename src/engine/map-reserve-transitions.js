@@ -5,9 +5,10 @@ import { setActualDeploymentPosition } from './battlefield-map-transitions.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { createEvent } from '../events/event.js';
 import { getPendingVenatariIngress } from '../rules/venatari-abilities.js';
+import { getObeliskNodeControlSources } from '../rules/necron-obelisk-node.js';
 
 // A tap is one transaction: no intermediate on-board/reserve state is exposed.
-export function transferMapReserve(state, { unitId, destination, position, disembarkOptions = {} } = {}) {
+export function transferMapReserve(state, { unitId, destination, position, disembarkOptions = {}, obeliskPlacementConfirmed = false } = {}) {
   const unit = state.units.find(item => item.id === unitId);
   if (!unit || !['battlefield','reserves'].includes(destination)) throw new Error('Select a unit and a valid destination.');
   if (unit.status==='destroyed' || attachmentParent(state,unit)) throw new Error('Select the deployed unit or its bodyguard.');
@@ -20,6 +21,10 @@ export function transferMapReserve(state, { unitId, destination, position, disem
   if (state.battle?.status!=='active') throw new Error('Live reserve transfers require an active battle.');
   const swiftRuin = destination === 'battlefield' && getPendingVenatariIngress(state).some(item => item.id === unitId);
   if (destination==='battlefield' && !['reserves','embarked'].includes(unit.status)) throw new Error('Select a reserve or embarked unit before placing it on the map.');
+  const obeliskSources = destination === 'battlefield' && unit.status === 'reserves'
+    ? getObeliskNodeControlSources(state, unit.ownerId) : [];
+  if (obeliskSources.length && obeliskPlacementConfirmed !== true)
+    throw new Error('Confirm Obelisk Node Control: if an enemy Geomancer is within range of an objective it controls, this reserve cannot arrive within 12″ of that model.');
   let disembark=null;
   if (unit.status==='embarked') {
     const transport=state.units.find(item=>item.id===unit.transportId && item.ownerId===unit.ownerId);
@@ -37,12 +42,13 @@ export function transferMapReserve(state, { unitId, destination, position, disem
     destination,
     position,
     disembark,
+    obeliskPlacementConfirmed: obeliskSources.length ? true : null,
     reason: unit.status==='embarked' ? disembark.mode+' Disembark · tabletop placement within '+disembark.distance+' inches' : swiftRuin ? 'Swift Ruin' : 'Manual live-state correction'
   });
 }
 
 // Shared atomic update after the calling command validates its own rules window.
-export function applyReserveTransfer(state, {unit, destination, position, reason=null, disembark=null}) {
+export function applyReserveTransfer(state, {unit, destination, position, reason=null, disembark=null, obeliskPlacementConfirmed=null}) {
   const unitId = unit.id;
   const members=state.units.filter(item=>item.id===unitId || (item.status!=='destroyed' && attachmentParent(state,item)===unitId && (unit.status!=='embarked' || (item.status==='embarked' && item.transportId===unit.transportId)))).map(item=>item.id);
   const declaredReserves={...state.battlefieldMap?.declaredReserves};
@@ -59,7 +65,7 @@ export function applyReserveTransfer(state, {unit, destination, position, reason
       ...(destination==='battlefield' && Array.isArray(item.models)?{models:item.models.map(model=>({...model,position:position?{...position}:null}))}:{})};
   })};
   for (const id of members) next=appendHistoryEntry(next,createEvent(destination==='reserves'?'unit.entered_reserves':wasEmbarked?'unit.disembarked':'unit.arrived_from_reserves',{
-    unitId:id,playerId:unit.ownerId,turn:state.turn,round:state.battle.round,phase:state.phase,position:destination==='battlefield'?position:null,...(reason?{reason}:{}),...(disembark?{transportId:unit.transportId,disembarkMode:disembark.mode,chargeRestricted:disembark.chargeRestricted,movementRestricted:disembark.movementRestricted,setupDistance:disembark.distance}:{})
+    unitId:id,playerId:unit.ownerId,turn:state.turn,round:state.battle.round,phase:state.phase,position:destination==='battlefield'?position:null,...(reason?{reason}:{}),...(obeliskPlacementConfirmed?{obeliskPlacementConfirmed:true}:{}),...(disembark?{transportId:unit.transportId,disembarkMode:disembark.mode,chargeRestricted:disembark.chargeRestricted,movementRestricted:disembark.movementRestricted,setupDistance:disembark.distance}:{})
   }));
   return next;
 }

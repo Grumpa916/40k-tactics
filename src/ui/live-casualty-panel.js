@@ -1,6 +1,7 @@
 import { getCasualtyLoadoutState } from '../rules/live-casualty-loadout.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
+import { getObeliskNodeControlSources } from '../rules/necron-obelisk-node.js';
 
 function esc(value) {
   return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -29,6 +30,8 @@ function renderGlobalStateControls(state, unit, { compact = false, includeMapCon
       `<button type="button" data-live-reserve-transfer="reserves" data-unit-id="${esc(unit.id)}">Move to reserves</button></div>`);
   } else if (!compact && includeMapControls && unit.status === 'reserves') {
     controls.push(`<div><button type="button" data-live-reserve-transfer="battlefield" data-unit-id="${esc(unit.id)}">Place on battlefield</button></div>`);
+    if (getObeliskNodeControlSources(state, unit.ownerId).length)
+      controls.push('<label><input type="checkbox" data-obelisk-placement-confirmed> Confirm Obelisk Node Control: if an enemy Geomancer is on an objective it controls, set up outside 12″ of that model.</label>');
   }
 
   if (!controls.length) return '';
