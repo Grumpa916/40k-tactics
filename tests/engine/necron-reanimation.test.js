@@ -44,7 +44,7 @@ test('Reanimator and equipped projector require separate dice, confirmed range, 
 });
 test('mixed weapons and wrong phase cannot silently return a model',()=>{
  const state=battle({mixed:true});
- assert.match(renderNecronReanimationControls(state,{playerId:'p1'}),/Mixed or unreviewed surviving equipment/);
+ assert.match(renderNecronReanimationControls(state,{playerId:'p1',selectedUnitId:'warriors'}),/Mixed or unreviewed surviving equipment/);
  assert.throws(()=>recordNecronReanimation(state,{playerId:'p1',unitId:'warriors',roll:2,placementConfirmed:true}),/mixed or unreviewed/);
  assert.throws(()=>recordNecronReanimation({...state,phase:'movement'},{playerId:'p1',unitId:'warriors',roll:1}),/own Command phase/);
  assert.throws(()=>recordNecronReanimation({...state,activePlayer:'p2'},{playerId:'p1',unitId:'warriors',roll:1}),/own Command phase/);

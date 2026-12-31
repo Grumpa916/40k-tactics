@@ -19,7 +19,8 @@ import { renderCustodesDetachmentStratagemControls } from "./custodes-detachment
 import { captureViewContinuity } from './view-continuity.js';
 import { renderCommandSecondaries } from './command-secondary-view.js';
 import { getBattleRulesReminders } from "../rules/battle-rules-reminders.js";
-import { renderNecronReanimationControls, readNecronReanimationForm } from './necron-reanimation-controls.js';
+import { renderNecronReanimationControls, renderNecronReanimationEditor, readNecronReanimationForm, updateNecronReanimationForm } from './necron-reanimation-controls.js';
+import { getNecronReanimationOpportunities } from '../rules/necron-reanimation.js';
 import { renderNecronCommandAbilities, readCanoptekSwarmForm } from './necron-command-ability-controls.js';
 import { renderLordOfStormControls, readLordOfStormStart, readLordOfStormTarget } from './necron-lord-of-storm-controls.js';
 
@@ -82,6 +83,8 @@ export function createCommandScreen(container, {
   let katahMessage = "";
   let doctrineMessage = "";
   let necronMessage = "";
+  let necronSelectedUnitId = null;
+  let necronOpportunities = [];
   let necronCommandMessage = "";
   let necronStormMessage = "";
   function recordCp(amount, reason, note) {
@@ -95,6 +98,20 @@ export function createCommandScreen(container, {
   }
 
   function handleClick(event) {
+    const reanimationChoice=event.target?.closest?.('[data-necron-reanimation-select]');
+    if(reanimationChoice?.hasAttribute?.('data-necron-reanimation-select')&&container.contains(reanimationChoice)){
+      const id=reanimationChoice.getAttribute('data-necron-reanimation-select');
+      necronSelectedUnitId=necronSelectedUnitId===id?null:id;
+      const editor=container.querySelector?.('[data-necron-reanimation-editor]');
+      if(editor){
+        const entry=necronOpportunities.find(item=>item.unitId===necronSelectedUnitId&&!item.used);
+        editor.innerHTML=renderNecronReanimationEditor(session.getState(),entry,
+          session.getState().activePlayer??session.getState().battle?.activePlayerId);
+        for(const button of container.querySelectorAll('[data-necron-reanimation-select]'))
+          button.setAttribute('aria-pressed',String(button.getAttribute('data-necron-reanimation-select')===necronSelectedUnitId));
+      }
+      return;
+    }
     const target = event.target?.closest?.("[data-cp-gain], [data-cp-spend], [data-aquila-gain], [data-mission-award], [data-secondary-mission-add], [data-secondary-rule-return], [data-objective-control-set], [data-marine-doctrine-use]");
     if (!target || !container.contains(target)) return;
     if (target.hasAttribute('data-marine-doctrine-use')) {
@@ -379,6 +396,11 @@ export function createCommandScreen(container, {
 
   function handleChange(event) {
     const target = event.target;
+    const reanimationForm=target?.closest?.('[data-necron-reanimation]');
+    if(reanimationForm?.hasAttribute?.('data-necron-reanimation')&&container.contains(reanimationForm)){
+      updateNecronReanimationForm(reanimationForm);
+      return;
+    }
     if (target?.matches?.("[data-secondary-mode]")) {
       secondaryMissionMessage = "Set each player's mode in Mission & Map setup.";
       render();
@@ -414,11 +436,18 @@ export function createCommandScreen(container, {
     const reanimationForm=event.target?.closest?.('[data-necron-reanimation]');
     if(reanimationForm&&container.contains(reanimationForm)) {
       event.preventDefault();
+      const previousSelection=necronSelectedUnitId;
       try {
+        necronSelectedUnitId=null;
         session.dispatch({type:COMMAND_TYPES.RECORD_NECRON_REANIMATION,
           payload:readNecronReanimationForm(reanimationForm,session.getState().activePlayer)});
         necronMessage='Reanimation recorded.';
-      } catch(error) {necronMessage=error?.message??String(error);}
+      } catch(error) {
+        necronSelectedUnitId=previousSelection;
+        const message=reanimationForm.querySelector('[data-necron-error]');
+        if(message){message.textContent=error?.message??String(error);message.hidden=false;}
+        return;
+      }
       render();return;
     }
     const cardChoiceForm = event.target?.closest?.("[data-secondary-card-choice-form]");
@@ -501,6 +530,7 @@ export function createCommandScreen(container, {
     const restoreView = captureViewContinuity(container);
     const state = session.getState();
     const playerId = scoringCheckpointPlayerId ?? state.activePlayer ?? state.battle?.activePlayerId ?? perspectivePlayerId;
+    necronOpportunities=getNecronReanimationOpportunities(state,playerId);
     const players = Array.isArray(state.players) ? state.players : [];
     const objectives = Array.isArray(state.objectives) ? state.objectives : [];
     const objectiveCards = objectives.length ? objectives.map((objective) => {
@@ -669,7 +699,7 @@ export function createCommandScreen(container, {
       (getUnleashTheLionsOpportunities(state,{playerId}).length
         ? renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'unleash-the-lions'}) : '') +
       renderNecronCommandAbilities(state,{playerId,message:necronCommandMessage}) +
-      renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
+      renderNecronReanimationControls(state,{playerId,message:necronMessage,selectedUnitId:necronSelectedUnitId,opportunities:necronOpportunities}) +
       renderLordOfStormControls(state,{playerId,message:necronStormMessage}) +
       '<details class="command-tabletop-section"' + (secondaryMissionMode === 'tactical' && tacticalDrawCount < 2 ? ' open' : '') + '><summary>Secondaries</summary>' +
       secondaryMissionManager + secondaryRedrawMarkup + '</details>' +
@@ -717,7 +747,7 @@ export function createCommandScreen(container, {
       '<p class="command-note">Review command points, objective control and command-phase scoring evidence. Mission scoring remains a table-side decision; the app does not award points automatically.</p>' +
       renderSpaceMarineDoctrinePanel(state,{playerId}) +
       renderNecronCommandAbilities(state,{playerId,message:necronCommandMessage}) +
-      renderNecronReanimationControls(state,{playerId,message:necronMessage}) +
+      renderNecronReanimationControls(state,{playerId,message:necronMessage,selectedUnitId:necronSelectedUnitId,opportunities:necronOpportunities}) +
       renderLordOfStormControls(state,{playerId,message:necronStormMessage}) +
       (doctrineMessage?'<p role="status">'+escapeHtml(doctrineMessage)+'</p>':'') +
       secondaryMissionManager + secondaryRedrawMarkup +
