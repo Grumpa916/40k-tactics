@@ -94,7 +94,7 @@
     },
     {
       "path": "src/data/necrons-army-catalog.js",
-      "gitBlobSha1": "8e0153a84ab780bbbcc36bb96551a09347f0aa97"
+      "gitBlobSha1": "31da18366336880618c57f96290b4d2faba5f870"
     },
     {
       "path": "src/data/necrons-reference-data.js",
@@ -102,7 +102,7 @@
     },
     {
       "path": "src/data/necrons-wargear-rules.js",
-      "gitBlobSha1": "9407bd1505bb2ea3566c1e25786039135221fe26"
+      "gitBlobSha1": "cd6829ebd21b7c4617033fec3bb79f29106019f0"
     },
     {
       "path": "src/data/official-rules-source-index.js",

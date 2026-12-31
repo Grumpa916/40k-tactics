@@ -6,6 +6,7 @@ import { getSpaceMarineEnhancementDefinitions } from './space-marines-enhancemen
 import { getActiveSpaceMarineUnitDoctrines } from './space-marine-doctrines.js';
 import { getRosterDetachmentNames } from './roster-detachment-selection.js';
 import { getTyranidWargearRuleSet } from '../data/tyranid-wargear-rules.js';
+import { NECRON_CTAN_DEFENSES } from '../data/necrons-army-catalog.js';
 import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getLiveSelectionQuantity } from './live-casualty-loadout.js';
 import {
@@ -115,6 +116,14 @@ function reviewedFixedWeaponLoadout(rosterUnit, unit) {
     }
   }
   return loadout;
+}
+
+// These single-model shards have fixed equipment. A saved equipment name
+// identifies the physical weapon, while the datasheet names its strike/sweep
+// profiles separately. Resolve all reviewed profiles even in older rosters.
+function hasFixedCtanModes(rosterUnit) {
+  return ['necrons:ctan-shard-of-the-nightbringer',
+    'necrons:ctan-shard-of-the-void-dragon'].includes(rosterUnit?.datasheetId);
 }
 
 function scaleAttackCount(attacks, quantity) {
@@ -252,7 +261,7 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
   const memento=upgrades.includes('Memento Moritoi');
   const trygonPrime=upgrades.includes('Trygon Prime');
   const ruleSet = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
-  const loadout = explicitWeaponLoadout(state, unit) ??
+  const loadout = hasFixedCtanModes(rosterUnit) ? reviewedFixedWeaponLoadout(rosterUnit, unit) : explicitWeaponLoadout(state, unit) ??
     (ruleSet?.coverageSource === 'local-datasheet-default-weapons'
       ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
   const raveners=getRavenerModelState(state,unit);
@@ -292,7 +301,7 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
   const derivedFixedOnly = reviewedRule?.coverageSource === 'local-datasheet-default-weapons';
   if (String(rosterUnit?.datasheetId??'').startsWith('necrons:') && !reviewedRule &&
       !rosterUnit?.equippedWeapons?.length) return [];
-  const loadout = isPendingManualLoadout(rosterUnit)
+  const loadout = hasFixedCtanModes(rosterUnit) || isPendingManualLoadout(rosterUnit)
     ? reviewedFixedWeaponLoadout(rosterUnit, unit)
     : explicitWeaponLoadout(state, unit) ??
       (derivedFixedOnly ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
@@ -404,10 +413,12 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   const datasheet = getBattleUnitDatasheet(state, unit);
   const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
   const save = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "save", ["Save", "save"]));
-  const invulnerableSave = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "invulnerableSave", ["Invulnerable save", "Invulnerable Save", "invulnerableSave"]));
+  const rosterUnit=getBattleRosterUnit(state,unit);
+  const ctanDefense=NECRON_CTAN_DEFENSES[rosterUnit?.datasheetId??unit?.metadata?.datasheetId]??null;
+  const invulnerableSave = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "invulnerableSave", ["Invulnerable save", "Invulnerable Save", "invulnerableSave"])) ??
+    parseCombatCharacteristic(ctanDefense?.['Invulnerable Save']);
   const ballisticSkill = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "ballisticSkill", ["Ballistic Skill", "ballisticSkill"]));
   const weaponSkill = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "weaponSkill", ["Weapon Skill", "weaponSkill"]));
-  const rosterUnit=getBattleRosterUnit(state,unit);
   const upgrades=getUnitUpgradeNames(rosterUnit);
   const marineEnhancements=getSpaceMarineEnhancementDefinitions(rosterUnit);
   const redoubtableMachineSpirit=marineEnhancements.some(def=>
@@ -417,7 +428,10 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   const warriorId=/^tyranids:(?:tyranid-warriors-with-(?:ranged|melee)-bio-weapons|tyranid-prime-with-lash-whip|winged-tyranid-prime)$/.test(datasheetId);
   const warriorInvulnerability=chosenDetachments.has('Warrior Bioform Onslaught') && warriorId;
   const augury=upgrades.includes('Augury Uplink');
-  const basicPrevention = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "damagePrevention", ["Feel No Pain", "damagePrevention"]));
+  const basicPrevention = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "damagePrevention", ["Feel No Pain", "damagePrevention"])) ??
+    parseCombatCharacteristic(ctanDefense?.['Feel No Pain']);
+  const damageReduction=parseCombatCharacteristic(firstCombatValue(unit,datasheet,'damageReduction',['damageReduction'])) ??
+    ctanDefense?.damageReduction ?? null;
   const auguryPrevention=augury?Math.min(basicPrevention??7,5):basicPrevention;
   // Adaptive Biology's 5+ protection is always active. Its conditional 4+
   // improvement requires a recorded start-of-turn check, not inferred wounds.
@@ -486,6 +500,7 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),
       ...(damagePrevention == null ? {} : { damagePrevention }),
+      ...(damageReduction == null ? {} : { damageReduction }),
       ...(upgradedInvulnerableSave == null ? {} : { invulnerableSave:upgradedInvulnerableSave }),
       ...(ballisticSkill == null ? {} : { ballisticSkill }),
       ...(weaponSkill == null ? {} : { weaponSkill })

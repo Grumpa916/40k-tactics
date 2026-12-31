@@ -60,11 +60,11 @@ export function getLiveSelectionQuantity(state, unit, selectionName) {
   return Object.hasOwn(values, key) ? values[key] : null;
 }
 
-export function getCasualtyLoadoutState(state, unit) {
+export function getCasualtyLoadoutState(state, unit, { vitals: suppliedVitals = null } = {}) {
   if (!unit) return null;
   const rosterUnit = getBattleRosterUnit(state, unit);
   const ruleSet = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
-  const vitals = getLiveUnitVitals(state, unit);
+  const vitals = suppliedVitals ?? getLiveUnitVitals(state, unit);
   const startingModels = Number.isInteger(vitals.startingModels) ? vitals.startingModels : null;
   const currentModels = Number.isInteger(unit.currentStrength)
     ? unit.currentStrength

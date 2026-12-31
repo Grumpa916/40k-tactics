@@ -4,6 +4,13 @@ export const NECRONS_POINTS_SOURCE = 'https://40k-rules.warhammer-community.com/
 export const NECRONS_PACK_SOURCE = 'https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_necrons-pkiznjz5rf-w2rh5jkc5r.pdf';
 const profileSource = 'https://wahapedia.ru/wh40k11ed/factions/necrons/datasheets.html';
 const statNames = { M:'Move', T:'Toughness', SV:'Save', W:'Wounds', LD:'Leadership', OC:'Objective Control' };
+// Games Workshop's Necrons faction pack, 9 December 2026, C'tan datasheets.
+export const NECRON_CTAN_DEFENSES = Object.freeze(Object.fromEntries([
+  'ctan-shard-of-the-deceiver','ctan-shard-of-the-nightbringer',
+  'ctan-shard-of-the-void-dragon','transcendent-ctan'
+].map(id=>['necrons:'+id,Object.freeze({
+  'Invulnerable Save':'4+', 'Feel No Pain':'5+', damageReduction:1
+})])));
 const automatedAbilitySummaries = {
   'necrons:ctan-shard-of-the-deceiver': { 'Grand Illusion':'After both armies deploy, redeploy up to three Necron units, including into Strategic Reserves above the normal limit. Record the selected units in deployment.' },
   'necrons:necron-warriors': { 'Their Number is Legion':'You may re-roll the D3 when this unit activates Reanimation Protocols. Record the final result in Command.' },
@@ -38,14 +45,20 @@ function attachmentMetadata(record) {
 
 export const NECRONS_ARMY_CATALOG = Object.freeze(NECRONS_REFERENCE_DATA.map(record => {
   const profile=record.profile;
-  const characteristics=Object.fromEntries(Object.entries(profile.chars)
-    .filter(([key])=>statNames[key]).map(([key,values])=>[statNames[key],new Set(values).size===1?values[0]:null]));
+  const characteristics={...Object.fromEntries(Object.entries(profile.chars)
+    .filter(([key])=>statNames[key]).map(([key,values])=>[statNames[key],new Set(values).size===1?values[0]:null])),
+    ...(NECRON_CTAN_DEFENSES[record.id]??{})};
   const first=record.pointsOptions[0];
   return Object.freeze({
     id:record.id,name:record.name,faction:'Necrons',
     defaultModelCount:first.models,defaultPoints:first.points,pointsOptions:record.pointsOptions,
     sourceName:'Necrons 11e datasheet reference',sourceUrl:profileSource,
     pointsSourceName:'Games Workshop MFM v1.7, 9 December 2026',pointsSourceUrl:NECRONS_POINTS_SOURCE,
+    ...(NECRON_CTAN_DEFENSES[record.id]?{ctanProfileReview:{
+      reviewedAt:'2026-12-31',officialSource:NECRONS_PACK_SOURCE,
+      secondarySource:'https://www.40k.app/factions/necrons/units/'+record.id.split(':')[1],
+      scope:'weapon profiles and core defenses'
+    }}:{}),
     officialPointsCrossCheck:'verified-december-v1.7-base-and-listed-paid-equipment',officialRulesCrossCheck:'pending',
     verificationStatus:'reference-profiles-loadout-review-pending',
     datasheet:{ characteristics, keywords:profile.keywords,
