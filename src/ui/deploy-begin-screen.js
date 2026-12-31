@@ -57,6 +57,9 @@ export function createDeployBeginScreen(container,options={}) {
       return;
     }
     const button=event.target?.closest?.('button');if(!button)return;
+    if(button.hasAttribute('data-empty-transport-exception')) {
+      send({action:'empty-transport-exception',transportId:button.getAttribute('data-empty-transport-exception'),enabled:button.getAttribute('data-enabled')==='true'});return;
+    }
     if(button.hasAttribute('data-grand-illusion-record')) {
       recordGrandIllusion(container,session,value=>{message=value;render();});return;
     }

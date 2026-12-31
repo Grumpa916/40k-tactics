@@ -38,6 +38,11 @@ modules.push("./src/ui/touch-number-input.js", "./src/ui/emergency-disembark-pan
 modules.push("./src/rules/emergency-disembark.js", "./src/engine/map-reserve-transitions.js");
 modules.push('./src/ui/live-tactical-panel.js', './src/ui/combat-workspace.js', './src/ui/phase-army-roster.js');
 modules.push('./src/ui/army-roster-panel.js', './src/ui/battlefield-map.js');
+// Refresh deployment controls and transport validation together on installed iPads.
+modules.push('./src/rules/deployment-transport-eligibility.js', './src/rules/disembark-modes.js',
+  './src/engine/transport-exception-transitions.js', './src/engine/deployment-workspace-transitions.js',
+  './src/engine/event-preparation-transitions.js', './src/ui/empty-transport-exceptions.js',
+  './src/ui/deploy-begin-view.js', './src/ui/deploy-begin-screen.js', './src/ui/event-preparation-screen.js');
 // Changing the official event map geometry must invalidate cached iPad controllers
 // and source catalogs, not just the page HTML or unrelated combat modules.
 modules.push('./src/data/event-companion-v14-ac-terrain-guides.js', './src/data/event-companion-map-catalog.js', './src/rules/event-companion-map-catalog.js',

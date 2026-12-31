@@ -16,6 +16,7 @@ const MARINE_TRANSPORTS = Object.freeze({
   'drop-pod': {capacity:12, denied:['GRAVIS','JUMP PACK','TERMINATOR','CENTURION','WULFEN']},
   'thunderhawk-gunship': {capacity:30, denied:['CENTURION','WULFEN'], double:['GRAVIS','JUMP PACK','TERMINATOR'], mounted:4}
 });
+const ANATHEMA_PSYKANA_RHINO = Object.freeze({capacity:12, passengerKeyword:'ANATHEMA PSYKANA', denied:[]});
 const norm = value => String(value??'').toUpperCase().replace(/[_–-]/g,' ').replace(/\s+/g,' ').trim();
 const tags = (state,unit) => new Set([
   ...(unit?.keywords??[]),...(unit?.profile?.keywords??[]),
@@ -50,8 +51,16 @@ function marineKey(state,unit) {
 export function isDeploymentTransport(state,unit) {
   return !!unit && unit.status!=='destroyed' && has(tags(state,unit),'TRANSPORT');
 }
+export function isDedicatedDeploymentTransport(state,unit) {
+  return isDeploymentTransport(state,unit) && has(tags(state,unit),'DEDICATED TRANSPORT');
+}
 export function getDeploymentTransportProfile(state,unit) {
   if(!isDeploymentTransport(state,unit))return null;
+  const faction=norm(state.armyRosters?.[unit.ownerId]?.faction);
+  const id=String(roster(state,unit)?.datasheetId??unit.metadata?.datasheetId??'').toLowerCase();
+  const name=norm(roster(state,unit)?.name??unit.name);
+  if(faction==='ADEPTUS CUSTODES' && (id==='adeptus-custodes:anathema-psykana-rhino' ||
+    (!id && name==='ANATHEMA PSYKANA RHINO')))return ANATHEMA_PSYKANA_RHINO;
   const key=marineKey(state,unit);
   return key?MARINE_TRANSPORTS[key]:null;
 }
@@ -63,11 +72,12 @@ function footprint(state,passenger,profile) {
   let space=0;
   for(const modelUnit of members(state,passenger)) {
     const k=tags(state,modelUnit);
-    const marine=has(k,'ADEPTUS ASTARTES') || has(k,'FACTION: ADEPTUS ASTARTES');
+    const required=profile.passengerKeyword??'ADEPTUS ASTARTES';
+    const factionMatch=has(k,required) || has(k,'FACTION: '+required);
     const infantry=has(k,'INFANTRY');
     const mounted=has(k,'MOUNTED');
-    if(!marine || (!infantry && !(profile.mounted&&mounted)))
-      return {reason:modelUnit.name+' is not an eligible Adeptus Astartes Infantry'+(profile.mounted?' or Mounted':'')+' unit.'};
+    if(!factionMatch || (!infantry && !(profile.mounted&&mounted)))
+      return {reason:modelUnit.name+' is not an eligible '+required+' Infantry'+(profile.mounted?' or Mounted':'')+' unit.'};
     const disallowed=profile.denied.find(word=>has(k,word));
     if(disallowed)return {reason:modelUnit.name+' has excluded keyword '+disallowed+'.'};
     const n=count(state,modelUnit);
@@ -132,8 +142,8 @@ export function deploymentTransportIssues(state) {
     if(!result.ok)issues.push('Invalid transport for '+unit.name+': '+result.reason);
   }
   for(const transport of getDeploymentTransports(state)) {
-    const k=tags(state,transport);
-    if(has(k,'DEDICATED TRANSPORT')&&!roots(state).some(unit=>form(state,unit).kind==='embarked'&&form(state,unit).transportId===transport.id))
+    if(isDedicatedDeploymentTransport(state,transport)&&!state.preparation?.emptyDedicatedTransportExceptions?.[transport.id] &&
+      !roots(state).some(unit=>form(state,unit).kind==='embarked'&&form(state,unit).transportId===transport.id))
       issues.push('Dedicated Transport '+transport.name+' needs an embarked unit before battle.');
   }
   return issues;

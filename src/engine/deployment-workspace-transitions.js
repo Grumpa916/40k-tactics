@@ -1,6 +1,7 @@
 import { deploymentUnits, attachmentParent, formationFor, preparationIssues } from '../rules/event-preparation.js';
 import { isCombinedDeployment, deploymentWorkspaceIssues } from '../rules/deployment-workspace.js';
 import { assessDeploymentEmbarkation } from '../rules/deployment-transport-eligibility.js';
+import { setEmptyDedicatedTransportException } from './transport-exception-transitions.js';
 const isValidBattlefieldPosition = p => !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x>=0 && p.x<=60 && p.y>=0 && p.y<=44;
 import { setActualDeploymentPosition } from './battlefield-map-transitions.js';
 import { setPreGameRoles } from './battle-setup-transitions.js';
@@ -66,6 +67,7 @@ export function updateDeploymentWorkspace(state,payload={}) {
   let next=state;
   if(action==='open') next=openWorkspace(state);
   else if(action==='location')next=setLocation(state,payload);
+  else if(action==='empty-transport-exception')next=setEmptyDedicatedTransportException(state,payload);
   else if(action==='attacker')next=setPreGameRoles(state,{attackerPlayerId:playerId,firstPlayerId:state.preGameSetup?.firstPlayerId??null});
   else if(action==='first-player') {
     if(!state.players.some(player=>player.id===playerId))throw new Error('Choose a first player.');

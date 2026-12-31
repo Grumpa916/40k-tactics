@@ -39,6 +39,13 @@ test('Advance requires confirmed Shock permission, Fall Back remains blocked',()
  assert.equal(isOrdinaryDisembarkChargeRestricted(next,'passenger'),true);
  assert.throws(()=>transferMapReserve(move(battle(),'unit.fell_back'),{...placement,disembarkOptions:{shockPermissionConfirmed:true}}),/Fall Back/);
 });
+test('Assault Vehicle datasheet permits Shock Disembark after an Advance',()=>{
+ const s=move(battle(),'unit.advanced');
+ s.units[0].metadata={datasheetId:'adeptus-custodes:anathema-psykana-rhino'};
+ const next=transferMapReserve(s,placement);
+ assert.equal(getRecordedDisembarkMode(next,'passenger').disembarkMode,'shock');
+ assert.equal(isOrdinaryDisembarkChargeRestricted(next,'passenger'),true);
+});
 test('Assault permission following a Normal move allows charge, but not another move',()=>{
  const s=transferMapReserve(move(battle(),'unit.normal_move_resolved'),{...placement,disembarkOptions:{assaultPermissionConfirmed:true}});
  assert.equal(getRecordedDisembarkMode(s,'passenger').disembarkMode,'assault');
