@@ -7,6 +7,7 @@ import { assessReserveEmbarkedPlacement } from '../rules/reserve-embarked-placem
 import { unitChoiceLabel } from './army-unit-choice-label.js';
 import { renderPhaseArmyRoster } from './phase-army-roster.js';
 import { renderGrandIllusionControls } from './necron-grand-illusion-controls.js';
+import { renderEmptyTransportExceptions } from './empty-transport-exceptions.js';
 export const escapeDeploymentText = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const esc=escapeDeploymentText;
 
@@ -66,6 +67,7 @@ export function renderDeployBeginView(state,{selectedUnitId=null,message='',role
     <button type="button" data-deploy-reference="secondaries">Secondary choices · ${players.map(player=>esc(getSecondaryMissionMode(state,player.id)??'Choose mode')).join(' / ')}</button>
     ${summaries.map(summary=>armySummaryMarkup(state,summary)).join('')}
     ${renderTransportAssignments(state,transportsOpen)}
+    ${renderEmptyTransportExceptions(state)}
     ${renderGrandIllusionControls(state)}
     <details data-deploy-checklist${checklistOpen?' open':''}><summary>Tabletop setup order · reference</summary><ol><li>Confirm missions and battlefield layout.</li><li>Set up terrain; determine attacker and defender.</li><li>Reveal secondary choices and battle formations, including transports and reserves.</li><li>Deploy armies, then resolve redeployment rules.</li><li>Determine first turn; resolve Scouts and other pre-battle rules.</li></ol><p>Follow the mission pack at the table. These are reminders, not separate app checkpoints.</p></details>
     </div><footer><p role="status">${esc(message)}</p>${issues.length?`<details class="deploy-missing"><summary>${issues.length} setup item${issues.length===1?'':'s'} remaining</summary><ul>${issues.map(issue=>`<li>${esc(issue)}</li>`).join('')}</ul></details>`:''}<button type="button" data-deploy-begin${issues.length?' disabled':''}>Deployment complete · Begin battle</button></footer></aside></div>
