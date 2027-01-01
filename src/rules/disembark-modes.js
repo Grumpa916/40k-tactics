@@ -17,7 +17,7 @@ export function getDisembarkMode(state,passenger,{tacticalPlacementImpossible=fa
   if(movement==='fall_back')return {block:'Disembarkation after a Fall Back is not supported by the core modes.'};
   if(movement==='special')return {block:'Confirm the transport movement type before disembarking.'};
   if(movement==='advance'){
-    if(!(has('Rapid Disembarkation')||shockPermissionConfirmed===true))return {block:'An Advanced transport requires a confirmed Shock Disembark permission.'};
+    if(!(has('Assault Vehicle')||has('Rapid Disembarkation')||shockPermissionConfirmed===true))return {block:'An Advanced transport requires a confirmed Shock Disembark permission.'};
     return {mode:'shock',distance:3,chargeRestricted:true,movementRestricted:true};
   }
   if(ingress||movement==='normal'){

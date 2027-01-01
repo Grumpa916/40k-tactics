@@ -23,6 +23,7 @@ import { updateTurnClockForPlayer } from "../state/turn-clock.js";
 import { pauseTurnClock, startTurnClock } from "./turn-clock-transitions.js";
 import { recordCommandPointChange } from "./command-points-ledger.js";
 import { getCommandPhaseExitBlocker } from "../rules/command-phase-readiness.js";
+import { getRequiredTunnellingHorrorsIngress } from '../rules/necron-tunnelling-horrors.js';
 
 function transition(state, eventType, payload, apply, nowMs) {
   const nextState = apply(state);
@@ -206,6 +207,9 @@ export function changePhase(state, { phase } = {}) {
   }
   if (getPendingVenatariIngress(state).length) {
     throw new Error('Place the confirmed Swift Ruin arrival from its tray before leaving Movement.');
+  }
+  if (state.phase === 'movement' && getRequiredTunnellingHorrorsIngress(state, state.activePlayer ?? state.battle.activePlayerId).length) {
+    throw new Error('Place the Tunnelling Horrors unit from Strategic Reserves before leaving Movement.');
   }
   // The phase footer and command engine use the same hard readiness rule.
   const commandBlocker = getCommandPhaseExitBlocker(state);

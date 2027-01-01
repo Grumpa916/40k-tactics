@@ -1,0 +1,46 @@
+.necron-reanimation__units,
+.necron-reanimation__roll { display: flex; flex-wrap: wrap; gap: 8px; }
+.necron-reanimation__units button,
+.necron-reanimation__editor button,
+.necron-reanimation__editor select {
+  min-height: 44px; padding: 8px 12px; font: inherit; touch-action: manipulation;
+}
+.necron-reanimation__units button[aria-pressed="true"] {
+  outline: 2px solid #bde49b; outline-offset: -2px;
+}
+.necron-reanimation__units small { margin-left: 4px; }
+.necron-reanimation__editor {
+  display: grid; gap: 10px; padding: 12px 0; max-width: 38rem;
+}
+.necron-reanimation__roll { border: 0; padding: 0; margin: 0; }
+.necron-reanimation__roll legend { margin-bottom: 6px; }
+.necron-reanimation__roll label { position: relative; }
+.necron-reanimation__roll input {
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+}
+.necron-reanimation__roll span {
+  display: grid; place-items: center; min-width: 48px; min-height: 44px;
+  border: 1px solid #789187; border-radius: 8px; cursor: pointer;
+}
+.necron-reanimation__roll input:checked + span { background: #c7e69f; color: #16231c; }
+.necron-reanimation__roll input:focus-visible + span { outline: 2px solid currentColor; }
+.necron-reanimation__check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.necron-reanimation__check input { width: 24px; height: 24px; flex: none; }
+.necron-reanimation__bonuses label:not(.necron-reanimation__check) { display: grid; gap: 4px; margin-top: 8px; }
+.necron-reanimation__editor [hidden] { display: none !important; }
+.necron-reanimation__editor p { margin: 0; }
+.necron-reanimation__editor [data-necron-record] { justify-self: start; }
+/* Other Necron controls share this stylesheet. */
+.necron-reanimation form:not(.necron-reanimation__editor) {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
+  border-top: 1px solid #53675f; padding: 12px 0;
+}
+.necron-reanimation form:not(.necron-reanimation__editor) h3,
+.necron-reanimation form:not(.necron-reanimation__editor) p { flex-basis: 100%; margin: 0; }
+.necron-reanimation form:not(.necron-reanimation__editor) label { display: grid; gap: 6px; }
+.necron-reanimation form:not(.necron-reanimation__editor) label:has(input[type="checkbox"]) { display: flex; align-items: center; }
+.necron-reanimation form:not(.necron-reanimation__editor) select,
+.necron-reanimation form:not(.necron-reanimation__editor) input[type="checkbox"],
+.necron-reanimation form:not(.necron-reanimation__editor) button { min-height: 44px; font: inherit; touch-action: manipulation; }
+.necron-reanimation form:not(.necron-reanimation__editor) input[type="checkbox"] { min-width: 44px; margin: 0; }
+.necron-reanimation form:not(.necron-reanimation__editor) button { padding: 8px 14px; border-radius: 8px; }

@@ -1,4 +1,5 @@
 import { assessDeploymentEmbarkation } from '../rules/deployment-transport-eligibility.js';
+import { setEmptyDedicatedTransportException } from './transport-exception-transitions.js';
 import { PREPARATION_STEPS, preparationStep, preparationIssues, deploymentUnits, attachmentParent, formationFor } from '../rules/event-preparation.js';
 import { appendHistoryEntry } from '../state/history.js';
 import { createEvent } from '../events/event.js';
@@ -17,6 +18,9 @@ export function updatePreparation(state, payload = {}) {
     const i = PREPARATION_STEPS.findIndex(x => x.id === step);
     if (i <= 0 || i >= 5) throw new Error('Use the current deployment checkpoint; earlier declarations are locked.');
     prep = { ...prep, step: PREPARATION_STEPS[i - 1].id, confirmed: (prep.confirmed ?? []).slice(0, i - 1) };
+  } else if (action === 'empty-transport-exception') {
+    if(step!=='formations')throw new Error('Record transport exceptions during battle formations.');
+    prep={...prep,...setEmptyDedicatedTransportException(state,payload).preparation};
   } else if (action === 'formation') {
     if (!['formations', 'redeployment', 'pre-battle'].includes(step)) throw new Error('Formation changes are not available at this checkpoint.');
     const unit = deploymentUnits(state).find(u => u.id === unitId);

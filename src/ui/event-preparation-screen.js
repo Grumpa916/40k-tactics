@@ -5,6 +5,9 @@ import { PREPARATION_STEPS, preparationStep, preparationIssues, deploymentUnits,
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getDeploymentTransports, getDeploymentTransportChoices } from '../rules/deployment-transport-eligibility.js';
 import { unitChoiceLabel } from './army-unit-choice-label.js';
+import { renderGrandIllusionControls } from './necron-grand-illusion-controls.js';
+import { getGrandIllusionOpportunity } from '../rules/necron-grand-illusion.js';
+import { renderEmptyTransportExceptions } from './empty-transport-exceptions.js';
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 
 function formationsMarkup(state, stage) {
@@ -47,7 +50,7 @@ export function createEventPreparationScreen(container, options = {}) {
     container.innerHTML='<main class="event-preparation"><style>.event-preparation button,.event-preparation select,.event-preparation input{min-height:44px;max-width:100%;font:inherit}.event-preparation fieldset{margin:12px 0;min-width:0}.prep-unit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.prep-unit strong{flex:1;min-width:150px}.prep-actions{display:flex;gap:12px;flex-wrap:wrap;padding:16px 0}.event-preparation progress{width:100%}.event-preparation [data-prep-child]{min-width:0}</style>'+
       '<p>Event Companion v1.2 · '+(index+1)+' / '+PREPARATION_STEPS.length+'</p><progress max="'+PREPARATION_STEPS.length+'" value="'+index+'"></progress><h1>'+esc(step.title)+'</h1><p>'+esc(step.detail)+'</p>'+
       (id==='mission'?'<p>For events, use the Force Dispositions already submitted with the rosters. Leader and Support attachments are part of army mustering.</p>':'')+
-      '<div data-prep-child></div>'+formationsMarkup(state,id)+
+      '<div data-prep-child></div>'+formationsMarkup(state,id)+(id==='formations'?renderEmptyTransportExceptions(state):'')+(id==='redeployment'?renderGrandIllusionControls(state):'')+
       (id==='first-turn'?'<div role="group" aria-label="First-turn roll winner">'+state.players.map(p=>'<button type="button" data-prep-first="'+esc(p.id)+'" aria-pressed="'+String(p.id===state.preparation?.firstPlayerId)+'">'+esc(p.name)+'</button>').join('')+'</div>':'')+
       (issues.length?'<ul>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
       '<p role="status">'+esc(message)+'</p><div class="prep-actions">'+(index>0&&index<5?'<button type="button" data-prep-back>Back — revise previous step</button>':'')+
@@ -59,6 +62,7 @@ export function createEventPreparationScreen(container, options = {}) {
   }
   function click(e) {
     const t=e.target?.closest?.('button'); if(!t)return;
+    if(t.hasAttribute('data-empty-transport-exception')) return send({action:'empty-transport-exception',transportId:t.getAttribute('data-empty-transport-exception'),enabled:t.getAttribute('data-enabled')==='true'});
     if(t.hasAttribute('data-prep-legacy')) return send({action:'review-legacy'});
     if(t.hasAttribute('data-prep-back')) return send({action:'back'});
     if(t.hasAttribute('data-prep-first')) return send({action:'first-player',playerId:t.getAttribute('data-prep-first')});
@@ -66,6 +70,13 @@ export function createEventPreparationScreen(container, options = {}) {
       const playerId=t.getAttribute('data-prep-review');
       const input=Array.from(container.querySelectorAll('[data-prep-reserve-note]')).find(x=>x.getAttribute('data-prep-reserve-note')===playerId);
       return send({action:'reserve-review',playerId,note:input?.value});
+    }
+    if(t.hasAttribute('data-grand-illusion-record')) {
+      const opportunity=getGrandIllusionOpportunity(session.getState());
+      const unitIds=Array.from(container.querySelectorAll('[data-grand-illusion-unit]:checked')).map(input=>input.getAttribute('data-grand-illusion-unit'));
+      try {session.dispatch({type:COMMAND_TYPES.RECORD_NECRON_GRAND_ILLUSION,payload:{playerId:opportunity?.playerId,unitIds,placementsConfirmed:container.querySelector('[data-grand-illusion-confirm]')?.checked===true}});message=unitIds.length?'Grand Illusion recorded.':'Grand Illusion declined.';render();}
+      catch(error) {message=error.message;render();}
+      return;
     }
     if(t.hasAttribute('data-prep-next')) {
       const stage=preparationStep(session.getState());

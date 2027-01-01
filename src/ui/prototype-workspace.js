@@ -42,6 +42,7 @@ export function renderPrototypeWorkspaceTools({ missionReviewOpen = false, appTh
       <button type="button" class="prototype-missions-button" data-toggle-mission-review aria-expanded="${String(missionReviewOpen)}">Missions</button>
       <button type="button" class="prototype-cards-button" data-toggle-secondary-planner aria-expanded="${String(secondaryPlannerOpen)}">Cards</button>
       <button type="button" data-toggle-rules-reminders aria-expanded="false">Rules</button>
+      <button type="button" data-open-reserve-correction>Reserves</button>
       <details class="prototype-phase-menu"><summary aria-label="More tools">⋯</summary><div><button type="button" data-battle-phase-button="review">Game review</button>${renderAppThemeToggle(appTheme)}</div></details>
     </div>
     <button type="button" data-workspace-panel aria-expanded="false" aria-label="Show phase panel">Panel</button>

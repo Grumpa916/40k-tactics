@@ -67,3 +67,21 @@
 .moment-shackle-prompt p{margin:5px 0;font-size:13px}
 .moment-shackle-prompt .rules-reminder-actions{margin:6px 0 0}
 .moment-shackle-prompt .rules-reminder-actions button{flex:1 1 125px;white-space:normal}
+
+/* Ownership colors stay consistent across the rules dialog and target notes. */
+.rules-reminder-card.is-opponent,.rules-target-defense.is-opponent,.rules-personal-note.is-opponent,
+.rules-unit-note-editor.is-opponent {
+  background:#382421; color:#fff0e8; border-color:#bc7863;
+}
+.rules-reminder-card.is-opponent { border-left:4px solid #e99a7e; }
+.rules-reminder-card.is-opponent small { color:#e0bcb0; }
+.rules-reminder-card.is-opponent a { color:#a9d9fa; }
+.rules-target-defense.is-opponent > summary,.rules-personal-note.is-opponent strong,
+.rules-unit-note-editor.is-opponent h3 { color:#ffc3a8; }
+.rules-owner-label {
+  display:inline-block; width:fit-content; margin:5px 0; padding:2px 8px;
+  border:1px solid #688078; border-radius:5px; color:#d1e3d9; font-size:12px; font-weight:700;
+}
+.is-opponent > .rules-owner-label { color:#ffd0ba; border-color:#bc7863; background:#502e25; }
+.rules-unit-note-editor.is-opponent { padding:10px; border:1px solid #bc7863; border-radius:8px; }
+.rules-unit-note-editor.is-opponent :is(select,textarea) { background:#271916; color:#fff0e8; border-color:#bc7863; }

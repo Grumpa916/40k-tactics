@@ -29,7 +29,9 @@ test('deployment bundle includes install metadata and every referenced app icon'
   const comparison = './src/rules/incoming-damage-comparison.js';
   const version = new URL(imports[view], launch).searchParams.get('v');
   assert.match(version, /^[a-f0-9]{16}$/);
-  for (const path of [view, comparison]) {
+  for (const path of [view, comparison, './src/rules/deployment-transport-eligibility.js',
+    './src/rules/disembark-modes.js', './src/ui/empty-transport-exceptions.js',
+    './src/ui/deploy-begin-screen.js']) {
     assert.equal(imports[path], path + '?v=' + version);
     assert.equal(new URL(imports[path], launch).pathname, '/40k-tactics/' + path.slice(2));
   }

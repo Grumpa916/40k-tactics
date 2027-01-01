@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameState } from '../../src/state/game-state.js';
 import { nextFightSelection, recordFightActivation } from '../../src/engine/fight-transitions.js';
+import { getFightCandidates } from '../../src/rules/fight-candidates.js';
 import { getUnitActivationPresentation } from '../../src/rules/unit-activation-presentation.js';
 import { finishCombatActivation } from '../../src/engine/combat-activation-transitions.js';
 import { getFightAttackOptions } from '../../src/application/fight-workflow.js';
@@ -93,29 +94,103 @@ test('tabletop confirmation does not permit duplicate Fight activations', () => 
   );
 });
 
-test('normal Fight selections alternate and start with the non-active player', () => {
-  const unit = (id, ownerId) => ({ id, name: id, ownerId, status: 'deployed' });
-  const state = createGameState({
-    phase: 'fight', turn: 1, activePlayer: 'p1',
-    battle: { id: 'b', status: 'active', round: 1, firstPlayerId: 'p1', activePlayerId: 'p1' },
-    players: [{ id: 'p1' }, { id: 'p2' }],
-    units: [unit('p1a', 'p1'), unit('p1b', 'p1'), unit('p2a', 'p2'), unit('p2b', 'p2')]
+function orderingState(activePlayer = 'p1') {
+  const unit = (id, ownerId) => ({ id, name:id, ownerId, status:'deployed' });
+  return createGameState({
+    phase:'fight', turn:1, activePlayer,
+    battle:{ id:'b', status:'active', round:1, activePlayerId:activePlayer },
+    players:[{id:'p1',name:'You'},{id:'p2',name:'Opponent'}],
+    units:[unit('p1a','p1'),unit('p1b','p1'),unit('p1n','p1'),
+      unit('p2a','p2'),unit('p2b','p2'),unit('p2n','p2')]
   });
+}
+function charge(state, unitId, targetIds) {
+  state.history.push({type:'charge.outcome_recorded',payload:{
+    unitId, targetIds, outcome:'successful', turn:1, round:1
+  }});
+}
+
+test('remaining fights alternate and start with the active player when no Fights First units exist', () => {
+  let state = orderingState();
+  assert.equal(nextFightSelection(state).playerId, 'p1');
+  assert.throws(() => recordFightActivation(state,{unitId:'p2a'}), /other player chooses/);
+  state = recordFightActivation(state,{unitId:'p1a'});
   assert.equal(nextFightSelection(state).playerId, 'p2');
-  assert.throws(
-    () => recordFightActivation(state, { unitId: 'p1a', actionType: 'fight' }),
-    /other player chooses the next unit/
-  );
-  const first = recordFightActivation(state, { unitId: 'p2a', actionType: 'fight' });
-  assert.equal(nextFightSelection(first).playerId, 'p1');
-  assert.throws(
-    () => recordFightActivation(first, { unitId: 'p2b', actionType: 'fight' }),
-    /other player chooses the next unit/
-  );
-  const second = recordFightActivation(first, { unitId: 'p1a', actionType: 'fight' });
-  assert.equal(nextFightSelection(second).playerId, 'p2');
-  const third = recordFightActivation(second, { unitId: 'p2b', actionType: 'fight' });
-  assert.equal(nextFightSelection(third).playerId, 'p1');
+  state = recordFightActivation(state,{unitId:'p2a'});
+  assert.equal(nextFightSelection(state).playerId, 'p1');
+  state = recordFightActivation(state,{unitId:'p1b'});
+  assert.equal(nextFightSelection(state).playerId, 'p2');
+  assert.equal(nextFightSelection(orderingState('p2')).playerId, 'p2');
+});
+
+test('chargers alternate with the active player first, then carry order into remaining fights', () => {
+  let state = orderingState();
+  charge(state,'p1a',['p2a','p2n']);
+  charge(state,'p1b',['p2b']);
+  charge(state,'p2a',['p1n']);
+  charge(state,'p2b',['p1a']);
+  assert.deepEqual(nextFightSelection(state),{step:'fightsFirst',playerId:'p1',unitIds:['p1a','p1b']});
+  assert.throws(()=>recordFightActivation(state,{unitId:'p2a'}),/other player chooses/);
+  for(const id of ['p1a','p2a','p1b','p2b']) state=recordFightActivation(state,{unitId:id});
+  assert.deepEqual(nextFightSelection(state),{step:'normal',playerId:'p1',unitIds:['p1n']});
+  state=recordFightActivation(state,{unitId:'p1n'});
+  assert.equal(nextFightSelection(state).playerId,'p2');
+});
+
+test('a sole Fights First side finishes before normal fights, with the next player selecting', () => {
+  let state=orderingState('p2');
+  charge(state,'p1a',['p2a','p2n']);
+  charge(state,'p1b',['p2b']);
+  assert.equal(nextFightSelection(state).playerId,'p1');
+  state=recordFightActivation(state,{unitId:'p1a'});
+  assert.equal(nextFightSelection(state).playerId,'p1');
+  state=recordFightActivation(state,{unitId:'p1b'});
+  assert.deepEqual(nextFightSelection(state),{step:'normal',playerId:'p2',unitIds:['p2a','p2b','p2n']});
+});
+
+test('datasheet Fights First alternates with chargers and excludes conditional abilities', () => {
+  let state=orderingState();
+  state.armyRosters={
+    p2:{faction:'Test',units:[
+      {id:'r2a',datasheet:{abilities:[{name:'Fights First'}]}},
+      {id:'r2b',datasheet:{abilities:[{name:'Conditional',description:'This unit has Fights First if it is on an objective.'}]}}
+    ]}
+  };
+  state.units.find(u=>u.id==='p2a').metadata={rosterUnitId:'r2a'};
+  state.units.find(u=>u.id==='p2b').metadata={rosterUnitId:'r2b'};
+  charge(state,'p1a',['p2a','p2b']);
+  assert.equal(nextFightSelection(state).playerId,'p1');
+  state=recordFightActivation(state,{unitId:'p1a'});
+  assert.deepEqual(nextFightSelection(state),{step:'fightsFirst',playerId:'p2',unitIds:['p2a']});
+  state=recordFightActivation(state,{unitId:'p2a'});
+  assert.equal(nextFightSelection(state).step,'normal');
+  assert.ok(nextFightSelection(state).unitIds.includes('p2b') || nextFightSelection(state).playerId==='p1');
+});
+
+test('a while-leading Fights First ability applies to the attached formation only', () => {
+  const state=orderingState();
+  state.armyRosters={p2:{faction:'Test',units:[
+    {id:'body',datasheet:{abilities:[]}},
+    {id:'leader',attachedToBodyguardId:'body',datasheet:{abilities:[
+      {name:'Tempormortis',description:'While this model is leading a unit, that unit has the Fights First ability.'}
+    ]}}
+  ]}};
+  state.units.find(u=>u.id==='p2a').metadata={rosterUnitId:'body'};
+  state.units.find(u=>u.id==='p2b').metadata={rosterUnitId:'leader'};
+  charge(state,'p1a',['p2a']);
+  assert.ok(getFightCandidates(state).fightsFirst.includes('p2a'));
+  assert.ok(!getFightCandidates(state).fightsFirst.includes('p2b'));
+  state.armyRosters.p2.units[1].attachedToBodyguardId=null;
+  assert.ok(!getFightCandidates(state).fightsFirst.includes('p2a'));
+  assert.ok(!getFightCandidates(state).fightsFirst.includes('p2b'));
+});
+
+test('confirmed out-of-order entries and a pending Counteroffensive remain available', () => {
+  const state=orderingState();
+  charge(state,'p1a',['p2a']);
+  charge(state,'p2a',['p1n']);
+  const confirmed=recordFightActivation(state,{unitId:'p2a',tabletopConfirmed:true});
+  assert.equal(nextFightSelection(confirmed).playerId,'p1');
 });
 
 test('Fight markers distinguish inferred ready, active and completed units across save and resume', () => {

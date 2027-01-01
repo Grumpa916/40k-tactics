@@ -12,34 +12,34 @@ function ownerId(state, unitId) {
   return state.units.find((unit) => unit.id === unitId)?.ownerId ?? null;
 }
 
-// Chargers and other Fights First units are selected first. Each step alternates,
-// starting with the non-active player when that player still has a unit in the step.
+// Core Rules 12.04: the active player starts Fights First. After each
+// selection the other player chooses if they have an eligible unit in the
+// current step. The player whose turn it is to select moves to Remaining
+// Combats when no Fights First units remain.
 export function nextFightSelection(state, candidates = getFightCandidates(state)) {
   const active = state.activePlayer ?? state.battle?.activePlayerId ?? null;
   const other = (state.players ?? []).find((player) => player.id !== active)?.id ?? null;
-  const pending=getPendingCounteroffensive(state);
-  if(pending && candidates.fightsFirst.includes(pending.unitId)) return {step:'fightsFirst',playerId:pending.playerId,unitIds:[pending.unitId]};
-  const step = candidates.fightsFirst.length ? "fightsFirst" : "normal";
-  const remaining = step === "fightsFirst" ? candidates.fightsFirst : candidates.normal;
-  if (!other) return { step, playerId: active, unitIds: remaining };
-  const activations = (state.history ?? []).filter((event) =>
-    event?.type === "fight.unit_activated" &&
-    event?.payload?.turn === state.turn &&
-    (event?.payload?.actionType ?? "fight") === "fight" &&
-    Boolean(event?.payload?.fightsFirst) === (step === "fightsFirst")
-  );
-  const initial = new Set([...remaining, ...activations.map((event) => event.payload.unitId)]);
-  const left = new Set(initial);
-  const has = (playerId) => [...left].some((id) => ownerId(state, id) === playerId);
-  let picker = has(other) ? other : active;
-  for (const event of activations) {
-    if (!has(picker)) picker = picker === active ? other : active;
-    left.delete(event.payload.unitId);
-    const switched = picker === active ? other : active;
-    picker = has(switched) ? switched : picker;
+  const pending = getPendingCounteroffensive(state);
+  if (pending && candidates.fightsFirst.includes(pending.unitId)) {
+    return { step:'fightsFirst', playerId:pending.playerId, unitIds:[pending.unitId] };
   }
-  if (!has(picker)) picker = picker === active ? other : active;
-  return { step, playerId: picker, unitIds: remaining.filter((id) => ownerId(state, id) === picker) };
+
+  const step = candidates.fightsFirst.length ? 'fightsFirst' : 'normal';
+  const remaining = step === 'fightsFirst' ? candidates.fightsFirst : candidates.normal;
+  if (!other) return { step, playerId:active, unitIds:remaining };
+
+  // Use the actual last selection, including a confirmed tabletop entry or
+  // Counteroffensive. This also carries the selection order into the
+  // Remaining Combats step after the last Fights First selection.
+  const last = (state.history ?? []).findLast(event =>
+    event?.type === 'fight.unit_activated' && event?.payload?.turn === state.turn &&
+    (event?.payload?.actionType ?? 'fight') === 'fight'
+  );
+  const lastPlayer = last?.payload?.playerId ?? (last ? ownerId(state, last.payload.unitId) : null);
+  let picker = lastPlayer === active ? other : lastPlayer === other ? active : active;
+  const has = playerId => remaining.some(id => ownerId(state, id) === playerId);
+  if (!has(picker) && has(picker === active ? other : active)) picker = picker === active ? other : active;
+  return { step, playerId:picker, unitIds:remaining.filter(id => ownerId(state, id) === picker) };
 }
 
 function assertFightPickOrder(state, unit, candidates, tabletopConfirmed) {

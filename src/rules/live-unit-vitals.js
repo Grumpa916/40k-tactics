@@ -3,7 +3,7 @@ import {getRavenerModelState} from './ravener-model-state.js';
 import { getBattleUnitDatasheet } from './battle-unit-reference.js';
 
 // Empty model arrays in roster-backed units mean untracked, not zero survivors.
-export function getLiveUnitVitals(state, unit) {
+export function getLiveUnitVitals(state, unit, { damageByUnitId = null } = {}) {
   const roster = state.armyRosters?.[unit.ownerId]?.units?.find(item => item.id === unit.metadata?.rosterUnitId);
   const sheet = getBattleUnitDatasheet(state, unit);
   const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null;
@@ -15,8 +15,10 @@ export function getLiveUnitVitals(state, unit) {
   const startingModels = positive(unit.startingStrength ?? unit.strength?.starting ?? unit.metadata?.startingStrength ?? unit.metadata?.modelCount ?? roster?.modelCount ?? unit.modelCount ?? demoCount) ?? (unit.models?.length || null);
   const perModel = [unit.characteristics?.wounds, unit.profile?.characteristics?.wounds, sheet?.characteristics?.Wounds, sheet?.characteristics?.wounds].map(positive).find(value=>value!=null) ?? null;
   const raveners=getRavenerModelState(state,unit);
-  const damage = (state.history ?? []).filter(event => event.type === 'combat.attack_resolved' && (event.payload?.allocationTargetId ?? event.payload?.targetId) === unit.id)
-    .reduce((sum,event) => sum + (event.payload.actualDamage ?? event.payload.result?.damage?.totalDamage ?? 0),0);
+  const damage = damageByUnitId
+    ? damageByUnitId.get(unit.id) ?? 0
+    : (state.history ?? []).filter(event => event.type === 'combat.attack_resolved' && (event.payload?.allocationTargetId ?? event.payload?.targetId) === unit.id)
+      .reduce((sum,event) => sum + (event.payload.actualDamage ?? event.payload.result?.damage?.totalDamage ?? 0),0);
   // Read all authoritative count representations used by saved battles.
   // Coordinates-only model arrays and total wounds do not establish casualties.
   const validCount = count => Number.isInteger(count) && count >= 0 &&

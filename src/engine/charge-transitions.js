@@ -2,6 +2,7 @@ import { isOrdinaryDisembarkChargeRestricted } from '../rules/disembark-modes.js
 import { isEmergencyDisembarkChargeRestricted } from '../rules/emergency-disembark.js';
 import { getChargeReviewSnapshot } from '../rules/charge-review-snapshot.js';
 import { isFallBackActionRestricted } from '../rules/fall-back-permissions.js';
+import { isEternityGateChargeRestricted } from '../rules/necron-eternity-gate.js';
 import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
@@ -54,6 +55,7 @@ export function recordChargeOutcome(state, {
   }
   if (isOrdinaryDisembarkChargeRestricted(state,unitId)) throw new Error("This disembark mode does not permit a charge this turn.");
   if (isEmergencyDisembarkChargeRestricted(state, unitId)) throw new Error('A unit that made an Emergency Disembark cannot declare a charge this turn.');
+  if (isEternityGateChargeRestricted(state, unitId)) throw new Error('An Eternity Gate ingress unit cannot make a charge move this turn.');
   if (isFallBackActionRestricted(state, unitId)) {
     throw new Error("A unit that Fell Back cannot declare a charge this turn.");
   }

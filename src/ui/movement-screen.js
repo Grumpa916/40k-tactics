@@ -14,6 +14,13 @@ import { captureViewContinuity } from './view-continuity.js';
 import { renderMovementAdvisor } from './movement-advisor.js';
 import { renderMovementRosterRail, renderMovementSelectedUnitCard } from './movement-dashboard-view.js';
 import { renderSmokeAndMirrorsRemovalControls } from './smoke-and-mirrors-removal-controls.js';
+import { renderTectonicReverberationsControls, renderNecronPinnedReminder, readTectonicReverberations } from './necron-geomancer-controls.js';
+import { canUseTransdimensionalDisplacement } from '../rules/necron-transdimensional-displacement.js';
+import { getEternityGateWindow, isEternityGateMovementRestricted } from '../rules/necron-eternity-gate.js';
+import { renderEternityGateControls, readEternityGateSelection } from './necron-eternity-gate-controls.js';
+import { getObeliskNodeControlSources } from '../rules/necron-obelisk-node.js';
+import { getRequiredTunnellingHorrorsIngress } from '../rules/necron-tunnelling-horrors.js';
+import { renderTunnellingIngressReminder } from './necron-tunnelling-horrors-controls.js';
 import { getCustodesKatahDefinition, getCustodesKatahState } from '../rules/custodes-tactical-advisor.js';
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
@@ -53,6 +60,8 @@ const MOVEMENT_LABELS = {
 
 function movementActionLabel(action, refinement = null) {
   if (!action) return "Select movement";
+  if (action.type === 'necrons.eternity_gate_recorded') return 'Eternity Gate ingress recorded';
+  if (action.payload?.transdimensionalDisplacement) return 'Transdimensional Advance recorded';
   if (refinement?.movementType === 'advance') {
     const roll = Number(refinement.advanceRoll);
     return Number.isInteger(roll) ? `Advance recorded · +${roll}\"` : "Advance recorded";
@@ -109,15 +118,21 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
   let errorMessage = "";
   let advanceRoll = null;
   let livePointerDrag = null;
-  let rosterView = 'mine';
+  const rosterSideForUnit = (state, unitId) => {
+    const localId = perspectivePlayerId ?? state.players?.[0]?.id ?? state.activePlayer;
+    const unit = state.units?.find(item => item.id === unitId);
+    return unit && localId && unit.ownerId !== localId ? 'opponent' : 'mine';
+  };
+  let rosterView = rosterSideForUnit(session.getState(), selectedUnitId);
   let overwatchReviewKey = null;
+  let pendingEternityGate = null;
 
   function movementAction(state, unitId) {
     const history = Array.isArray(state?.history) ? state.history : [];
     for (let index = history.length - 1; index >= 0; index -= 1) {
       const event = history[index];
       if (event?.payload?.movementRefinement === true) continue;
-      if (["unit.normal_move_resolved", "unit.fell_back", "unit.advanced", "unit.stationary_recorded"].includes(event.type) &&
+      if (["unit.normal_move_resolved", "unit.fell_back", "unit.advanced", "unit.stationary_recorded", "necrons.eternity_gate_recorded"].includes(event.type) &&
         event.payload?.unitId === unitId && event.payload?.turn === state.turn) return event;
     }
     return null;
@@ -125,9 +140,10 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
 
   function selectUnit(unitId) {
     if (unitId !== selectedUnitId) advanceRoll = null;
+    if (pendingEternityGate && pendingEternityGate.unitId !== unitId) pendingEternityGate = null;
     selectedUnitId = unitId;
     unitSelection?.select(session.getState(), unitId);
-    rosterView = 'mine';
+    rosterView = rosterSideForUnit(session.getState(), unitId);
     errorMessage = "";
   }
 
@@ -143,6 +159,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if (!selectable.some((unit) => unit.id === selectedUnitId)) {
       selectedUnitId = eligible[0]?.id ?? selectable[0]?.id ?? null;
       advanceRoll = null;
+      rosterView = rosterSideForUnit(state, selectedUnitId);
     }
     const selected = eligible.find((unit) => unit.id === selectedUnitId) ?? null;
     const selectedAny = selectable.find((unit) => unit.id === selectedUnitId) ?? null;
@@ -164,13 +181,14 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const advanceReady = Number.isInteger(advanceRoll) && advanceRoll >= 1 && advanceRoll <= 6;
       const advanceRollButtons = [1,2,3,4,5,6].map((value) => `<button type="button" data-advance-roll="${value}" aria-pressed="${value === advanceRoll}" class="${value === advanceRoll ? "is-selected" : ""}"${value === advanceRoll ? ' style="background:#c4e99b;color:#17212b;border-color:#c4e99b;font-weight:800"' : ""}>${value}</button>`).join("");
       const canRefine = action && action.type !== 'unit.stationary_recorded';
+      const canRefineMovement = canRefine && !action.payload?.transdimensionalDisplacement && action.type !== 'necrons.eternity_gate_recorded';
       const markerRemovalControls = renderSmokeAndMirrorsRemovalControls(state, {
         playerId,
         unitId: selected.id,
-        perspectivePlayerId: perspectivePlayerId ?? playerId,
-        movementCompleted: Boolean(canRefine)
+        perspectivePlayerId: perspectivePlayerId ?? state.players?.[0]?.id ?? playerId,
+        movementCompleted: Boolean(canRefineMovement)
       });
-      const refinementControls = canRefine ? `<details class="move-refine"><summary>Refine move type</summary>
+      const refinementControls = canRefineMovement ? `<details class="move-refine"><summary>Refine move type</summary>
         <div class="move-actions">
           <div class="advance-choice">
             <span>Advance roll: <strong data-advance-roll-value>${advanceReady ? advanceRoll : "—"}</strong></span>
@@ -184,6 +202,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       </details>` : '';
       editor = `<div class="move-editor">
         <h2>${escapeHtml(selected.name)}</h2>
+        ${renderNecronPinnedReminder(state, selected)}
         ${action
           ? `<p class="move-editor__status"><strong>✓ ${escapeHtml(movementActionLabel(action, refinement))}</strong></p>
              ${markerRemovalControls}
@@ -198,7 +217,11 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
                 <button type="button" data-move-advance${advanceReady ? "" : " disabled"}>${advanceReady ? `Advance +${advanceRoll}"` : "Select Advance roll"}</button>
               </div>
               ${state.phase==='movement' ? renderCommandRerollControl(state,{unitId:selected.id,rollTypes:['hazard'],label:'Desperate Escape · before moving',hazardContext:'desperate-escape'}) : ''}
-            </div>`}
+            </div>${canUseTransdimensionalDisplacement(state, selected) ? `<div class="move-actions"><strong>Transdimensional Displacement</strong>
+              <p>Advance with no maximum distance and move through any models. Drag this marker to its destination after confirming the physical position.</p>
+              <label><input type="checkbox" data-transdimensional-advance> Use Transdimensional Advance on the next map drag</label>
+              <label><input type="checkbox" data-transdimensional-placement-confirmed> Final position will be more than 8″ horizontally from every enemy unit</label>
+            </div>` : ''}`}
         ${renderCalistus(state, selected, action)}
       </div>`;
     }
@@ -206,6 +229,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if(selected && isDisembarkMovementRestricted(state,selected.id)) {
       const mode=getRecordedDisembarkMode(state,selected.id)?.disembarkMode??'emergency';
       editor='<div class="move-editor"><p class="move-editor__status"><strong>✓ '+escapeHtml(mode.toUpperCase())+' Disembark recorded</strong></p><p>No further movement action. Adjust map position only to correct the tabletop record.</p></div>';
+    }
+    if (selected && isEternityGateMovementRestricted(state, selected.id)) {
+      editor = '<div class="move-editor"><p class="move-editor__status"><strong>✓ Eternity Gate ingress recorded</strong></p><p>No further Movement action this phase. This unit cannot charge this turn.</p></div>';
     }
     const reserved=selectable.find(unit=>unit.id===selectedUnitId && unit.status==='reserves');
     if(reserved)editor=`<div class="move-editor"><p class="move-editor__status"><strong>Reserves</strong></p><p>Tap an empty map position to place this unit on the battlefield.</p></div>`;
@@ -225,7 +251,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const selectedAction = selectedAny ? movementAction(state, selectedAny.id) : null;
       const selectedRefinement = selectedAny ? movementRefinement(state, selectedAny.id) : null;
       const dashboardStyles = new URL('./styles/movement-dashboard.css', import.meta.url);
-      dashboardStyles.searchParams.set('v', 'opponent-scoring-watch-1');
+      dashboardStyles.searchParams.set('v', 'reserve-panel-flow-1');
       const leftRail = `<link rel="stylesheet" href="${dashboardStyles}">${renderMovementRosterRail(state, {
         playerId,
         perspectivePlayerId: perspectivePlayerId ?? playerId,
@@ -238,7 +264,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const threatPanel = playerId === (perspectivePlayerId ?? state.players?.[0]?.id)
         ? '<details class="movement-threats"><summary data-threat-toggle>Enemy threat ranges</summary><div data-threat-list></div></details>' : '';
       const scoringWatch = renderOpponentScoringWatch(state, { playerId: perspectivePlayerId ?? playerId });
-      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${threatPanel}</div>`;
+      const leadControls = `<div class="movement-screen movement-screen--dashboard">${selectedCard}${scoringWatch}${editor}${overwatchReviewKey===getOverwatchOffer(state)?.triggerKey ? renderOverwatchInterrupt(state,{selectedUnitId,mapPick:true,reviewOpen:true}) : ''}${renderTectonicReverberationsControls(state, playerId)}${renderEternityGateControls(state, playerId)}${renderTunnellingIngressReminder(state,playerId)}${pendingEternityGate ? `<p class="move-note" role="status">Eternity Gate: tap an empty map position for ${escapeHtml(state.units.find(unit => unit.id === pendingEternityGate.unitId)?.name ?? 'the selected unit')}. <button type="button" data-eternity-gate-cancel>Cancel</button></p>` : ''}${threatPanel}</div>`;
       const controls = `<div class="movement-screen movement-screen--dashboard">${reserveTray}${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}<details class="movement-advisor-drawer"><summary>Tactical Advisor</summary>${advisor}</details></div>`;
       container.innerHTML = renderCombatWorkspace({state,phase:'movement',perspectivePlayerId:perspectivePlayerId ?? playerId,selectedUnitId,interactivePlayerId:playerId,mapView,
         leftRail,leadControls,controls,footer:''});
@@ -263,6 +289,10 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         <p>Drag an active player’s marker to place or refine its approximate position. If no movement choice has been recorded yet, the first drag records a Normal Move. Later drags only refine map position.</p>
       </section>
       ${errorMessage ? `<p class="move-error" role="alert">${escapeHtml(errorMessage)}</p>` : ""}
+      ${renderEternityGateControls(state, playerId)}
+      ${renderTunnellingIngressReminder(state,playerId)}
+      ${pendingEternityGate ? '<p class="move-note" role="status">Eternity Gate: tap an empty map position. <button type="button" data-eternity-gate-cancel>Cancel</button></p>' : ''}
+      ${renderTectonicReverberationsControls(state, playerId)}
       <section>${advisor}</section>
       <section><div class="move-heading"><h2>Eligible units</h2><span>Active player only</span></div><div class="move-units">${unitCards}</div></section>
       <section>${editor}</section>
@@ -328,10 +358,15 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
           y: Math.round(Math.max(0, Math.min(44, model.position.y + dy)) * 10) / 10
         }
       }));
-      const actionRecorded = Boolean(movementAction(state, unit.id)) || isDisembarkMovementRestricted(state,unit.id);
+      const actionRecorded = Boolean(movementAction(state, unit.id)) || isDisembarkMovementRestricted(state,unit.id) || isEternityGateMovementRestricted(state,unit.id);
+      const special = !actionRecorded && selectedUnitId === unit.id && canUseTransdimensionalDisplacement(state, unit) &&
+        container.querySelector?.('[data-transdimensional-advance]')?.checked === true;
       session.dispatch({
-        type: actionRecorded ? COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION : COMMAND_TYPES.RESOLVE_NORMAL_MOVE,
-        payload: actionRecorded ? { unitId: unit.id, playerId: unit.ownerId, moves } : { unitId: unit.id, moves }
+        type: actionRecorded ? COMMAND_TYPES.ADJUST_LIVE_MAP_POSITION : special ? COMMAND_TYPES.RESOLVE_ADVANCE : COMMAND_TYPES.RESOLVE_NORMAL_MOVE,
+        payload: actionRecorded ? { unitId: unit.id, playerId: unit.ownerId, moves } : special
+          ? { unitId: unit.id, moves, transdimensionalDisplacement: true,
+            placementConfirmed: container.querySelector?.('[data-transdimensional-placement-confirmed]')?.checked === true }
+          : { unitId: unit.id, moves }
       });
       errorMessage = "";
     } catch (error) {
@@ -449,6 +484,9 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       catch(error){const message=form?.querySelector('[data-emergency-error]');if(message)message.textContent=error?.message??String(error);}
       return;
     }
+    if (event.target?.closest?.('[data-eternity-gate-cancel]')) {
+      pendingEternityGate = null; errorMessage = ''; render(); return;
+    }
     const rosterTab = event.target?.closest?.('[data-movement-roster-view]');
     if (rosterTab) { rosterView = rosterTab.getAttribute('data-movement-roster-view') === 'opponent' ? 'opponent' : 'mine'; render(); return; }
     const rosterUnit = event.target?.closest?.('[data-move-roster-unit]');
@@ -459,12 +497,21 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     const board=event.target?.closest?.('[data-battlefield-map-board]');
     const state=session.getState();
     const selected=state.units.find(unit=>unit.id===selectedUnitId);
+    if (pendingEternityGate && board && !event.target?.closest?.('[data-map-unit-id],[data-map-objective-id]')) {
+      try {
+        const position = tappedMapPosition(event, board);
+        session.dispatch({ type: COMMAND_TYPES.RECORD_NECRON_ETERNITY_GATE,
+          payload: { ...pendingEternityGate, position } });
+        pendingEternityGate = null; errorMessage = '';
+      } catch (error) { errorMessage = error?.message ?? String(error); }
+      render(); return;
+    }
     if(area || (board && ['reserves','embarked'].includes(selected?.status) && !event.target?.closest?.('[data-map-unit-id]') && !event.target?.closest?.('[data-map-objective-id]'))) {
       if(area && ['reserves','embarked'].includes(selected?.status))return;
       try {
         const position=board?tappedMapPosition(event,board):null;
         errorMessage='';
-        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{}),...(selected?.status==='embarked'?{disembarkOptions:{ingressRestrictionsConfirmed:container.querySelector?.('[data-disembark-ingress-confirmed]')?.checked===true,assaultPermissionConfirmed:container.querySelector?.('[data-disembark-assault-permission]')?.checked===true,shockPermissionConfirmed:container.querySelector?.('[data-disembark-shock-permission]')?.checked===true,tacticalPlacementImpossible:container.querySelector?.('[data-emergency-mode="combat"] [data-emergency-check="tacticalPlacementImpossible"]')?.checked===true}}:{})}});
+        session.dispatch({type:COMMAND_TYPES.TRANSFER_MAP_RESERVE,payload:{unitId:selectedUnitId,destination:area?'reserves':'battlefield',...(board?{position}:{}),obeliskPlacementConfirmed:container.querySelector?.('[data-obelisk-placement-confirmed]')?.checked===true,tunnellingIngressConfirmed:container.querySelector?.('[data-tunnelling-ingress-confirmed]')?.checked===true,...(selected?.status==='embarked'?{disembarkOptions:{ingressRestrictionsConfirmed:container.querySelector?.('[data-disembark-ingress-confirmed]')?.checked===true,assaultPermissionConfirmed:container.querySelector?.('[data-disembark-assault-permission]')?.checked===true,shockPermissionConfirmed:container.querySelector?.('[data-disembark-shock-permission]')?.checked===true,tacticalPlacementImpossible:container.querySelector?.('[data-emergency-mode="combat"] [data-emergency-check="tacticalPlacementImpossible"]')?.checked===true}}:{})}});
       }catch(error){errorMessage=error.message;}
       render();return;
     }
@@ -474,6 +521,10 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       const state = session.getState();
       const unit = state.units.find((item) => item.id === unitId);
       if (unit && unit.ownerId !== (state.activePlayer ?? state.battle?.activePlayerId)) {
+        if (rosterView !== rosterSideForUnit(state, unitId)) {
+          rosterView = rosterSideForUnit(state, unitId);
+          render();
+        }
         inspectThreats(getCombatFormationRootId(state,unit));
         return;
       }
@@ -570,6 +621,39 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     if(reroll)reroll.checked=false;
     if(event.target.matches('[data-overwatch-unit]'))refreshOverwatchWeaponReference(root,session.getState());
   }
+  function handleSubmit(event) {
+    const gateForm = event.target?.closest?.('[data-necron-eternity-gate]');
+    if (gateForm) {
+      event.preventDefault();
+      const state = session.getState();
+      const choice = readEternityGateSelection(gateForm, state.activePlayer ?? state.battle?.activePlayerId);
+      const window = getEternityGateWindow(state, choice.playerId);
+      if (!window?.sources.some(source => source.id === choice.sourceId && !source.used) ||
+          !window.targets.some(unit => unit.id === choice.unitId)) {
+        errorMessage = 'Choose an unused Monolith and an unmoved Necrons Infantry unit.';
+      } else if (!choice.withinSixConfirmed || !choice.unengagedConfirmed) {
+        errorMessage = 'Confirm the entire unit will be wholly within 6″ and unengaged at the table.';
+      } else if (getObeliskNodeControlSources(state, choice.playerId).length && !choice.obeliskPlacementConfirmed) {
+        errorMessage = 'Confirm the opposing Geomancer reserve restriction at the table.';
+      } else {
+        selectUnit(choice.unitId);
+        pendingEternityGate = choice;
+        errorMessage = '';
+      }
+      render(); return;
+    }
+    const form = event.target?.closest?.('[data-necron-geomancer]');
+    if (!form) return;
+    event.preventDefault();
+    try {
+      const state = session.getState();
+      session.dispatch({ type: COMMAND_TYPES.RECORD_NECRON_TECTONIC_REVERBERATIONS,
+        payload: readTectonicReverberations(form, state.activePlayer ?? state.battle?.activePlayerId) });
+      errorMessage = '';
+    } catch (error) { errorMessage = error?.message ?? String(error); }
+    render();
+  }
+  container.addEventListener('submit', handleSubmit);
   container.addEventListener("change", resetOverwatchConfirmation);
   container.addEventListener("click", handleOverwatchMapClick, true);
   container.addEventListener("pointerdown", stopOverwatchMapDrag, true);
@@ -585,8 +669,12 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     requestPhaseEnd() {
       const state=session.getState();
       if (state.phase!=='movement') return;
+      if (pendingEternityGate) { errorMessage='Place the selected Eternity Gate unit or cancel the placement before ending Movement.'; render(); return; }
       if (getPendingVenatariIngress(state).length) {
         errorMessage='Place confirmed reserve arrivals before ending Movement.'; render(); return;
+      }
+      if (getRequiredTunnellingHorrorsIngress(state,state.activePlayer??state.battle?.activePlayerId).length) {
+        errorMessage='Place the Tunnelling Horrors unit from Strategic Reserves before ending Movement.'; render(); return;
       }
       const offer=getOverwatchOffer(state);
       if (offer?.cpAvailable) {
@@ -600,6 +688,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
     },
     destroy() {
       unsubscribe();
+      container.removeEventListener('submit', handleSubmit);
       container.removeEventListener("change", resetOverwatchConfirmation);
       container.removeEventListener("click", handleOverwatchMapClick, true);
       container.removeEventListener("pointerdown", stopOverwatchMapDrag, true);

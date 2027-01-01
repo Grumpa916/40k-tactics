@@ -4,6 +4,8 @@ import { UNIT_STATUS } from "../state/unit.js";
 import { createEvent } from "../events/event.js";
 import { appendHistoryEntry } from "../state/history.js";
 import { BASE_MOVEMENT_EVENT_TYPES, hasBaseMovementAction, isMovementRefinementEvent } from "./movement-refinement-transitions.js";
+import { canUseTransdimensionalDisplacement } from '../rules/necron-transdimensional-displacement.js';
+import { isEternityGateMovementRestricted } from '../rules/necron-eternity-gate.js';
 
 function positionIsValid(position) {
   return position && Number.isFinite(position.x) && Number.isFinite(position.y);
@@ -45,6 +47,7 @@ export function resolveNormalMove(state, { unitId, moves } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may move.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can move.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can make only one Normal Move per turn.");
   }
@@ -116,6 +119,7 @@ export function recordFallBack(state, { unitId } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Fall Back.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Fall Back.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) {
     throw new Error("A unit can Fall Back only once per turn.");
   }
@@ -130,16 +134,23 @@ export function recordFallBack(state, { unitId } = {}) {
   }));
 }
 
-export function resolveAdvance(state, { unitId, moves, advanceRoll } = {}) {
-  if (!Number.isInteger(advanceRoll) || advanceRoll < 1 || advanceRoll > 6) throw new TypeError("Enter the actual Advance roll (1–6).");
+export function resolveAdvance(state, { unitId, moves, advanceRoll, transdimensionalDisplacement = false, placementConfirmed = false } = {}) {
   if (!unitId) throw new TypeError("Unit id is required.");
   if (!state.battle || state.battle.status !== "active") throw new Error("Battle must be active.");
   if (state.phase !== "movement") throw new Error("Advance may only be recorded in the Movement phase.");
   const unit = state.units.find((item) => item.id === unitId);
   if (!unit) throw new Error("Unit not found: " + unitId);
+  if (transdimensionalDisplacement) {
+    if (!canUseTransdimensionalDisplacement(state, unit)) throw new Error('Only a deployed Transcendent C’tan can use Transdimensional Displacement in its Movement phase.');
+    if (advanceRoll != null) throw new Error('Transdimensional Displacement has no maximum Advance distance; do not enter an Advance roll.');
+    if (placementConfirmed !== true) throw new Error('Confirm the final position is more than 8″ horizontally from every enemy unit at the table.');
+  } else if (!Number.isInteger(advanceRoll) || advanceRoll < 1 || advanceRoll > 6) {
+    throw new TypeError("Enter the actual Advance roll (1–6).");
+  }
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may Advance.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed before it can Advance.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   const models = getModels(unit);
   if (!Array.isArray(moves) || moves.length !== models.length) throw new Error("An Advance must include a destination for every model.");
@@ -154,12 +165,15 @@ export function resolveAdvance(state, { unitId, moves, advanceRoll } = {}) {
     if (!destination) throw new Error("An Advance must include a destination for every model.");
     const movement = getCalistusEffectiveMove(state, unit, model) ?? null;
     const distance = distanceBetween(model.position, destination);
-    records.push({ modelId: model.id, from: { ...model.position }, to: { ...destination }, distance, movement, advanceRoll });
+    records.push({ modelId: model.id, from: { ...model.position }, to: { ...destination }, distance, movement,
+      ...(transdimensionalDisplacement ? { transdimensionalDisplacement: true } : { advanceRoll }) });
     return { ...model, position: { ...destination } };
   });
   const nextUnit = Array.isArray(unit.models) && unit.models.length > 0 ? { ...unit, models: movedModels } : { ...unit, position: movedModels[0].position };
   return appendHistoryEntry({ ...state, units: state.units.map((item) => item.id === unitId ? nextUnit : item) }, createEvent("unit.advanced", {
-    unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn, advanceRoll, moves: records, ...(getCalistusMovementPermission(state,unit).active?{calistus:getCalistusMovementPermission(state,unit)}:{})
+    unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn,
+    ...(transdimensionalDisplacement ? { transdimensionalDisplacement: true, maximumDistance: null, placementConfirmed: true } : { advanceRoll }),
+    moves: records, ...(getCalistusMovementPermission(state,unit).active?{calistus:getCalistusMovementPermission(state,unit)}:{})
   }));
 }
 
@@ -172,6 +186,7 @@ export function recordStationary(state, { unitId } = {}) {
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's units may be recorded stationary.");
   if (unit.status !== UNIT_STATUS.DEPLOYED) throw new Error("Unit must be deployed.");
   if (isDisembarkMovementRestricted(state,unitId)) throw new Error("This disembark mode does not permit another Movement action this turn.");
+  if (isEternityGateMovementRestricted(state,unitId)) throw new Error('Eternity Gate ingress prevents another Movement action this phase.');
   if (hasBaseMovementAction(state, unitId)) throw new Error("A unit can record only one movement action per turn.");
   return appendHistoryEntry(state, createEvent("unit.stationary_recorded", {
     unitId, playerId: state.activePlayer, phase: state.phase, round: state.battle.round, turn: state.turn

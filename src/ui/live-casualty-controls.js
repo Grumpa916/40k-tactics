@@ -240,9 +240,13 @@ export function bindLiveCasualtyControls(container, { session } = {}) {
         const unit = state.units?.find((item) => item.id === pendingMapUnitId);
         if (!unit) throw new Error('Unit not found.');
         if (pendingMapMode === 'deploy') {
+          const obeliskPlacementConfirmed=pendingMapButton?.closest?.('[data-global-state-controls]')
+            ?.querySelector?.('[data-obelisk-placement-confirmed]')?.checked===true;
+          const tunnellingIngressConfirmed=pendingMapButton?.closest?.('[data-global-state-controls]')
+            ?.querySelector?.('[data-tunnelling-ingress-confirmed]')?.checked===true;
           session.dispatch({
             type: COMMAND_TYPES.TRANSFER_MAP_RESERVE,
-            payload: { unitId: unit.id, destination: 'battlefield', position }
+            payload: { unitId: unit.id, destination: 'battlefield', position, obeliskPlacementConfirmed, tunnellingIngressConfirmed }
           });
         } else {
           session.dispatch({

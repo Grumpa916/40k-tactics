@@ -10,14 +10,14 @@ function overlaps(a, b) {
 
 // Only separate boxes visible together when one footprint is focused. Source
 // points, values, arrow directions, and measurement lines remain untouched.
-export function layoutTerrainCallouts(callouts) {
+export function layoutTerrainCallouts(callouts, { avoidAll = false } = {}) {
   const placed = [];
   for (const callout of callouts) {
     const point = eventCompanionDisplayPercent(callout);
     if (!point) continue;
     const boxHeight = terrainCalloutHeight(callout.values?.length ?? callout.lines?.length ?? 0);
     const box = { ...callout, displayX: point.left, displayY: point.top, boxHeight };
-    const peers = placed.filter((item) => item.terrain === box.terrain);
+    const peers = avoidAll ? placed : placed.filter((item) => item.terrain === box.terrain);
     const valid = (candidate) => candidate.displayX >= TERRAIN_CALLOUT_WIDTH / 2
       && candidate.displayX <= 100 - TERRAIN_CALLOUT_WIDTH / 2
       && candidate.displayY >= boxHeight / 2

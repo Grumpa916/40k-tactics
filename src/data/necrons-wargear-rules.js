@@ -1,3 +1,4 @@
+const ctanSourceUrl='https://assets.warhammer-community.com/eng_09-12_warhammer_40000_faction_pack_necrons-pkiznjz5rf-w2rh5jkc5r.pdf';
 // Equipment and replacement groups checked against current Necrons datasheets.
 const sourceUrl='https://wahapedia.ru/wh40k11ed/factions/necrons/datasheets.html';
 const fixed=(name,perModel=1)=>({name,profiles:[name],perModel});
@@ -196,8 +197,6 @@ const reviewed={
  'necrons:canoptek-wraiths':{slots:[modelSlot('claws','Vicious claws','Whip coils')],optional:[gear('Particle caster'),gear('Transdimensional beamer')],constraints:[{type:'max-combined-per-models',selections:['Particle caster','Transdimensional beamer'],models:1,maxEach:1}]},
  'necrons:catacomb-command-barge':{slots:[slot('cannon',1,'Gauss cannon','Tesla cannon'),slot('melee',1,'Staff of light','Overlord’s blade')],optional:[gear('Resurrection orb',[],{maxTotal:1})]},
  'necrons:chronomancer':only('Chronomancer’s stave'),
- 'necrons:ctan-shard-of-the-nightbringer':only('Gaze of death',one('Scythe of the Nightbringer',1,['Scythe of the Nightbringer – strike','Scythe of the Nightbringer – sweep'])),
- 'necrons:ctan-shard-of-the-void-dragon':only('Voltaic storm','Canoptek tail blades',one('Spear of the Void Dragon',1,['Spear of the Void Dragon','Spear of the Void Dragon – strike','Spear of the Void Dragon – sweep'])),
  'necrons:doomsday-ark':only('Doomsday cannon',one('Gauss flayer array',2),'Armoured bulk'),
  'necrons:geomancer':only(one('Tremorglaive',1,['Tremorglaive – reverberating beam','Tremorglaive – shock wave pulse','Tremorglaive'])),
  'necrons:ghost-ark':only(one('Gauss flayer array',2),'Armoured bulk'),
@@ -223,6 +222,17 @@ const reviewed={
 export const NECRONS_WARGEAR_RULES=Object.freeze({
  ...fixedRecords,
  ...Object.fromEntries(Object.entries(reviewed).map(([id,rule])=>[id,{sourceName:'Current Necrons datasheet equipment options',sourceUrl,reviewedAt:'2026-12-29',...rule}])),
+ 'necrons:ctan-shard-of-the-nightbringer':{
+  fixed:[fixed('Gaze of death'),{name:'Scythe of the Nightbringer',perModel:1,
+    profiles:['Scythe of the Nightbringer – strike','Scythe of the Nightbringer – sweep']}],
+  coverageSource:'local-datasheet-default-weapons',sourceUrl:ctanSourceUrl,reviewedAt:'2026-12-31'
+ },
+ 'necrons:ctan-shard-of-the-void-dragon':{
+  fixed:[{name:'Spear of the Void Dragon',perModel:1,
+    profiles:['Spear of the Void Dragon','Spear of the Void Dragon – strike','Spear of the Void Dragon – sweep']},
+    fixed('Voltaic storm'),fixed('Canoptek tail blades')],
+  coverageSource:'local-datasheet-default-weapons',sourceUrl:ctanSourceUrl,reviewedAt:'2026-12-31'
+ },
  'necrons:necron-warriors':{
   fixed:[fixed('Close combat weapon')],
   slots:[{id:'ranged-weapon',perModel:1,choices:choices('Gauss flayer','Gauss reaper')}],sourceUrl

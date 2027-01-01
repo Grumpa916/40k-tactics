@@ -54,6 +54,14 @@ import { useSecondaryMissionRedraw } from "./secondary-mission-redraw.js";
 import { discardTacticalSecondariesForCommandPoint } from "./tactical-secondary-discard.js";
 import { recordBattleShockTest } from "./battle-shock-transitions.js";
 import { recordFactionAbilityDecision } from "./faction-ability-transitions.js";
+import { recordNecronReanimation } from './necron-reanimation-transitions.js';
+import { recordGrandIllusion } from './necron-grand-illusion-transitions.js';
+import { recordCanoptekSwarm } from './necron-command-ability-transitions.js';
+import { recordResurrectionOrb } from './necron-resurrection-orb-transitions.js';
+import { startLordOfStorm, resolveLordOfStormTarget } from './necron-lord-of-storm-transitions.js';
+import { recordTectonicReverberations } from './necron-geomancer-transitions.js';
+import { recordEternityGate } from './necron-eternity-gate-transitions.js';
+import { recordTunnellingHorrors } from './necron-tunnelling-horrors-transitions.js';
 import { startTurnClock, pauseTurnClock } from "./turn-clock-transitions.js";
 import {
   setDeploymentPlanPosition,
@@ -70,6 +78,15 @@ import { drawSecondaryMission, setSecondaryMissionMode, returnSecondaryMissionFo
 export function registerCoreCommandHandlers() {
   const handlers = [
     [COMMAND_TYPES.RECORD_RULES_REMINDER_USE, (state, command) => recordRulesReminderUse(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_REANIMATION, (state, command) => recordNecronReanimation(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_GRAND_ILLUSION, (state, command) => recordGrandIllusion(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_CANOPTEK_SWARM, (state, command) => recordCanoptekSwarm(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_RESURRECTION_ORB, (state, command) => recordResurrectionOrb(state, command.payload)],
+    [COMMAND_TYPES.START_NECRON_LORD_OF_STORM, (state, command) => startLordOfStorm(state, command.payload)],
+    [COMMAND_TYPES.RESOLVE_NECRON_LORD_OF_STORM_TARGET, (state, command) => resolveLordOfStormTarget(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_TECTONIC_REVERBERATIONS, (state, command) => recordTectonicReverberations(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_ETERNITY_GATE, (state, command) => recordEternityGate(state, command.payload)],
+    [COMMAND_TYPES.RECORD_NECRON_TUNNELLING_HORRORS, (state, command) => recordTunnellingHorrors(state, command.payload)],
     [COMMAND_TYPES.RECORD_VENATARI_ABILITY_USE, (state, command) => recordVenatariAbilityUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_GUARDIANS_STRATAGEM_USE, (state, command) => recordGuardiansStratagemUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_CUSTODES_DETACHMENT_STRATAGEM_USE, (state, command) => recordCustodesDetachmentStratagemUse(state, command.payload)],

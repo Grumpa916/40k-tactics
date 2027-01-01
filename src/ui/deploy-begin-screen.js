@@ -3,6 +3,18 @@ import { createBattleSetupScreen } from './battle-setup-screen.js';
 import { renderDeployBeginView } from './deploy-begin-view.js';
 import { refreshPhaseArmyRoster } from './phase-army-roster.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
+import { getGrandIllusionOpportunity } from '../rules/necron-grand-illusion.js';
+
+function recordGrandIllusion(container, session, setMessage) {
+  const selected=Array.from(container.querySelectorAll('[data-grand-illusion-unit]:checked')).map(input=>input.getAttribute('data-grand-illusion-unit'));
+  try {
+    session.dispatch({type:COMMAND_TYPES.RECORD_NECRON_GRAND_ILLUSION,payload:{
+      playerId:getGrandIllusionOpportunity(session.getState())?.playerId,
+      unitIds:selected,placementsConfirmed:container.querySelector('[data-grand-illusion-confirm]')?.checked===true
+    }});
+    setMessage(selected.length?'Grand Illusion recorded.':'Grand Illusion declined.');
+  } catch(error) {setMessage(error.message);}
+}
 
 export function createDeployBeginScreen(container,options={}) {
   const {session}=options;
@@ -45,6 +57,12 @@ export function createDeployBeginScreen(container,options={}) {
       return;
     }
     const button=event.target?.closest?.('button');if(!button)return;
+    if(button.hasAttribute('data-empty-transport-exception')) {
+      send({action:'empty-transport-exception',transportId:button.getAttribute('data-empty-transport-exception'),enabled:button.getAttribute('data-enabled')==='true'});return;
+    }
+    if(button.hasAttribute('data-grand-illusion-record')) {
+      recordGrandIllusion(container,session,value=>{message=value;render();});return;
+    }
     if(button.hasAttribute('data-deploy-select')) {
       selectedUnitId=button.getAttribute('data-deploy-select');map?.selectUnit(selectedUnitId);
       render();

@@ -284,6 +284,16 @@ test('Fight map preview does not activate; first attack and second weapon share 
   } finally { x.screen.destroy(); }
 });
 
+test('Fight shows the active player as next for a successful charge', () => {
+  const x=setup('fight',engage(state('fight'),['enemy']));
+  try {
+    assert.match(x.root.innerHTML,/Next selection · You<\/strong> · Fights First/);
+    click(x,'data-map-unit-id','enemy');
+    assert.match(x.root.innerHTML,/Starting with the active player/);
+    assert.doesNotMatch(x.root.innerHTML,/non-active player chooses first/);
+  } finally { x.screen.destroy(); }
+});
+
 test('Fight map permits delayed entry despite Fights First reminder; roster switches armies', () => {
   const x = setup('fight',engage(state('fight'),['enemy']));
   try {

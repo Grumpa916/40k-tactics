@@ -7,9 +7,10 @@ import { clearCommandHandlers } from '../../src/engine/command-engine.js';
 import { COMMAND_TYPES as C } from '../../src/commands/game-commands.js';
 import { deploymentWorkspaceIssues } from '../../src/rules/deployment-workspace.js';
 import { reserveSummary } from '../../src/rules/event-preparation.js';
-import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy, assessDeploymentEmbarkation } from '../../src/rules/deployment-transport-eligibility.js';
+import { getDeploymentTransports, getDeploymentTransportChoices, getDeploymentTransportOccupancy, assessDeploymentEmbarkation, deploymentTransportIssues } from '../../src/rules/deployment-transport-eligibility.js';
 import { renderDeployBeginView } from '../../src/ui/deploy-begin-view.js';
 import { renderBattlefieldMap } from '../../src/ui/battlefield-map.js';
+import { updatePreparation } from '../../src/engine/event-preparation-transitions.js';
 clearCommandHandlers();registerCoreCommandHandlers();
 export function fixture(overrides={}) {
   const initial=createGameState({battle:{id:'test',status:'setup',round:0},battleSetup:{battleSize:'strike_force'},players:[{id:'p1',name:'Mine'},{id:'p2',name:'Other'}],
@@ -167,4 +168,52 @@ test('Impulsor permits five Scouts, excludes ten Scouts, and explains capacity i
  const excluded=renderDeployBeginView(t,{transportsOpen:true});
  assert.match(excluded,/Why other units cannot embark/);
  assert.match(excluded,/needs 10/);
+});
+
+function sistersRhinoFixture() {
+  const x=fixture(), s=x.session.getState();
+  const entries=[
+    ['prosecutors','Prosecutor Squad','prosecutor-squad',4],
+    ['witchseekers','Witchseeker Squad','witchseeker-squad',4],
+    ['vigilators','Vigilator Squad','vigilator-squad',5],
+    ['guard','Custodian Guard','custodian-guard',4],
+    ['rhino','Anathema Psykana Rhino','anathema-psykana-rhino',1],
+    ['other-rhino','Anathema Psykana Rhino','anathema-psykana-rhino',1]
+  ];
+  x.session.replaceState({...s,armyRosters:{p1:{faction:'Adeptus Custodes',units:entries.map(([id,name,sheet,modelCount])=>({id,name,modelCount,datasheetId:'adeptus-custodes:'+sheet}))}},
+    units:[...entries.map(([id,name])=>({id,name,ownerId:'p1',status:'reserves',metadata:{rosterUnitId:id}})),s.units[1]],
+    battlefieldMap:{...s.battlefieldMap,deploymentPlan:{...Object.fromEntries(entries.map(([id],i)=>[id,{x:10+i,y:8}])),b:{x:15,y:32}}}});
+  x.ready();return x;
+}
+test('Anathema Psykana Rhino accepts Sisters up to 12 models and rejects Custodes Guard',()=>{
+  const x=sistersRhinoFixture();let s=x.session.getState();
+  const unit=id=>s.units.find(u=>u.id===id);
+  assert.deepEqual(assessDeploymentEmbarkation(s,unit('prosecutors'),unit('rhino')),{ok:true,used:0,capacity:12,spaces:4});
+  assert.match(assessDeploymentEmbarkation(s,unit('guard'),unit('rhino')).reason,/ANATHEMA PSYKANA/);
+  for(const unitId of ['prosecutors','witchseekers'])x.send({action:'location',unitId,kind:'embarked',transportId:'rhino'});
+  s=x.session.getState();
+  assert.deepEqual(getDeploymentTransportOccupancy(s,unit('rhino')),{used:8,capacity:12});
+  assert.match(assessDeploymentEmbarkation(s,unit('vigilators'),unit('rhino')).reason,/4 spaces remaining/);
+  assert.equal(unit('prosecutors').status,'embarked');
+  assert.match(renderDeployBeginView(s),/8 \/ 12 spaces used/);
+});
+test('empty Dedicated Transport exceptions are per carrier, saved, reversible and setup-only',()=>{
+  const x=sistersRhinoFixture();
+  assert.equal(deploymentTransportIssues(x.session.getState()).filter(i=>/Dedicated Transport/.test(i)).length,2);
+  x.send({action:'empty-transport-exception',transportId:'rhino',enabled:true});
+  x.session.replaceState(JSON.parse(JSON.stringify(x.session.getState())));
+  let s=x.session.getState();
+  assert.equal(deploymentWorkspaceIssues(s).filter(i=>/Dedicated Transport/.test(i)).length,1);
+  assert.match(renderDeployBeginView(s),/Empty start allowed — restore requirement/);
+  assert.throws(()=>x.send({action:'begin'}),/Dedicated Transport/);
+  assert.throws(()=>x.send({action:'empty-transport-exception',transportId:'guard',enabled:true}),/Dedicated Transport/);
+  x.send({action:'empty-transport-exception',transportId:'other-rhino',enabled:true});
+  assert.deepEqual(deploymentWorkspaceIssues(x.session.getState()),[]);
+  x.send({action:'empty-transport-exception',transportId:'rhino',enabled:false});
+  assert.equal(deploymentWorkspaceIssues(x.session.getState()).filter(i=>/Dedicated Transport/.test(i)).length,1);
+  x.send({action:'empty-transport-exception',transportId:'rhino',enabled:true});
+  x.send({action:'begin'});
+  assert.throws(()=>x.send({action:'empty-transport-exception',transportId:'rhino',enabled:false}),/closed/);
+  const guided=updatePreparation({...s,preparation:{step:'formations'}},{action:'empty-transport-exception',transportId:'rhino',enabled:true});
+  assert.equal(guided.preparation.emptyDedicatedTransportExceptions.rhino,true);
 });
