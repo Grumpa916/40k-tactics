@@ -280,24 +280,38 @@
 .ab-fixed-wargear { padding:10px; border-radius:8px; background:var(--ab-fixed); }
 .ab-profile-reference { margin-top:16px; }
 .ab-stats em { display:block; font-size:12px; font-style:normal; color:var(--ab-accent); margin-top:3px; }
-.ab-detachment-choice { display:grid; grid-template-columns:44px minmax(0,1fr); gap:8px; align-items:start; border:1px solid var(--ab-line-soft); border-radius:10px; margin:8px 0; background:var(--ab-control); }
+.army-builder .ab-detachment-editor {
+  min-height:0;
+  min-width:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:12px;
+}
+.army-builder .ab-edit-detachments { min-height:44px; margin-top:6px; }
+.army-builder .ab-detachment-choice {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  border:1px solid var(--ab-line-soft);
+  border-radius:10px;
+  margin:8px 0;
+  background:var(--ab-control);
+}
+.army-builder .ab-detachment-choice:has(input:checked) { border-color:var(--ab-accent); }
 .army-builder .ab-detachment-select {
   display:flex;
   align-items:center;
-  justify-content:center;
-  width:44px;
-  height:44px;
-  min-width:44px;
-  min-height:44px;
+  gap:12px;
+  min-height:54px;
   margin:0;
-  padding:0;
+  padding:8px 12px;
+  cursor:pointer;
 }
-.army-builder .ab-detachment-choice { grid-template-columns:52px minmax(0,1fr); }
-.army-builder .ab-detachment-details { padding:0; border:0; min-width:0; }
-.army-builder .ab-detachment-details summary { min-height:54px; padding:10px 12px 10px 2px; display:flex; align-items:center; }
-.ab-detachment-details summary>span { display:block; min-width:0; }
-.ab-detachment-details summary strong,.ab-detachment-details summary small { display:block; }
-.ab-detachment-details summary small { margin-top:4px; color:var(--ab-muted); font-weight:400; }
+.ab-detachment-select span { min-width:0; overflow-wrap:anywhere; }
+.ab-detachment-select strong,.ab-detachment-select small { display:block; }
+.ab-detachment-select small { margin-top:4px; color:var(--ab-muted); font-weight:400; }
+.army-builder .ab-detachment-details { padding:0 12px; border:0; min-width:0; }
+.army-builder .ab-detachment-details summary { min-height:44px; padding:10px 0; cursor:pointer; }
 .ab-detachment-rule-body { border-top:1px solid var(--ab-line-soft); padding:10px 12px 12px 2px; line-height:1.45; }
 .ab-detachment-rule-body p { margin:6px 0; }
 .ab-detachment-rule { color:var(--ab-text); }

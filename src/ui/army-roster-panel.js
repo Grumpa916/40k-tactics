@@ -13,7 +13,7 @@ import { attachLeaderToBodyguard, detachLeaderFromBodyguard } from "../state/lea
 import { resolveInitialUnitPoints } from "../state/army-roster-unit-costs.js";
 import { buildManualWargearLoadout } from "../rules/wargear-loadout-validation.js";
 import { hydrateReviewedFixedCustodesLoadout, hydrateReviewedFixedCustodesRoster } from "../rules/custodes-fixed-wargear.js";
-import { normalizeRosterDetachmentSelection } from "../rules/roster-detachment-selection.js";
+import { normalizeRosterDetachmentSelection, getRosterDetachmentNames, assessRosterDetachmentSelection } from "../rules/roster-detachment-selection.js";
 import { setMoritoiUpgrade, validateRosterUnitUpgrades, hydrateLegacyCustodesUpgrades } from "../rules/custodes-unit-upgrades.js";
 import { createArmyUnitEditorController } from "./army-unit-editor-controller.js";
 import { setTyranidEnhancement } from '../rules/tyranid-enhancements.js';
@@ -86,6 +86,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   let previewId = "";
   let portraitPane = "roster";
   let unitDirty = false;
+  let detachmentDraft = null;
   let catalogExpanded = false;
   let rosterBadge = false;
   const unitEditor=createArmyUnitEditorController(container,{
@@ -182,7 +183,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     });
   }
   function builderState() {
-    return {records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster, unitDirty, catalogExpanded, rosterBadge};
+    return {records, current, unitDraft:unitEditor.getDraft(current?.units?.find(unit=>unit.id===openUnitDetailId)), page, busy, message, unitSearch, category, sort, fits, includeLegends, previewId, openUnitDetailId, portraitPane, players, canApply, onApplyRoster, unitDirty, catalogExpanded, rosterBadge, detachmentDraft};
   }
   function scheduleViewRestore(view, token) {
     const win = container.ownerDocument?.defaultView;
@@ -226,6 +227,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       current = await loadRosterWithFixedWargear(id);
       if (token !== openToken || destroyed) return;
       page = "editor";
+      detachmentDraft = null;
       openUnitDetailId = "";
       portraitPane = "roster";
       message = "Opened this list in Army Builder.";
@@ -325,10 +327,10 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     }, "Unit added and roster saved.");
   }
   function confirmLeaveDirty() {
-    if (!unitDirty) return true;
+    if (!unitDirty && detachmentDraft === null) return true;
     const ask = container.ownerDocument?.defaultView?.confirm;
     if (typeof ask !== "function") return true;
-    return ask("This unit has unsaved changes. Leave without saving them?");
+    return ask(detachmentDraft !== null ? "Discard unsaved detachment changes?" : "This unit has unsaved changes. Leave without saving them?");
   }
   function nativeControlClick(event) {
     // The editor section itself carries data-portrait-pane for layout. A click
@@ -342,7 +344,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
   async function handleClick(event) {
     if (nativeControlClick(event)) return;
     if(!busy&&unitEditor.handleClick(event))return;
-    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-toggle-catalog], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-revalidate-rules], [data-refresh-roster-data], button[data-portrait-pane]");
+    const button = event.target?.closest?.("[data-builder-page], [data-preview-unit], [data-builder-browse], [data-toggle-catalog], [data-points-preset], [data-roster-import], [data-roster-export], [data-roster-load], [data-roster-rename], [data-roster-duplicate], [data-roster-delete], [data-roster-save], [data-remove-unit], [data-roster-apply], [data-add-catalog-unit], [data-save-points-limit], [data-save-unit], [data-view-unit-detail], [data-close-unit-detail], [data-attach-leader], [data-detach-leader], [data-save-detachment], [data-edit-detachments], [data-cancel-detachments], [data-revalidate-rules], [data-refresh-roster-data], button[data-portrait-pane]");
     if (!button || !container.contains(button) || busy) return;
     if (button.matches("[data-toggle-catalog]")) { catalogExpanded = !catalogExpanded; render(); return; }
     if (button.matches("[data-portrait-pane]")) {
@@ -353,7 +355,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
       render();
       return;
     }
-    if (button.matches("[data-builder-page]")) { if (!confirmLeaveDirty()) return; page = button.getAttribute("data-builder-page"); unitDirty = false; render(); return; }
+    if (button.matches("[data-builder-page]")) { if (!confirmLeaveDirty()) return; detachmentDraft = null; page = button.getAttribute("data-builder-page"); unitDirty = false; render(); return; }
     if (button.matches("[data-preview-unit]")) { if (openUnitDetailId && !confirmLeaveDirty()) return; previewId = button.getAttribute("data-preview-unit"); openUnitDetailId = ""; unitDirty = false; catalogExpanded = false; portraitPane = "detail"; render(); return; }
     if (button.matches("[data-builder-browse]")) {
       if (openUnitDetailId) { catalogExpanded = true; portraitPane = "catalog"; render(); return; }
@@ -529,8 +531,23 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
         if(blocked)throw new Error(blocked);
       },"Unit size, points, wargear and upgrades saved.");return;
     }
+    if (button.matches("[data-edit-detachments]")) {
+      if (!current || !confirmLeaveDirty()) return;
+      if (unitDirty) { unitEditor.reset(openUnitDetailId); unitDirty = false; openUnitDetailId = ""; portraitPane = "roster"; }
+      detachmentDraft = getRosterDetachmentNames(current);
+      message = "";
+      render();
+      return;
+    }
+    if (button.matches("[data-cancel-detachments]")) {
+      detachmentDraft = null;
+      message = "Detachment changes discarded.";
+      render();
+      return;
+    }
     if (button.matches("[data-save-detachment]")) {
-      const selected=[...container.querySelectorAll("[data-roster-detachment-checkbox]:checked")].map(input=>input.value);
+      if (detachmentDraft === null) return;
+      const selected=[...detachmentDraft];
       await action(async () => {
         if (!current) throw new Error("Open a roster before changing its detachments.");
         const updated = {...normalizeRosterDetachmentSelection(current,selected), updatedAt: now()};
@@ -538,6 +555,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
         if(errors.length)throw new Error(errors.join(' '));
         await store.save({ id: updated.id, roster: updated });
         current = updated;
+        detachmentDraft = null;
       }, "Detachments saved to roster.");
       return;
     }
@@ -657,6 +675,16 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     if(event.target?.matches?.("[data-unit-search]")) { unitSearch=event.target.value; updateCatalog(); }
   }
   function handleChange(event) {
+    if (event.target?.matches?.("[data-roster-detachment-checkbox]") && detachmentDraft !== null && !busy) {
+      const {value, checked} = event.target;
+      detachmentDraft = checked ? [...new Set([...detachmentDraft,value])] : detachmentDraft.filter(name=>name!==value);
+      const assessment=assessRosterDetachmentSelection(current?.faction,detachmentDraft);
+      const budget=container.querySelector("[data-detachment-budget]");
+      const errors=container.querySelector("[data-detachment-errors]");
+      if (budget) budget.textContent = `Detachments · ${assessment.used}/${assessment.budget} DP used`;
+      if (errors) errors.textContent = assessment.issues.join(" ");
+      return;
+    }
     if(!busy&&unitEditor.handleChange(event))return;
     if(event.target?.matches?.("[data-warhammer-faction]")) { updateWarhammerImportPreview(); return; }
     if(event.target?.matches?.("[data-catalog-category]")) { category=event.target.value; updateCatalog(); return; }
@@ -682,7 +710,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
     }
   }
   const leaveGuard = (event) => {
-    if (!unitDirty) return;
+    if (!unitDirty && detachmentDraft === null) return;
     event.preventDefault();
     event.returnValue = "";
   };
