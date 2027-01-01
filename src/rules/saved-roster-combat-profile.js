@@ -261,8 +261,9 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
   const memento=upgrades.includes('Memento Moritoi');
   const trygonPrime=upgrades.includes('Trygon Prime');
   const ruleSet = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
+  const necronRules = String(rosterUnit?.datasheetId??'').startsWith('necrons:') && ruleSet;
   const loadout = hasFixedCtanModes(rosterUnit) ? reviewedFixedWeaponLoadout(rosterUnit, unit) : explicitWeaponLoadout(state, unit) ??
-    (ruleSet?.coverageSource === 'local-datasheet-default-weapons'
+    (ruleSet?.coverageSource === 'local-datasheet-default-weapons' || necronRules
       ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
   const raveners=getRavenerModelState(state,unit);
   if ((!loadout || !loadout.size) && !raveners) return [];
@@ -301,10 +302,13 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
   const derivedFixedOnly = reviewedRule?.coverageSource === 'local-datasheet-default-weapons';
   if (String(rosterUnit?.datasheetId??'').startsWith('necrons:') && !reviewedRule &&
       !rosterUnit?.equippedWeapons?.length) return [];
+  // Older Necron rosters may have no recorded choices. Only expose fixed
+  // equipment until the player saves a selection, never every alternative.
+  const necronRules = String(rosterUnit?.datasheetId??'').startsWith('necrons:') && reviewedRule;
   const loadout = hasFixedCtanModes(rosterUnit) || isPendingManualLoadout(rosterUnit)
     ? reviewedFixedWeaponLoadout(rosterUnit, unit)
     : explicitWeaponLoadout(state, unit) ??
-      (derivedFixedOnly ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
+      (derivedFixedOnly || necronRules ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
 
   return weapons.flatMap((weapon, index) => {
     const loadoutEntry = loadout?.get(normalizeWeaponName(weapon?.name)) ?? null;

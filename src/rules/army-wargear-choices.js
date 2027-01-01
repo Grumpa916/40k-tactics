@@ -61,6 +61,13 @@ export function readWargearChoiceState(unit, state) {
  for(const [name,quantity] of Object.entries(state.optional)) add(result,name,quantity);
  return result;
 }
+export function canSetOptionalWargear(unit,state,name,nextQuantity) {
+ const rule=getTyranidWargearRuleSet(unit?.datasheetId)?.optional?.find(item=>item.name===name);
+ if(!rule||nextQuantity<0||nextQuantity>getOptionalWargearLimit(unit.modelCount,rule))return false;
+ if(!String(unit.datasheetId).startsWith('necrons:')||nextQuantity<=(state.optional[name]??0))return true;
+ const next={...state,optional:{...state.optional,[name]:nextQuantity}};
+ return validateWargearLoadout({...unit,equippedWargear:readWargearChoiceState(unit,next)}).status!=='rules-invalid';
+}
 export function checkWargearChoice(unit, state, slotId, name) {
  const slot=getWargearSlots(unit).find(slot=>slot.id===slotId);
  if (!slot?.choices.some(choice=>choice.name===name)) return 'Not an option for this weapon slot.';

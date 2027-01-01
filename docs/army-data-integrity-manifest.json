@@ -102,7 +102,7 @@
     },
     {
       "path": "src/data/necrons-wargear-rules.js",
-      "gitBlobSha1": "cd6829ebd21b7c4617033fec3bb79f29106019f0"
+      "gitBlobSha1": "ba124960148019781507d0e344d6fbb9caa52614"
     },
     {
       "path": "src/data/official-rules-source-index.js",
@@ -210,7 +210,7 @@
     },
     {
       "path": "src/data/tyranid-wargear-rules.js",
-      "gitBlobSha1": "23a084a66b23db376f2aac2fa942b1e8028e4842"
+      "gitBlobSha1": "89056c11af781369ba85a70abeb549f98e234631"
     }
   ]
 }
