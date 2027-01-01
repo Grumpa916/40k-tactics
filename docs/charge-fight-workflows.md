@@ -18,3 +18,16 @@ Implemented from GitHub main `5d2a169` with the existing combat commands and Adv
 Automated verification: 156 tests and static build passed. Six added interaction scenarios cover declaration measurements, opponent charges, target comparison, per-weapon recording, activation priority, rejection handling and immutable Advisor context.
 
 Physical iPad acceptance remains with the testing chat: confirm map/controls fit, target taps, scrolling, measured-distance presets, multiple weapon entries, opponent Fight entry, and end-phase navigation.
+
+## Optional Charge records
+
+End Charge advances directly to Fight. Heroic Intervention is an optional
+end-of-Charge action. Its controls show CP restrictions. Leap to Defend may
+use a tabletop-confirmed enemy charge even if that charge was not recorded.
+The player must still confirm the target charged in the relevant phase.
+
+For a normal charge, record the charger, declared targets and outcome when
+useful. Measured distances are optional. Complete measurements support the
+saved probability snapshot and endgame review. Successful records also inform
+Fights First and engagement suggestions. Unrecorded fights remain available
+through tabletop confirmation. Review totals cover recorded actions only.
