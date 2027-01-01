@@ -48,6 +48,10 @@ modules.push('./src/rules/deployment-transport-eligibility.js', './src/rules/dis
 modules.push('./src/data/event-companion-v14-ac-terrain-guides.js', './src/data/event-companion-map-catalog.js', './src/rules/event-companion-map-catalog.js',
   './src/data/event-companion-placement-review-status.js', './src/ui/terrain-placement-guide-model.js',
   './src/ui/terrain-placement-map.js', './src/ui/terrain-callout-layout.js', './src/ui/battle-setup-screen.js');
+// Refresh Charge and Heroic Intervention together for installed iPad sessions.
+modules.push('./src/engine/charge-transitions.js', './src/rules/fight-maneuvers.js',
+  './src/ui/charge-tabletop-screen.js', './src/ui/charge-screen.js',
+  './src/ui/heroic-quick-controls.js', './src/ui/fight-maneuver-controls.js');
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css',
   './src/ui/styles/army-builder.css'];
 const hash = createHash('sha256');
