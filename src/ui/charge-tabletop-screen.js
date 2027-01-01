@@ -1,5 +1,5 @@
 import { renderQuickHeroic, quickHeroicCommand } from './heroic-quick-controls.js';
-import { heroicInterventionOffer } from '../rules/fight-maneuvers.js';
+import { heroicInterventionOffer, heroicInterventionAvailability } from '../rules/fight-maneuvers.js';
 import { renderCommandRerollControl, commandRerollControlCommand, bindCommandRerollControls } from './command-reroll-controls.js';
 import { renderPhaseSelectedVitals } from './phase-selected-vitals.js';
 import { createLiveMapView } from './live-map-view.js';
@@ -68,14 +68,14 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
   const resetHeroic=()=>{heroicDetailed=false;heroicSelection={unitId:null,mode:null,targetIds:[]};};
   let livePointerDrag = null;
   const clearSelection = () => { selectedUnitId = null; targetIds = new Set(); distances = new Map(); selectionNotice = ''; };
-  const completeMeasurements = () => targetIds.size > 0 && [...targetIds].every(id => Number.isFinite(distances.get(id)));
 
   function render() {
     const restoreView = captureViewContinuity(container);
     const state = session.getState();
     const activePlayerId = state.activePlayer ?? state.battle?.activePlayerId;
     const defending = isOpponentTurnFor(state, perspectivePlayerId ?? state.players?.[0]?.id);
-    const heroicOffer=heroicEndOpen?heroicInterventionOffer(state,{endConfirmed:true}):null;
+    const heroicAvailability=heroicInterventionAvailability(state);
+    const heroicOffer=heroicEndOpen?heroicAvailability.offer:null;
     if(heroicEndOpen&&!heroicOffer){heroicEndOpen=false;resetHeroic();}
     const model = getChargeViewModel(state, { perspectivePlayerId: perspectivePlayerId ?? state.activePlayer });
     if (!model.candidates.some(item => item.unit.unitId === selectedUnitId)) clearSelection();
@@ -100,8 +100,8 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       ${!candidate && !heroicEndOpen ? '<small>Choose a charger on the map or open Units.</small>' : ''}
       ${heroicEndOpen ? `<button class="phase-end__primary" type="button" data-heroic-decline ${model.canComplete ? '' : 'disabled'}>No Heroic Intervention · Fight →</button>` : ''}`.trim();
     const resultControls = candidate && state.phase === 'charge' ? `<div class="combat-workspace__charge-results" role="group" aria-label="Record charge result">
-        <button type="button" data-charge-success ${completeMeasurements() ? '' : 'disabled'}>Charge successful</button>
-        <button type="button" data-charge-failed ${completeMeasurements() ? '' : 'disabled'}>Charge failed</button>
+        <button type="button" data-charge-success ${targetIds.size ? '' : 'disabled'}>Charge successful</button>
+        <button type="button" data-charge-failed ${targetIds.size ? '' : 'disabled'}>Charge failed</button>
         <button type="button" data-charge-decline>Do not charge</button>
       </div>` : '';
     const advisor = candidate ? `${defending ? `<aside class="combat-workspace__card combat-workspace__advisor" data-incoming-charge-advisor aria-label="Incoming charge threats">
@@ -137,7 +137,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       </aside>`}` : '';
     const leadControls = `${candidate && state.phase === 'charge' ? renderPhaseSelectedVitals(state,selectedUnitId) : ''}
       ${candidate ? `      <h2>Record Charge</h2>
-      ${completeMeasurements() && state.phase==='charge' ? renderCommandRerollControl(state,{unitId:selectedUnitId,rollTypes:['charge']}) : ''}
+      ${targetIds.size && state.phase==='charge' ? renderCommandRerollControl(state,{unitId:selectedUnitId,rollTypes:['charge']}) : ''}
       ${resultControls}
         ${targets.map(item => {
           const measured = distances.get(item.targetUnitId);
@@ -156,7 +156,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
           return `<section class="combat-workspace__card">
           <button type="button" data-charge-target-toggle="${esc(item.targetUnitId)}" aria-pressed="${targetIds.has(item.targetUnitId)}">${targetIds.has(item.targetUnitId) ? '✓ ' : '+ '}${esc(item.target.name)}</button>
           <small>${Number.isFinite(item.targetDistance) ? `Map ≈ ${esc(item.targetDistance)}″ · ` : "Map distance unknown · "}${esc(item.rangeStatus === 'outside-map-envelope' ? 'outside approximate range · confirm on tabletop' : item.rangeStatus === 'borderline' ? 'borderline · measure on table' : item.confidence + ' confidence')}</small>
-          ${targetIds.has(item.targetUnitId) ? `<div class="combat-workspace__presets">${Array.from({ length:11 }, (_, i) => i + 2).map(n => `<button type="button" data-charge-distance="${esc(item.targetUnitId)}" data-charge-distance-value="${n}" aria-label="${esc(item.target.name)} measured distance ${n} inches" aria-pressed="${distances.get(item.targetUnitId) === n}">${n}″</button>`).join('')}</div><small>Measured: ${Number.isFinite(measured) ? measured + '″ · ' + percent(exactChance) + ' success' : 'choose distance for exact 2D6 chance'}</small>` : ''}
+          ${targetIds.has(item.targetUnitId) ? `<div class="combat-workspace__presets">${Array.from({ length:11 }, (_, i) => i + 2).map(n => `<button type="button" data-charge-distance="${esc(item.targetUnitId)}" data-charge-distance-value="${n}" aria-label="${esc(item.target.name)} measured distance ${n} inches" aria-pressed="${distances.get(item.targetUnitId) === n}">${n}″</button>`).join('')}</div><small>Measured: ${Number.isFinite(measured) ? measured + '″ · ' + percent(exactChance) + ' success' : 'optional distance for 2D6 chance'}</small>` : ''}
         </section>`;
         }).join('')}` : ''}
 `;
@@ -168,7 +168,11 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       selectedUnitId:heroicEndOpen?heroicSelection.unitId:selectedUnitId, selectableIds, targetIds:heroicEndOpen?heroicSelection.targetIds:[...targetIds], rosterSections, controls, topControls,
       leadControls:heroicEndOpen?'<button type="button" data-heroic-cancel>Return to Charge</button>'+(heroicDetailed?'<button type="button" data-heroic-quick-back>Quick result instead</button>'+renderHeroicIntervention(state,{endConfirmed:true}):renderQuickHeroic(state,heroicOffer,heroicSelection)):leadControls,
       adaptiveContext:{ targetId:[...targetIds][0] ?? null, measuredDistance:distances.get([...targetIds][0]) ?? null },
-      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${heroicEndOpen?'':`<button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
+      footer:`${renderOverwatchInterrupt(state,{selectedUnitId})}${heroicEndOpen?'':`
+        ${state.phase==='charge' && state.battle?.status==='active' ? `<button type="button" data-heroic-open ${heroicAvailability.offer?'':'disabled'}>Heroic Intervention</button>
+        ${heroicAvailability.reason ? `<small role="status">${esc(heroicAvailability.reason)}</small>` : ''}
+        ${heroicAvailability.offer && !heroicAvailability.offer.canIntoFray ? '<small>Into the Fray requires 2 CP.</small>' : ''}` : ''}
+        <button class="phase-end__primary" type="button" data-charge-complete ${model.canComplete ? '' : 'disabled'}>End Charge · Fight →</button>`}`
     });
 
     restoreView();
@@ -195,7 +199,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       if(heroicEndOpen){
         if(heroicDetailed)return;
         if(heroicOffer?.units.some(u=>u.id===id)){changeHeroicUnit(id);return;}
-        if(heroicSelection.unitId&&heroicSelection.mode&&heroicOffer?.enemies.some(u=>u.id===id&&(heroicSelection.mode!=='leap-to-defend'||u.charged))){toggleHeroicTarget(id);return;}
+        if(heroicSelection.unitId&&heroicSelection.mode&&heroicOffer?.enemies.some(u=>u.id===id)){toggleHeroicTarget(id);return;}
         return;
       }
       if (valid.has(id)) toggleTarget(id);
@@ -220,7 +224,7 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       error = ''; selectionNotice = ''; render();
     }));
     const record = succeeded => {
-      if (!selectedUnitId || !completeMeasurements()) return;
+      if (!selectedUnitId || !targetIds.size) return;
       const payload = { unitId:selectedUnitId, succeeded, targetIds:[...targetIds], measuredDistances:Object.fromEntries(distances) };
       try {
         recordChargeOutcomeForSession(session, payload);
@@ -269,13 +273,15 @@ export function createChargeTabletopScreen(container, { session, perspectivePlay
       if(!heroicEndOpen || !getChargeViewModel(session.getState(),{perspectivePlayerId:perspectivePlayerId??session.getState().activePlayer}).canComplete)return;
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
+    // Opening the intervention is optional. Ending Charge never requires
+    // complete charge history or a separate intervention decision.
+    container.querySelector('[data-heroic-open]')?.addEventListener('click', () => {
+      if(!heroicInterventionOffer(session.getState(),{endConfirmed:true}))return;
+      resetHeroic(); selectionNotice=''; heroicEndOpen=true; render();
+      const scroll=container.querySelector('.combat-workspace__scroll');
+      if(scroll)scroll.scrollTop=0;
+    });
     container.querySelector('[data-charge-complete]')?.addEventListener('click', () => {
-      if(!heroicEndOpen&&heroicInterventionOffer(session.getState(),{endConfirmed:true})){
-         resetHeroic();selectionNotice='';heroicEndOpen=true;render();
-         const scroll=container.querySelector('.combat-workspace__scroll');
-         if(scroll)scroll.scrollTop=0;
-         return;
-       }
       try { finishChargePhase(session); } catch (cause) { error = cause?.message ?? String(cause); render(); }
     });
     return model;
