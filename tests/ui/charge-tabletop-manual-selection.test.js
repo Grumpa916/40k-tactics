@@ -76,3 +76,18 @@ test('an approximate map correction replaces stale deployment position in charge
   assert.equal(getChargeViewModel(corrected).candidates.find(item => item.unit.unitId === 'ac1')
     .targets[0].rangeStatus,'within');
 });
+
+test('charge outcomes can be recorded without entering distances',()=>{
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const game=createGameSession(state()), root=fakeDom();
+  const screen=createChargeScreen(root,{session:game,perspectivePlayerId:'p1'});
+  try {
+    root.click('[data-map-unit-id]','ac1');
+    root.click('[data-charge-target-toggle]','enemy');
+    root.click('[data-charge-success]');
+    const event=game.getState().history.find(item=>item.type==='charge.outcome_recorded');
+    assert.equal(event.payload.outcome,'successful');
+    assert.deepEqual(event.payload.measuredDistances,{});
+    assert.equal(event.payload.reviewSnapshot,null);
+  } finally {screen.destroy();}
+});
