@@ -1,6 +1,6 @@
 import { UNIT_STATUS } from "../state/unit.js";
 import { getPendingCounteroffensive } from "./stratagem-use-state.js";
-import { getCombatFormationRoot, getCombatFormationRootId } from "./battle-unit-reference.js";
+import { getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot, getCombatFormationRootId } from "./battle-unit-reference.js";
 import { hasCustodesFightsFirst } from "./custodes-tactical-advisor.js";
 import {
   getFightEngagementState,
@@ -85,11 +85,24 @@ export function getFightCandidates(state) {
       .map((event) => event.payload.unitId)
   );
 
+  // Datasheet abilities apply to the formation as well. A Leader's
+  // "while leading" ability only applies while actually attached.
   for (const unit of units) {
-    if (unit?.id && hasCustodesFightsFirst(state, unit.id)) {
-      const rootId = getCombatFormationRootId(state, unit);
-      if (rootId) fightsFirst.add(rootId);
-    }
+    if (!unit?.id || unit.status !== UNIT_STATUS.DEPLOYED ||
+        getCombatFormationRoot(state, unit)?.id !== unit.id) continue;
+    const members = getCombatFormationMembers(state, unit);
+    const hasFirst = members.some(member => {
+      if (hasCustodesFightsFirst(state, member.id)) return true;
+      const abilities = getBattleUnitDatasheet(state, member)?.abilities ?? [];
+      return Array.isArray(abilities) && abilities.some(ability => {
+        const name = String(ability?.name ?? ability ?? '').trim();
+        const description = String(ability?.description ?? '').trim();
+        return /^fights first$/i.test(name) ||
+          /^this (?:unit|model) has (?:the )?fights first(?: ability)?(?:[.!]|$)/i.test(description) ||
+          (member.id !== unit.id && /^while this model is leading a unit, that unit has (?:the )?fights first(?: ability)?(?:[.!]|$)/i.test(description));
+      });
+    });
+    if (hasFirst) fightsFirst.add(unit.id);
   }
 
   const pending=getPendingCounteroffensive(state);

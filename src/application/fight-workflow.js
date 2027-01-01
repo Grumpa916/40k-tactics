@@ -4,6 +4,7 @@ import { createCommand } from "../commands/command.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
 import { executeCommand } from "../engine/command-engine.js";
 import { getFightState } from "../rules/fight-state.js";
+import { nextFightSelection } from "../engine/fight-transitions.js";
 import { getFightEngagementState } from "../rules/fight-engagement-state.js";
 import { getCombatFormationWeaponOptions } from "../rules/saved-roster-combat-profile.js";
 import { getCombatFormationMembers, getCombatFormationRoot, getCombatFormationRootId } from "../rules/battle-unit-reference.js";
@@ -148,8 +149,13 @@ function selectableFightAttackers(state, fight, perspectivePlayerId, displayName
 export function getFightViewModel(state, { perspectivePlayerId = null, readContext = null } = {}) {
   const {fight,displayNames}=readContext?.state===state?readContext:createFightReadContext(state);
 
+  const next = nextFightSelection(state, fight.candidates);
   return {
     phase: fight.phase,
+    nextSelection: {
+      ...next,
+      playerName: playerName((state.players ?? []).find(player => player.id === next.playerId))
+    },
     round: fight.round,
     turn: fight.turn,
     activePlayerId: fight.activePlayerId,

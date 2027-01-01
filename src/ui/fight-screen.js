@@ -166,8 +166,9 @@ export function createFightScreen(
           </div>
         </header>
 
+        ${model.nextSelection.unitIds.length ? `<p role="status"><strong>Next selection · ${escapeHtml(model.nextSelection.playerName)}</strong> · ${model.nextSelection.step === 'fightsFirst' ? 'Fights First' : 'Remaining fights'}</p>` : ''}
         <div class="fight-note">
-          Record whether each eligible unit Fights or Does not fight. Chargers and Fights First units go first. Players then alternate, starting with the player whose turn it is not.
+          Record whether each eligible unit Fights or Does not fight. Chargers have Fights First. Starting with the active player, alternate eligible Fights First units, then resolve remaining fights.
         </div>
 
         ${candidateSection("Fights First", model.candidates.fightsFirst, false)}
