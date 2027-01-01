@@ -32,6 +32,13 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
   const sustained = value => { result.sustainedHits = Math.max(result.sustainedHits ?? 0, value); };
 
+  const nearObjective = attacker?.combatRules?.objectiveRangeEstimate === 'estimated-within' ||
+    target?.combatRules?.objectiveRangeEstimate === 'estimated-within';
+  apply(own.has('impenetrable-defence') && nonMonsterVehicle && nearObjective,
+    'Impenetrable Defence: Sustained Hits 1 (estimated objective range; confirm at table)', () => sustained(1));
+  apply(own.has('stand-vigil') && nonMonsterVehicle && nearObjective,
+    'Stand Vigil: Lethal Hits (estimated objective range; confirm at table)', () => { result.lethalHits = true; });
+
   const aura = saboteurModifiers(attacker?.combatRules, target?.combatRules, {
     torrent: profile.torrent, salvus: profile.weaponType === 'ranged' && own.has('katah-salvus')
   });

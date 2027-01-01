@@ -15,6 +15,7 @@ import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js'
 import { distanceBetween } from './tactical-context-utils.js';
 import { getCustodesMoritoiContext } from './custodes-moritoi-context.js';
 import { getPendingAttachedEffects } from './pending-attached-effects.js';
+import { getLiveUnitPosition } from './spatial-context.js';
 
 // Only these reviewed descriptions are modeled. An older saved datasheet with a
 // different rule bearing the same name must not silently receive today's effect.
@@ -29,6 +30,8 @@ const rules = [
   ['living-fortress','custodian-wardens','Living Fortress'],
   ['golden-laurels','valerian','Golden Laurels'],
   ['sentinel-shield','sentinel-guard-sodality','Praesidium Shield'],
+  ['impenetrable-defence','custodian-guard-sodality','Impenetrable Defence'],
+  ['stand-vigil','sentinel-guard-sodality','Stand Vigil'],
   ['unyielding-ancient','contemptor-galatus-dreadnought','Unyielding Ancient'],
   ['guardian-eternal','telemon-heavy-dreadnought','Guardian Eternal'],
   ['swift-onslaught','blade-champion','Swift Onslaught']
@@ -98,6 +101,21 @@ function hasOwnSynapseModel(state, root, members) {
 function matches(datasheet, rule) {
   return rule.description && (datasheet?.abilities ?? []).some(ability =>
     normalized(ability.name) === normalized(rule.name) && normalized(ability.description) === normalized(rule.description));
+}
+
+// Use the same approximate, unit-level six-inch objective convention as
+// tactical-objective-swing. Missing map data must not grant a combat bonus.
+function objectiveRangeEstimate(state, unit) {
+  const root = getCombatFormationRoot(state, unit) ?? unit;
+  if (root?.status !== 'deployed') return null;
+  const position = getLiveUnitPosition(state, root);
+  if (!Number.isFinite(position?.x) || !Number.isFinite(position?.y)) return null;
+  const objectives = (state?.objectives ?? []).filter(objective =>
+    Number.isFinite(objective?.position?.x) && Number.isFinite(objective?.position?.y));
+  if (!objectives.length) return null;
+  return objectives.some(({position: marker}) =>
+    Math.hypot(position.x - marker.x, position.y - marker.y) <= 6
+  ) ? 'estimated-within' : 'estimated-outside';
 }
 
 function modelPoint(unit) {
@@ -287,7 +305,7 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   for(const entry of pendingAttachedEffects)for(const effect of entry.effects)
     if(!effects.includes(effect))effects.push(effect);
   const coverage = saboteurOwners(state, members);
-  return { effects,
+  return { effects, objectiveRangeEstimate: objectiveRangeEstimate(state, unit),
     ...(coverage.length ? {saboteurOwners:coverage} : {}),
     ...(ownId.startsWith('tyranids:') ? {tyranidOwner:unit.ownerId} : {}),
     ...(pendingAttachedEffects.length?{pendingAttachedEffects}:{}), chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
