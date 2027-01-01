@@ -17,11 +17,8 @@ function validateMeasuredDistances(targetIds, measuredDistances) {
   if (distanceIds.some((targetId) => !targetIdSet.has(targetId))) {
     throw new Error("Measured Charge distances must match declared targets.");
   }
-  if (distanceIds.length !== targetIds.length) {
-    throw new Error("A measured Charge distance is required for every declared target.");
-  }
-
-  return Object.fromEntries(targetIds.map((targetId) => {
+  // Measurements are optional review evidence. Validate only those supplied.
+  return Object.fromEntries(distanceIds.map((targetId) => {
     const distance = measuredDistances[targetId];
     if (typeof distance !== "number" || !Number.isFinite(distance) || distance < 0) {
       throw new TypeError("Measured Charge distance must be a non-negative number.");
