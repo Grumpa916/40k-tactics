@@ -153,7 +153,7 @@ function addTerrainGuides(page, layout, mount) {
       );
     });
   } else {
-    layoutTerrainCallouts(overlay.callouts).forEach((callout) => {
+    layoutTerrainCallouts(overlay.callouts, { avoidAll: [12, 14].includes(Number(page)) }).forEach((callout) => {
       const orientedCallout = orientEventCompanionPoint({ x: callout.x, y: callout.y });
       const orientedAnchor = orientEventCompanionPoint({ x: callout.anchorX, y: callout.anchorY });
       if (!orientedCallout || !orientedAnchor) return;
@@ -214,7 +214,12 @@ function enableTerrainFocus(page, mount, overlay, initialFocus = {}) {
   const focusStatus = controls.querySelector("[data-terrain-focus-status]");
   const showAllButton = controls.querySelector("[data-terrain-show-all]");
   let focusedTerrain = terrainShapes.some((shape) => shape.dataset.terrain === initialFocus.focusedTerrain) ? initialFocus.focusedTerrain : null;
-  let showAll = initialFocus.showAll === true;
+  // A/C were recently restored from the v1.4 source. Show their measurements
+  // immediately so the restored guides are discoverable on the setup map.
+  const showRestoredGuidesByDefault = [12, 14].includes(Number(page));
+  let showAll = typeof initialFocus.showAll === "boolean"
+    ? initialFocus.showAll
+    : showRestoredGuidesByDefault && !focusedTerrain;
 
   function visibleFor(element) {
     return showAll || (focusedTerrain && element.dataset.terrain === focusedTerrain);
@@ -242,7 +247,9 @@ function enableTerrainFocus(page, mount, overlay, initialFocus = {}) {
       showAllButton.textContent = "Hide all";
     } else if (focusedTerrain) {
       const count = measurementCountFor(focusedTerrain);
-      focusStatus.textContent = "Showing " + count + " placement measurement" + (count === 1 ? "" : "s") + " for " + focusedTerrain + ". Tap another terrain footprint to switch.";
+      focusStatus.textContent = count === 0
+        ? "No printed placement measurement for " + focusedTerrain + ". Tap another terrain footprint."
+        : "Showing " + count + " placement measurement" + (count === 1 ? "" : "s") + " for " + focusedTerrain + ". Tap another terrain footprint to switch.";
       showAllButton.textContent = "Show all";
     } else {
       focusStatus.textContent = "Tap a terrain footprint to show its source-defined placement measurements.";

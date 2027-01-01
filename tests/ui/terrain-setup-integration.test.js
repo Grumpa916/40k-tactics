@@ -105,3 +105,42 @@ test('Step 3 fullscreen closes when leaving the terrain tab without mutating bat
   assert.equal(JSON.stringify(state), before);
   screen.destroy();
 });
+
+test('restored A/C guides are visible immediately and can be hidden or focused', () => {
+  const previousDocument = globalThis.document;
+  globalThis.document = { createElement: controls };
+  try {
+    for (const page of [12, 14]) {
+      const layout = catalog.layouts.find(l => l.page === page);
+      const dom = mapDom(layout);
+      const controller = enhanceTerrainPlacementMap(page, layout, dom.mount);
+      assert.deepEqual(controller.getFocus(), { focusedTerrain: null, showAll: true });
+      assert.ok(controller.lines.length > 0);
+      assert.ok(dom.nodes().filter(n => n.kind.includes('dimension-line') || n.kind === 'terrain-point-callout').every(n => n.style.display !== 'none'));
+      const button = dom.mapRoot.controls.querySelector('[data-terrain-show-all]');
+      button.click();
+      assert.deepEqual(controller.getFocus(), { focusedTerrain: null, showAll: false });
+      dom.shapes[0].click();
+      assert.equal(controller.getFocus().focusedTerrain, dom.shapes[0].dataset.terrain);
+      const rerender = mapDom(layout);
+      const restored = enhanceTerrainPlacementMap(page, layout, rerender.mount, { initialFocus: controller.getFocus() });
+      assert.deepEqual(restored.getFocus(), controller.getFocus());
+    }
+    const layout = catalog.layouts.find(l => l.page === 13);
+    const dom = mapDom(layout);
+    assert.equal(enhanceTerrainPlacementMap(13, layout, dom.mount).getFocus().showAll, false);
+  } finally { globalThis.document = previousDocument; }
+});
+
+test('A/C callout boxes do not overlap when all measurements are shown', async () => {
+  const { layoutTerrainCallouts, TERRAIN_CALLOUT_WIDTH } = await import('../../src/ui/terrain-callout-layout.js');
+  for (const page of [12, 14]) {
+    const layout = catalog.layouts.find(l => l.page === page);
+    const boxes = layoutTerrainCallouts(buildCompleteTerrainPlacementOverlay(layout).callouts, { avoidAll: true });
+    for (let i = 0; i < boxes.length; i++) for (let j = 0; j < i; j++) {
+      const a = boxes[i], b = boxes[j];
+      assert.ok(Math.abs(a.displayX - b.displayX) >= TERRAIN_CALLOUT_WIDTH + 0.6 ||
+        Math.abs(a.displayY - b.displayY) >= (a.boxHeight + b.boxHeight) / 2 + 0.6);
+    }
+  }
+});
