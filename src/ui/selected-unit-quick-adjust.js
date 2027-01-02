@@ -1,7 +1,6 @@
+import { renderEngagementCorrections } from './engagement-correction-controls.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { getCombatFormationRoot, getCombatFormationMembers } from '../rules/battle-unit-reference.js';
-import { getFightEngagementState } from '../rules/fight-engagement-state.js';
-import { getCombatFormationRootId } from '../rules/battle-unit-reference.js';
 import { getLiveUnitVitals } from '../rules/live-unit-vitals.js';
 import { getCasualtyLoadoutState } from '../rules/live-casualty-loadout.js';
 import { isUnitBattleShocked } from '../rules/unit-status-summary.js';
@@ -55,14 +54,7 @@ function renderUnitControls(state, unit, { member = false, confirmedVitalsOnly =
     ? '<button type="button" data-toggle-live-battle-shock data-unit-id="'+esc(unit.id)+
       '" aria-pressed="'+String(shocked)+'">'+(shocked?'Battle-shocked':'Battle-shock: Off')+'</button>'
     : '';
-  const rootId=getCombatFormationRootId(state,unit);
-  const engagedWith=active && unit.status==='deployed'
-    ? [...new Set(getFightEngagementState(state).relationships.flatMap(pair=>{
-        const roots=pair.unitIds.map(id=>getCombatFormationRootId(state,id));
-        return roots.includes(rootId) ? roots.filter(id=>id!==rootId) : [];
-      }))] : [];
-  const engagement=engagedWith.length
-    ? '<details data-view-key="engagement-'+esc(unit.id)+'"><summary>Engaged · correct</summary><small>Recorded with '+esc(engagedWith.map(id=>unitDisplayName(state,id)).join(', '))+'. Only clear if this formation is not engaged on the tabletop.</small><div class="unit-quick-adjust__actions"><button type="button" data-clear-unit-engagement data-unit-id="'+esc(unit.id)+'">Clear engagement</button></div></details>' : '';
+  const engagement=active && unit.status==='deployed' ? renderEngagementCorrections(state,[unit.id]) : '';
   const hint=(!casualtyButton && initialModels!=null && initialModels>1 && models==null)
     ? '<small>Model count unknown · check at table</small>' : '';
   return '<section class="unit-quick-adjust__unit'+(member?' is-member':'')+'" data-global-state-controls data-casualty-controls data-quick-unit-id="'+esc(unit.id)+'">'+
