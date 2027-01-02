@@ -1,3 +1,4 @@
+import { isTesseractVault } from '../rules/necron-ctan-powers.js';
 import {expandWeaponModeOptions} from '../rules/alternate-weapon-mode.js';
 import { isCombatActivationFinished } from "../rules/combat-activation-state.js";
 import { createCommand } from "../commands/command.js";
@@ -261,7 +262,7 @@ export function getShootingWeaponOptions(state, { attackerId, gameData = null, p
 
   const withFiringDeck = weapons => [...expandWeaponModeOptions(state,weapons), ...getFiringDeckWeaponOptions(state, attacker)];
   const formationMembers = getCombatFormationMembers(state, attacker);
-  if (formationMembers.length > 1) {
+  if (formationMembers.length > 1 || isTesseractVault(state,attacker)) {
     return withFiringDeck(getCombatFormationWeaponOptions(state, attacker, { type: "ranged" }));
   }
 

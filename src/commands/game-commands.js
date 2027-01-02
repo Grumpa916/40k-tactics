@@ -63,6 +63,7 @@ export const COMMAND_TYPES = Object.freeze({
   SET_MANUAL_BATTLE_SHOCK: "battle_shock.set_status",
   RECORD_BATTLE_SHOCK_TEST: "battle_shock.record_test",
   RECORD_FACTION_ABILITY_DECISION: "faction_ability.record_decision",
+  SELECT_NECRON_CTAN_POWERS: "necrons.select_ctan_powers",
   RECORD_NECRON_REANIMATION: "necrons.record_reanimation",
   RECORD_NECRON_GRAND_ILLUSION: "necrons.record_grand_illusion",
   RECORD_NECRON_CANOPTEK_SWARM: "necrons.record_canoptek_swarm",

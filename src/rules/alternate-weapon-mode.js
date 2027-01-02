@@ -9,6 +9,8 @@ const norm=value=>String(value??'').trim().toLowerCase().replace(/[–—]/g,'-'
 function modeBase(name,datasheetId){
   const n=norm(name);
   if(datasheetId==='adeptus-custodes:blade-champion'&&/^vaultswords\s*-\s*(behemor|hurricanis|victus)$/.test(n))return 'vaultswords';
+  if(datasheetId==='necrons:geomancer'&&/^tremorglaive\s*-\s*(reverberating beam|shock wave pulse)$/.test(n))return 'tremorglaive';
+  if(datasheetId==='necrons:triarch-stalker'&&/^heat ray\s*-\s*(dispersed|focused)$/.test(n))return 'heat ray';
   const match=n.match(/^(.*?)\s*(?:\(\s*(standard|supercharge|frag|krak|icarus|strike|sweep|witchfire|focused witchfire|neuroparasite|neuroblast|neurolance|infernus|purgatus|damnatus|hunter)\s*\)|\s+-\s+(standard|supercharge|frag|krak|icarus|strike|sweep|witchfire|focused witchfire|neuroparasite|neuroblast|neurolance|infernus|purgatus|damnatus|hunter))$/);
   return match?.[1]?.trim()??null;
 }

@@ -1,3 +1,4 @@
+import { renderCtanPowerControls } from './necron-ctan-power-controls.js';
 import { escapeHtml, ownerLabel, actionLabel, unitButton, renderShootingHistoryRow } from './shooting-display-helpers.js';
 import { renderShootingWeaponChoices } from './shooting-weapon-picker.js';
 import { renderCombatHazardRerollControl } from './command-reroll-controls.js';
@@ -36,6 +37,7 @@ export function renderClassicShooting({ state, model, phaseNotice, attackError, 
         <section><div class="heading"><h2>Ranged attack</h2><span>Only units that chose Shoot</span></div>
           <div class="controls">
             <div class="shoot-selected-shooter"><strong>${selectedAttackerId ? escapeHtml(model.activations.find((unit) => unit.unitId === selectedAttackerId)?.unit.name ?? selectedAttackerId) : "No shooter selected"}</strong><span>Selected shooter</span></div>
+            ${selectedAttackerId ? renderCtanPowerControls(state,selectedAttackerId) : ''}
             ${renderShootingWeaponChoices(weapons, selectedWeaponId, { disabled:!selectedAttackerId })}
              ${selectedAttackerId ? renderCombatHazardRerollControl(state,selectedAttackerId)+renderFiringDeckHazardControls(state,selectedAttackerId) : ''}
             <label>Target<select data-target ${selectedAttackerId ? "" : "disabled"}><option value="" ${selectedTargetId ? "" : "selected"}>Select enemy target</option>${targets.map((target) => `<option value="${escapeHtml(target.unitId)}" ${target.unitId === selectedTargetId ? "selected" : ""}>${escapeHtml(target.name)} · ${escapeHtml(ownerLabel(target))}</option>`).join("")}</select></label>

@@ -1,3 +1,4 @@
+import { isTesseractVault, ctanPowerName, getSelectedCtanPowers } from '../rules/necron-ctan-powers.js';
 import { attackCasualties } from '../rules/attack-casualties.js';
 import { getReviewedWeaponMode, getAlternateWeaponModeBlock, allocateWeaponMode } from '../rules/alternate-weapon-mode.js';
 import { getPendingEmergencyDisembarks } from '../rules/emergency-disembark.js';
@@ -130,6 +131,10 @@ export function resolveUnitAttack(state, {
       throw new Error("The selected weapon does not belong to this combat formation.");
     }
   }
+
+  if(!combinedResult && isTesseractVault(state,sourceAttacker) && ctanPowerName(weapon) &&
+     !getSelectedCtanPowers(state,sourceAttacker).includes(ctanPowerName(weapon)))
+    throw new Error('Select this C’tan power before recording the Vault’s attacks.');
 
   const mode = combinedResult || firingDeckShot ? null : getReviewedWeaponMode(state,sourceAttacker,weapon);
   const modeBlock = combinedResult || firingDeckShot ? null : getAlternateWeaponModeBlock(state,sourceAttacker,weapon);

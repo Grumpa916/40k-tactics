@@ -1,3 +1,4 @@
+import { isTesseractVault, ctanPowerName, getSelectedCtanPowers } from './necron-ctan-powers.js';
 import { hasActiveMurdermind } from './necron-murdermind.js';
 import {ravenerWeaponQuantity,getRavenerModelState} from './ravener-model-state.js';
 import { weaponAbilityCharacteristics } from './weapon-ability-characteristics.js';
@@ -253,6 +254,14 @@ function resolveEquippedQuantity(state, unit, profileName, loadoutEntry) {
   };
 }
 
+function withSelectedCtanPowers(state,unit,loadout) {
+  if(!isTesseractVault(state,unit))return loadout;
+  const result=new Map(loadout??[]);
+  for(const [key,entry] of result)if(ctanPowerName(entry))result.delete(key);
+  for(const name of getSelectedCtanPowers(state,unit))result.set(normalizeWeaponName(name),{name,quantity:1});
+  return result;
+}
+
 // Army reference keeps confirmed equipment even when a weapon cannot activate.
 // Unknown casualty identities stay unknown rather than becoming a starting count.
 export function getEquippedWeaponReferences(state, unit, profiles = getBattleUnitDatasheet(state, unit)?.weapons) {
@@ -263,9 +272,9 @@ export function getEquippedWeaponReferences(state, unit, profiles = getBattleUni
   const trygonPrime=upgrades.includes('Trygon Prime');
   const ruleSet = getTyranidWargearRuleSet(rosterUnit?.datasheetId);
   const necronRules = String(rosterUnit?.datasheetId??'').startsWith('necrons:') && ruleSet;
-  const loadout = hasFixedCtanModes(rosterUnit) ? reviewedFixedWeaponLoadout(rosterUnit, unit) : explicitWeaponLoadout(state, unit) ??
+  const loadout = withSelectedCtanPowers(state,unit,hasFixedCtanModes(rosterUnit) ? reviewedFixedWeaponLoadout(rosterUnit, unit) : explicitWeaponLoadout(state, unit) ??
     (ruleSet?.coverageSource === 'local-datasheet-default-weapons' || necronRules
-      ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
+      ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null));
   const raveners=getRavenerModelState(state,unit);
   if ((!loadout || !loadout.size) && !raveners) return [];
   return profiles.flatMap(weapon => {
@@ -306,10 +315,10 @@ export function getDatasheetWeaponOptions(state, unit, { type = null, firingDeck
   // Older Necron rosters may have no recorded choices. Only expose fixed
   // equipment until the player saves a selection, never every alternative.
   const necronRules = String(rosterUnit?.datasheetId??'').startsWith('necrons:') && reviewedRule;
-  const loadout = hasFixedCtanModes(rosterUnit) || isPendingManualLoadout(rosterUnit)
+  const loadout = withSelectedCtanPowers(state,unit,hasFixedCtanModes(rosterUnit) || isPendingManualLoadout(rosterUnit)
     ? reviewedFixedWeaponLoadout(rosterUnit, unit)
     : explicitWeaponLoadout(state, unit) ??
-      (derivedFixedOnly || necronRules ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null);
+      (derivedFixedOnly || necronRules ? reviewedFixedWeaponLoadout(rosterUnit, unit) : null));
 
   return weapons.flatMap((weapon, index) => {
     const loadoutEntry = loadout?.get(normalizeWeaponName(weapon?.name)) ?? null;
