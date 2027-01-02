@@ -19,8 +19,22 @@ export const MORITOI_UPGRADES=Object.freeze((source?.enhancements??[])
     restriction:'ADEPTUS CUSTODES DREADNOUGHT model only',
     maxPerArmy:1
   })));
-const byName=new Map(MORITOI_UPGRADES.map(item=>[item.name,item]));
-const byId=new Map(MORITOI_UPGRADES.map(item=>[item.id,item]));
+export const THREE_DETACHMENT_UPGRADES=Object.freeze(ADEPTUS_CUSTODES_DETACHMENTS
+  .filter(d=>['Auric Champions','Aquilan Shield','Honoured Companions'].includes(d.name))
+  .flatMap(d=>d.enhancements.map(e=>Object.freeze({...e,id:e.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,''),
+    detachment:d.name,maxPerArmy:1}))));
+const byName=new Map([...MORITOI_UPGRADES,...THREE_DETACHMENT_UPGRADES].map(item=>[item.name,item]));
+const byId=new Map([...byName.values()].map(item=>[item.id,item]));
+export function isEligibleCustodesUpgrade(unit,def) {
+  if(!def)return false;
+  if(def.detachment===DETACHMENT)return isEligibleMoritoiDreadnought(unit);
+  if(!String(unit?.datasheetId??'').startsWith('adeptus-custodes:'))return false;
+  const sheet=getAdeptusCustodesDatasheetDetails(unit.datasheetId);
+  const keys=[...(sheet?.keywords??[]),...(unit.keywords??[]),...(unit.datasheet?.keywords??[])].map(k=>String(k).toLowerCase());
+  if(def.name==='Celeritous Sentries')return keys.includes('trusted sentinel');
+  if(!keys.includes('character'))return false;
+  return !['Superior Creation','Inspirational Exemplar','Not a Shell Wasted','Arae-Shrike'].includes(def.name)||keys.includes('infantry');
+}
 const lower=v=>String(v??'').toLowerCase().trim();
 const clean=v=>String(v??'').trim();
 export function getUnitUpgradeDefinition(nameOrId){return byName.get(nameOrId)??byId.get(nameOrId)??null;}
@@ -53,8 +67,7 @@ export function validateRosterUnitUpgrades(roster) {
   if (String(roster?.faction??'').trim().toLowerCase()==='space marines')
     return validateSpaceMarineEnhancements(roster);
   const errors=[],units=Array.isArray(roster?.units)?roster.units:[];
-  const allowed=lower(roster?.faction)==='adeptus custodes' &&
-    getRosterDetachmentNames(roster).includes(DETACHMENT);
+  const allowed=lower(roster?.faction)==='adeptus custodes';
   const byUpgrade=new Map();
   for (const unit of units) {
     const upgrades=getUnitUpgradeNames(unit);
@@ -63,8 +76,8 @@ export function validateRosterUnitUpgrades(roster) {
     for (const name of upgrades) {
       const definition=getUnitUpgradeDefinition(name);
       if(!definition){errors.push((unit.name??unit.id)+': unknown Unit Upgrade '+name+'.');continue;}
-      if(!allowed)errors.push((unit.name??unit.id)+': '+name+' requires the '+DETACHMENT+' detachment.');
-      if(!isEligibleMoritoiDreadnought(unit))errors.push((unit.name??unit.id)+': '+name+' requires an Adeptus Custodes Dreadnought.');
+      if(!allowed||!getRosterDetachmentNames(roster).includes(definition.detachment))errors.push((unit.name??unit.id)+': '+name+' requires the '+definition.detachment+' detachment.');
+      if(!isEligibleCustodesUpgrade(unit,definition))errors.push((unit.name??unit.id)+': '+name+(definition.detachment===DETACHMENT?' requires an Adeptus Custodes Dreadnought.':' requires an eligible Custodes unit.'));
       if(seen.has(name))errors.push((unit.name??unit.id)+': '+name+' is selected twice.');
       seen.add(name);
       byUpgrade.set(name,(byUpgrade.get(name)??0)+1);
@@ -159,7 +172,8 @@ export function detectImportMoritoiUpgrade(line) {
     .replace(/^\d+\s*[x×]\s*/i,'')
     .replace(/\s*\(\d+\s*(?:pts?|points?)\)\s*$/i,'')
     .replace(/\s*\(one per army\)\s*/i,'').trim();
-  return getUnitUpgradeDefinition(normalized);
+  const def=getUnitUpgradeDefinition(normalized);
+  return def?.detachment===DETACHMENT?def:null;
 }
 
 

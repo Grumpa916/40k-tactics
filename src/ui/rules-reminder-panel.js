@@ -1,3 +1,5 @@
+import { THREE_STRATAGEMS, getThreeCustodesStratagemOpportunities } from '../rules/three-custodes-stratagem-opportunities.js';
+import { renderDreadfulFoeControls } from './custodes-dreadful-foe-controls.js';
 import { unitDisplayName } from './map-unit-labels.js';
 import { COMMAND_TYPES } from '../commands/game-commands.js';
 import { getLivePhaseReminderEntries } from './live-phase-reminder-filter.js';
@@ -72,6 +74,8 @@ function renderDetachmentStratagemReminders(state,playerId,{livePanel=false,sele
     'Unleash the Lions':getUnleashTheLionsOpportunities,
     'Impenetrable Bastion':getImpenetrableBastionOpportunities
   };
+  const threeByTitle=Object.fromEntries(Object.entries(THREE_STRATAGEMS).map(([id,definition])=>[definition[1],id]));
+  for(const [title,id] of Object.entries(threeByTitle)) controlled[title]=(state,options)=>getThreeCustodesStratagemOpportunities(state,{...options,stratagemId:id});
   const entries=livePanel ? all.filter(entry => {
     if (!entry.affordable) return false;
     const opportunities=controlled[entry.title]?.(state,{playerId,unitId:selectedUnitId});
@@ -81,6 +85,7 @@ function renderDetachmentStratagemReminders(state,playerId,{livePanel=false,sele
   return '<details class="unit-rules-reminders" data-view-key="detachment-stratagem-windows"><summary>Detachment Stratagems · current phase · '+entries.length+'</summary>'+entries.map(entry=>
     '<article class="rules-reminder-card"><header><strong>'+esc(entry.detachmentName)+' · '+esc(entry.title)+' · '+esc(entry.cpCost)+' CP</strong><span>'+(entry.affordable?'Check trigger':'Needs more CP')+'</span></header>'+
     '<small>'+esc(entry.timing)+'</small><p>'+esc(entry.effect)+'</p><small>Confirm the exact trigger, target eligibility, and phase limits in the rule reference; enough CP does not by itself make this Stratagem usable.</small>'+
+    (threeByTitle[entry.title]?renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:threeByTitle[entry.title]}):'')+
     (entry.title==='Preternatural Rapidity'?renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'preternatural-rapidity'}):'')+
     (entry.title==='Lightning Wrath'?renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'lightning-wrath'}):'')+
     (entry.title==='Golden Light of the Moiraides'?renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId:'golden-light-of-the-moiraides'}):'')+
@@ -154,12 +159,13 @@ export function renderUnitRulesReminders(state,{perspectivePlayerId=null,selecte
   const detachmentEntries=livePanel?getLivePhaseReminderEntries(state,{playerId,selectedUnitId,entries:sourceDetachment}):sourceDetachment;
   const stratagemHtml=includeStratagems?renderStratagemOpportunityReminders(state,{perspectivePlayerId,selectedUnitId,livePanel}):'';
   const note=selectedUnitId?getUnitBattleNote(state,selectedUnitId):'';
+  const dreadful=renderDreadfulFoeControls(state,playerId);
   const contextual=livePanel&&selectedUnitId?renderContextualUnitPrompts(state,{playerId,window:'unit-selection',unitId:selectedUnitId}):'';
-  if(!entries.length&&!detachmentEntries.length&&!note)return contextual+stratagemHtml;
+  if(!entries.length&&!detachmentEntries.length&&!note)return dreadful+contextual+stratagemHtml;
   const opening=entries.some(entry=>entry.kind==='decision');
   return style()+'<details class="unit-rules-reminders" data-view-key="unit-rules-reminders"'+(opening?' open':'')+'><summary>Rules reminders · '+(entries.length+detachmentEntries.length)+'</summary>'+
     (note?'<div class="rules-personal-note'+(isOpponentUnit(state,selectedUnitId,playerId)?' is-opponent':'')+'"><strong>'+(isOpponentUnit(state,selectedUnitId,playerId)?'Opponent unit notes':'My notes')+'</strong><p>'+esc(note)+'</p></div>':'')+
-    entries.map(entry=>renderEntry(entry,state,playerId)).join('')+detachmentEntries.map(entry=>renderEntry(entry,state,playerId)).join('')+'</details>'+contextual+stratagemHtml;
+    entries.map(entry=>renderEntry(entry,state,playerId)).join('')+detachmentEntries.map(entry=>renderEntry(entry,state,playerId)).join('')+'</details>'+dreadful+contextual+stratagemHtml;
 }
 
 export function renderTargetDefenseReminders(state,options={}) {
@@ -197,7 +203,7 @@ export function renderRulesReminderDialog(state,{playerId,unitId=null,draft=null
     (message?'<p role="status">'+esc(message)+'</p>':'')+
     '<div class="rules-reminder-list">'+(active.map(entry=>renderEntry(entry,state,playerId)).join('')+detachmentEntries.map(entry=>renderEntry(entry,state,playerId)).join('')||'<p>No faction reminders are due in this phase.</p>')+'</div>'+
     (used.length?'<details><summary>Used abilities · '+used.length+'</summary>'+used.map(entry=>renderEntry(entry,state,playerId)).join('')+'</details>':'')+
-    renderGuardiansStratagemOpportunities(state,{playerId})+renderDetachmentStratagemReminders(state,playerId)+
+    renderDreadfulFoeControls(state,playerId)+renderGuardiansStratagemOpportunities(state,{playerId})+renderDetachmentStratagemReminders(state,playerId)+
     renderSpaceMarineStratagemOpportunities(state,{playerId,unitId,livePanel:false})+
     renderResurrectionOrbControls(state,{playerId,message})+
     '<form class="rules-unit-note-editor'+(isOpponentUnit(state,unitId,playerId)?' is-opponent':'')+'" data-save-unit-rules-note><h3>Unit notes</h3><span class="rules-owner-label" data-note-owner-label>'+(isOpponentUnit(state,unitId,playerId)?'Opponent':'Your army')+'</span><label>Unit<select data-rules-note-unit>'+units.map(unit=>'<option value="'+esc(unit.id)+'"'+(unit.id===unitId?' selected':'')+'>'+esc((state.players?.find(p=>p.id===unit.ownerId)?.name??unit.ownerId)+' · '+unitDisplayName(state,unit))+'</option>').join('')+'</select></label>'+
@@ -291,12 +297,21 @@ export function createRulesReminderController(container,{session,perspectivePlay
       catch(error){message=error.message;open=true;}
       refresh();return;
     }
+    if(event.target?.hasAttribute?.('data-dreadful-foe-form')) {
+      event.preventDefault?.();
+      try {
+        session.dispatch({type:COMMAND_TYPES.RECORD_DREADFUL_FOE,payload:{
+          playerId:event.target.getAttribute('data-player-id'),targetId:event.target.querySelector('[name="targetId"]')?.value||null}});
+        message='Assemblage of Might choice recorded.';
+      } catch(error){message=error.message;open=true;}
+      refresh();return;
+    }
     if(event.target?.hasAttribute?.('data-custodes-detachment-stratagem-form')) {
       event.preventDefault?.();
       try {
         const payload=readCustodesDetachmentStratagemForm(event.target);
         session.dispatch({type:COMMAND_TYPES.RECORD_CUSTODES_DETACHMENT_STRATAGEM_USE,payload});
-        message=payload.stratagemId==='impenetrable-bastion'?'Impenetrable Bastion recorded; 1 CP spent. The selected objective is secured until the opponent has greater control at the end of a phase.':payload.stratagemId==='unleash-the-lions'?'Unleash the Lions recorded; 1 CP spent. Separate units are ready. Drag their markers to their tabletop positions.':payload.stratagemId==='lightning-wrath'?'Lightning Wrath recorded; 1 CP spent. Resolve this unit’s D3+3-inch pile-in at the table.':payload.stratagemId==='golden-light-of-the-moiraides'?'Golden Light recorded; 2 CP spent. Incoming attack estimates now apply -1 to Hit until your next turn.':'Preternatural Rapidity recorded; 1 CP spent. This unit can charge after its Advance this turn.';
+        message=THREE_STRATAGEMS[payload.stratagemId]?'Stratagem recorded; 1 CP spent.':payload.stratagemId==='impenetrable-bastion'?'Impenetrable Bastion recorded; 1 CP spent. The selected objective is secured until the opponent has greater control at the end of a phase.':payload.stratagemId==='unleash-the-lions'?'Unleash the Lions recorded; 1 CP spent. Separate units are ready. Drag their markers to their tabletop positions.':payload.stratagemId==='lightning-wrath'?'Lightning Wrath recorded; 1 CP spent. Resolve this unit’s D3+3-inch pile-in at the table.':payload.stratagemId==='golden-light-of-the-moiraides'?'Golden Light recorded; 2 CP spent. Incoming attack estimates now apply -1 to Hit until your next turn.':'Preternatural Rapidity recorded; 1 CP spent. This unit can charge after its Advance this turn.';
       }
       catch(error){message=error.message;open=true;}
       refresh();return;

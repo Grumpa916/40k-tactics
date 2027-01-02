@@ -1,3 +1,6 @@
+import { getBattleRosterUnit } from './battle-unit-reference.js';
+import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
+import { isTrustedFormation } from './custodes-three-detachment-context.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS, ADEPTUS_CUSTODES_RULE_SOURCES } from '../data/adeptus-custodes-faction-rules.js';
 import { getBattleUnitDatasheet, getCombatFormationMembers, getCombatFormationRoot } from './battle-unit-reference.js';
 import { isAdeptusCustodesKeywordUnit } from './custodes-keyword-eligibility.js';
@@ -17,7 +20,7 @@ const DETACHMENT_REMINDERS = Object.freeze({
   'Emissaries Imperatus': { phases: ['fight'], timing: 'Fight phase selection order', effect: 'Heralds of the Throne gives eligible Custodes units Fights First. Check all Fights First units before choosing the next unit to fight.' },
   "Emperor's Chosen": { phases: ['shooting', 'fight'], turn: 'own', timing: 'When this unit is selected to attack', effect: 'Magna Imperator allows this unit to re-roll one Hit roll and one Wound roll for its attacks.' },
   'Auric Champions': { phases: ['command'], turn: 'own', timing: 'Your Command phase', effect: 'Assemblage of Might: choose one enemy unit as the dreadful foe until your next Command phase. Custodes Character attacks against it gain +1 to Wound.' },
-  'Honoured Companions': { phases: ['shooting', 'fight'], turn: 'own', timing: 'When attacking', effect: 'If this Trusted Sentinel unit is within objective range, Companion’s Watch lets it re-roll Wound rolls of 1. Confirm objective range at the table.' },
+  'Honoured Companions': { phases: ['shooting', 'fight'], timing: 'When attacking', effect: 'If this Trusted Sentinel unit is within objective range, Companion’s Watch lets it re-roll Wound rolls of 1. Confirm objective range at the table.' },
   'Lions of the Emperor': { phases: ['fight'], turn: 'opponent', timing: 'End of your opponent’s Fight phase', effect: 'On Gilded Wings: each unengaged Custodes Terminator unit can be placed into Strategic Reserves.' },
   'Might of the Moritoi': { phases: ['command', 'movement', 'shooting', 'charge', 'fight'], timing: 'When resolving Dreadnought rules', effect: 'Moritoi Ancients changes with remaining wounds: +2 OC at starting strength; re-roll Hit rolls of 1 below starting strength; also re-roll Wound rolls of 1 below half strength. The Tactical Advisor models these thresholds when wounds are tracked.' },
   'Grav-Assault Force': { phases: ['shooting'], turn: 'opponent', timing: 'When targeted by ranged attacks', effect: 'Flare Shields gives eligible Grav-Assault units a 4+ invulnerable save against ranged attacks.' },
@@ -133,6 +136,10 @@ export function getCustodesDetachmentRuleReminders(state, { playerId, unitId = n
           (!unit || event.payload?.unitId === unit.id) && state.units?.some(item => item.id === event.payload?.unitId && item.ownerId === playerId));
       }
       if (detachment.name === "Emperor's Chosen" && !(selectedToAttack && unit)) include = false;
+      if (detachment.name==='Honoured Companions') {
+        if(state.phase==='shooting'&&!ownTurn) include=false;
+        if(unit&&(!selectedToAttack||!isTrustedFormation(state,unit))) include=false;
+      }
       if (include && unit) {
         const keywords = formationKeywords(state, unit);
         const has = keyword => keywords.some(value => value.includes(keyword));
@@ -181,5 +188,32 @@ export function getCustodesDetachmentRuleReminders(state, { playerId, unitId = n
     });
     return entries;
   });
+  const upgrades={
+    "Shroud of the Hidden Blade":['command','movement','shooting','charge','fight','Passive','Bearer has Stealth and Lone Operative. Check target eligibility at the table.'],
+    'Inspirational Exemplar':['command','movement','shooting','charge','fight','Start of any phase','Once per battle round for the army, remove Battle-shock from a friendly Custodes unit within 9″ of the bearer. Confirm range and use at the table.'],
+    'Superior Creation':['command','movement','shooting','charge','fight','End of a phase in which the bearer is destroyed','Once per battle for the army, on 2+ return the bearer unengaged near its destruction position with 3 wounds.'],
+    "Pareldor's Caducatrix":['command','movement','shooting','charge','fight','Start of any phase','Once per battle for the army, the bearer heals D3+3 wounds. Confirm use and update wounds at the table.'],
+    'Not a Shell Wasted':['shooting','When the unit shoots','The bearer’s unit gains 1 Attack on its ranged weapons.'],
+    'Arae-Shrike':['movement','Enemy ingress setup','Enemy units making an ingress move cannot be set up within 12″ of the bearer. Confirm the distance at the table.'],
+    'Celeritous Sentries':['charge','End of opponent’s Charge phase','Once per phase this unit can use Heroic Intervention for 1 CP less, regardless of other uses on other units.']
+  };
+  const names=selectedDetachments(state,playerId).flatMap(d=>d.enhancements??[]).map(e=>e.name);
+  const phases=['command','movement','shooting','charge','fight'];
+  for(const candidate of state.units??[]) {
+    if(candidate.ownerId!==playerId || (unit && candidate.id!==unit.id) ||
+      !['deployed','destroyed'].includes(candidate.status)) continue;
+    for(const name of getUnitUpgradeNames(getBattleRosterUnit(state,candidate))) {
+      const rule=upgrades[name];
+      if(!names.includes(name)||!rule)continue;
+      const timing=rule.at(-2),effect=rule.at(-1);
+      if(!phases.includes(state.phase)||!rule.slice(0,-2).includes(state.phase))continue;
+      if(candidate.status==='destroyed' && name!=='Superior Creation')continue;
+      if(name==='Celeritous Sentries' && ownTurn)continue;
+      if(name==='Arae-Shrike' && ownTurn)continue;
+      if(name==='Superior Creation' && candidate.status!=='destroyed')continue;
+      matching.push({ruleId:'custodes-enhancement:'+name,playerId,unitId:candidate.id,unitName:candidate.name,
+        title:name,kind:'detachment',timing,effect,available:true,sourceUrl:ADEPTUS_CUSTODES_RULE_SOURCES.currentReference});
+    }
+  }
   return matching;
 }

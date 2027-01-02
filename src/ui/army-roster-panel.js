@@ -500,7 +500,7 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
         if(!blocked){
           try {
             if(nextUnit.datasheetId?.startsWith('adeptus-custodes:') &&
-               (/dreadnought|galatus|achillus|telemon/i.test(nextUnit.datasheetId)||nextUnit.unitUpgrades?.length)){
+               (prepared.upgradeName||/dreadnought|galatus|achillus|telemon/i.test(nextUnit.datasheetId)||nextUnit.unitUpgrades?.length)){
               updated=setMoritoiUpgrade(updated,unitId,prepared.upgradeName);
             } else if(nextUnit.datasheetId?.startsWith('tyranids:')){
               updated=setTyranidEnhancement(updated,unitId,prepared.upgradeName,{

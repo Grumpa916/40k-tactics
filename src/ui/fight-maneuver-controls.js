@@ -34,8 +34,8 @@ export function renderHeroicIntervention(state,{endConfirmed=false}={}) {
    field('Distance to target (inches)','<input type="number" inputmode="decimal" min="0" max="12" step="any" aria-label="Measured distance to '+esc(label(enemy))+'" data-heroic-distance="'+esc(enemy.id)+'">')+'</div>').join('');
  return '<section class="heroic-intervention-form" data-heroic-intervention data-heroic-key="'+esc(offer.triggerKey)+'"><strong>Heroic Intervention · End of Charge</strong>'+
  '<p>Choose the mode before rolling. Select your intervening unit below; the map selection is separate.</p>'+
- field('1. Friendly unit','<select data-heroic-unit>'+offer.units.map(unit=>'<option value="'+esc(unit.id)+'">'+esc(label(unit))+'</option>').join('')+'</select>')+
- field('2. Mode','<select data-heroic-mode>'+(offer.canLeap?'<option value="leap-to-defend">Leap to Defend · 1 CP</option>':'')+(offer.canIntoFray?'<option value="into-the-fray">Into the Fray · 2 CP · 6″ restriction</option>':'<option disabled>Into the Fray · requires 2 CP</option>')+'</select>')+
+ field('1. Friendly unit','<select data-heroic-unit>'+offer.units.map(unit=>`<option value="${esc(unit.id)}" data-leap-cost="${unit.leapCost}" data-fray-cost="${unit.frayCost}">${esc(label(unit))}</option>`).join('')+'</select>')+
+ field('2. Mode','<select data-heroic-mode data-cp="'+offer.cp+'"></select>')+
  '<p data-heroic-mode-help>'+ (offer.canLeap?'Confirm each selected enemy charged this phase.':'Only targets measured within 6 inches qualify; modified roll is capped at 6.') +'</p>'+
  field('3. Nearest enemy distance (inches)','<input type="number" inputmode="decimal" min="0" max="12" step="any" data-heroic-nearest>')+
  '<small>Measure from the friendly unit to the closest enemy, even if it is not the charge target.</small>'+
@@ -52,6 +52,15 @@ export function bindHeroicInterventionControls(container) {
  const root=container.querySelector('[data-heroic-intervention]');
  if(!root)return;
  const mode=root.querySelector('[data-heroic-mode]');
+ const unit=root.querySelector('[data-heroic-unit]');
+ const syncModes=()=>{
+   const option=unit?.selectedOptions?.[0];
+   const leap=Number(option?.dataset.leapCost??1),fray=Number(option?.dataset.frayCost??2),cp=Number(mode.dataset.cp);
+   const previous=mode.value;
+   mode.innerHTML='<option value="leap-to-defend" '+(cp<leap?'disabled':'')+'>Leap to Defend · '+leap+' CP</option>'+
+     '<option value="into-the-fray" '+(cp<fray?'disabled':'')+'>Into the Fray · '+fray+' CP · 6″ restriction</option>';
+   mode.value=previous==='into-the-fray'&&cp>=fray?'into-the-fray':'leap-to-defend';
+ };
  const sync=()=>{
    const leap=mode.value==='leap-to-defend';
    root.querySelector('[data-heroic-mode-help]').textContent=leap?'Confirm each selected enemy charged this phase.':'Only targets measured within 6 inches qualify; modified roll is capped at 6.';
@@ -65,6 +74,8 @@ export function bindHeroicInterventionControls(container) {
      distance.max=leap?'12':'6';
    });
  };
+ unit?.addEventListener('change',()=>{syncModes();root.querySelector('[data-heroic-mode-confirmed]').checked=false;sync();});
+ syncModes();
  mode.addEventListener('change',()=>{root.querySelector('[data-heroic-mode-confirmed]').checked=false;sync();});
  sync();
 }

@@ -1,3 +1,4 @@
+import { renderDreadfulFoeControls } from './custodes-dreadful-foe-controls.js';
 import { isManualScoringEnabled } from "../config/feature-flags.js";
 import { getScoringOpportunityAdvisories } from "../rules/tactical-scoring-opportunities.js";
 import { COMMAND_TYPES } from "../commands/game-commands.js";
@@ -408,6 +409,13 @@ export function createCommandScreen(container, {
   }
 
   function handleSubmit(event) {
+    if(event.target?.hasAttribute?.('data-dreadful-foe-form')) {
+      event.preventDefault();event.stopPropagation?.();
+      try {session.dispatch({type:COMMAND_TYPES.RECORD_DREADFUL_FOE,payload:{
+        playerId:event.target.getAttribute('data-player-id'),targetId:event.target.querySelector('[name="targetId"]')?.value||null}});
+      } catch(error){secondaryMissionMessage=error.message;}
+      render();return;
+    }
     const stormStart=event.target?.closest?.('[data-necron-lord-start]');
     if(stormStart&&container.contains(stormStart)) {
       event.preventDefault();
@@ -719,7 +727,7 @@ export function createCommandScreen(container, {
         interactivePlayerId: null,
         mapView,
         controls: commandControls,
-        afterRuleReminders: renderCustodesKatahCommandPanel(state, { playerId, unitId: selectedCommandUnitId }) +
+        afterRuleReminders: renderDreadfulFoeControls(state,playerId) + renderCustodesKatahCommandPanel(state, { playerId, unitId: selectedCommandUnitId }) +
           renderSpaceMarineDoctrinePanel(state,{playerId,unitId:selectedCommandUnitId}) +
           (doctrineMessage ? '<p role="status">'+escapeHtml(doctrineMessage)+'</p>' : '') +
           (katahMessage ? '<p class="command-katah-error" role="alert">' + escapeHtml(katahMessage) + '</p>' : ''),

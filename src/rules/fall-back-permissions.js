@@ -14,5 +14,8 @@ export function isFallBackActionRestricted(state, unitId) {
     event.payload?.round === state?.battle?.round &&
     event.payload?.turn === state?.turn
   );
-  return fellBack && !getActiveSpaceMarineUnitDoctrines(state, root).includes('tactical');
+  const manoeuvre=(state.history??[]).some(event=>event.type==='custodes.detachment_stratagem_used' &&
+    event.payload?.stratagemId==='manoeuvre-and-fire' && memberIds.has(event.payload.unitId) &&
+    event.payload.round===state.battle?.round && event.payload.turn===state.turn);
+  return fellBack && !manoeuvre && !getActiveSpaceMarineUnitDoctrines(state, root).includes('tactical');
 }

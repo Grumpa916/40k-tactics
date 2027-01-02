@@ -16,6 +16,7 @@ import { distanceBetween } from './tactical-context-utils.js';
 import { getCustodesMoritoiContext } from './custodes-moritoi-context.js';
 import { getPendingAttachedEffects } from './pending-attached-effects.js';
 import { getLiveUnitPosition } from './spatial-context.js';
+import { getThreeDetachmentCombatFlags } from './custodes-three-detachment-context.js';
 
 // Only these reviewed descriptions are modeled. An older saved datasheet with a
 // different rule bearing the same name must not silently receive today's effect.
@@ -305,7 +306,13 @@ export function getRecordedCombatRules(state, unit, {incomingAttackerId=null}={}
   for(const entry of pendingAttachedEffects)for(const effect of entry.effects)
     if(!effects.includes(effect))effects.push(effect);
   const coverage = saboteurOwners(state, members);
-  return { effects, objectiveRangeEstimate: objectiveRangeEstimate(state, unit),
+  const upgradeNames=members.flatMap(member=>getUnitUpgradeNames(getBattleRosterUnit(state,member)));
+  if(upgradeNames.includes('Shroud of the Hidden Blade') && getUnitUpgradeNames(ownRosterUnit).includes('Shroud of the Hidden Blade'))
+    effects.push('shroud-of-the-hidden-blade');
+  const objectiveEstimate = objectiveRangeEstimate(state, unit);
+  return { effects, objectiveRangeEstimate: objectiveEstimate,
+    ...getThreeDetachmentCombatFlags(state, unit, objectiveEstimate),
+    ...(upgradeNames.includes('Not a Shell Wasted')?{notAShellWasted:true}:{}),
     ...(coverage.length ? {saboteurOwners:coverage} : {}),
     ...(ownId.startsWith('tyranids:') ? {tyranidOwner:unit.ownerId} : {}),
     ...(pendingAttachedEffects.length?{pendingAttachedEffects}:{}), chargedThisTurn, formationRootId:root?.id??unit.id, auramiteAttackers,vigilAttackers,kaptaris,temporaryInvulnerableSave:shackleSave?3:null,
