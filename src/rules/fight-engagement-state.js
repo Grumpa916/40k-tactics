@@ -75,6 +75,14 @@ export function getFightEngagementState(state, { throughHistoryIndex = null } = 
     if (!event?.type) continue;
 
     if (event.type === 'unit.engagement_cleared') {
+      if (event.payload?.otherUnitId) {
+        const {unitId, otherUnitId} = event.payload;
+        for (const [key, pair] of relationships) {
+          if (relationshipIncludesFormation(state,pair,unitId) &&
+              relationshipIncludesFormation(state,pair,otherUnitId)) relationships.delete(key);
+        }
+        continue;
+      }
       for (const id of event.payload?.memberIds ?? [event.payload?.unitId]) {
         if (id) deleteFormationRelationships(state, relationships, id);
       }
@@ -200,19 +208,27 @@ export function getFightStepStartEngagementState(state) {
 }
 
 /** Tabletop correction, not a Fall Back or a movement action. */
-export function clearUnitEngagement(state, {unitId} = {}) {
+export function clearUnitEngagement(state, {unitId, otherUnitId = null} = {}) {
   const unit = state.units?.find(item => item.id === unitId);
   if (state.battle?.status !== 'active' || unit?.status !== 'deployed') {
     throw new Error('Choose a deployed unit in an active battle.');
   }
   const rootId = getCombatFormationRootId(state,unit);
+  if (otherUnitId) {
+    const other = state.units.find(item => item.id === otherUnitId);
+    if (other?.status !== 'deployed' || getCombatFormationRootId(state,other) === rootId ||
+        other.ownerId === unit.ownerId) throw new Error('Choose a different deployed enemy formation.');
+  }
   const memberIds = state.units.filter(item => getCombatFormationRootId(state,item) === rootId).map(item => item.id);
-  const removed = getFightEngagementState(state).relationships.filter(pair => relationshipIncludesFormation(state,pair,unitId));
+  const removed = getFightEngagementState(state).relationships.filter(pair =>
+    relationshipIncludesFormation(state,pair,unitId) &&
+    (!otherUnitId || relationshipIncludesFormation(state,pair,otherUnitId)));
   if (!removed.length) return state;
   return appendHistoryEntry(state,createEvent('unit.engagement_cleared',{
-    unitId:rootId, memberIds, removedRelationships:removed, playerId:unit.ownerId,
+    unitId:rootId, ...(otherUnitId ? {otherUnitId:getCombatFormationRootId(state,otherUnitId)} : {memberIds}),
+    removedRelationships:removed, playerId:unit.ownerId,
     round:state.battle.round,turn:state.turn,phase:state.phase,
-    reason:'Manual correction: formation not engaged on tabletop'
+    reason:otherUnitId ? 'Manual correction: these formations are not engaged on tabletop' : 'Manual correction: formation not engaged on tabletop'
   }));
 }
 
