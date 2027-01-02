@@ -1,3 +1,4 @@
+import { MURDERMIND, isMurdermind, validateNecronEnhancements } from '../rules/necron-murdermind.js';
 import { createArmyRoster } from './army-roster-library.js';
 import { ARMY_UNIT_CATALOG } from '../data/army-unit-catalog.js';
 import { createRulesDataRevisionStamp } from '../data/rules-data-revisions.js';
@@ -234,6 +235,14 @@ function captureTyranidUpgrade(unit, line) {
  return true;
 }
 function applyEnhancementLine(unit, line) {
+ if(String(unit?.datasheetId??'').startsWith('necrons:')) {
+   const name=String(line??'').trim().replace(/^[•◦·*]\s*/, '').replace(/^1\s*[x×]\s*/i,'')
+     .replace(/^(?:Enhancement|Upgrade)\s*:\s*/i,'').replace(/\s*\(\+?\s*\d+\s*(?:pts?\.?|points?)\s*\)\s*$/i,'').trim();
+   if(isMurdermind(name)) {
+     if(!(unit.unitUpgrades??[]).some(isMurdermind))unit.unitUpgrades=[...(unit.unitUpgrades??[]),{...MURDERMIND}];
+     return true;
+   }
+ }
  if(captureTyranidUpgrade(unit,line))return true;
  const match = String(line ?? '').trim().replace(/^[•◦·*]\s*/, '').match(/^Enhancement:\s*(.+)$/i);
  if (!match || !unit) return false;
@@ -597,7 +606,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
     if (current.dataSource) current.dataSource.factionTag = current.factionTag;
     continue;
    }
-   const role = line.match(/Attached as:\s*(Leader|Bodyguard)\b/i);
+   const role = line.match(/Attached as:\s*(Leader|Support|Bodyguard)\b/i);
    if (role) current.importedAttachmentRole = role[1].toLowerCase();
    if (/^[•*]\s*Warlord$/i.test(line)) current.isWarlord = true;
    const named = customNameFromLine(line);
@@ -716,7 +725,7 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   else unit.points=resolveInitialUnitPoints(candidate,unit.modelCount);
  }
  for (const [number, members] of groups) {
-  const leaders = members.filter(u => u.importedAttachmentRole === 'leader');
+  const leaders = members.filter(u => ['leader','support'].includes(u.importedAttachmentRole));
   const bodyguards = members.filter(u => u.importedAttachmentRole === 'bodyguard');
   if (leaders.length && bodyguards.length === 1) {
    bodyguards[0].attachedLeaderIds = leaders.map(u => u.id);
@@ -779,5 +788,6 @@ export function importWarhammerAppRoster({text, faction, name, pointsLimit = nul
   rulesDataRevision: createRulesDataRevisionStamp(selectedFaction), sharedUnitContent, importReport, createdAt, updatedAt});
  if (detachmentLineCount === 1 && fullySplitLabels.length === 1) roster.detachment = fullySplitLabels[0];
  warnings.push(...validateTyranidRosterEnhancements(roster));
+ if(selectedFaction.toLowerCase()==='necrons')warnings.push(...validateNecronEnhancements(roster));
  return {format, roster, unrecognized, skippedLines: [...compactSkipped, ...skippedLines], warnings, sourceErrors, wargearAudit: summarizeWargearAudit(roster), declaredPoints, totalPoints, commitBlocked: Boolean(commitBlockReason), commitBlockReason, importReport: roster.importReport};
 }

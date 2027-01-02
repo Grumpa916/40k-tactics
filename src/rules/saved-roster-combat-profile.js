@@ -1,3 +1,4 @@
+import { hasActiveMurdermind } from './necron-murdermind.js';
 import {ravenerWeaponQuantity,getRavenerModelState} from './ravener-model-state.js';
 import { weaponAbilityCharacteristics } from './weapon-ability-characteristics.js';
 import { getRecordedCombatRules } from './recorded-combat-rules.js';
@@ -418,6 +419,7 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
   const toughness = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "toughness", ["Toughness", "toughness"]));
   const save = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "save", ["Save", "save"]));
   const rosterUnit=getBattleRosterUnit(state,unit);
+  const murdermind=hasActiveMurdermind(rosterUnit,state?.armyRosters?.[unit?.ownerId]);
   const ctanDefense=NECRON_CTAN_DEFENSES[rosterUnit?.datasheetId??unit?.metadata?.datasheetId]??null;
   const invulnerableSave = parseCombatCharacteristic(firstCombatValue(unit, datasheet, "invulnerableSave", ["Invulnerable save", "Invulnerable Save", "invulnerableSave"])) ??
     parseCombatCharacteristic(ctanDefense?.['Invulnerable Save']);
@@ -477,6 +479,7 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
     ...(Array.isArray(unit?.profile?.keywords) ? unit.profile.keywords : []),
     ...(Array.isArray(datasheet?.keywords) ? datasheet.keywords : []),
     ...(upgrades.includes('Trygon Prime') ? ['Synapse'] : []),
+    ...(murdermind?['Destroyer Cult']:[]),
     ...(chosenDetachments.has('Subterranean Assault') && rosterUnit?.subterraneanCharacter===true
       && datasheetId==='tyranids:trygon'?['Character']:[]),
     ...(chosenDetachments.has('Ambush Predators') && [
