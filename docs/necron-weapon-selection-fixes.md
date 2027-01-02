@@ -23,3 +23,5 @@ Pending iPad Safari verification
 3. In a later Shooting phase with the Vault at 8 wounds, confirm only one power can be selected.
 4. Record one Geomancer ranged profile. Confirm its other mode is unavailable for that phase.
 5. Repeat with the Triarch Stalker’s Heat ray. Confirm independent weapons and same-mode split damage remain usable.
+
+The integrity manifest updates only the Necron catalog blob hash for the reviewed Powers of the C’tan reminder text. Weapon profiles, prices and source-certification flags are unchanged.
