@@ -1,3 +1,4 @@
+import { selectCtanPowers } from './necron-ctan-power-transitions.js';
 import { recordDreadfulFoe } from './custodes-dreadful-foe-transitions.js';
 import { recordRulesReminderUse, setUnitBattleNote } from './rules-reminder-transitions.js';
 import { recordVenatariAbilityUse } from './venatari-ability-transitions.js';
@@ -78,6 +79,7 @@ import { drawSecondaryMission, setSecondaryMissionMode, returnSecondaryMissionFo
 
 export function registerCoreCommandHandlers() {
   const handlers = [
+    [COMMAND_TYPES.SELECT_NECRON_CTAN_POWERS, (state, command) => selectCtanPowers(state, command.payload)],
     [COMMAND_TYPES.RECORD_RULES_REMINDER_USE, (state, command) => recordRulesReminderUse(state, command.payload)],
     [COMMAND_TYPES.RECORD_NECRON_REANIMATION, (state, command) => recordNecronReanimation(state, command.payload)],
     [COMMAND_TYPES.RECORD_NECRON_GRAND_ILLUSION, (state, command) => recordGrandIllusion(state, command.payload)],

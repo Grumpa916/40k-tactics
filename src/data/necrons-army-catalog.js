@@ -12,6 +12,7 @@ export const NECRON_CTAN_DEFENSES = Object.freeze(Object.fromEntries([
   'Invulnerable Save':'4+', 'Feel No Pain':'5+', damageReduction:1
 })])));
 const automatedAbilitySummaries = {
+  'necrons:tesseract-vault': { 'Powers of the C’tan':'When selected to shoot in your Shooting phase, choose up to two different C’tan powers using the Shooting controls. At 1–8 wounds, choose only one. Choices lock after the first recorded attack and expire at the end of the phase.' },
   'necrons:ctan-shard-of-the-deceiver': { 'Grand Illusion':'After both armies deploy, redeploy up to three Necron units, including into Strategic Reserves above the normal limit. Record the selected units in deployment.' },
   'necrons:necron-warriors': { 'Their Number is Legion':'You may re-roll the D3 when this unit activates Reanimation Protocols. Record the final result in Command.' },
   'necrons:canoptek-reanimator': { 'Nanoscarab Reanimation Beam (Aura)':'Friendly Necrons within 3″ heal an additional D3 when their Reanimation Protocols activate. Confirm range and record the separate roll.' },

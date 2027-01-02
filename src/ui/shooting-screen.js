@@ -1,3 +1,4 @@
+import { renderCtanPowerControls, bindCtanPowerControls } from './necron-ctan-power-controls.js';
 import { renderEngagementCorrections } from './engagement-correction-controls.js';
 import { createShootingRenderCoordinator } from './shooting-render-coordinator.js';
 import { createShootingMapSurface, createShootingMapMarkerController } from './shooting-map-surface.js';
@@ -345,6 +346,7 @@ export function createShootingScreen(container, {
             </div>
             ${actionPickerOpen ? renderMissionActionChoices() : ""}` : ""}
 
+            ${selectedAttackerId ? renderCtanPowerControls(state,selectedAttackerId) : ''}
             ${attackerId ? `<button type="button" data-change-shooter class="shoot-tabletop__change-shooter">Change shooter</button>` : ''}
             ${attackerId && (activeActivation || weapons.length || targets.length) ? `<div class="shoot-tabletop__attack-controls">
               ${preview ? '<small>Preview · choose Shoot to start recording.</small>' : ''}
@@ -403,6 +405,7 @@ export function createShootingScreen(container, {
     }
 
     restoreView();
+    bindCtanPowerControls(container,session,message=>{attackError=message;render();});
     if(layoutMode==='tabletop' && !incomingAttackMode) bindShootingFullAttack(container,forecastState,{attackerId,targetId:selectedTargetId,weapon:selectedWeapon,comparison});
     bindCommandRerollControls(container,session,message=>{attackError=message;render();});
     if(layoutMode==='tabletop')bindLiveDefenseControls(container,session,{phase:'shooting',attackerId:selectedAttackerId,targetId:selectedTargetId,viewingPlayerId},message=>{attackError=message;render();});
