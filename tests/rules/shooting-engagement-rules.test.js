@@ -189,7 +189,7 @@ test('recorded engagement excludes outside infantry until explicitly corrected, 
   assert.match(rejected.reason,/only shoot enemies/);
   assert.ok(!getShootingTargetOptions(state,options).some(target=>target.unitId==='prosecutors'));
   assert.match(renderShootingTargetChoices([],null,{hasWeapon:true,unavailable:[rejected]}),/data-shoot-unavailable-choice="prosecutors"/);
-  assert.match(renderRosterUnitQuickAdjust(state,state.units.find(u=>u.id==='terminators')),/Clear engagement/);
+  assert.match(renderRosterUnitQuickAdjust(state,state.units.find(u=>u.id==='terminators')),/Correct engagement/);
   const corrected=clearUnitEngagement(state,{unitId:'terminators'});
   assert.equal(corrected.history.at(-1).type,'unit.engagement_cleared');
   assert.deepEqual(getFightEngagementState(corrected).relationships,[]);
@@ -205,4 +205,24 @@ test('destroyed unit no longer blocks shooting, and manual destruction does not 
   state.history.push({type:'unit.wounds_adjusted',payload:{unitId:'galatus',statusAfter:'destroyed'}});
   state.units=state.units.map(u=>u.id==='galatus'?{...u,status:'deployed',wounds:1}:u);
   assert.equal(getFightEngagementState(state).engagedUnitIds.includes('terminators'),false);
+});
+
+test('pair correction preserves other engagements and later combat can establish the pair again',()=>{
+  const state=battle(); engage(state);
+  state.units.push(unit('screen','p1',['Infantry'],15));
+  state.history.push({type:'combat.attack_resolved',payload:{phase:'fight',attackerId:'terminators',targetId:'screen'}});
+  const corrected=clearUnitEngagement(state,{unitId:'terminators',otherUnitId:'galatus'});
+  assert.deepEqual(getFightEngagementState(corrected).relationships.map(p=>p.unitIds),[['screen','terminators']]);
+  assert.equal(corrected.history.at(-1).payload.otherUnitId,'galatus');
+  assert.throws(()=>clearUnitEngagement(state,{unitId:'galatus',otherUnitId:'telemon'}),/different deployed enemy/);
+  corrected.history.push({type:'combat.attack_resolved',payload:{phase:'fight',attackerId:'terminators',targetId:'galatus'}});
+  assert.equal(getFightEngagementState(corrected).relationships.length,2);
+});
+test('correction controls identify the pair and require tabletop confirmation',async()=>{
+  const {renderEngagementCorrections}=await import('../../src/ui/engagement-correction-controls.js');
+  const state={...battle(),battle:{status:'active',round:2}}; engage(state);
+  const html=renderEngagementCorrections(state,['terminators']);
+  assert.match(html,/Correct engagement · galatus \/ terminators/);
+  assert.match(html,/data-other-unit-id="terminators"/);
+  assert.match(html,/Confirm pair is not engaged/);
 });

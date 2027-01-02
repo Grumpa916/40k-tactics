@@ -1,3 +1,4 @@
+import { renderEngagementCorrections } from './engagement-correction-controls.js';
 import { createShootingRenderCoordinator } from './shooting-render-coordinator.js';
 import { createShootingMapSurface, createShootingMapMarkerController } from './shooting-map-surface.js';
 import { createStateScopedComputationCache } from '../rules/state-scoped-computation-cache.js';
@@ -95,6 +96,7 @@ export function createShootingScreen(container, {
   let precisionAllocationId = null;
   let actualDamage = "0";
   let attackError = "";
+  let rejectedShot = null;
   let actionPickerOpen = false;
   let endReview = false;
   let lastRenderedActiveUnitId = null;
@@ -237,6 +239,20 @@ export function createShootingScreen(container, {
     const targetReview = getShootingTargetReview(state,{attackerId,perspectivePlayerId,preview,weapon:selectedWeapon});
     const targets = targetReview.filter(target=>target.eligible).map(({eligible,reason,...target})=>target);
     const unavailableTargets = targetReview.filter(target=>!target.eligible);
+    if (rejectedShot && (rejectedShot.attackerId!==attackerId || rejectedShot.weaponId!==selectedWeaponId)) rejectedShot=null;
+    const rejectedTarget = rejectedShot ? targetReview.find(target=>target.unitId===rejectedShot.targetId) : null;
+    if (rejectedTarget?.eligible) {
+      selectedTargetId=rejectedTarget.unitId;
+      rejectedShot=null;
+    }
+    const rejectionNotice = rejectedTarget && !rejectedTarget.eligible
+      ? `<section class="shoot-error" role="status"><strong>Shot unavailable</strong>
+          <p>Shooter · ${escapeHtml(unitDisplayName(state,attackerId))}<br>Target · ${escapeHtml(rejectedTarget.name)}</p>
+          <p>${escapeHtml(rejectedTarget.reason)}</p>
+          ${renderEngagementCorrections(state,[attackerId,rejectedTarget.unitId])}
+          <small>Correct only relationships that are no longer true on the tabletop.</small>
+          <button type="button" data-shoot-dismiss-rejection>Dismiss</button></section>` : '';
+
     const selectableIds = new Set(state.phase === 'shooting'
       ? [...readyUnits, ...targets, ...unavailableTargets, ...openUnits].map(item => item.unitId)
       : []);
@@ -319,6 +335,7 @@ export function createShootingScreen(container, {
             ${phaseNotice}
             ${!incomingAttackMode && state.phase === 'shooting' ? renderSecondaryShootingIntelligence(state,model.activePlayerId) : ''}
             ${attackError ? `<p class="shoot-error" role="alert">${escapeHtml(attackError)}</p>` : ""}
+            ${rejectionNotice}
             ${choiceUnitId ? `<div class="shoot-tabletop__action-choice">
               <button type="button" data-choice-shoot aria-pressed="${String(shootChosen && !actionPickerOpen)}" ${actionOnly.some((unit) => unit.unitId === pendingUnitId) ? "disabled" : ""}>Shoot</button>
               ${hasMissionAction ? `<button type="button" data-choice-action-toggle aria-pressed="${String(actionPickerOpen)}" ${alternateDisabled}>Mission Action</button>` : ''}
@@ -414,6 +431,7 @@ export function createShootingScreen(container, {
         endReview = false;
         if (targets.some((target) => target.unitId === unitId)) {
           if (selectedTargetId === unitId) return;
+          rejectedShot=null;
           selectedTargetId = unitId;
           precisionAllocationId = null;
           actualDamage = "0";
@@ -424,7 +442,8 @@ export function createShootingScreen(container, {
         const rejected=unavailableTargets.find(target=>target.unitId===unitId);
         if (rejected) {
           selectedTargetId=null; precisionAllocationId=null; actualDamage="0";
-          attackError=rejected.name+": "+rejected.reason+" Review the recorded engagement in Units if it is incorrect.";
+          attackError="";
+          rejectedShot={attackerId,weaponId:selectedWeaponId,targetId:unitId};
           render();
           return;
         }
@@ -465,6 +484,7 @@ export function createShootingScreen(container, {
         attackError="Choose another shooter on the map or in Units. Any previous open activation remains available.";
         render();
       });
+      container.querySelector('[data-shoot-dismiss-rejection]')?.addEventListener('click',()=>{rejectedShot=null;render();});
       container.querySelectorAll('[data-shoot-unavailable-choice]').forEach(button=>button.addEventListener('click',()=>selectMapUnit(button.getAttribute('data-shoot-unavailable-choice'))));
       container.querySelectorAll("[data-shoot-target-choice]").forEach(button => button.addEventListener("click", () => {
         selectMapUnit(button.getAttribute("data-shoot-target-choice"));
