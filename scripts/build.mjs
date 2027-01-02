@@ -52,6 +52,9 @@ modules.push('./src/data/event-companion-v14-ac-terrain-guides.js', './src/data/
 modules.push('./src/engine/charge-transitions.js', './src/rules/fight-maneuvers.js',
   './src/ui/charge-tabletop-screen.js', './src/ui/charge-screen.js',
   './src/ui/heroic-quick-controls.js', './src/ui/fight-maneuver-controls.js');
+modules.push('./src/rules/fight-engagement-state.js', './src/rules/shooting-engagement-rules.js',
+  './src/ui/shooting-screen.js', './src/ui/engagement-correction-controls.js',
+  './src/ui/selected-unit-quick-adjust.js', './src/ui/live-casualty-controls.js');
 const styles = ['./src/ui/styles/combat-workspace.css', './src/ui/styles/custodes-theme.css',
   './src/ui/styles/army-builder.css'];
 const hash = createHash('sha256');
