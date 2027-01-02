@@ -1,3 +1,4 @@
+import { hasActiveMurdermind } from './necron-murdermind.js';
 import { ARMY_UNIT_CATALOG } from "../data/army-unit-catalog.js";
 import { isUserEnteredUnit, withResolvedUnitContent } from "./imported-roster-report.js";
 import { getNecronPinnedStatus } from './necron-pinned-status.js';
@@ -162,7 +163,8 @@ export function getBattleUnitMovement(state, unit, model = {}) {
   const match = typeof raw === 'string' ? raw.match(/^\s*(\d+(?:\.\d+)?)\s*(?:["″]|in)?\s*$/i) : null;
   const value = typeof raw === 'number' ? raw : match ? Number(match[1]) : NaN;
   if (!Number.isFinite(value) || value < 0) return null;
-  return getNecronPinnedStatus(state, unit?.id) ? Math.max(1, value - 2) : value;
+  const bonus=hasActiveMurdermind(getBattleRosterUnit(state,unit),state?.armyRosters?.[unit?.ownerId])?3:0;
+  return getNecronPinnedStatus(state, unit?.id) ? Math.max(1, value + bonus - 2) : value + bonus;
 }
 
 // Missing/unresolved weapon data remains unknown; it never means no ranged weapons.

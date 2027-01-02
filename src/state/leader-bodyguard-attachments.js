@@ -1,3 +1,5 @@
+import { NECRONS_ARMY_CATALOG } from '../data/necrons-army-catalog.js';
+import { MURDERMIND_BODYGUARDS, hasActiveMurdermind } from '../rules/necron-murdermind.js';
 import { getReviewedUltramarinesAttachmentMetadata } from '../data/space-marines-ultramarines-attachments.js';
 import { withResolvedUnitContent } from '../rules/imported-roster-report.js';
 
@@ -8,8 +10,18 @@ import { withResolvedUnitContent } from '../rules/imported-roster-report.js';
  * is deliberately treated as unavailable, never as permission to attach.
  */
 export function resolveAttachmentUnit(unit, units = []) {
-  const view = withResolvedUnitContent(unit, units);
+  let view = withResolvedUnitContent(unit, units);
   if (!view?.datasheet) return view;
+  const necron = NECRONS_ARMY_CATALOG.find(item=>item.id===view.datasheetId);
+  if(necron && (MURDERMIND_BODYGUARDS.includes(view.datasheetId)||necron.datasheet.keywords.includes('Cryptek'))) {
+    const {leader,bodyguard}=necron.datasheet;
+    view={...view,datasheet:{...view.datasheet,...(leader?{leader}:{}),...(bodyguard?{bodyguard:{...bodyguard,
+      ...(MURDERMIND_BODYGUARDS.includes(view.datasheetId)?{maxAttachedLeaders:2}:{})}}:{})}};
+    if(MURDERMIND_BODYGUARDS.includes(view.datasheetId)&&!bodyguard) {
+      view.datasheet.bodyguard={canReceiveLeader:true,maxAttachedLeaders:2,
+        compatibilityReview:{status:'source-reviewed',sources:['https://40k-rules.warhammer-community.com/en/necrons']}};
+    }
+  }
   const metadata = getReviewedUltramarinesAttachmentMetadata(view.datasheetId ?? view.datasheet.id);
   return metadata ? { ...view, datasheet: { ...view.datasheet, ...metadata } } : view;
 }
@@ -31,7 +43,10 @@ export function getEligibleBodyguards(roster, leaderId) {
   if (leaderView.datasheet?.leader?.isLeader !== true || leader.attachedToBodyguardId || (leader.attachedLeaderIds ?? []).length || roster.units.some(unit => unit.attachedToBodyguardId === leaderId)) return [];
 
   const leaderMetadata = leaderView.datasheet?.leader;
-  const allowedIds = leaderMetadata?.allowedBodyguardDatasheetIds;
+  const standardIds = leaderMetadata?.allowedBodyguardDatasheetIds;
+  if(!Array.isArray(standardIds))return [];
+  const allowedIds = [...standardIds,
+    ...(hasActiveMurdermind(leaderView,roster)?MURDERMIND_BODYGUARDS:[])];
   const leaderReviewStatus = leaderMetadata?.compatibilityReview?.status;
   if (!Array.isArray(allowedIds) || !["accepted", "cross-checked", "source-reviewed"].includes(leaderReviewStatus)) return [];
 

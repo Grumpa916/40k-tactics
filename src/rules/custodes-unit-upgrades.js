@@ -1,3 +1,4 @@
+import { getNecronEnhancementNames, getNecronEnhancementCost, validateNecronEnhancements } from './necron-murdermind.js';
 import { DECEMBER_FACTION_POINTS } from '../data/mfm-points-december-v17.js';
 import { getAdeptusCustodesDatasheetDetails } from '../data/adeptus-custodes-datasheet-details.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS } from '../data/adeptus-custodes-faction-rules.js';
@@ -39,6 +40,7 @@ const lower=v=>String(v??'').toLowerCase().trim();
 const clean=v=>String(v??'').trim();
 export function getUnitUpgradeDefinition(nameOrId){return byName.get(nameOrId)??byId.get(nameOrId)??null;}
 export function getUnitUpgradeNames(unit) {
+  if (String(unit?.datasheetId??'').startsWith('necrons:')) return getNecronEnhancementNames(unit);
   if (String(unit?.datasheetId??'').startsWith('tyranids:'))
     return getTyranidEnhancementNames(unit);
   if (String(unit?.datasheetId??'').startsWith('space-marines:'))
@@ -48,6 +50,7 @@ export function getUnitUpgradeNames(unit) {
     .filter(Boolean).map(value=>getUnitUpgradeDefinition(value)?.name??String(value));
 }
 export function getUnitUpgradeCost(unit) {
+  if (String(unit?.datasheetId??'').startsWith('necrons:')) return getNecronEnhancementCost(unit);
   if (String(unit?.datasheetId??'').startsWith('tyranids:'))
     return getTyranidEnhancementCost(unit);
   if (String(unit?.datasheetId??'').startsWith('space-marines:'))
@@ -62,6 +65,7 @@ export function isEligibleMoritoiDreadnought(unit) {
     !words.includes('epic hero');
 }
 export function validateRosterUnitUpgrades(roster) {
+  if (lower(roster?.faction)==='necrons') return validateNecronEnhancements(roster);
   if (String(roster?.faction??'').trim().toLowerCase()==='tyranids')
     return validateTyranidRosterEnhancements(roster);
   if (String(roster?.faction??'').trim().toLowerCase()==='space marines')

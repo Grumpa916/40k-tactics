@@ -1,3 +1,4 @@
+import { renderNecronEnhancementEditor } from './necron-enhancement-editor.js';
 import {
   MORITOI_UPGRADES, THREE_DETACHMENT_UPGRADES, isEligibleCustodesUpgrade,
   getUnitUpgradeNames,
@@ -38,6 +39,7 @@ function renderLegacyUnitUpgradeEditor(unit,roster) {
 }
 
 export function renderUnitUpgradeEditor(unit,roster) {
+  if(String(unit?.datasheetId??'').startsWith('necrons:'))return renderNecronEnhancementEditor(unit,roster);
   if(!String(unit?.datasheetId??'').startsWith('adeptus-custodes:'))return renderLegacyUnitUpgradeEditor(unit,roster);
   const chosen=unit?.unitUpgradeDraft??getUnitUpgradeNames(unit)[0]??'';
   const isCustodes=String(unit?.datasheetId??'').startsWith('adeptus-custodes:');

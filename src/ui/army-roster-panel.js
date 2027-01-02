@@ -1,3 +1,4 @@
+import { setNecronEnhancement } from '../rules/necron-murdermind.js';
 import { importDetectedArmyList, detectArmyListFormat, inferWarhammerAppFaction } from "../state/warhammer-app-roster-import.js";
 import { formatWarhammerImportPreview } from "./warhammer-import-preview.js";
 import { isUserEnteredUnit } from "../rules/imported-roster-report.js";
@@ -507,6 +508,8 @@ export function createArmyRosterPanel(container, { store, players = [], onApplyR
                 basePoints:prepared.unit.points,
                 subterraneanCharacter:nextUnit.subterraneanCharacter===true
               });
+            } else if(nextUnit.datasheetId?.startsWith('necrons:')){
+              updated=setNecronEnhancement(updated,unitId,prepared.upgradeName,{basePoints:prepared.unit.points});
             } else if(nextUnit.datasheetId?.startsWith('space-marines:')){
               updated=setSpaceMarineEnhancement(updated,unitId,prepared.upgradeName,{
                 basePoints:prepared.unit.points
