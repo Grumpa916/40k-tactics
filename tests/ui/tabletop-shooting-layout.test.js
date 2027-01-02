@@ -824,3 +824,26 @@ test('ranged usage indicator and same-target confirmation',()=>{
     assert.equal(root.node('[data-attack]').disabled,true);
   }finally{screen.destroy();}
 });
+
+test('blocked shooting identifies shooter and target and resumes after a confirmed pair correction',()=>{
+  clearCommandHandlers(); registerCoreCommandHandlers();
+  const initial=testState();
+  initial.units[0].keywords=['Infantry'];
+  initial.units[0].name='Friendly shooter';
+  initial.units[1].keywords=['Infantry'];
+  initial.units.push({id:'other',name:'Other target',ownerId:'p2',status:'deployed',wounds:5,
+    position:{x:30,y:20},keywords:['Infantry']});
+  initial.history.push({type:'charge.outcome_recorded',payload:{unitId:'marine',targetIds:['exo'],outcome:'successful',round:1,turn:1}});
+  const session=createGameSession(initial),root=fakeDom();
+  const screen=createShootingScreen(root,{session,perspectivePlayerId:'p1',gameData});
+  try {
+    root.click('[data-select-phase-unit]','exo');root.click('[data-choice-shoot]');
+    root.click('[data-shoot-unavailable-choice]','other');
+    assert.match(root.innerHTML,/Shooter · Friendly shooter/);
+    assert.match(root.innerHTML,/Target · Other target/);
+    assert.match(root.innerHTML,/data-other-unit-id=/);
+    session.dispatch({type:'unit.clear_engagement',payload:{unitId:'exo',otherUnitId:'marine'}});
+    assert.doesNotMatch(root.innerHTML,/<strong>Shot unavailable<\/strong>/);
+    assert.match(root.innerHTML,/Change target · Other target/);
+  } finally {screen.destroy();}
+});
