@@ -3,6 +3,7 @@ const LABELS = {
   'custodes.record_venatari_ability_use': 'rule reminder use',
   'custodes.record_guardians_stratagem_use': 'rule reminder use',
   'custodes.record_detachment_stratagem_use': 'rule reminder use',
+  'unit.embark': 'embarkation',
   'unit.transfer_map_reserve': 'reserve transfer',
   'unit.resolve_emergency_disembark': 'Emergency Disembark',
   'unit.resolve_combat_disembark': 'Combat Disembark',
@@ -36,6 +37,7 @@ export function describeSessionCorrection(command, state) {
   let detail = command.type === 'combat.resolve_attack'
     ? [unit(p.attackerId), '→', unit(p.allocationTargetId ?? p.targetId), '·', p.weapon?.name ?? 'weapon', '·', p.actualDamage ?? p.totalDamage ?? 0, 'damage'].join(' ')
     : label;
+  if(command.type==='unit.embark')return {label,detail:unit(p.unitId)+' → '+unit(p.transportId)};
   if (['unit.resolve_emergency_disembark','unit.resolve_combat_disembark'].includes(command.type)) {
     detail = unit(p.unitId) + ' · ' + label;
   } else if (p.unitId && ['unit.record_casualty','unit.refine_movement_action','core.record_command_reroll','unit.normal_move','unit.advance','unit.record_stationary','unit.record_fall_back','battlefield_map.adjust_live_position'].includes(command.type)) {

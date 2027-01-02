@@ -21,7 +21,8 @@ export function rosterUnit(state, unit) {
 }
 export function attachmentParent(state, unit) {
   const id = rosterUnit(state, unit).attachedToBodyguardId;
-  return id ? state.units.find(x => x.ownerId === unit.ownerId && (x.metadata?.rosterUnitId === id || x.id === id))?.id : null;
+  const parent = id ? state.units.find(x => x.ownerId === unit.ownerId && (x.metadata?.rosterUnitId === id || x.id === id)) : null;
+  return parent && parent.status !== 'destroyed' ? parent.id : null;
 }
 export function deploymentUnits(state) { return (state.units ?? []).filter(u => u.status !== 'destroyed' && !attachmentParent(state, u)); }
 export function formationFor(state, unit) {

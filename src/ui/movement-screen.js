@@ -1,3 +1,4 @@
+import { renderEmbarkationControls } from './embarkation-controls.js';
 import { renderThreatList } from './movement-threats.js';
 import { getDisembarkMode, getRecordedDisembarkMode, isDisembarkMovementRestricted } from '../rules/disembark-modes.js';
 import { renderCombatDisembarkPanel, emergencyDisembarkControlCommand } from './emergency-disembark-panel.js';
@@ -245,6 +246,7 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
         '<details><summary>Other confirmed transport ability</summary><label><input type="checkbox" data-disembark-assault-permission> Confirm rule permits Assault Disembark after Normal move.</label><label><input type="checkbox" data-disembark-shock-permission> Confirm rule permits Shock Disembark after Advance.</label></details>'+
         renderCombatDisembarkPanel(state,embarked)+'</div>';
     }
+    if(selected)editor+=renderEmbarkationControls(state,selected);
     const reserveTray=renderMovementReserveDock(state,{selectedUnitId,playerId});
     const advisor=renderMovementAdvisor(state,{playerId,selectedUnitId,perspectivePlayerId:perspectivePlayerId ?? playerId,includeLimitations:layoutMode !== 'tabletop'});
     if (layoutMode === 'tabletop') {
@@ -475,6 +477,12 @@ export function createMovementScreen(container, { session, perspectivePlayerId =
       } catch (error) { errorMessage = error?.message ?? String(error); }
       render();
       return;
+    }
+    const embark=event.target?.closest?.('[data-embark-unit]');
+    if(embark){
+      try {session.dispatch({type:COMMAND_TYPES.EMBARK_UNIT,payload:{unitId:embark.getAttribute('data-embark-unit'),transportId:embark.getAttribute('data-embark-transport'),rangeConfirmed:container.querySelector?.('[data-embark-range]')?.checked===true}});errorMessage='';}
+      catch(error){errorMessage=error.message;}
+      render();return;
     }
     const combatDisembark=event.target?.closest?.('[data-emergency-mode="combat"] [data-emergency-resolve]');
     if(combatDisembark){
