@@ -1,5 +1,12 @@
+import { distanceBetween, unitPosition } from './tactical-context-utils.js';
 import { saboteurModifiers } from './psychological-saboteur.js';
 import { strongestReroll } from './attack-roll-probabilities.js';
+
+function addAttacks(value, bonus) {
+  if(Number.isInteger(value)) return value+bonus;
+  const match=String(value??'').match(/^(\d*D[36])(?:\+(\d+))?$/i);
+  return match?match[1]+'+'+(Number(match[2]??0)+bonus):value;
+}
 
 // Pure calculation: every effect comes from the reviewed profile adapter and
 // recorded context. No resource is spent and no live unit is modified.
@@ -28,6 +35,26 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
       modifierChanges.push(Object.freeze({ field, before:before[field]??null, after:result[field]??null, source:label }));
   };
   const woundBonus = () => { result.woundModifier -= 1; };
+  apply(attacker?.combatRules?.auricChampionCharacter &&
+    target?.combatRules?.dreadfulFoeFor?.includes(attacker?.ownerId),
+    'Assemblage of Might: +1 to Wound against the selected dreadful foe', woundBonus);
+  apply(attacker?.combatRules?.honouredCompanionsObjective,
+    'Companion’s Watch: re-roll Wound rolls of 1 (estimated objective range; confirm at table)', () => {
+      result.woundReroll=strongestReroll(result.woundReroll,'ones');
+    });
+  apply(melee && !profile.extraAttacks && attacker?.combatRules?.avengeTheFallen,
+    'Avenge the Fallen: +2 melee Attacks for non-Character models', () => {
+      result.attacks=addAttacks(result.attacks,2*(result.weaponCount??1));
+    });
+  apply(!melee && attacker?.combatRules?.notAShellWasted && !profile.extraAttacks,
+    'Not a Shell Wasted: +1 ranged Attack per weapon', () => {
+      result.attacks=addAttacks(result.attacks,result.weaponCount??1);
+    });
+  const separation=distanceBetween(unitPosition(attacker),unitPosition(target));
+  apply(!melee && attacker?.combatRules?.tipOfTheTalon &&
+    Number.isFinite(separation) && separation<=9,
+    'Tip of the Talon: +1 Strength (estimated 9 inch range; confirm at table)', () => {result.strength+=1;});
+
   const improveAp = () => { result.ap -= 1; };
   const worsenAp = () => { result.ap = Math.min(0, result.ap + 1); };
   const sustained = value => { result.sustainedHits = Math.max(result.sustainedHits ?? 0, value); };
@@ -186,6 +213,10 @@ export function applyRecordedCombatEffects({ attacker, target, profile }) {
       if (conditional.devastatingWounds) result.devastatingWounds = true;
     });
   }
+  apply(profile.weaponType==='ranged' && target?.combatRules?.gildedGuardiansObjective &&
+    result.strength>result.toughness,
+    'Gilded Guardians: -1 to Wound against higher Strength (estimated objective range; confirm at table)',
+    () => {result.woundModifier+=1;});
   apply(enemy.has('living-fortress'), 'Living Fortress: worsen incoming AP by 1', worsenAp);
   apply(target?.combatRules?.auramiteAttackers?.includes(attacker?.combatRules?.formationRootId??attacker?.id), 'In Auramite Clad: worsen AP by 1 against the recorded attacker', worsenAp);
   apply(target?.combatRules?.vigilAttackers?.includes(attacker?.combatRules?.formationRootId??attacker?.id), 'Vigil Unending: reduce Damage by 1 against the recorded attacker', () => {result.damageReduction+=1;});

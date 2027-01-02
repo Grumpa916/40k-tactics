@@ -486,9 +486,11 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
       ?['Battleline','Tyranid Warriors']:[])
   ].map((keyword) => String(keyword).trim()).filter(Boolean))];
 
+  const recordedRules=getRecordedCombatRules(state, unit,{incomingAttackerId});
+  const shrouded=recordedRules.effects.includes('shroud-of-the-hidden-blade');
   return {
     ...unit,
-    combatRules: getRecordedCombatRules(state, unit,{incomingAttackerId}),
+    combatRules: recordedRules,
     wounds: vitals.wounds,
     modelCount: vitals.models,
     ...(formation.length>1?{cleaveFormationModelCount:formationCount}:{}),
@@ -499,7 +501,8 @@ export function getProbabilisticUnitProfile(state, unit, {incomingAttackerId=nul
       ...(unit?.profile?.characteristics ?? {}),
       ...(unit?.characteristics ?? {}),
       ...(typeof cover==='boolean'?{cover:cover||hasStealth}:hasStealth?{cover:true}:{}),
-      ...(formation.length>1?{stealth:hasStealth}:hasStealth?{stealth:true}:{}),
+      ...(shrouded?{stealth:true,loneOperative:true}:formation.length>1?{stealth:hasStealth}:hasStealth?{stealth:true}:{}),
+      ...(shrouded?{cover:true}:{}),
       ...reviewedTyranidWoundBrackets(unit,datasheet,datasheetId,vitals),
       ...(toughness == null ? {} : { toughness }),
       ...(save == null ? {} : { save }),

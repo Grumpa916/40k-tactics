@@ -45,9 +45,9 @@ export function getActiveCustodesDetachmentStratagemUse(state,{unitId,stratagemI
       use.round===state.battle?.round&&use.turn===state.turn&&rootId(state,use.unitId)===rootId(state,unitId)))??null;
 }
 
-export function getStratagemUseBlock(state, {playerId, unitId, stratagemId}) {
+export function getStratagemUseBlock(state, {playerId, unitId, stratagemId, ignoreOtherUses=false}) {
   const uses = getRecordedStratagemUses(state).filter(use => use.playerId === playerId && use.contextKey === rulesContextKey(state));
-  if (uses.some(use => use.stratagemId === stratagemId)) return 'Already used this stratagem in this phase.';
+  if (!ignoreOtherUses && uses.some(use => use.stratagemId === stratagemId && !use.celeritousSentries)) return 'Already used this stratagem in this phase.';
   if (uses.some(use => rootId(state, use.unitId) === rootId(state, unitId))) return 'This unit already received a stratagem this phase.';
   return null;
 }

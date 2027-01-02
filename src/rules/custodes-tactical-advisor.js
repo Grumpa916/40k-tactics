@@ -1,3 +1,7 @@
+import { isTrustedFormation, hasThreeDetachment, getDreadfulFoe } from './custodes-three-detachment-context.js';
+import { getLiveUnitVitals } from './live-unit-vitals.js';
+import { getCommandPointBalance } from '../engine/command-points-ledger.js';
+import { getStratagemUseBlock } from './stratagem-use-state.js';
 import {getCalistusMovementPermission,hasFormationMovementAction} from './calistus-movement-context.js';
 import { getRecordedCombatRules } from './recorded-combat-rules.js';
 import { ADEPTUS_CUSTODES_DETACHMENTS, ADEPTUS_CUSTODES_KATAH } from "../data/adeptus-custodes-faction-rules.js";
@@ -173,7 +177,7 @@ function trustedSentinel(state, unit) {
 
 export function getHonouredCompanionsContext(state, { playerId, unitId } = {}) {
   const unit = unitById(state, unitId);
-  if (!unit || unit.ownerId !== playerId || unit.status !== "deployed" || !hasCustodesDetachment(state, playerId, "Honoured Companions") || !trustedSentinel(state, unit)) {
+  if (!unit || unit.ownerId !== playerId || unit.status !== "deployed" || !hasCustodesDetachment(state, playerId, "Honoured Companions") || !isTrustedFormation(state, unit)) {
     return Object.freeze({ available: false, approximateObjectiveId: null, approximateDistance: null, woundReroll: "none", requiresTableConfirmation: false });
   }
   let nearest = null;
@@ -272,6 +276,17 @@ export function getCustodesFightAdvisorContext(state, {
     }
   }
 
+  const vitals=getLiveUnitVitals(state,unit);
+  if (hasThreeDetachment(state,playerId,'Honoured Companions') && isTrustedFormation(state,unit) &&
+    Number.isFinite(vitals.models) && Number.isFinite(vitals.startingModels) && vitals.models<vitals.startingModels &&
+    !(getBattleUnitDatasheet(state,sourceUnit)?.keywords??[]).some(k=>String(k).toLowerCase()==='character') &&
+    !attackerProfile.combatRules?.avengeTheFallen && getCommandPointBalance(state,playerId)>=1 &&
+    !getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:'avenge-the-fallen'})) {
+    const preview=expectedDamage({...attackerProfile,combatRules:{...attackerProfile.combatRules,avengeTheFallen:true}},targetProfile,baselineWeapon);
+    if(Number.isFinite(preview)) options.push(Object.freeze({id:'avenge-the-fallen',label:'Avenge the Fallen (1 CP)',
+      expectedDamage:preview,requiresKatahUse:false,requiresTableConfirmation:true}));
+  }
+
   if (honoured.available) {
     const honouredWeapon = weaponWith(baselineWeapon, { woundReroll: "ones" });
     const honouredDamage = expectedDamage(attackerProfile, targetProfile, honouredWeapon);
@@ -287,7 +302,7 @@ export function getCustodesFightAdvisorContext(state, {
   const bestOption = options.slice().sort((a, b) => b.expectedDamage - a.expectedDamage || a.label.localeCompare(b.label))[0] ?? null;
   const gain = bestOption ? bestOption.expectedDamage - baseline : 0;
   const recommendation = bestOption && gain > 0.01
-    ? `${bestOption.label} improves projected melee damage from ${baseline.toFixed(2)} to ${bestOption.expectedDamage.toFixed(2)} against this target${bestOption.requiresKatahUse ? "; confirm the Ka'tah only if you choose to spend this unit's readiness" : ""}${bestOption.requiresTableConfirmation ? "; confirm objective range at the table before applying the reroll" : ""}.`
+    ? `${bestOption.label} improves projected melee damage from ${baseline.toFixed(2)} to ${bestOption.expectedDamage.toFixed(2)} against this target${bestOption.requiresKatahUse ? "; confirm the Ka'tah only if you choose to spend this unit's readiness" : ""}${bestOption.requiresTableConfirmation ? (bestOption.id === "honoured-companions" ? "; confirm objective range at the table before applying the reroll" : "; confirm the Stratagem timing and spend 1 CP before applying it") : ""}.`
     : guardians
       ? "Guardians of the Throne is active, but the modeled Martial Mastery choices do not improve this weapon's baseline damage against this target."
       : katah.readied && monsterVehicle
@@ -392,6 +407,12 @@ export function getCustodesPhaseRecommendations(state, { playerId } = {}) {
     unit?.ownerId === playerId && unit?.status === "deployed" && getCombatFormationRoot(state, unit)?.id === unit.id && isMartialKatahEligible(state, unit.id)
   );
   const recommendations = [];
+  if(state.phase==='command' && activePlayerId(state)===playerId && hasThreeDetachment(state,playerId,'Auric Champions')) {
+    const foe=getDreadfulFoe(state,playerId);
+    recommendations.push(Object.freeze({type:'custodes-detachment',priority:3,confidence:'high',
+      reason:foe ? 'Assemblage of Might: '+foe.name+' is the dreadful foe. Prioritize attacks from Custodes Characters against it when mission value warrants.'
+        : 'Choose a dreadful foe in the Command phase. Prefer a target your Custodes Characters can realistically attack and whose removal affects scoring.'}));
+  }
 
   for (const unit of roots) {
     const katah = getCustodesKatahState(state, { playerId, unitId: unit.id });

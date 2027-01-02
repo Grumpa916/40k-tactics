@@ -1,3 +1,5 @@
+import { THREE_STRATAGEMS } from '../rules/three-custodes-stratagem-opportunities.js';
+import { renderThreeCustodesControls } from './three-custodes-stratagem-controls.js';
 import { getPreternaturalRapidityOpportunities, getLightningWrathOpportunities, getGoldenLightOpportunities, getUnleashTheLionsOpportunities, getImpenetrableBastionOpportunities } from '../rules/custodes-detachment-stratagem-opportunities.js';
 import { getBattleUnitDatasheet, getCombatFormationMembers, getBattleRosterUnit } from '../rules/battle-unit-reference.js';
 import { getRecordedStratagemUses, isGoldenLightActive } from '../rules/stratagem-use-state.js';
@@ -6,6 +8,7 @@ const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;'
 const check=(name,label)=>`<label class="venatari-confirm"><input type="checkbox" name="${name}" required><span>${label}</span></label>`;
 
 export function renderCustodesDetachmentStratagemControls(state,{playerId,stratagemId}={}) {
+  if (THREE_STRATAGEMS[stratagemId]) return renderThreeCustodesControls(state,{playerId,stratagemId});
   if (stratagemId==='impenetrable-bastion') {
     const entries=getImpenetrableBastionOpportunities(state,{playerId});
     if (!entries.length) return '<p>Record control of an objective and select an eligible Custodes unit at the end of your Movement phase.</p>';
@@ -85,6 +88,7 @@ export function renderCustodesDetachmentStratagemControls(state,{playerId,strata
 export function readCustodesDetachmentStratagemForm(form) {
   const checked=name=>form.querySelector(`[name="${name}"]`)?.checked===true;
   return {playerId:form.getAttribute('data-detachment-stratagem-player'),stratagemId:form.getAttribute('data-detachment-stratagem-id'),
+    abilityName:form.querySelector('[name="abilityName"]')?.value??null,enemyUnitId:form.querySelector('[name="enemyUnitId"]')?.value??null,
     unitId:form.querySelector('[name="unitId"]')?.value,timingConfirmed:checked('timingConfirmed'),unitLimitConfirmed:checked('unitLimitConfirmed'),
     ...(form.getAttribute('data-detachment-stratagem-id')==='impenetrable-bastion'?{
       objectiveId:form.querySelector('[name="objectiveId"]')?.value,objectiveRangeConfirmed:checked('objectiveRangeConfirmed')}:{}),

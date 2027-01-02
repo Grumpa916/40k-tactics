@@ -1,3 +1,4 @@
+import { recordDreadfulFoe } from './custodes-dreadful-foe-transitions.js';
 import { recordRulesReminderUse, setUnitBattleNote } from './rules-reminder-transitions.js';
 import { recordVenatariAbilityUse } from './venatari-ability-transitions.js';
 import { recordGuardiansStratagemUse } from './guardians-stratagem-transitions.js';

@@ -1,3 +1,5 @@
+import { getBattleRosterUnit } from './battle-unit-reference.js';
+import { getUnitUpgradeNames } from './custodes-unit-upgrades.js';
 import { getCommandPointBalance, recordCommandPointChange } from '../engine/command-points-ledger.js';
 import { rulesContextKey } from './rules-phase-window.js';
 import { isUnitBattleShocked } from './unit-status-summary.js';
@@ -108,7 +110,7 @@ export function heroicInterventionOffer(state,{endConfirmed=false}={}) {
  const playerId=state.players?.find(player=>player.id!==active)?.id;
  if(!playerId)return null;
  const cp=getCommandPointBalance(state,playerId);
- if(cp<1)return null;
+
  const enemies=(state.units??[]).filter(unit=>unit.ownerId===active&&unit.status==='deployed'&&getCombatFormationRoot(state,unit)?.id===unit.id);
  if(!enemies.length)return null;
  const charged=new Set((state.history??[]).filter(event=>current(state,event)&&event.type==='charge.outcome_recorded'&&
@@ -121,10 +123,15 @@ export function heroicInterventionOffer(state,{endConfirmed=false}={}) {
      (state.history??[]).some(event=>current(state,event)&&event.payload?.unitId===member.id&&event.payload?.chargeRestricted===true)))return false;
    const keys=members.flatMap(member=>getBattleUnitDatasheet(state,member)?.keywords??member.keywords??[]).map(k=>String(k).toUpperCase());
    if(keys.includes('VEHICLE')&&!keys.includes('CHARACTER')&&!keys.includes('WALKER'))return false;
-   return !getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:'heroic-intervention'});
+   const discount=members.some(member=>getUnitUpgradeNames(getBattleRosterUnit(state,member)).includes('Celeritous Sentries'));
+   return cp>=(discount?0:1) && !getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:'heroic-intervention',ignoreOtherUses:discount});
  });
  if(!units.length)return null;
- return {triggerKey:'heroic:'+rulesContextKey(state),playerId,units,enemies:enemies.map(unit=>({id:unit.id,name:unit.name??unit.id,charged:charged.has(unit.id)})),canLeap:cp>=1,canIntoFray:cp>=2,cp};
+ const options=units.map(unit=>{
+   const discount=getCombatFormationMembers(state,unit).some(member=>getUnitUpgradeNames(getBattleRosterUnit(state,member)).includes('Celeritous Sentries'));
+   return {...unit,heroicDiscount:discount,leapCost:discount?0:1,frayCost:discount?1:2};
+ });
+ return {triggerKey:'heroic:'+rulesContextKey(state),playerId,units:options,enemies:enemies.map(unit=>({id:unit.id,name:unit.name??unit.id,charged:charged.has(unit.id)})),canLeap:options.some(u=>cp>=u.leapCost),canIntoFray:options.some(u=>cp>=u.frayCost),cp};
 }
 
 // Charge history is incomplete during live play. It can suggest a charged
@@ -135,17 +142,18 @@ export function heroicInterventionAvailability(state) {
  const defender=state.players?.find(player=>player.id!==active)?.id;
  if(!defender)return {offer:null,reason:'No defending player is set.'};
  const cp=getCommandPointBalance(state,defender);
- if(cp<1)return {offer:null,reason:'Leap to Defend requires 1 CP. Into the Fray requires 2 CP.'};
+
  const offer=heroicInterventionOffer(state,{endConfirmed:true});
- return {offer,reason:offer?null:'No eligible intervening unit is currently identified. Check deployment, engagement, Battle-shock and stratagem use.'};
+ return {offer,reason:offer?null:cp<1?'Leap to Defend requires 1 CP unless Celeritous Sentries reduces the cost. Into the Fray requires 2 CP before discounts.':'No eligible intervening unit is currently identified. Check deployment, engagement, Battle-shock and stratagem use.'};
 }
 
 export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleConfirmed=false,endConfirmed=false,modeConfirmedBeforeRoll=false,nearestEnemyDistance,modifiedChargeRoll,succeeded,targetIds=[],measuredDistances={},tabletopConfirmedResult=false,chargedTargetsConfirmed=false}={}) {
  const offer=heroicInterventionOffer(state,{endConfirmed});
  if(!offer||offer.triggerKey!==triggerKey)throw new Error('Heroic Intervention is available at the end of the opponent’s Charge phase only.');
  if(eligibleConfirmed!==true||modeConfirmedBeforeRoll!==true)throw new Error('Confirm eligibility and mode selection before rolling on the tabletop.');
- if(!offer.units.some(unit=>unit.id===unitId))throw new Error('Choose an eligible unengaged friendly formation.');
- if(!['leap-to-defend','into-the-fray'].includes(mode)||(mode==='leap-to-defend'&&!offer.canLeap)||(mode==='into-the-fray'&&!offer.canIntoFray))throw new Error('Choose an available Heroic Intervention mode and confirm enough CP.');
+ const selectedUnit=offer.units.find(unit=>unit.id===unitId);
+ if(!selectedUnit)throw new Error('Choose an eligible unengaged friendly formation.');
+ if(!['leap-to-defend','into-the-fray'].includes(mode)||(mode==='leap-to-defend'&&offer.cp<selectedUnit.leapCost)||(mode==='into-the-fray'&&offer.cp<selectedUnit.frayCost))throw new Error('Choose an available Heroic Intervention mode and confirm enough CP.');
  if(typeof tabletopConfirmedResult!=='boolean')throw new TypeError('Tabletop confirmation must be boolean.');
  if(typeof succeeded!=='boolean')throw new Error('Record the physical charge outcome.');
  if(!Array.isArray(targetIds)||new Set(targetIds).size!==targetIds.length||succeeded&&!targetIds.length)throw new Error('Record unique charge targets; a successful charge requires a target.');
@@ -163,10 +171,10 @@ export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleC
      throw new Error('Confirm on the tabletop that each Leap to Defend target charged this phase.');
    if(!tabletopConfirmedResult&&(!Number.isFinite(distance)||distance<=2||distance>Math.min(12,maximumDistance,mode==='into-the-fray'?6:12)))throw new Error('A charge target exceeds the legal maximum distance.');
  }
- const cpSpent=mode==='into-the-fray'?2:1;
- const next=recordCommandPointChange(state,{playerId:offer.playerId,amount:-cpSpent,reason:'spend',note:'Heroic Intervention · '+mode});
+ const cpSpent=mode==='into-the-fray'?selectedUnit.frayCost:selectedUnit.leapCost;
+ const next=cpSpent?recordCommandPointChange(state,{playerId:offer.playerId,amount:-cpSpent,reason:'spend',note:'Heroic Intervention · '+mode}):state;
  const payload={unitId,playerId:offer.playerId,stratagemId:'heroic-intervention',ruleName:'Heroic Intervention',mode,
-   triggerKey,cpSpent,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
+   triggerKey,cpSpent,celeritousSentries:selectedUnit.heroicDiscount,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
    eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,
    ...(mode==='leap-to-defend'?{chargedTargetsConfirmed:chargedTargetsConfirmed===true||targetIds.every(id=>offer.enemies.some(e=>e.id===id&&e.charged))}:{}),
    ...(tabletopConfirmedResult?{recordingMode:'tabletop-confirmed',nearestEnemyDistance:null,modifiedChargeRoll:null,maximumDistance:null}:{nearestEnemyDistance,modifiedChargeRoll,maximumDistance}),

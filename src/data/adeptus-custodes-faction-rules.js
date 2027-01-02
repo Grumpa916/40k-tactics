@@ -71,7 +71,7 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     ],
     stratagems:[
       S('Inexorable',1,'Your Movement phase','Until end of turn, the unit ignores modifiers to Move, Advance rolls and Charge rolls.'),
-      S("At Spear's Length",1,'Your Movement phase','A Fall Back move does not prevent the unit from being eligible to shoot.'),
+      S("At Spear's Length",1,'When selected to Fall Back in your Movement phase','A Fall Back move does not prevent the unit from being eligible to shoot.'),
       S('Gravimetric Grenade',1,'Start of opponent Charge phase','An unengaged unit selects a visible enemy within 12 inches; that enemy is -1 to its Charge rolls this phase.')
     ]
   }),
@@ -80,13 +80,13 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     ruleName:'Gilded Guardians',rule:'A non-Monster/Vehicle Adeptus Custodes unit on an objective is -1 to Wound against ranged attacks whose Strength is greater than its Toughness.',
     favouredKatahEffect:'When Salvus is used, the selected unit increases the range of its ranged attacks by 6 inches.',
     enhancements:[
-      E("Pareldor's Caducatrix",30,'Once per battle for the army, at the start of a phase, the bearer regains D3+3 lost wounds.','Adeptus Custodes Character'),
+      E("Pareldor's Caducatrix",30,'Once per battle for the army, at the start of any phase, the bearer regains D3+3 lost wounds.','Adeptus Custodes Character'),
       E('Not a Shell Wasted',10,"The bearer's unit has +1 Attack on its ranged weapons.",'Adeptus Custodes Infantry Character')
     ],
     stratagems:[
-      S('Manoeuvre and Fire',1,'Your Movement phase','A Fall Back move does not prevent the unit from shooting or charging.'),
-      S('Tip of the Talon',1,'Your Shooting phase','Ranged attacks targeting an enemy within 9 inches gain +1 Strength.'),
-      S('Rapid Reactions',1,'Opponent Movement phase','After an enemy Falls Back, the Infantry unit that was engaged with it can shoot that enemy unit.')
+      S('Manoeuvre and Fire',1,'When selected to Fall Back in your Movement phase','A Fall Back move does not prevent the unit from shooting or charging.'),
+      S('Tip of the Talon',1,'When selected to shoot in your Shooting phase','Ranged attacks targeting an enemy within 9 inches gain +1 Strength.'),
+      S('Rapid Reactions',1,'Opponent Movement phase','After an enemy ends a Fall Back, an Infantry unit engaged with it at the start of the phase can shoot only that enemy.')
     ]
   }),
   D({
@@ -136,24 +136,24 @@ export const ADEPTUS_CUSTODES_DETACHMENTS = Object.freeze([
     ruleName:'Assemblage of Might',rule:'In your Command phase choose one enemy unit as the dreadful foe until your next Command phase; Adeptus Custodes Character attacks against it gain +1 to Wound.',
     enhancements:[
       E('Shroud of the Hidden Blade',20,'The bearer has Stealth and Lone Operative.','Adeptus Custodes Character'),
-      E('Inspirational Exemplar',10,'Once per battle round for the army, a nearby friendly Battle-shocked unit is no longer Battle-shocked.','Adeptus Custodes Infantry Character'),
-      E('Superior Creation',35,'When the bearer is destroyed, on a 2+ return it unengaged with 3 wounds remaining.','Adeptus Custodes Infantry Character')
+      E('Inspirational Exemplar',10,'Once per battle round for the army, at the start of any phase remove Battle-shock from a friendly Custodes unit within 9 inches.','Adeptus Custodes Infantry Character'),
+      E('Superior Creation',35,'Once per battle for the army, at the end of a phase in which the bearer was destroyed, on a 2+ return it unengaged near its destruction position with 3 wounds.','Adeptus Custodes Infantry Character')
     ],
     stratagems:[
-      S('Gilded Champion',1,'Any phase','After a Character uses a once-per-battle, per-unit datasheet ability, that model can use it one additional time later in the battle; once per model.'),
-      S('Duty Unto Death',1,'Fight phase','When a model in a unit that has not fought is destroyed, roll D6 (+1 for a Character); on 3+ it remains until the unit has fought.')
+      S('Gilded Champion',1,'Any phase','After a Character uses a once-per-battle, per-unit datasheet ability, that model can use it one additional time in a later phase; once per model.'),
+      S('Duty Unto Death',1,'Fight phase when an enemy targets a friendly unit','When a model is destroyed before its unit is selected to fight, roll D6 (+1 for a Character). On 3+ it remains until its unit has fought or the phase ends.')
     ]
   }),
   D({
     name:'Honoured Companions',detachmentPoints:1,forceDisposition:'Take and Hold',
     ruleName:"Companion's Watch",rule:'A Trusted Sentinel unit within range of an objective can re-roll Wound rolls of 1.',
     enhancements:[
-      E('Arae-Shrike',20,'Enemy units making an ingress move cannot be set up within 12 inches of the bearer’s unit.','Adeptus Custodes Infantry Character'),
+      E('Arae-Shrike',20,'Enemy units making an ingress move cannot be set up within 12 inches of the bearer.','Adeptus Custodes Infantry model'),
       E('Celeritous Sentries',15,'Once per phase, this Trusted Sentinel unit can be targeted by Heroic Intervention for 1 CP less without blocking another use.','Trusted Sentinel unit upgrade')
     ],
     stratagems:[
-      S("Emperor's Domain",1,'Fight phase','The selected Trusted Sentinel can use the objective consolidation mode regardless of its Before Moving restrictions.'),
-      S('Avenge the Fallen',1,'Fight phase','A Trusted Sentinel below starting strength gains +2 Attacks on melee weapons for non-Character models.'),
+      S("Emperor's Domain",1,'Fight phase when selected to consolidate','The selected Trusted Sentinel can use the objective consolidation mode regardless of its Before Moving restrictions.'),
+      S('Avenge the Fallen',1,'Fight phase when selected to fight','A Trusted Sentinel below starting strength gains +2 Attacks on melee weapons for non-Character models.'),
       S('Swift as the Eagle',1,'Opponent Movement phase','After an enemy ends a move within 8 inches of an unengaged Trusted Sentinel, it can make a normal move up to D3+3 inches.')
     ]
   }),

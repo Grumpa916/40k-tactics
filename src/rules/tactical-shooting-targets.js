@@ -1,9 +1,14 @@
+import { hasThreeDetachment } from './custodes-three-detachment-context.js';
+import { getCommandPointBalance } from '../engine/command-points-ledger.js';
+import { getStratagemUseBlock } from './stratagem-use-state.js';
+import { getExpectedDamage } from './expected-damage.js';
+import { strongestReroll } from './attack-roll-probabilities.js';
 import { getSpatialContext } from "./spatial-context.js";
 import { getTacticalAllocationImpact } from "./tactical-allocation-impact.js";
 import { evaluateShootingOpportunity } from "./tactical-shooting-opportunity.js";
 import { getCombatFormationRoot } from "./battle-unit-reference.js";
 import { getProbabilisticUnitProfile } from "./saved-roster-combat-profile.js";
-import { getCustodesShootingRangeContext } from "./custodes-tactical-advisor.js";
+import { getCustodesShootingRangeContext, getHonouredCompanionsContext } from "./custodes-tactical-advisor.js";
 import { getShootingEngagementContext, withShootingEngagementModifier, withShootingEngagementExplanation } from "./shooting-engagement-rules.js";
 
 function unitById(state, unitId) {
@@ -143,6 +148,37 @@ export function getShootingTargetPriorities(state, {
     if (destructionProbability != null) {
       reasons.push((damageModel==='mixed-shield-bounds'?'Lower destruction bound: ':'Estimated destruction chance: ') + (destructionProbability * 100).toFixed(0) + "%.");
     }
+    const honoured=getHonouredCompanionsContext(state,{playerId,unitId:attackerId});
+    let honouredPreview=null;
+    if(honoured.available && weapon?.characteristics) {
+      try {
+        const attackerProfile=getProbabilisticUnitProfile(state,sourceAttacker);
+        const previewWeapon={...weapon,characteristics:{...weapon.characteristics,
+          woundReroll:strongestReroll(weapon.characteristics.woundReroll,'ones')}};
+        const before=getExpectedDamage({attacker:attackerProfile,target:targetProfile,weapon:withShootingEngagementModifier(weapon,engagement)}).expectedDamage;
+        const after=getExpectedDamage({attacker:attackerProfile,target:targetProfile,weapon:withShootingEngagementModifier(previewWeapon,engagement)}).expectedDamage;
+        honouredPreview={before,after,requiresTableConfirmation:true};
+        reasons.push('Companion’s Watch may re-roll Wound rolls of 1. Confirm objective range at the table ('+before.toFixed(2)+' → '+after.toFixed(2)+' expected damage).');
+      } catch {}
+    }
+    let tipOfTheTalonPreview=null;
+    if(weapon?.characteristics && proximity.distance<=9 && hasThreeDetachment(state,playerId,'Aquilan Shield') &&
+       (state.activePlayer??state.battle?.activePlayerId)===playerId && state.phase==='shooting' &&
+       getCommandPointBalance(state,playerId)>=1 && !getStratagemUseBlock(state,{playerId,unitId:attackerId,stratagemId:'tip-of-the-talon'})) {
+      try {
+        const attackerProfile=getProbabilisticUnitProfile(state,sourceAttacker);
+        const baseWeapon=withShootingEngagementModifier(weapon,engagement);
+        const previewWeapon={...baseWeapon,characteristics:{...baseWeapon.characteristics}};
+        const strength=Number(previewWeapon.characteristics.strength);
+        if(Number.isFinite(strength) && !attackerProfile.combatRules?.tipOfTheTalon) {
+          previewWeapon.characteristics.strength=strength+1;
+          const before=getExpectedDamage({attacker:attackerProfile,target:targetProfile,weapon:baseWeapon}).expectedDamage;
+          const after=getExpectedDamage({attacker:attackerProfile,target:targetProfile,weapon:previewWeapon}).expectedDamage;
+          tipOfTheTalonPreview={before,after,requiresTableConfirmation:true};
+          reasons.push('Tip of the Talon may add 1 Strength for 1 CP within 9″ ('+before.toFixed(2)+' → '+after.toFixed(2)+' expected damage). Confirm range and timing.');
+        }
+      } catch {}
+    }
     if (range != null) {
       if (custodesRange.available && Number.isFinite(baseRange) && proximity.distance > baseRange && proximity.distance <= range) {
         reasons.push(`Target is outside the base ${baseRange}\" range but inside the ${range}\" Aquilan Shield Salvus range; confirm Salvus if you choose this shot.`);
@@ -168,6 +204,8 @@ export function getShootingTargetPriorities(state, {
       baseRange,
       effectiveRange: range,
       custodesRange,
+      honouredPreview,
+      tipOfTheTalonPreview,
       rangeStatus,
       expectedDamage,
       destructionProbability,
