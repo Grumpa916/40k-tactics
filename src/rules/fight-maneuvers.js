@@ -113,7 +113,6 @@ export function heroicInterventionOffer(state,{endConfirmed=false}={}) {
  if(!enemies.length)return null;
  const charged=new Set((state.history??[]).filter(event=>current(state,event)&&event.type==='charge.outcome_recorded'&&
    event.payload.playerId===active&&event.payload.outcome==='successful').map(event=>getCombatFormationRootId(state,event.payload.unitId)));
- if(!charged.size&&cp<2)return null;
  const engaged=new Set(getFightEngagementState(state).engagedUnitIds.map(id=>getCombatFormationRootId(state,id)));
  const units=(state.units??[]).filter(unit=>{
    if(unit.ownerId!==playerId||unit.status!=='deployed'||getCombatFormationRoot(state,unit)?.id!==unit.id||engaged.has(unit.id))return false;
@@ -125,10 +124,23 @@ export function heroicInterventionOffer(state,{endConfirmed=false}={}) {
    return !getStratagemUseBlock(state,{playerId,unitId:unit.id,stratagemId:'heroic-intervention'});
  });
  if(!units.length)return null;
- return {triggerKey:'heroic:'+rulesContextKey(state),playerId,units,enemies:enemies.map(unit=>({id:unit.id,name:unit.name??unit.id,charged:charged.has(unit.id)})),canLeap:enemies.some(unit=>charged.has(unit.id)),canIntoFray:cp>=2};
+ return {triggerKey:'heroic:'+rulesContextKey(state),playerId,units,enemies:enemies.map(unit=>({id:unit.id,name:unit.name??unit.id,charged:charged.has(unit.id)})),canLeap:cp>=1,canIntoFray:cp>=2,cp};
 }
 
-export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleConfirmed=false,endConfirmed=false,modeConfirmedBeforeRoll=false,nearestEnemyDistance,modifiedChargeRoll,succeeded,targetIds=[],measuredDistances={},tabletopConfirmedResult=false}={}) {
+// Charge history is incomplete during live play. It can suggest a charged
+// enemy, but the player confirms actual eligibility on the table.
+export function heroicInterventionAvailability(state) {
+ if(state?.phase!=='charge'||state.battle?.status!=='active')return {offer:null,reason:null};
+ const active=state.activePlayer??state.battle.activePlayerId;
+ const defender=state.players?.find(player=>player.id!==active)?.id;
+ if(!defender)return {offer:null,reason:'No defending player is set.'};
+ const cp=getCommandPointBalance(state,defender);
+ if(cp<1)return {offer:null,reason:'Leap to Defend requires 1 CP. Into the Fray requires 2 CP.'};
+ const offer=heroicInterventionOffer(state,{endConfirmed:true});
+ return {offer,reason:offer?null:'No eligible intervening unit is currently identified. Check deployment, engagement, Battle-shock and stratagem use.'};
+}
+
+export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleConfirmed=false,endConfirmed=false,modeConfirmedBeforeRoll=false,nearestEnemyDistance,modifiedChargeRoll,succeeded,targetIds=[],measuredDistances={},tabletopConfirmedResult=false,chargedTargetsConfirmed=false}={}) {
  const offer=heroicInterventionOffer(state,{endConfirmed});
  if(!offer||offer.triggerKey!==triggerKey)throw new Error('Heroic Intervention is available at the end of the opponent’s Charge phase only.');
  if(eligibleConfirmed!==true||modeConfirmedBeforeRoll!==true)throw new Error('Confirm eligibility and mode selection before rolling on the tabletop.');
@@ -146,7 +158,9 @@ export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleC
  const maximumDistance=tabletopConfirmedResult?null:mode==='into-the-fray'?Math.min(6,modifiedChargeRoll):modifiedChargeRoll;
  for(const id of targetIds){
    const target=offer.enemies.find(unit=>unit.id===id),distance=measuredDistances[id];
-   if(!target||(mode==='leap-to-defend'&&!target.charged))throw new Error('Leap to Defend can only target enemies that charged this phase.');
+   if(!target)throw new Error('Choose a deployed enemy charge target.');
+   if(mode==='leap-to-defend'&&!target.charged&&chargedTargetsConfirmed!==true)
+     throw new Error('Confirm on the tabletop that each Leap to Defend target charged this phase.');
    if(!tabletopConfirmedResult&&(!Number.isFinite(distance)||distance<=2||distance>Math.min(12,maximumDistance,mode==='into-the-fray'?6:12)))throw new Error('A charge target exceeds the legal maximum distance.');
  }
  const cpSpent=mode==='into-the-fray'?2:1;
@@ -154,6 +168,7 @@ export function recordHeroicIntervention(state,{triggerKey,unitId,mode,eligibleC
  const payload={unitId,playerId:offer.playerId,stratagemId:'heroic-intervention',ruleName:'Heroic Intervention',mode,
    triggerKey,cpSpent,contextKey:rulesContextKey(state),round:state.battle.round,turn:state.turn,phase:state.phase,
    eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,
+   ...(mode==='leap-to-defend'?{chargedTargetsConfirmed:chargedTargetsConfirmed===true||targetIds.every(id=>offer.enemies.some(e=>e.id===id&&e.charged))}:{}),
    ...(tabletopConfirmedResult?{recordingMode:'tabletop-confirmed',nearestEnemyDistance:null,modifiedChargeRoll:null,maximumDistance:null}:{nearestEnemyDistance,modifiedChargeRoll,maximumDistance}),
    outcome:succeeded?'successful':'failed',targetIds:[...targetIds],measuredDistances:{...measuredDistances}};
  const used=appendHistoryEntry(next,createEvent('fight.heroic_intervention_recorded',payload));

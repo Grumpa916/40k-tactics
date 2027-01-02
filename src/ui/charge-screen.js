@@ -93,11 +93,7 @@ export function createChargeScreen(
       [...measuredDistances].filter(([id]) => validTargets.has(id) && selectedTargetIds.has(id))
     );
 
-    const hasCompleteMeasurements = selectedTargetIds.size > 0 &&
-      [...selectedTargetIds].every((id) => {
-        const value = measuredDistances.get(id);
-        return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-      });
+    const hasCompleteMeasurements = selectedTargetIds.size > 0;
 
     const chargers = model.candidates.length
       ? model.candidates.map((item) =>
@@ -125,7 +121,7 @@ export function createChargeScreen(
         ? model.candidates.length + ' charger' + (model.candidates.length === 1 ? '' : 's') + ' available'
         : 'No recommended charges',
       '</div></header>',
-      '<div class="charge-note">Map distances are approximate. Before rolling, measure each declared charger-to-target distance on the tabletop, round it up to a whole inch, and tap that value. Exact tabletop measurement is authoritative.</div>',
+      '<div class="charge-note">Map distances are approximate. Distances are optional for recording. Enter a measured tabletop distance for charge probability and review.</div>',
       '<section class="charge-section"><div class="charge-section__heading"><h2>Available chargers</h2><span>',
       model.candidates.length, ' available</span></div><div class="charge-chargers">', chargers, '</div></section>',
       candidate
@@ -184,23 +180,19 @@ export function createChargeScreen(
           ?.querySelector('.charge-target__measurement-value');
         if (valueLabel) valueLabel.textContent = 'Selected: ' + measuredDistances.get(targetId) + '"';
 
-        const complete = selectedTargetIds.size > 0 &&
-          [...selectedTargetIds].every((id) => {
-            const value = measuredDistances.get(id);
-            return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-          });
+        const complete = selectedTargetIds.size > 0;
         container.querySelector('[data-charge-success]')?.toggleAttribute('disabled', !complete);
         container.querySelector('[data-charge-failed]')?.toggleAttribute('disabled', !complete);
       });
     });
 
     container.querySelector('[data-charge-success]')?.addEventListener('click', () => {
-      if (!selectedUnitId || !selectedTargetIds.size || ![...selectedTargetIds].every(id => Number.isFinite(measuredDistances.get(id)))) return;
+      if (!selectedUnitId || !selectedTargetIds.size) return;
       recordChargeOutcomeForSession(session, {
         unitId: selectedUnitId,
         succeeded: true,
         targetIds: [...selectedTargetIds],
-        measuredDistances: Object.fromEntries([...selectedTargetIds].map(id => [id, measuredDistances.get(id)]))
+        measuredDistances: Object.fromEntries([...measuredDistances].filter(([id, value]) => selectedTargetIds.has(id) && Number.isFinite(value)))
       });
       selectedUnitId = null;
       selectedTargetIds = new Set();
@@ -209,12 +201,12 @@ export function createChargeScreen(
     });
 
     container.querySelector('[data-charge-failed]')?.addEventListener('click', () => {
-      if (!selectedUnitId || !selectedTargetIds.size || ![...selectedTargetIds].every(id => Number.isFinite(measuredDistances.get(id)))) return;
+      if (!selectedUnitId || !selectedTargetIds.size) return;
       recordChargeOutcomeForSession(session, {
         unitId: selectedUnitId,
         succeeded: false,
         targetIds: [...selectedTargetIds],
-        measuredDistances: Object.fromEntries([...selectedTargetIds].map(id => [id, measuredDistances.get(id)]))
+        measuredDistances: Object.fromEntries([...measuredDistances].filter(([id, value]) => selectedTargetIds.has(id) && Number.isFinite(value)))
       });
       selectedUnitId = null;
       selectedTargetIds = new Set();

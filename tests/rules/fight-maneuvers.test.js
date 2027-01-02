@@ -57,7 +57,7 @@ test('Consolidate follows a fight selection and Heroic Intervention occurs at en
 test('Into the Fray is available without a previous charge, caps roll at six and costs two CP even when failed',()=>{
  const charge={...state(),phase:'charge',activePlayer:'p2'};
  const offer=heroicInterventionOffer(charge,{endConfirmed:true});
- assert.equal(offer.canLeap,false);assert.equal(offer.canIntoFray,true);
+ assert.equal(offer.canLeap,true);assert.equal(offer.canIntoFray,true);
  const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'into-the-fray',eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance:5,modifiedChargeRoll:10,succeeded:true,targetIds:['enemy'],measuredDistances:{enemy:5}};
  assert.throws(()=>recordHeroicIntervention(charge,{...input,measuredDistances:{enemy:7}}),/maximum distance/);
  const used=recordHeroicIntervention(charge,input);
@@ -66,7 +66,9 @@ test('Into the Fray is available without a previous charge, caps roll at six and
  const failed=recordHeroicIntervention(charge,{...input,modifiedChargeRoll:3,succeeded:false,targetIds:[],measuredDistances:{}});
  assert.equal(failed.commandPoints.p1,0);
  assert.equal(failed.history.at(-1).payload.outcome,'failed');
- assert.equal(heroicInterventionOffer({...charge,commandPoints:{p1:1,p2:2}},{endConfirmed:true}),null);
+ const oneCP=heroicInterventionOffer({...charge,commandPoints:{p1:1,p2:2}},{endConfirmed:true});
+ assert.equal(oneCP.canLeap,true);assert.equal(oneCP.canIntoFray,false);
+ assert.equal(heroicInterventionOffer({...charge,commandPoints:{p1:0,p2:2}},{endConfirmed:true}),null);
 });
 test('Heroic Intervention excludes battle-shocked, non-Walker Vehicles and units already targeted by another stratagem',()=>{
  const s={...state(),phase:'charge',activePlayer:'p2'};
@@ -92,7 +94,7 @@ test('Leap to Defend rejects non-chargers atomically and carries Fights First an
    eligibleConfirmed:true,endConfirmed:true,modeConfirmedBeforeRoll:true,nearestEnemyDistance:5,
    modifiedChargeRoll:8,succeeded:true,targetIds:['enemy'],measuredDistances:{enemy:5}};
  const original=JSON.stringify(moved);
- assert.throws(()=>recordHeroicIntervention(moved,{...input,targetIds:['idle'],measuredDistances:{idle:5}}),/only target enemies that charged/);
+ assert.throws(()=>recordHeroicIntervention(moved,{...input,targetIds:['idle'],measuredDistances:{idle:5}}),/Confirm on the tabletop/);
  assert.equal(JSON.stringify(moved),original);
  const used=recordHeroicIntervention(moved,input);
  const restored=JSON.parse(JSON.stringify(used));
@@ -126,4 +128,19 @@ test('quick tabletop intervention records actual outcome without inventing dista
  assert.equal(heroicInterventionOffer(JSON.parse(JSON.stringify(used)),{endConfirmed:true}),null);
  const failed=recordHeroicIntervention(moved,{...input,mode:'into-the-fray',succeeded:false,targetIds:[]});
  assert.equal(failed.commandPoints.p1,0);assert.equal(failed.history.at(-1).payload.outcome,'failed');
+});
+
+test('Leap accepts a tabletop-confirmed charge missing from history and respects CP', async()=>{
+ const {heroicInterventionAvailability}=await import('../../src/rules/fight-maneuvers.js');
+ const charge={...state(),phase:'charge',activePlayer:'p2',commandPoints:{p1:1,p2:2}};
+ const {offer}=heroicInterventionAvailability(charge);
+ assert.equal(offer.enemies[0].charged,false);
+ const input={triggerKey:offer.triggerKey,unitId:'guard',mode:'leap-to-defend',eligibleConfirmed:true,
+ endConfirmed:true,modeConfirmedBeforeRoll:true,tabletopConfirmedResult:true,succeeded:true,targetIds:['enemy']};
+ assert.throws(()=>recordHeroicIntervention(charge,input),/Confirm on the tabletop/);
+ const used=recordHeroicIntervention(charge,{...input,chargedTargetsConfirmed:true});
+ assert.equal(used.commandPoints.p1,0);
+ assert.equal(used.history.at(-1).payload.outcome,'successful');
+ assert.match(heroicInterventionAvailability({...charge,commandPoints:{p1:0,p2:2}}).reason,/requires 1 CP/);
+ assert.throws(()=>recordHeroicIntervention(charge,{...input,mode:'into-the-fray'}),/enough CP/);
 });

@@ -8,7 +8,7 @@ test('Heroic target sorting applies 6/12 inch advisory envelopes, charge status 
  assert.deepEqual(fray.nearby.map(t=>t.id),['b']);
  assert.deepEqual(fray.other.map(t=>t.id),['c','d','e']);
  const leap=heroicTargetPriorities(state,offer,{unitId:'a',mode:'leap-to-defend',targetIds:['d']});
- assert.deepEqual(leap.nearby.map(t=>t.id),['c']);
+ assert.deepEqual(leap.nearby.map(t=>t.id),['c','b']);
  assert.deepEqual(leap.selectedOutside.map(t=>t.id),['d']);
  assert.deepEqual(leap.other.map(t=>t.id),['e']);
  assert.equal(leap.other[0].distance,null);

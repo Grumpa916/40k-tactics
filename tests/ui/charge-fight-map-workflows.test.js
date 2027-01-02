@@ -42,7 +42,7 @@ test('Charge map selects multiple declared targets and records fresh preset dist
     click(x,'data-map-unit-id','enemy');
     click(x,'data-map-unit-id','enemy2');
     measured(x,'enemy',5);
-    assert.equal(x.root.node('[data-charge-success]').disabled,true);
+    assert.equal(x.root.node('[data-charge-success]').disabled,false);
     measured(x,'enemy2',6);
     assert.equal(x.root.node('[data-charge-success]').disabled,false);
     click(x,'data-charge-success');
@@ -89,7 +89,7 @@ test('Charge target removal clears its measurement; failed opponent charge uses 
   try {
     click(x,'data-map-unit-id','enemy'); click(x,'data-map-unit-id','fighter'); measured(x,'fighter',5);
     click(x,'data-map-unit-id','fighter'); click(x,'data-map-unit-id','fighter');
-    assert.equal(x.root.node('[data-charge-failed]').disabled,true);
+    assert.equal(x.root.node('[data-charge-failed]').disabled,false);
     measured(x,'fighter',6); click(x,'data-charge-failed');
     const event = x.session.getState().history.find(e => e.type === 'charge.outcome_recorded');
     assert.equal(event.payload.playerId,'p2'); assert.equal(event.payload.outcome,'failed');
@@ -445,26 +445,20 @@ test('opponent Charge screen shows incoming threat, not the opponent offensive r
   } finally { x.screen.destroy(); }
 });
 
-test('Heroic Intervention decline is above scroll, returns to Charge separately and advances without CP spend',()=>{
+test('Heroic Intervention is optional and ending Charge advances without CP spend',()=>{
   const initial={...state(),commandPoints:{p1:2,p2:2}};
   const x=setup('charge',initial);
   try{
-    click(x,'data-charge-complete');
-    let html=x.root.innerHTML;
-    const top=html.indexOf('class="combat-workspace__top-controls"'),scroll=html.indexOf('class="combat-workspace__scroll"');
-    assert.ok(top>=0&&scroll>top);
-    assert.match(html.slice(top,scroll),/data-heroic-decline[^>]*>No Heroic Intervention · Fight/);
-    assert.ok(html.indexOf('data-heroic-cancel',scroll)<html.indexOf('data-heroic-intervention',scroll));
-    assert.equal((html.match(/data-heroic-decline\b/g)??[]).length,1);
-    assert.doesNotMatch(html.slice(html.indexOf('<footer>',scroll)),/data-charge-complete|data-heroic-decline/);
-    assert.equal(x.session.getState().phase,'charge');
+    click(x,'data-heroic-open');
+    const html=x.root.innerHTML;
+    assert.match(html,/data-heroic-decline[^>]*>No Heroic Intervention · Fight/);
+    assert.match(html,/data-heroic-intervention/);
     const before=JSON.stringify(x.session.getState());
     click(x,'data-heroic-cancel');
     assert.equal(JSON.stringify(x.session.getState()),before);
     assert.match(x.root.innerHTML,/data-charge-complete/);
     assert.doesNotMatch(x.root.innerHTML,/data-heroic-decline/);
     click(x,'data-charge-complete');
-    click(x,'data-heroic-decline');
     const next=x.session.getState();
     assert.equal(next.phase,'fight');
     assert.equal(next.commandPoints.p1,2);assert.equal(next.commandPoints.p2,2);
@@ -632,7 +626,7 @@ test('quick Heroic Intervention selects mode and target on the map and records a
  const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');
+  click(x,'data-heroic-open');
   assert.match(x.root.innerHTML,/data-heroic-quick/);
   assert.doesNotMatch(x.root.innerHTML,/data-heroic-nearest/);
   click(x,'data-heroic-quick-unit','fighter');
@@ -654,7 +648,7 @@ test('quick Heroic Intervention failure spends CP without creating a successful 
  const initial={...state('charge','p2'),commandPoints:{p1:2,p2:2}};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');
+  click(x,'data-heroic-open');
   click(x,'data-heroic-quick-unit','fighter');click(x,'data-heroic-quick-mode','into-the-fray');
   click(x,'data-heroic-quick-fail');
   assert.equal(x.session.getState().commandPoints.p1,0);
@@ -667,7 +661,7 @@ test('Heroic target priorities use mode-specific approximate ranges without hard
  initial.units.find(u=>u.id==='enemy2').position={x:35,y:20};
  const x=setup('charge',initial);
  try{
-  click(x,'data-charge-complete');click(x,'data-heroic-quick-unit','fighter');
+  click(x,'data-heroic-open');click(x,'data-heroic-quick-unit','fighter');
   assert.match(x.root.innerHTML,/data-heroic-fray-limit>6″ distance restriction/);
   click(x,'data-heroic-quick-mode','into-the-fray');
   const html=x.root.innerHTML;
@@ -682,5 +676,31 @@ test('Heroic target priorities use mode-specific approximate ranges without hard
   const result=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded').payload;
   assert.deepEqual(result.targetIds,['enemy2']);
   assert.deepEqual(result.measuredDistances,{});
+ }finally{x.screen.destroy()}
+});
+
+test('zero CP explains unavailable intervention and never blocks Fight',()=>{
+ const x=setup('charge',{...state('charge','p2'),commandPoints:{p1:0,p2:3}});
+ try{
+  assert.equal(x.root.node('[data-heroic-open]').disabled,true);
+  assert.match(x.root.innerHTML,/Leap to Defend requires 1 CP/);
+  click(x,'data-charge-complete');
+  assert.equal(x.session.getState().phase,'fight');
+  assert.equal(x.session.getState().commandPoints.p1,0);
+ }finally{x.screen.destroy()}
+});
+
+test('Leap can use an unrecorded charge after tabletop confirmation with one CP',()=>{
+ const x=setup('charge',{...state('charge','p2'),commandPoints:{p1:1,p2:3}});
+ try{
+  click(x,'data-heroic-open');click(x,'data-heroic-quick-unit','fighter');
+  assert.match(x.root.innerHTML,/Into the Fray · 2 CP<\/button><small>Requires 2 CP/);
+  click(x,'data-heroic-quick-mode','leap-to-defend');
+  click(x,'data-heroic-quick-target','enemy');
+  click(x,'data-heroic-quick-success');
+  const used=x.session.getState().history.find(e=>e.type==='fight.heroic_intervention_recorded');
+  assert.equal(used.payload.chargedTargetsConfirmed,true);
+  assert.equal(x.session.getState().commandPoints.p1,0);
+  click(x,'data-charge-complete');assert.equal(x.session.getState().phase,'fight');
  }finally{x.screen.destroy()}
 });
