@@ -1,4 +1,5 @@
 export const COMMAND_TYPES = Object.freeze({
+  EMBARK_UNIT: "unit.embark",
   TRANSFER_MAP_RESERVE: "unit.transfer_map_reserve",
   UPDATE_DEPLOYMENT_WORKSPACE: "battle.deployment_workspace",
   UPDATE_PREPARATION: "battle.update_preparation",

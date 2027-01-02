@@ -1,8 +1,10 @@
 /**
- * Deployment-only transport declarations. Unknown or uncertified transport profiles
+ * Shared transport eligibility for deployment declarations and live embarkation.
+ * Unknown or uncertified transport profiles
  * cannot silently accept passengers. The 11e Space Marine profiles below reflect the
  * locally reviewed October Codex transcription; official datasheets still govern play.
  */
+import { getLiveUnitVitals } from './live-unit-vitals.js';
 import { getBattleRosterUnit, getBattleUnitDatasheet } from './battle-unit-reference.js';
 
 const MARINE_TRANSPORTS = Object.freeze({
@@ -29,12 +31,16 @@ const rosterId = (state,unit) => roster(state,unit)?.id??unit.id;
 const rootId = (state,unit) => {
   const parent=roster(state,unit)?.attachedToBodyguardId;
   if(!parent)return unit.id;
-  return state.units.find(x=>x.ownerId===unit.ownerId && (rosterId(state,x)===parent || x.id===parent))?.id??unit.id;
+  const bodyguard=state.units.find(x=>x.ownerId===unit.ownerId && (rosterId(state,x)===parent || x.id===parent));
+  return bodyguard&&bodyguard.status!=='destroyed'?bodyguard.id:unit.id;
 };
 const roots = state => (state.units??[]).filter(u=>u.status!=='destroyed' && rootId(state,u)===u.id);
-const form = (state,unit) => state.preparation?.formations?.[rootId(state,unit)]??{kind:'field'};
+const form = (state,unit,live=false) => live
+  ? {kind:unit.status==='embarked'?'embarked':'field',transportId:unit.transportId}
+  : state.preparation?.formations?.[rootId(state,unit)]??{kind:'field'};
 const members = (state,unit) => (state.units??[]).filter(u=>u.status!=='destroyed' && rootId(state,u)===unit.id);
-const count = (state,unit) => {
+const count = (state,unit,live=false) => {
+  if(live){const n=getLiveUnitVitals(state,unit).models;return Number.isInteger(n)&&n>0?n:null;}
   const data=roster(state,unit);
   const n=data.modelCount??unit.modelCount??(Array.isArray(unit.models)?unit.models.length:null);
   return Number.isInteger(n)&&n>0?n:null;
@@ -67,7 +73,7 @@ export function getDeploymentTransportProfile(state,unit) {
 export function getDeploymentTransports(state,playerId=null) {
   return roots(state).filter(u=>(!playerId||u.ownerId===playerId) && isDeploymentTransport(state,u));
 }
-function footprint(state,passenger,profile) {
+function footprint(state,passenger,profile,live=false) {
   if(isDeploymentTransport(state,passenger))return {reason:'A Transport cannot embark within another Transport.'};
   let space=0;
   for(const modelUnit of members(state,passenger)) {
@@ -80,14 +86,14 @@ function footprint(state,passenger,profile) {
       return {reason:modelUnit.name+' is not an eligible '+required+' Infantry'+(profile.mounted?' or Mounted':'')+' unit.'};
     const disallowed=profile.denied.find(word=>has(k,word));
     if(disallowed)return {reason:modelUnit.name+' has excluded keyword '+disallowed+'.'};
-    const n=count(state,modelUnit);
+    const n=count(state,modelUnit,live);
     if(n===null)return {reason:'Model count is unknown for '+modelUnit.name+'; verify its datasheet before embarking.'};
     const cost=mounted ? profile.mounted : (profile.double??[]).some(word=>has(k,word))?2:1;
     space+=n*cost;
   }
   return {space};
 }
-export function assessDeploymentEmbarkation(state,passenger,transport) {
+export function assessDeploymentEmbarkation(state,passenger,transport,{live=false}={}) {
   if(!passenger || !transport || passenger.id===transport.id ||
      passenger.ownerId!==transport.ownerId || transport.status==='destroyed')
     return {ok:false,reason:'Choose a friendly Transport and a different passenger unit.'};
@@ -95,20 +101,20 @@ export function assessDeploymentEmbarkation(state,passenger,transport) {
     return {ok:false,reason:'Attached Leaders embark with their Bodyguard.'};
   if(!isDeploymentTransport(state,transport))
     return {ok:false,reason:'The selected carrier does not have the TRANSPORT keyword.'};
-  if(form(state,transport).kind==='embarked')
+  if(form(state,transport,live).kind==='embarked')
     return {ok:false,reason:'An embarked Transport cannot carry passengers.'};
-  if(roots(state).some(u=>form(state,u).kind==='embarked'&&form(state,u).transportId===passenger.id))
+  if(roots(state).some(u=>form(state,u,live).kind==='embarked'&&form(state,u,live).transportId===passenger.id))
     return {ok:false,reason:'Remove the unit’s passengers before embarking it.'};
   const profile=getDeploymentTransportProfile(state,transport);
   if(!profile)return {ok:false,reason:'Transport capacity/eligibility are not yet verified for '+transport.name+'.'};
-  const proposed=footprint(state,passenger,profile);
+  const proposed=footprint(state,passenger,profile,live);
   if(proposed.reason)return {ok:false,reason:proposed.reason};
   let used=0;
   for(const unit of roots(state)) {
     if(unit.id===passenger.id)continue;
-    const f=form(state,unit);
+    const f=form(state,unit,live);
     if(f.kind!=='embarked'||f.transportId!==transport.id)continue;
-    const existing=footprint(state,unit,profile);
+    const existing=footprint(state,unit,profile,live);
     if(existing.reason)return {ok:false,reason:existing.reason};
     used+=existing.space;
   }

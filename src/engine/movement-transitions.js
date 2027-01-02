@@ -207,6 +207,7 @@ export function undoMovementAction(state, { unitId } = {}) {
   const unit = state.units.find((item) => item.id === unitId);
   if (!unit) throw new Error("Unit not found: " + unitId);
   if (unit.ownerId !== state.activePlayer) throw new Error("Only the active player's movement action may be undone.");
+  if (unit.status === UNIT_STATUS.EMBARKED) throw new Error("Undo embarkation before changing the passenger’s earlier movement.");
 
   const history = Array.isArray(state.history) ? state.history : [];
   let eventIndex = -1;
