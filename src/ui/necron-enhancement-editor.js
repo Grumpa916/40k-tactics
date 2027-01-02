@@ -11,7 +11,7 @@ export function renderNecronEnhancementEditor(unit,roster) {
     '<label>Enhancement<select data-unit-upgrade="'+e(unit.id)+'" style="min-height:44px;width:100%">'+
     '<option value="">None</option><option value="Murdermind"'+(isMurdermind(chosen)?' selected':'')+
     (!available||elsewhere?' disabled':'')+'>Murdermind · +15 pts'+(elsewhere?' · assigned elsewhere':'')+'</option>'+
-    (chosen&&!isMurdermind(chosen)?'<option selected value="'+e(chosen)+'">'+e(chosen)+' · requires review</option>':'')+'</select></label>'+ 
+    (chosen&&!isMurdermind(chosen)?'<option selected value="'+e(chosen)+'">'+e(chosen)+' · requires review</option>':'')+'</select></label>'+
     '<p class="ab-muted">'+e(MURDERMIND.description)+'</p>'+
     (!available?'<p class="ab-muted">Select Cursed Legion and an eligible Cryptek to enable Murdermind.</p>':'')+
     '<p class="ab-muted">Save unit changes before attaching. One Leader and one Support may share a Bodyguard. Detach from Destroyers before removing Murdermind.</p></section>';
